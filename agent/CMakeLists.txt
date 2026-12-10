@@ -75,6 +75,7 @@ target_link_libraries(edgeline_transport PUBLIC edgeline_proto PkgConfig::HIDAPI
 add_library(edgeline_core STATIC
     src/core/Pages.cpp
     src/core/PagesStore.cpp
+    src/core/SystemExtras.cpp
     src/core/AmdGpu.cpp
     src/core/AppSettings.cpp
     src/core/Colormgr.cpp
@@ -272,6 +273,11 @@ add_executable(edgeline_pages_tests tests/test_pages.cpp)
 target_link_libraries(edgeline_pages_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_pages_tests PRIVATE tests)
 add_test(NAME pages COMMAND edgeline_pages_tests)
+
+add_executable(edgeline_extras_tests tests/test_system_extras.cpp)
+target_link_libraries(edgeline_extras_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_extras_tests PRIVATE tests)
+add_test(NAME system-extras COMMAND edgeline_extras_tests)
 
 # Virtual panel for the M1 integration tests (needs /dev/uinput; run with sudo).
 add_executable(fake_edge_touch tests/tools/fake_edge_touch.c)

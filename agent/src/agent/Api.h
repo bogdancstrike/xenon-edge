@@ -110,6 +110,7 @@ private:
     bool m_colorPending = false;
 
     rules::Config m_rules;
+    QSet<quint64> m_procClients;   // sensors subscribers that asked for top processes
     QJsonObject m_pages;        // pages.json, the agent being its only writer
     qint64 m_pagesRev = 1;      // bumped per change; pages.set may name a base
     bool commitPages(const QJsonObject& doc, QString& error);

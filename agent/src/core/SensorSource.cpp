@@ -660,6 +660,7 @@ void SensorSource::poll()
     m_snap.notifyActive = m_notify.active();
     m_snap.notifyError = m_notify.error();
     kickUnitsQuery(); // likewise
+    m_extras.poll(m_snap.extra, m_netName, m_netRx, m_netTx);
     emit updated(m_snap);
 }
 

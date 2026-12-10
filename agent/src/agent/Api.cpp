@@ -533,7 +533,7 @@ QJsonObject Api::sensorSnapshot() const
             { QStringLiteral("body"), n.body },
             { QStringLiteral("whenMs"), double(n.when.toMSecsSinceEpoch()) } });
 
-    return QJsonObject{ { QStringLiteral("notifications"), notes },
+    QJsonObject o = QJsonObject{ { QStringLiteral("notifications"), notes },
                         { QStringLiteral("notifyActive"), m_snap.notifyActive },
                         { QStringLiteral("notifyError"), m_snap.notifyError },
                         { QStringLiteral("nowPlaying"), playing },
@@ -571,6 +571,9 @@ QJsonObject Api::sensorSnapshot() const
                         { QStringLiteral("failedUnits"), m_snap.failedUnits },
                         { QStringLiteral("failedUnitNames"),
                           QJsonArray::fromStringList(m_snap.failedUnitNames) } };
+    for (auto it = m_snap.extra.constBegin(); it != m_snap.extra.constEnd(); ++it)
+        o.insert(it.key(), it.value());
+    return o;
 }
 
 QJsonObject Api::systemSnapshot() const
@@ -1145,6 +1148,8 @@ void Api::onClientGone(quint64 client)
     // more, so hand it back to the desktop.
     if (client == m_stageOwner && m_displayMode == QLatin1String("theme"))
         setDisplayMode(QStringLiteral("desktop"), 0);
+    m_procClients.remove(client);
+    m_sensors->setProcessesWanted(!m_procClients.isEmpty());
     const auto affected = m_subs.dropClient(client);
     if (affected.count(kSensorsTopic))
         syncSensorStreaming();
@@ -1700,6 +1705,11 @@ void Api::registerMethods()
             m_subs.subscribe(kSensorsTopic, client, p.value(QStringLiteral("intervalMs")).toInt(0));
         else
             m_subs.unsubscribe(kSensorsTopic, client);
+        if (on && p.value(QStringLiteral("processes")).toBool())
+            m_procClients.insert(client);
+        else if (!on || p.contains(QStringLiteral("processes")))
+            m_procClients.remove(client);
+        m_sensors->setProcessesWanted(!m_procClients.isEmpty());
         syncSensorStreaming();
         r.insert(QStringLiteral("subscribed"), m_subs.isSubscribed(kSensorsTopic, client));
         r.insert(QStringLiteral("subscribers"), m_subs.subscribers(kSensorsTopic));

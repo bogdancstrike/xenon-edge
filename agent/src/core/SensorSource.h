@@ -6,6 +6,10 @@
 // nvidia-smi; no root, no daemon.
 #pragma once
 
+#include "core/SystemExtras.h"
+
+#include <QJsonObject>
+
 #include "core/Gpus.h"
 #include "core/MprisWatcher.h"
 #include "core/NotificationWatcher.h"
@@ -86,6 +90,10 @@ struct SensorSnapshot {
     // playing" from "there is no session bus here", which the panel has to
     // tell apart to stay honest.
     NowPlaying nowPlaying;
+
+    // Per-core load, load average, swap, mounts, battery, interface totals and
+    // addresses, top processes: flat fields merged into the sensors event.
+    QJsonObject extra;
     bool sessionBusOk = false;
 
     // Desktop notifications, newest first. notifyActive separates "nothing has
@@ -109,6 +117,8 @@ struct NetInterface {
 class SensorSource : public QObject {
     Q_OBJECT
 public:
+    // The process scan runs only while some client asks for it.
+    void setProcessesWanted(bool on) { m_extras.setProcessesWanted(on); }
     explicit SensorSource(QObject* parent = nullptr);
 
     void start(int intervalMs = 1000);
@@ -187,6 +197,7 @@ private:
     QString m_netSelection;               // empty = automatic
     quint64 m_netRx = 0;
     quint64 m_netTx = 0;
+    SystemExtras m_extras;
     qint64 m_netLastMs = 0;
     QString m_diskName;
     quint64 m_diskRead = 0;
