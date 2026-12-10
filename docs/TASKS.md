@@ -6,16 +6,15 @@ work stands.
 
 ## Where things stand
 
-- **Now:** committing the dashboard batch (widget library, pages, layout editor with grid + canvas,
-  page strip, Home page); then Launcher plugin, plugin import + docs, Discord plugin, rich Settings.
-- **Last done:** layout editor (drag/resize/palette drop/undo, iCUE-style settings + personalization),
-  canvas pages (free placement, layers, smart guides), 14-template gallery, Home page, M2 pages
-  RPCs, extra sensors. Earlier: M1 touch ownership, Alt+` shortcut.
+- **Now:** between batches. Installed .deb in `build/` has everything up to the Launcher plugin.
+- **Last done:** Launcher plugin (2e2197f); before it the dashboard batch: 43 widgets, layout
+  editor (grid + canvas), page strip with deploy, template gallery, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** a real Alt+` keypress test needs an unlocked session. Real-finger
-  M1 checks need the touch controller (27c0:0859), which is off USB again (it came back briefly
-  at ~22:40 with 163 frames, then dropped). Cable or port worth checking.
-- **Next:** Launcher plugin, plugin import, Discord plugin, rich Settings, then remaining specs
-  (`edgeline touch doctor` / `touch record`, M0 CI + HARDWARE.md, M3 rest, M4 plugin host ...).
+  M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
+- **Next, in order:** easy plugin import + "write a plugin" docs; Discord plugin (Sidekick /
+  My Discord Widget look, high priority); rich Settings page; widgets towards ~100; remake and
+  extend page templates (incl. canvas ones); then the remaining specs (touch doctor/record, M0 CI +
+  HARDWARE.md, M3 design-system rest, M4 plugin host, M5 plugins, M6).
 
 ## Owner requests (UI)
 
