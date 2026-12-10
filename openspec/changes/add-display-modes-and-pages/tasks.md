@@ -19,16 +19,16 @@
 - [ ] 3.6 Settings: combo recorder, threshold slider, ring delay, back-end status line, GNOME conflict detection and rebind (AC-2.5, AC-2.6)
 
 ## 4. Pages
-- [ ] 4.1 JSON Schema `pages.schema.json`. `Pages` store with atomic writes. RPCs `pages.list/get/set/activate/create/delete/reorder`; event `pages`
-- [ ] 4.2 Migration from `panel-prefs.json` (AC-2.8)
-- [ ] 4.3 Two-finger horizontal swipe changes page. Page dots overlay
+- [x] 4.1 JSON Schema `pages.schema.json`. `Pages` store with atomic writes. RPCs `pages.list/get/set/activate/create/delete/reorder`; event `pages` (done as `pages.get/set/activate` + `pages` event; create/delete/reorder go through `pages.set` with `baseRev` conflict detection; `layout: grid|canvas` added)
+- [x] 4.2 Migration from `panel-prefs.json` (AC-2.8) (from `panel.json`: theme, page, hidden tiles)
+- [ ] 4.3 Two-finger horizontal swipe changes page. Page dots overlay (partial: any gesture can be bound to dashboard-page-next/previous; no default binding or dots yet)
 
 ## 5. Stage
 - [ ] 5.1 Stage window (Xwayland ozone, class `edgeline-stage`), placement through the companion or Electron bounds
 - [ ] 5.2 Layer architecture. Move ripple and calibration into overlays. Remove the three old windows (AC-2.9)
 - [ ] 5.3 Hide/show with throttling and plugin visibility messages. Re-show at most 150 ms (AC-2.10)
 - [ ] 5.4 Touch-to-DOM translator in main (tap, drag, wheel with momentum, long press) (AC-2.11)
-- [ ] 5.5 Page picker overlay: cards with live thumbnails (rendered at 1/8 scale on page change), keyboard and touch navigation (AC-2.2, AC-2.3)
+- [ ] 5.5 Page picker overlay (partial: the control window's page strip has live thumbnails, edit vs "Show on panel", PgUp/PgDn; no on-panel overlay yet): cards with live thumbnails (rendered at 1/8 scale on page change), keyboard and touch navigation (AC-2.2, AC-2.3)
 - [ ] 5.6 Hold-progress ring overlay
 
 ## 6. Control window

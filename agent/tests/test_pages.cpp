@@ -37,6 +37,36 @@ int main()
     CHECK(!pages::validate(doc({}, 3, 6), &err));
     CHECK(!pages::validate(doc({}, 17, 6), &err));
     CHECK(pages::validate(doc({}, 4, 4), &err));
+    // canvas pages: fixed 320 x 90 lattice, tiles may overlap, still bounded
+    {
+        auto canvasDoc = [](QJsonArray tiles, int cols = pages::kCanvasCols, int rows = pages::kCanvasRows) {
+            QJsonObject d = doc(tiles, cols, rows);
+            QJsonArray ps = d.value("pages").toArray();
+            QJsonObject p = ps.at(0).toObject();
+            p.insert("layout", "canvas");
+            ps[0] = p;
+            d.insert("pages", ps);
+            return d;
+        };
+        CHECK(pages::validate(canvasDoc({ t("a", 0, 0, 100, 40), t("b", 50, 20, 100, 40) }), &err));
+        CHECK(!pages::validate(canvasDoc({ t("a", 300, 0, 40, 10) }), &err));
+        CHECK(err.contains("does not fit"));
+        CHECK(!pages::validate(canvasDoc({}, 16, 6), &err));
+        CHECK(err.contains("canvas"));
+        QJsonObject bad = doc({});
+        QJsonArray ps = bad.value("pages").toArray();
+        QJsonObject p0 = ps.at(0).toObject();
+        p0.insert("layout", "free");
+        ps[0] = p0;
+        bad.insert("pages", ps);
+        CHECK(!pages::validate(bad, &err));
+        const QJsonObject n = pages::normalise(canvasDoc({ t("a", 0, 0, 19, 13) }));
+        const QJsonObject np = n.value("pages").toArray().at(0).toObject();
+        CHECK(np.value("layout").toString() == "canvas");
+        CHECK(np.value("tiles").toArray().at(0).toObject().value("slot").toString() == "S");
+        const QJsonObject g = pages::normalise(doc({ t("a", 0, 0, 1, 1) }));
+        CHECK(g.value("pages").toArray().at(0).toObject().value("layout").toString() == "grid");
+    }
     // non-integer geometry
     QJsonObject half = t("a", 0, 0, 1, 1);
     half.insert("x", 0.5);

@@ -58,9 +58,10 @@ QJsonObject page(const char* id, const char* name, const QString& skin, const QJ
 
 } // namespace
 
-QString slotFor(int w, int h)
+QString slotFor(int w, int h, bool canvas)
 {
-    const int area = w * h;
+    // One cell of the default 16 x 6 grid is about 19 x 13 lattice units.
+    const double area = canvas ? (w / 19.0) * (h / 13.0) : double(w * h);
     if (area <= 4) return QStringLiteral("S");
     if (area <= 12) return QStringLiteral("M");
     if (area <= 24) return QStringLiteral("L");
@@ -100,10 +101,17 @@ bool validate(const QJsonObject& doc, QString* error)
         if (name.size() > 32)
             return fail(QStringLiteral("%1: name is longer than 32 characters").arg(label));
 
+        const QString layout = p.value(QStringLiteral("layout")).toString(QStringLiteral("grid"));
+        if (layout != QLatin1String("grid") && layout != QLatin1String("canvas"))
+            return fail(QStringLiteral("%1: layout must be grid or canvas").arg(label));
+        const bool canvas = layout == QLatin1String("canvas");
         const QJsonObject grid = p.value(QStringLiteral("grid")).toObject();
         const int cols = grid.value(QStringLiteral("cols")).toInt();
         const int rows = grid.value(QStringLiteral("rows")).toInt();
-        if (cols < kMinGrid || cols > kMaxGrid || rows < kMinGrid || rows > kMaxGrid)
+        if (canvas && (cols != kCanvasCols || rows != kCanvasRows))
+            return fail(QStringLiteral("%1: a canvas page is %2 x %3 units")
+                            .arg(label).arg(kCanvasCols).arg(kCanvasRows));
+        if (!canvas && (cols < kMinGrid || cols > kMaxGrid || rows < kMinGrid || rows > kMaxGrid))
             return fail(QStringLiteral("%1: the grid must be %2 to %3 cells each way")
                             .arg(label).arg(kMinGrid).arg(kMaxGrid));
 
@@ -132,6 +140,8 @@ bool validate(const QJsonObject& doc, QString* error)
                                 .arg(label, tid).arg(cols).arg(rows));
             if (o.contains(QStringLiteral("props")) && !o.value(QStringLiteral("props")).isObject())
                 return fail(QStringLiteral("%1: tile %2 settings must be an object").arg(label, tid));
+            if (canvas)
+                continue;   // layered, not tiled
             for (int yy = y; yy < y + h; ++yy)
                 for (int xx = x; xx < x + w; ++xx) {
                     int& cell = owner[size_t(yy * cols + xx)];
@@ -159,11 +169,14 @@ QJsonObject normalise(const QJsonObject& doc)
             p.insert(QStringLiteral("orientation"), QStringLiteral("landscape"));
         if (!p.contains(QStringLiteral("inputLock")))
             p.insert(QStringLiteral("inputLock"), QJsonValue::Null);
+        if (p.value(QStringLiteral("layout")).toString() != QLatin1String("canvas"))
+            p.insert(QStringLiteral("layout"), QStringLiteral("grid"));
+        const bool canvas = p.value(QStringLiteral("layout")).toString() == QLatin1String("canvas");
         QJsonArray tilesOut;
         for (const QJsonValue& tv : p.value(QStringLiteral("tiles")).toArray()) {
             QJsonObject t = tv.toObject();
             t.insert(QStringLiteral("slot"), slotFor(t.value(QStringLiteral("w")).toInt(),
-                                                     t.value(QStringLiteral("h")).toInt()));
+                                                     t.value(QStringLiteral("h")).toInt(), canvas));
             if (!t.value(QStringLiteral("props")).isObject())
                 t.insert(QStringLiteral("props"), QJsonObject{});
             tilesOut.append(t);

@@ -14,6 +14,10 @@ namespace xen::pages {
 
 constexpr int kMinGrid = 4;
 constexpr int kMaxGrid = 16;
+// A canvas page places tiles freely on an 8 px lattice over the 2560 x 720
+// panel instead of on cells; its tiles may overlap, later ones on top.
+constexpr int kCanvasCols = 320;
+constexpr int kCanvasRows = 90;
 constexpr int kMaxPages = 32;
 constexpr int kMaxTiles = 96;
 constexpr qsizetype kMaxDocBytes = 6 * 1024 * 1024;   // room for a few photo tiles
@@ -31,7 +35,8 @@ QJsonObject normalise(const QJsonObject& doc);
 // single-page panel prefs (theme, page, hidden tiles) into System and Media.
 QJsonObject fromPanelPrefs(const QJsonObject& prefs);
 
-// The slot name for a tile size, from its area in grid cells.
-QString slotFor(int w, int h);
+// The slot name for a tile size, from its area in grid cells. On a canvas
+// the size is in lattice units and is measured against a 16 x 6 cell.
+QString slotFor(int w, int h, bool canvas = false);
 
 } // namespace xen::pages

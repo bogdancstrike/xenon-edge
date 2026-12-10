@@ -42,3 +42,30 @@ The user SHALL be able to create a blank page, duplicate, rename, reorder and de
 #### Scenario: Duplicate before editing
 - **WHEN** the user duplicates "Gaming" and edits the copy
 - **THEN** the original "Gaming" page is unchanged
+
+### Requirement: Canvas pages
+A page SHALL have a `layout` of `grid` (default) or `canvas`. A canvas page SHALL place tiles on
+an 8 px lattice over the 2560 x 720 panel (`grid` fixed at 320 x 90), SHALL allow tiles to
+overlap with later tiles drawn on top, and SHALL still keep every tile inside the panel.
+Converting a page between layouts SHALL keep each tile where it was on the glass as nearly as the
+target allows, and SHALL report tiles that cannot fit a grid before removing any.
+
+#### Scenario: Overlap allowed on a canvas only
+- **GIVEN** two tiles whose rectangles intersect
+- **WHEN** they are saved on a canvas page
+- **THEN** `pages.set` accepts the document
+- **AND** the same tiles on a grid page are refused with "tile b overlaps a"
+
+#### Scenario: Canvas bounds
+- **WHEN** a canvas tile would extend past 320 x 90 units
+- **THEN** `pages.set` is refused with "does not fit"
+
+### Requirement: Editing is separate from deploying
+The layout editor SHALL edit any page without changing which page the panel shows, and SHALL
+offer an explicit "Show on panel" action that makes the edited page active.
+
+#### Scenario: Edit without deploying
+- **GIVEN** the panel shows page System
+- **WHEN** the user selects page Media in the editor and moves a tile
+- **THEN** the panel still shows System
+- **AND** after "Show on panel" the panel shows Media

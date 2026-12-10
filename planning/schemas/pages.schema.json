@@ -3,21 +3,50 @@
   "$id": "https://edgeline.dev/schemas/pages-v1.json",
   "title": "EdgeLine pages v1",
   "type": "object",
-  "required": ["version", "active", "pages"],
+  "required": [
+    "version",
+    "active",
+    "pages"
+  ],
   "properties": {
-    "version": { "const": 1 },
-    "active": { "type": "string" },
+    "version": {
+      "const": 1
+    },
+    "active": {
+      "type": "string"
+    },
     "defaults": {
       "type": "object",
       "properties": {
-        "inputLock": { "type": "boolean" },
-        "startupMode": { "enum": ["last", "theme", "desktop"] },
+        "inputLock": {
+          "type": "boolean"
+        },
+        "startupMode": {
+          "enum": [
+            "last",
+            "theme",
+            "desktop"
+          ]
+        },
         "hotkey": {
           "type": "object",
           "properties": {
-            "combo": { "type": "string", "examples": ["Alt+grave"] },
-            "holdMs": { "type": "integer", "minimum": 400, "maximum": 3000 },
-            "ringMs": { "type": "integer", "minimum": 0, "maximum": 1000 }
+            "combo": {
+              "type": "string",
+              "examples": [
+                "Alt+grave"
+              ]
+            },
+            "holdMs": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 3000
+            },
+            "ringMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
           }
         }
       }
@@ -27,37 +56,114 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "name", "skin", "orientation", "grid", "tiles"],
+        "required": [
+          "id",
+          "name",
+          "skin",
+          "orientation",
+          "grid",
+          "tiles"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$" },
-          "name": { "type": "string", "maxLength": 32 },
-          "skin": { "type": "string" },
-          "orientation": { "enum": ["landscape", "portrait"] },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "skin": {
+            "type": "string"
+          },
+          "orientation": {
+            "enum": [
+              "landscape",
+              "portrait"
+            ]
+          },
           "grid": {
             "type": "object",
-            "required": ["cols", "rows"],
+            "required": [
+              "cols",
+              "rows"
+            ],
             "properties": {
-              "cols": { "type": "integer", "minimum": 4, "maximum": 16 },
-              "rows": { "type": "integer", "minimum": 4, "maximum": 16 }
+              "cols": {
+                "type": "integer",
+                "minimum": 4,
+                "maximum": 16
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 4,
+                "maximum": 16
+              }
             }
           },
-          "inputLock": { "type": ["boolean", "null"] },
+          "inputLock": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "tiles": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["id", "plugin", "slot", "x", "y", "w", "h"],
+              "required": [
+                "id",
+                "plugin",
+                "slot",
+                "x",
+                "y",
+                "w",
+                "h"
+              ],
               "properties": {
-                "id": { "type": "string" },
-                "plugin": { "type": "string" },
-                "slot": { "enum": ["S", "M", "L", "XL"] },
-                "x": { "type": "integer", "minimum": 0 },
-                "y": { "type": "integer", "minimum": 0 },
-                "w": { "type": "integer", "minimum": 1 },
-                "h": { "type": "integer", "minimum": 1 },
-                "props": { "type": "object" }
+                "id": {
+                  "type": "string"
+                },
+                "plugin": {
+                  "type": "string"
+                },
+                "slot": {
+                  "enum": [
+                    "S",
+                    "M",
+                    "L",
+                    "XL"
+                  ]
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "w": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "props": {
+                  "type": "object"
+                }
               }
             }
+          },
+          "layout": {
+            "enum": [
+              "grid",
+              "canvas"
+            ],
+            "default": "grid",
+            "description": "grid: tiles on cells (grid.cols 4..16 x grid.rows 4..16), no overlap. canvas: free placement on an 8 px lattice, grid fixed at 320 x 90, tiles may overlap and later tiles draw on top."
           }
         }
       }
