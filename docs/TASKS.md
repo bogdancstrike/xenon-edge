@@ -6,11 +6,25 @@ work stands.
 
 ## Where things stand
 
-- **Now:** M0 `harden-agent-runtime`, remaining items: `edgeline perf` CLI, edge-display.js using the
-  agent identity, MPRIS async, XI2 reader fixes, CI workflow, HARDWARE.md, .deb build and install.
-- **Last done:** agent hardening core landed and tested on the real machine (AC-0.1 to AC-0.4
-  pass; NVML matches nvidia-smi; the Edge is identified by EDID through Mutter).
-- **Next:** finish M0, then look at the owner's Elgato widgets in `~/workspace/dev/plugins-xenon-envato`.
+- **Now:** owner's UI requests (below), then a Documentation page in the sidebar, then M1 touch
+  (spike started: digitizer is `event4`, uaccess rule installed and working).
+- **Last done:** dashboard toggle stuck "on" fixed; auto brightness by time of day; slider
+  double-click reset; input source shows USB-C/HDMI; footer links to this repo.
+- **Next:** Documentation page; M1 evdev touch ownership; remaining M0 (edge-display.js, XI2, CI,
+  HARDWARE.md).
+
+## Owner requests (UI)
+
+| Task | State | Notes |
+|---|---|---|
+| Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
+| Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |
+| Input source shows DisplayPort-1 although connected by USB-C | done | not a bug in detection: USB-C video is DP Alt Mode and the firmware reports it as 0x0f "DisplayPort-1". Chips now read **USB-C** / **HDMI**; the scaler's 5 phantom codes (VGA, DVI...) are behind "+5 codes" |
+| Auto brightness by hour (no webcam) | done | agent `AutoBrightness` + `core/BrightnessSchedule` (points with 30 min ramps, default 07:00 80 %, 18:00 60 %, 21:00 35 %, 23:00 15 %); a manual change pauses it until the next point; RPCs `autoBrightness.get/set/resume`; verified writing the real panel. UI card: doing |
+| Dashboard toggle can be switched on but never off (stuck in Theme) | done | race: main sent `dashboard-status` before the reply and the renderer then flipped the flag back; now decides from main's state and sets, never flips. on/off x4 verified |
+| Documentation page in the sidebar (all features, how to set and use) | pending | |
+| ~10 preconfigured pages + personal pages | pending (specified) | M2, AC-2.13..2.15 |
+| Touch | doing | M1 below |
 
 ## Open questions for the product owner
 
@@ -38,11 +52,11 @@ work stands.
 | 1.1 Async-signal-safe shutdown (B1, AC-0.1) | done | self-pipe (`core/UnixSignals`) rather than signalfd, because a blocked mask is inherited by children; soak 100x5: worst exit 79 ms |
 | 1.2 LoopLagProbe + histogram (AC-0.2) | done | `core/PerfProbe`: 1 s idle tick, 10 ms for 5 min after any `agent.perf` (wakeup budget); 60 s at 10 Hz passes |
 | 1.3 Spawn counter around every QProcess start (AC-0.3) | done | `core/Spawn`; 1200 hot-path calls, +0 spawns |
-| 1.4 `agent.perf` RPC + `edgeline perf` | doing | RPC done; CLI pending |
+| 1.4 `agent.perf` RPC + `edgeline perf` | done | `edgeline perf [--sample N] [--json]` |
 | 2.1 ToolInfo cache (async, once) (B2) | done | paths from an in-process PATH lookup, versions asked once |
 | 2.2 `systemSnapshot()` reads only the cache | done | colord state is cached too; `color.setProfile` replies later (deferred) |
 | 2.3 SensorSource: no `waitForFinished` | done | async lspci; failed units over systemd D-Bus every 30 s (was `systemctl` every tick) |
-| 2.4 NVML via dlopen (AC-0.6) | done | matches nvidia-smi to the unit (memory v2 API); 10-min soak still to run |
+| 2.4 NVML via dlopen (AC-0.6) | done | 10-min soak on the installed agent: 599 samples, 0 nvidia-smi, values match (`tests/integration/soak_nvml.py`) |
 | 2.5 TouchControl: Tier 1 Unsupported, no spawns; Tier 3 XIQueryDevice | done | `x11/XiTopology`, cached and invalidated on XI_HierarchyChanged; Tier 3 writes still use xinput |
 | 3.1 RpcServer per-connection ids, release on disconnect (B8, AC-0.4) | done | plus deferred replies |
 | 3.2 `sensors.subscribe/unsubscribe`, `touch.subscribe/unsubscribe`; `*.stream` aliases | done | |
@@ -57,7 +71,7 @@ work stands.
 | 7.1 CI perf job | pending | |
 | 7.2 Signal soak test (100 x SIGTERM, 5 clients) | done | `ctest -L slow` |
 | 7.3 Display table tests | done | real EDIDs |
-| 2.6 (extra) MprisWatcher: blocking D-Bus reads on every sensor tick | pending | found during M0; move to async |
+| 2.6 (extra) MprisWatcher: blocking D-Bus reads on every sensor tick | done | ListNames + GetAll async, controls sent without waiting; unit test + fake MPRIS player end to end |
 | Build `.deb` into `build/`, install, test on hardware | done | `bash packaging/deb/build.sh` → `build/edgeline_0.8.0~alpha.1_amd64.deb`; installed and tested on the Edge |
 | (extra) EdgeDevice HID poll blocked the loop ~55 ms every 2 s | done | found on hardware with `agent.perf`; now a udev hotplug monitor (`linux/UdevMonitor`): lagMax 54.7 → 0.26 ms, CPU 0.56 → 0.09% |
 
@@ -77,7 +91,7 @@ work stands.
 
 | Milestone | State |
 |---|---|
-| M1 add-evdev-touch-ownership | pending |
+| M1 add-evdev-touch-ownership | doing (spike: `event4` = hid-multitouch digitizer, 15 slots, X 0..16383, Y 0..9599; `udev/61-edgeline-touch.rules` grants uaccess to 27c0:0859 only) |
 | M1b add-gnome-shell-companion | pending |
 | M2 add-display-modes-and-pages | pending |
 | M3 add-design-system | pending |
