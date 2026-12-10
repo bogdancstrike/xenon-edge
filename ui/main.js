@@ -744,9 +744,8 @@ ipcMain.handle('autostart-get', () => ({ enabled: autostartEnabled() }));
 ipcMain.handle('autostart-set', (_e, on) => setAutostart(!!on));
 
 ipcMain.handle('dashboard', (_e, on) => {
-  if (on) return openDashboardWindow();
-  closeDashboardWindow();
-  return { ok: true };
+  const r = on ? openDashboardWindow() : (closeDashboardWindow(), { ok: true });
+  return { ...r, open: !!dashWindow };
 });
 ipcMain.handle('dashboard-state', () => ({ open: !!dashWindow }));
 // The panel's theme, page and tile visibility, written the moment they change.

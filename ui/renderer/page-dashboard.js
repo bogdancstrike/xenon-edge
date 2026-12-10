@@ -127,9 +127,16 @@ function setDashTheme(id) {
 async function toggleDashboard() {
   dashUi.error = '';
   try {
-    const r = await api.dashboard(!dashUi.open);
+    // Decide from the main process's view, not ours: the window can also be
+    // opened from the tray, a gesture or --restore. And never flip after the
+    // await: main sends dashboard-status before the reply arrives, so a flip
+    // undid that update and left the toggle stuck showing "stopped" while the
+    // panel stayed on, with every click asking to open it again.
+    const cur = await api.dashboardState().catch(() => ({ open: dashUi.open }));
+    const want = !cur.open;
+    const r = await api.dashboard(want);
     if (!r.ok) { dashUi.error = r.error || 'could not toggle the dashboard window'; render(); return; }
-    dashUi.open = !dashUi.open;
+    dashUi.open = typeof r.open === 'boolean' ? r.open : want;
     if (dashUi.open) setTimeout(pushDashLayout, 400);
   } catch (err) {
     dashUi.error = err.message;
