@@ -493,3 +493,70 @@ body.preview { cursor: default; }
 /* A canvas page: the grid becomes an 8 px lattice with no gutters or margin,
    so each tile's place and size are its own. */
 #board.canvas { padding: 0; gap: 0; }
+
+/* ----------------------------------------------------------------- launcher */
+.w-launcher2 { gap: clamp(4px, 2cqmin, 12px); }
+.w-launcher2 .lhead { display: flex; align-items: center; gap: .5em; min-height: 0; flex: none; font-size: clamp(12px, min(8cqh, 3.2cqw), 22px); color: var(--text2); }
+.w-launcher2 .lback { width: 1.8em; height: 1.8em; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--item); border: 1px solid var(--btn-line); }
+.w-launcher2 .ltitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+.w-launcher2 .lgrid { flex: 1; min-height: 0; display: grid; gap: clamp(5px, 2.2cqmin, 14px); grid-auto-rows: minmax(0, 1fr); }
+.w-launcher2.ly-row .lgrid { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.w-launcher2.ly-dock .lgrid { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: .35em; border-radius: 22px; background: color-mix(in srgb, var(--item) 70%, transparent); border: 1px solid var(--btn-line); }
+.w-launcher2.ly-list .lgrid { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); }
+.w-launcher2 .lbtn {
+  --lc: var(--accent);
+  position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35em;
+  border-radius: 14px; padding: .35em; background: var(--item); border: 1px solid var(--btn-line); overflow: hidden;
+  transition: transform .12s ease, background .2s, box-shadow .2s;
+}
+.w-launcher2 .lbtn:active { transform: scale(.95); }
+.w-launcher2.lb-beside .lbtn, .w-launcher2.ly-list .lbtn { flex-direction: row; justify-content: flex-start; padding: .35em .7em; gap: .7em; }
+.w-launcher2.st-glass .lbtn { background: color-mix(in srgb, var(--text) 7%, transparent); backdrop-filter: blur(8px); border-color: color-mix(in srgb, var(--text) 12%, transparent); }
+.w-launcher2.st-outline .lbtn { background: transparent; border: 1.5px solid color-mix(in srgb, var(--lc) 55%, transparent); }
+.w-launcher2.st-bare .lbtn { background: transparent; border-color: transparent; }
+.w-launcher2.st-color .lbtn { background: color-mix(in srgb, var(--lc) 22%, var(--item)); border-color: color-mix(in srgb, var(--lc) 45%, transparent); }
+.w-launcher2.ly-dock .lbtn { background: transparent; border-color: transparent; }
+.w-launcher2 .lbtn.flash { box-shadow: 0 0 0 3px var(--lc), 0 0 30px color-mix(in srgb, var(--lc) 60%, transparent); background: color-mix(in srgb, var(--lc) 25%, var(--item)); }
+.w-launcher2 .lbtn.armed { box-shadow: 0 0 0 2px #f5b83d inset; background: color-mix(in srgb, #f5b83d 16%, var(--item)); animation: lpulse 1s ease-in-out infinite; }
+@keyframes lpulse { 50% { box-shadow: 0 0 0 4px #f5b83d inset; } }
+.w-launcher2 .lbtn { container-type: size; }
+.w-launcher2 .licon {
+  --is: clamp(16px, min(52cqh, 62cqw), 120px);
+  position: relative; flex: none; width: var(--is); height: var(--is); display: flex; align-items: center; justify-content: center;
+}
+.w-launcher2.is-s .licon { --is: clamp(12px, min(36cqh, 44cqw), 80px); }
+.w-launcher2.is-l .licon { --is: clamp(18px, min(64cqh, 74cqw), 170px); }
+.w-launcher2.is-xl .licon { --is: clamp(22px, min(76cqh, 86cqw), 240px); }
+.w-launcher2.lb-hidden .licon { --is: clamp(18px, min(70cqh, 70cqw), 200px); }
+.w-launcher2.ly-list .licon, .w-launcher2.lb-beside .licon { --is: clamp(16px, min(70cqh, 22cqw), 72px); }
+.w-launcher2 .li-plate {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 16%;
+  border-radius: 26%; background: #f4f5f7; box-shadow: 0 2px 10px rgba(0,0,0,.25);
+}
+.w-launcher2.sh-circle .li-plate { border-radius: 50%; padding: 20%; }
+.w-launcher2 .li-img { width: 100%; height: 100%; object-fit: contain; }
+.w-launcher2 .li-fa, .w-launcher2 .li-letter, .w-launcher2 .li-emoji {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 26%;
+  background: var(--lc); color: var(--on-accent, #fff); font-size: calc(var(--is) * .46); font-weight: 600;
+}
+.w-launcher2 .li-emoji { background: transparent; font-size: calc(var(--is) * .8); }
+.w-launcher2.sh-circle .li-fa, .w-launcher2.sh-circle .li-letter, .w-launcher2.sh-circle .li-img { border-radius: 50%; }
+.w-launcher2.sh-square .li-fa, .w-launcher2.sh-square .li-letter { border-radius: 6px; }
+.w-launcher2.sh-circle .li-img { background: color-mix(in srgb, var(--text) 8%, transparent); padding: 12%; box-sizing: border-box; }
+.w-launcher2 .li-folder {
+  width: 100%; height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8%; padding: 10%; box-sizing: border-box;
+  border-radius: 26%; background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.w-launcher2 .li-folder > * { width: 100%; height: 100%; min-width: 0; min-height: 0; font-size: calc(var(--is) * .18); border-radius: 22%; }
+.w-launcher2 .lbadge {
+  position: absolute; right: -6px; top: -6px; min-width: 1.4em; height: 1.4em; padding: 0 .3em; box-sizing: border-box; border-radius: .7em;
+  background: var(--lc); color: var(--on-accent, #fff); font-size: clamp(9px, calc(var(--is) * .22), 16px); display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--card);
+}
+.w-launcher2 .llabel { font-size: clamp(10px, min(13cqh, 12cqw), 24px); color: var(--text2); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-launcher2.ly-list .llabel, .w-launcher2.lb-beside .llabel { font-size: clamp(12px, min(30cqh, 10cqw), 28px); color: var(--text); }
+
+.w-launcher2 .lnote {
+  position: absolute; left: 8%; right: 8%; bottom: 8%; padding: .5em .8em; border-radius: 10px; z-index: 2;
+  background: rgba(20, 8, 8, .92); color: #ffd7d2; border: 1px solid #ff5b4e; font-size: clamp(11px, min(8cqh, 2.6cqw), 18px);
+}

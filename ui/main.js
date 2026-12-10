@@ -8,7 +8,7 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, Tray, ipcMain, screen, shell, nativeTheme,
-        Notification } = require('electron');
+        Notification, dialog } = require('electron');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const net = require('net');
@@ -805,42 +805,57 @@ ipcMain.handle('weather', async (_e, q) => {
 
 // ---- Launcher widget: an http(s) link in the browser, or an installed app by
 // its desktop id. Nothing else: a tile never runs an arbitrary command line.
+// ---- Launcher plugin: apps, links, scripts, commands, saved sites
+const launcher = require('./launcher');
+const launcherApprovals = () => launcher.approvals(path.join(app.getPath('userData'), 'launcher-approved.json'));
+
 ipcMain.handle('launch', async (_e, spec) => {
-  const target = String((spec && spec.target) || '').trim();
-  if (/^https?:\/\//i.test(target)) {
-    await shell.openExternal(target);
-    return { ok: true };
+  try {
+    return await launcher.launch(spec || {}, { openExternal: (u) => shell.openExternal(u), approved: launcherApprovals() });
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
-  const id = target.endsWith('.desktop') ? target : `${target}.desktop`;
-  if (!/^[A-Za-z0-9._-]+\.desktop$/.test(id)) return { ok: false, error: 'not a link or an app id' };
-  const child = require('child_process').spawn('gtk-launch', [id], { detached: true, stdio: 'ignore' });
-  child.on('error', () => {});
-  child.unref();
-  return { ok: true };
 });
 
-// Installed apps, for the launcher's settings.
-ipcMain.handle('apps-list', () => {
-  const dirs = [
-    '/usr/share/applications', '/usr/local/share/applications', '/var/lib/flatpak/exports/share/applications',
-    '/var/lib/snapd/desktop/applications', path.join(os.homedir(), '.local/share/applications'),
-    path.join(os.homedir(), '.local/share/flatpak/exports/share/applications'),
-  ];
-  const apps = new Map();
-  for (const dir of dirs) {
-    let names = [];
-    try { names = fs.readdirSync(dir).filter((n) => n.endsWith('.desktop')); } catch { continue; }
-    for (const n of names) {
-      try {
-        const text = fs.readFileSync(path.join(dir, n), 'utf8');
-        const entry = text.split(/\n\[/)[0];
-        if (/^NoDisplay=true/m.test(entry) || /^Hidden=true/m.test(entry) || !/^Type=Application/m.test(entry)) continue;
-        const name = (entry.match(/^Name=(.+)$/m) || [])[1];
-        if (name && !apps.has(n)) apps.set(n, { id: n, name: name.trim() });
-      } catch { /* unreadable entry */ }
-    }
-  }
-  return [...apps.values()].sort((a, b) => a.name.localeCompare(b.name));
+// Installed apps (with whether each is a web browser), for the launcher's settings.
+ipcMain.handle('apps-list', () => launcher.listApps());
+
+// Icons for launcher buttons: an app's themed icon, or a site's own favicon.
+ipcMain.handle('launcher-icon', async (_e, key) => {
+  const k = String(key || '');
+  if (k.startsWith('app:')) return launcher.appIcon(k.slice(4));
+  if (k.startsWith('url:')) return launcher.siteIcon(k.slice(4), path.join(app.getPath('userData'), 'icon-cache'));
+  return null;
+});
+
+// Approving a script or command happens only here, in the control window,
+// when the user picks a file or confirms a command they typed.
+ipcMain.handle('launcher-approve', (e, spec) => {
+  if (!mainWindow || e.sender !== mainWindow.webContents) return { ok: false, error: 'only the EdgeLine window can approve' };
+  const kind = spec && spec.kind;
+  const target = String((spec && spec.target) || '').trim();
+  if (!target || (kind !== 'script' && kind !== 'command')) return { ok: false, error: 'nothing to approve' };
+  launcherApprovals().add(launcher.approvalKey({ kind, target }));
+  return { ok: true };
+});
+ipcMain.handle('launcher-approved', (_e, spec) => {
+  const target = String((spec && spec.target) || '').trim();
+  return !!target && launcherApprovals().has(launcher.approvalKey({ kind: spec.kind, target }));
+});
+
+ipcMain.handle('launcher-pick-script', async (e) => {
+  if (!mainWindow || e.sender !== mainWindow.webContents) return null;
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Choose a script or program', defaultPath: os.homedir(), properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const file = r.filePaths[0];
+  launcherApprovals().add(launcher.approvalKey({ kind: 'script', target: file }));
+  return file;
+});
+
+ipcMain.handle('bookmark-sources', () => launcher.bookmarkSources());
+ipcMain.handle('bookmarks-read', (_e, id) => {
+  try { return { ok: true, list: launcher.readBookmarks(String(id || '')) }; }
+  catch (err) { return { ok: false, error: err.message }; }
 });
 
 // ---- Alt+` : switch the panel between desktop and dashboard (GNOME keybinding)

@@ -100,7 +100,7 @@ function render() {
     if (!host) continue;
     const active = name === state.tab;
     host.classList.toggle('active', active);
-    if (active && !holdingFormControl(host)) page(host);
+    if (active && (page.selfGuarded || !holdingFormControl(host))) page(host);
   }
   renderChrome();
 

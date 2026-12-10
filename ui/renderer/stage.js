@@ -64,7 +64,7 @@
       try {
         def.render(card, {
           ...ctx,
-          tile: { id: tile.id, w: tile.w, h: tile.h },
+          tile: { id: tile.id, w: tile.w, h: tile.h, px: ctx.page ? W.tileRect(ctx.page, tile) : null },
           props: W.propsOf(def, tile.props),
           act: (kind, payload) => ctx.act(kind, payload, tile),
           rerender: () => renderTileInto(tileEl, tile, ctx),
@@ -109,7 +109,7 @@
       el.dataset.tile = t.id;
       el.style.gridColumn = `${t.x + 1} / span ${t.w}`;
       el.style.gridRow = `${t.y + 1} / span ${t.h}`;
-      renderTileInto(el, t, ctx);
+      renderTileInto(el, t, { ...ctx, page });
       els.set(t.id, el);
       kids.push(el);
     }

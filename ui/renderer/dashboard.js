@@ -48,6 +48,27 @@ function weather(city, units) {
   return hit ? hit.value : null;
 }
 
+// ----------------------------------------------------------- launcher icons
+
+// App icons and site favicons, fetched once per key by the main process (or,
+// in the editor's preview, by the window around it).
+let previewIcons = {};
+const iconCache = new Map();
+let iconRenderQueued = false;
+function icon(key) {
+  if (PREVIEW) {
+    if (!(key in previewIcons)) { previewIcons[key] = null; parent.postMessage({ type: 'need-icon', key }, '*'); }
+    return previewIcons[key];
+  }
+  if (iconCache.has(key)) return iconCache.get(key);
+  iconCache.set(key, null);
+  api.launcherIcon(key).then((data) => {
+    iconCache.set(key, data || null);
+    if (data && !iconRenderQueued) { iconRenderQueued = true; setTimeout(() => { iconRenderQueued = false; render(); }, 150); }
+  }).catch(() => {});
+  return null;
+}
+
 // --------------------------------------------------------------- actions
 
 function setTileProps(tile, patch) {
@@ -67,7 +88,7 @@ function setTileProps(tile, patch) {
 }
 
 function act(kind, payload, tile) {
-  if (PREVIEW) return;
+  if (PREVIEW) return Promise.resolve({ ok: true, preview: true });
   const call = (m, p) => api.call(m, p).catch(() => {});
   switch (kind) {
     case 'media': call('media.control', { action: payload }); break;
@@ -76,7 +97,15 @@ function act(kind, payload, tile) {
     case 'page': call('pages.activate', { id: payload }); break;
     case 'mode': call('mode.toggle', { mode: payload }); break;
     case 'profile': call('profiles.apply', { name: payload }).then(refreshProfiles); break;
-    case 'launch': api.launch(payload).catch(() => {}); break;
+    case 'launch': return api.launch(payload).catch((err) => ({ ok: false, error: err.message }));
+    case 'page-step': call('pages.activate', { step: payload }); break;
+    case 'bright-step': {
+      const v = ddc && ddc.values && ddc.values['10'];
+      if (!v || !(v.max > 0)) break;
+      const next = Math.max(0, Math.min(v.max, Math.round(v.value + payload * v.max / 100)));
+      call('ddc.set', { code: 0x10, value: next });
+      break;
+    }
     case 'props': setTileProps(tile, payload); break;
     default: break;
   }
@@ -100,7 +129,7 @@ function activePage() {
 }
 
 function ctx() {
-  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather } };
+  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon } };
 }
 
 let lastNeeds = '';
@@ -124,7 +153,7 @@ function render() {
 function renderLive() {
   const page = activePage();
   if (!page) return;
-  const c = ctx();
+  const c = { ...ctx(), page };
   for (const t of page.tiles) {
     const def = W.registry[t.plugin];
     const el = tileEls.get(t.id);
@@ -174,6 +203,7 @@ if (PREVIEW) {
       if (m.ddc) ddc = m.ddc;
       if (m.profiles) profiles = m.profiles;
       if (m.weather) previewWeather = { ...previewWeather, ...m.weather };
+      if (m.icons) previewIcons = { ...previewIcons, ...m.icons };
       render();
     }
   });

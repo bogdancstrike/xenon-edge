@@ -129,25 +129,6 @@
   });
 
   W.define({
-    id: 'launcher', name: 'Launcher', category: 'controls', icon: 'fa-solid fa-rocket',
-    desc: 'Buttons that open apps or web pages.',
-    size: { min: [2, 1], def: [6, 2], max: [16, 6] },
-    props: [{ key: 'items', label: 'Buttons (one per line: Label | app id or https:// link)', type: 'launcher',
-      default: 'Files | org.gnome.Nautilus.desktop\nTerminal | org.gnome.Terminal.desktop\nGitHub | https://github.com' }],
-    render(c, { props: p, act }) {
-      c.classList.add('w-launcher');
-      const items = String(p.items || '').split('\n').map((l) => l.split('|').map((x) => x.trim()))
-        .filter((x) => x[0] && x[1]).slice(0, 12);
-      if (!items.length) return none(c, 'no buttons yet', 'add some in the tile’s settings');
-      for (const [label, target] of items) {
-        const web = /^https?:\/\//i.test(target);
-        add(c, button('launch', '', () => act('launch', { target })))
-          .append(h('span', 'glyph', web ? '↗' : label.slice(0, 1).toUpperCase()), h('span', 'label', label));
-      }
-    },
-  });
-
-  W.define({
     id: 'profiles', name: 'Picture profiles', category: 'controls', icon: 'fa-solid fa-layer-group',
     desc: 'Apply a saved picture profile with one tap.',
     size: { min: [2, 1], def: [4, 2], max: [16, 4] },

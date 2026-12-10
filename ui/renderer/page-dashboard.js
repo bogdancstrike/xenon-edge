@@ -279,8 +279,14 @@ function edSyncPreview(force) {
 }
 
 window.addEventListener('message', (e) => {
-  if (!ed.frame || e.source !== ed.frame.contentWindow) return;
   const m = e.data || {};
+  // Any preview (the stage or a thumbnail) may ask for an icon.
+  if (m.type === 'need-icon' && e.source && typeof m.key === 'string') {
+    const src = e.source;
+    api.launcherIcon(m.key).then((data) => { if (data) src.postMessage({ type: 'state', icons: { [m.key]: data } }, '*'); }).catch(() => {});
+    return;
+  }
+  if (!ed.frame || e.source !== ed.frame.contentWindow) return;
   if (m.type === 'preview-ready') { ed.frameReady = true; edSyncPreview(true); }
   if (m.type === 'need-weather') {
     const key = `${(m.city || '').trim().toLowerCase()}|${m.units}`;
@@ -855,6 +861,8 @@ function edField(def, p, tile) {
           el('option', { value: 'auto', selected: props[p.key] === 'auto' || null }, 'As chosen below (automatic)'),
           ...gpus.map((g) => el('option', { value: g.id, selected: props[p.key] === g.id || null }, g.name))));
     }
+    case 'launcher-items':
+      return edLauncherEditor(def, p, tile);
     case 'textarea':
     case 'launcher':
       return el('label', { class: 'ed-col' }, label,
@@ -1192,6 +1200,12 @@ function edBuild() {
   overlay.addEventListener('drop', edDrop);
   ed.frame = frame;
   ed.overlay = overlay;
+  // A committed change is done with its control: let go of it so the next
+  // redraw (which may add fields that depend on it) is not held back.
+  const letGo = (e) => {
+    const t = e.target;
+    if (t && /^(SELECT|INPUT|TEXTAREA)$/.test(t.tagName) && t.type !== 'search') setTimeout(() => { if (document.activeElement === t) t.blur(); }, 0);
+  };
   new ResizeObserver(() => edDrawOverlay()).observe(overlay);
   const part = (name) => (ed.parts[name] = el('div', { class: `ed-part-${name}` }));
   ed.root = el('div', { class: 'ed' },
@@ -1201,6 +1215,17 @@ function edBuild() {
     el('div', { class: 'ed-cols' }, part('palette'), part('inspector')),
     el('div', { class: 'ed-sources' }, part('sources')),
     part('gallery'));
+  ed.root.addEventListener('change', letGo);
+}
+
+// A text field or dropdown being used: rebuilding would take it away mid-edit.
+// Buttons, toggles and checkboxes keep focus after a click and must not
+// block a redraw.
+function edHolding(container) {
+  const a = document.activeElement;
+  if (!a || !container.contains(a)) return false;
+  if (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') return true;
+  return a.tagName === 'INPUT' && !/^(checkbox|radio|file|color|range|button)$/.test(a.type);
 }
 
 function edRebuild(only) {
@@ -1214,14 +1239,20 @@ function edRebuild(only) {
     ed.note ? el('div', { class: 'banner' }, icon('fa-solid fa-circle-info'), el('span', {}, ed.note)) : null);
   if (!page) return;
   if (want('pages')) { fill(p.pages, edPagesBar()); edFeedThumbs(); }
-  if (want('settings') && !p.settings.contains(document.activeElement)) fill(p.settings, edPageSettings());
+  if (want('settings') && !edHolding(p.settings)) fill(p.settings, edPageSettings());
   if (want('palette') && !(only !== 'palette' && p.palette.contains(document.activeElement))) {
     const search = p.palette.querySelector('.ed-search');
     const caret = search && document.activeElement === search ? search.selectionStart : -1;
     fill(p.palette, edPalette());
     if (caret >= 0) { const s = p.palette.querySelector('.ed-search'); s.focus(); s.setSelectionRange(caret, caret); }
   }
-  if (want('inspector') && !p.inspector.contains(document.activeElement)) fill(p.inspector, edInspector());
+  if (want('inspector') && !edHolding(p.inspector)) {
+    const sc = p.inspector.querySelector('.li-bm-list');
+    const keep = sc ? sc.scrollTop : 0;
+    fill(p.inspector, edInspector());
+    const sc2 = p.inspector.querySelector('.li-bm-list');
+    if (sc2) sc2.scrollTop = keep;
+  }
   if (want('sources')) fill(p.sources, gpuPickerCard(), netPickerCard());
   if (want('gallery')) fill(p.gallery, edGallery());
   if (!only) { edDrawOverlay(); edSyncPreview(true); }
@@ -1278,3 +1309,7 @@ api.onEvent((msg) => {
     state.ddcRaw = msg.data;
   }
 });
+
+// The editor guards its own fields (edHolding), so the window's blanket
+// "a field has focus, skip this page" rule would only delay it.
+PAGES.dashboard.selfGuarded = true;
