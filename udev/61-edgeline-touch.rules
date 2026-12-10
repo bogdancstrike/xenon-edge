@@ -1,0 +1,7 @@
+# EdgeLine: give the active seat's user access to the Xeneon Edge touch
+# controller (27c0:0859) so the agent can read and, in Theme mode, exclusively
+# grab it. Scoped to this controller's event nodes only: the hid-multitouch
+# digitizer and its pointer-emulation sibling (grabbed too if it ever emits).
+# Keyboards and mice are never matched. No `input` group membership needed.
+# Numbered 61-* so TAG+="uaccess" is processed before 73-seat-late.rules.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="27c0", ATTRS{idProduct}=="0859", TAG+="uaccess"
