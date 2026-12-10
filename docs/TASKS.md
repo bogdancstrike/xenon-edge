@@ -20,9 +20,13 @@ work stands.
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
 | Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |
 | Input source shows DisplayPort-1 although connected by USB-C | done | not a bug in detection: USB-C video is DP Alt Mode and the firmware reports it as 0x0f "DisplayPort-1". Chips now read **USB-C** / **HDMI**; the scaler's 5 phantom codes (VGA, DVI...) are behind "+5 codes" |
-| Auto brightness by hour (no webcam) | done | agent `AutoBrightness` + `core/BrightnessSchedule` (points with 30 min ramps, default 07:00 80 %, 18:00 60 %, 21:00 35 %, 23:00 15 %); a manual change pauses it until the next point; RPCs `autoBrightness.get/set/resume`; verified writing the real panel. UI card: doing |
+| Auto brightness by hour (no webcam) | done | agent `AutoBrightness` + `core/BrightnessSchedule` (points with 30 min ramps, default 07:00 80 %, 18:00 60 %, 21:00 35 %, 23:00 15 %); a manual change pauses it until the next point; RPCs `autoBrightness.get/set/resume`; verified writing the real panel. UI card done (curve, editable 24-hour points, fade, pause/resume) |
 | Dashboard toggle can be switched on but never off (stuck in Theme) | done | race: main sent `dashboard-status` before the reply and the renderer then flipped the flag back; now decides from main's state and sets, never flips. on/off x4 verified |
-| Documentation page in the sidebar (all features, how to set and use) | pending | |
+| Documentation page in the sidebar (all features, how to set and use) | done | `renderer/page-docs.js`: 9 sections, searchable sticky table of contents; claims checked against the code and package |
+| Window too small: no scrollbar, bottom of pages unreachable | done | `#main` scrolls (upstream hid the overflow); verified at the 940x620 minimum |
+| (found) agent inherited the UI's DevTools listening socket | done | agent closes inherited fds at startup |
+| Dashboard page: more widgets, drag and drop, resize, customise | pending | M2 pages + M3 layout editor; next after this batch |
+| Implement all the specs | doing | in roadmap order: M1 touch, M2 pages, M3 design system + layout editor, M4 plugins ... |
 | ~10 preconfigured pages + personal pages | pending (specified) | M2, AC-2.13..2.15 |
 | Touch | doing | M1 below |
 
