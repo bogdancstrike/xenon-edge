@@ -73,7 +73,12 @@ const DOCS = [
     blocks: [
       ['p', 'A live dashboard drawn on the Edge at its native 2560 × 720: clock and date, CPU and GPU with sparklines, memory, disk, network, now playing with media controls, power draw and notifications.'],
       ['h', 'Turn it on and off'],
-      ['p', 'Dashboard page → the switch next to the title (or the tray’s “Dashboard on panel”). On puts the dashboard on the Edge in front of the desktop; off gives the panel back to the desktop.'],
+      ['p', 'Dashboard page → the switch next to the title, the Touch page’s Desktop / Dashboard buttons, the tray’s “Dashboard on panel”, or the keyboard: Alt + ` (the key above Tab). On puts the dashboard on the Edge in front of the desktop; off gives the panel back to the desktop.'],
+      ['dl', [
+        ['Alt + `', 'Installed as a GNOME keyboard shortcut the first time EdgeLine starts. GNOME normally uses Alt + ` for “switch windows of an app”; that one moves to Super + ` only, and comes back if you turn the shortcut off in Settings.'],
+        ['From a terminal', 'edgeline mode toggle, edgeline mode dashboard, edgeline mode desktop. Bind any of them to another key in GNOME Settings → Keyboard → Custom Shortcuts if you prefer.'],
+      ]],
+      ['note', 'GNOME ignores custom shortcuts on the lock screen, so Alt + ` works only once you are logged in.'],
       ['h', 'Customise'],
       ['dl', [
         ['Page', 'System (all tiles) or Media (now playing and notifications get the room).'],
@@ -88,13 +93,21 @@ const DOCS = [
   {
     id: 'touch', icon: 'fa-solid fa-hand-pointer', title: 'Touch',
     blocks: [
-      ['p', 'The Edge has a 10-point touch screen. On a GNOME Wayland desktop, touch works out of the box as a normal touchscreen.'],
+      ['p', 'The Edge has a 10-point touch screen. Who receives a touch depends on what the panel shows.'],
       ['dl', [
-        ['Touch test', 'Touch the panel and see each contact drawn live, to check the digitizer.'],
-        ['Calibration', 'Five targets on the panel itself. The residual error is shown before anything is saved, so a bad run can be redone.'],
-        ['Modes (X11 sessions only)', 'Off, Main cursor, Own pointer, Ripple only. These use xinput, which only exists on X11.'],
+        ['Desktop', 'The Edge is an ordinary touchscreen for GNOME: tap, scroll, drag. EdgeLine maps it to the Edge (GNOME Settings stores which monitor a touchscreen belongs to), so a touch never lands on your other monitor.'],
+        ['Dashboard', 'EdgeLine owns touch exclusively: taps press the dashboard’s buttons, gestures run their actions, the lock zone applies, and nothing reaches the desktop. If EdgeLine stops or crashes, the kernel gives touch back to the desktop at once.'],
       ]],
-      ['note', 'In progress: EdgeLine taking over touch directly from the kernel. That brings gestures (swipes, taps, long press, pinch) bound to actions, a lock zone where touches are ignored, and blocking desktop touch while the dashboard is shown. Until it lands, the Gestures and Lock zone cards are greyed out.'],
+      ['p', 'The Touch page shows who owns touch right now and switches between the two.'],
+      ['h', 'Gestures'],
+      ['p', 'Turn Gestures on and bind each one (swipe left/right/up/down, two-finger swipes, long press, pinch, tap) to an action: next page, brightness up or down, play/pause, next track, and more. “Show more” lists every gesture. Gestures act while the dashboard is on the panel.'],
+      ['h', 'Lock zone'],
+      ['p', 'Pick an edge and a width: touches that start in that band are ignored, so a palm resting on the panel cannot press anything. Applies while the dashboard is on the panel.'],
+      ['h', 'Touch test'],
+      ['p', 'Touch the panel and every contact is drawn live in the box, with its coordinates.'],
+      ['h', 'Permissions'],
+      ['p', 'The .deb installs a udev rule giving the logged-in user access to the Edge’s touch controller (and nothing else). If the Touch page says “no digitizer”, unplug and replug the Edge’s USB cable once after installing.'],
+      ['note', 'X11 sessions also get the xinput pointer modes (Off, Main cursor, Own pointer, Ripple only) and 5-point matrix calibration, at the bottom of the Touch page.'],
     ],
   },
   {
@@ -126,7 +139,7 @@ const DOCS = [
     id: 'cli', icon: 'fa-solid fa-terminal', title: 'Command line',
     blocks: [
       ['p', 'Everything the window does is available from a terminal through the edgeline command.'],
-      ['code', 'edgeline status                 # panel, DDC and touch at a glance\nedgeline get backlight\nedgeline set backlight 60\nedgeline gain 255 240 230       # RGB gain in one go\nedgeline profile save Evening\nedgeline profile apply Evening\nedgeline reset colour           # factory | brightness | colour\nedgeline perf --sample 10       # agent loop lag, CPU, memory\nedgeline watch sensors          # pushed events as JSON lines\nedgeline methods                # every method the agent answers\nedgeline call ddc.set \'{"code":16,"value":50}\''],
+      ['code', 'edgeline status                 # panel, DDC and touch at a glance\nedgeline get backlight\nedgeline set backlight 60\nedgeline gain 255 240 230       # RGB gain in one go\nedgeline profile save Evening\nedgeline profile apply Evening\nedgeline reset colour           # factory | brightness | colour\nedgeline perf --sample 10       # agent loop lag, CPU, memory\nedgeline mode toggle            # desktop <-> dashboard (Alt+`)\nedgeline watch sensors          # pushed events as JSON lines\nedgeline methods                # every method the agent answers\nedgeline call ddc.set \'{"code":16,"value":50}\''],
       ['p', 'Without the agent: edgeline list (find the Edge, check access), edgeline touch (touch stack report), edgeline gpus.'],
     ],
   },

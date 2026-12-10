@@ -118,6 +118,9 @@ function connect() {
     if (!(await agentVersionAccepted())) return;   // being replaced; reconnect follows
     notify('agent-status', { connected: true, socket: SOCKET });
     primeTrayState();
+    // A restarted agent starts in Desktop mode; the panel may be showing the
+    // dashboard already.
+    if (dashWindow && !dashWindow.isDestroyed()) setDisplayMode('theme');
   });
 
   sock.on('data', (chunk) => {
@@ -463,16 +466,28 @@ function openDashboardWindow() {
   dashWindow.loadFile(path.join(__dirname, 'renderer', 'dashboard.html'));
   dashWindow.on('closed', () => {
     dashWindow = null;
+    setDisplayMode('desktop');
     notify('dashboard-status', { open: false });
     refreshTray();
   });
+  // Theme mode: the agent takes the digitizer from the compositor and
+  // delivers contacts to the dashboard instead (M1).
+  setDisplayMode('theme');
   notify('dashboard-status', { open: true });
   refreshTray();
   return { ok: true };
 }
 
+// The agent owns touch while the panel shows the dashboard (Theme mode) and
+// hands it back to the desktop otherwise. This connection is the stage's, so
+// if the UI quits or crashes the agent returns to Desktop on its own.
+function setDisplayMode(mode) {
+  rpc('mode.set', { mode }).catch(() => { /* agent not up: nothing to own */ });
+}
+
 function closeDashboardWindow() {
   if (dashWindow && !dashWindow.isDestroyed()) dashWindow.close();
+  if (dashWindow) setDisplayMode('desktop');
   dashWindow = null;
   notify('dashboard-status', { open: false });
   refreshTray();
@@ -633,6 +648,13 @@ function createTray() {
 function noteAgentEvent(msg) {
   const d = msg.data || {};
   let dirty = false;
+  // `edgeline mode toggle` (the Alt+` shortcut) asks the UI to switch,
+  // because the dashboard window is the UI's to open or close.
+  if (msg.event === 'ui.action' && d.action === 'mode-request') {
+    if (d.mode === 'theme') openDashboardWindow();
+    else closeDashboardWindow();
+    return;
+  }
   if (msg.event === 'touch' && d.mode !== agentState.touchMode) {
     agentState.touchMode = d.mode;
     dirty = true;
@@ -739,6 +761,48 @@ ipcMain.handle('open-external', (_e, url) => {
   shell.openExternal(url);
   return true;
 });
+
+// ---- Alt+` : switch the panel between desktop and dashboard (GNOME keybinding)
+const shortcut = require('./shortcut');
+
+function shortcutPrefs() {
+  const file = path.join(app.getPath('userData'), 'shortcut.json');
+  return {
+    get: () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } },
+    set: (obj) => { try { fs.writeFileSync(file, JSON.stringify(obj, null, 2)); } catch { /* best effort */ } },
+  };
+}
+
+// The CLI that asks the running app to switch: the packaged one when present.
+function edgelineCommand() {
+  for (const dir of (process.env.PATH || '').split(':').concat(['/usr/bin'])) {
+    const p = path.join(dir || '.', 'edgeline');
+    try { fs.accessSync(p, fs.constants.X_OK); return `${p} mode toggle`; } catch { /* next */ }
+  }
+  return 'edgeline mode toggle';
+}
+
+ipcMain.handle('shortcut-get', async () => {
+  try { return await shortcut.status(); } catch (err) { return { supported: false, enabled: false, error: err.message }; }
+});
+ipcMain.handle('shortcut-set', async (_e, on) => {
+  try {
+    return on ? await shortcut.enable(edgelineCommand(), shortcutPrefs()) : await shortcut.disable(shortcutPrefs());
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+// Installed once on first run (the owner asked for Alt+`); Settings turns it off.
+async function installShortcutOnce() {
+  const prefs = shortcutPrefs();
+  const p = prefs.get();
+  if (p.autoInstalled) return;
+  try {
+    const r = await shortcut.enable(edgelineCommand(), prefs);
+    if (r.ok) prefs.set({ ...prefs.get(), autoInstalled: true });
+  } catch { /* not GNOME, or gsettings missing: nothing to do */ }
+}
 
 ipcMain.handle('autostart-get', () => ({ enabled: autostartEnabled() }));
 ipcMain.handle('autostart-set', (_e, on) => setAutostart(!!on));
@@ -862,6 +926,7 @@ if (!app.requestSingleInstanceLock()) {
     screen.on('display-metrics-changed', onDisplaysChanged);
     createTray();
     createMainWindow();
+    installShortcutOnce();
     // Opening the panel window normally takes a click on the Dashboard page.
     // A plain flag lets shot.sh, and anyone checking the panel layout, bring
     // it up without driving the interface blind.

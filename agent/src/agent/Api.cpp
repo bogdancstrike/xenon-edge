@@ -1256,8 +1256,15 @@ void Api::registerMethods()
     // For a keyboard shortcut or a script: asks the UI to switch. The UI owns
     // the dashboard window and answers with mode.set, so the agent never
     // grabs touch with nothing on the panel to receive it.
-    m_rpc->addMethod(QStringLiteral("mode.toggle"), [this](const QJsonObject&, QJsonObject& r, QString&) {
-        const QString want = m_displayMode == QLatin1String("theme") ? QStringLiteral("desktop") : QStringLiteral("theme");
+    m_rpc->addMethod(QStringLiteral("mode.toggle"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        // Optional explicit target: {mode:"theme"|"desktop"}.
+        QString want = p.value(QStringLiteral("mode")).toString();
+        if (!want.isEmpty() && want != QLatin1String("theme") && want != QLatin1String("desktop")) {
+            e = QStringLiteral("'mode' must be theme or desktop");
+            return false;
+        }
+        if (want.isEmpty())
+            want = m_displayMode == QLatin1String("theme") ? QStringLiteral("desktop") : QStringLiteral("theme");
         m_rpc->broadcast(QStringLiteral("ui.action"),
                          QJsonObject{ { QStringLiteral("action"), QStringLiteral("mode-request") },
                                       { QStringLiteral("mode"), want } });

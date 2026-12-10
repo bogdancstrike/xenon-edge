@@ -31,6 +31,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   deviceLabelGet: () => ipcRenderer.invoke('device-label-get'),
   deviceLabelSet: (label) => ipcRenderer.invoke('device-label-set', label),
   dashboard: (on) => ipcRenderer.invoke('dashboard', on),
+  shortcutGet: () => ipcRenderer.invoke('shortcut-get'),
+  shortcutSet: (on) => ipcRenderer.invoke('shortcut-set', on),
   dashboardState: () => ipcRenderer.invoke('dashboard-state'),
   dashboardLayout: (layout) => ipcRenderer.invoke('dashboard-layout', layout),
   openCalibration: () => ipcRenderer.invoke('open-calibration'),

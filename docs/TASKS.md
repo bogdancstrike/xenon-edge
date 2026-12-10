@@ -6,12 +6,16 @@ work stands.
 
 ## Where things stand
 
-- **Now:** owner's UI requests (below), then a Documentation page in the sidebar, then M1 touch
-  (spike started: digitizer is `event4`, uaccess rule installed and working).
-- **Last done:** dashboard toggle stuck "on" fixed; auto brightness by time of day; slider
-  double-click reset; input source shows USB-C/HDMI; footer links to this repo.
-- **Next:** Documentation page; M1 evdev touch ownership; remaining M0 (edge-display.js, XI2, CI,
-  HARDWARE.md).
+- **Now:** dashboard editor (drag/resize, 30-40 widgets, page templates: M2 + M3).
+- **Last done:** M1 touch ownership end to end (agent owns the digitizer in Dashboard mode, taps
+  press dashboard buttons, gestures and lock zone live, Touch page rebuilt); Alt+` desktop /
+  dashboard shortcut (`edgeline mode toggle`, GNOME keybinding installed on first run).
+- **Waiting on hardware/owner:** a real Alt+` keypress test needs an unlocked session (GNOME
+  ignores custom shortcuts on the lock screen; the grab itself is verified). Real-finger M1 checks
+  (AC-1.2, 1.7, 1.8, 1.10) need the touch controller, which dropped off USB at 22:12 after 11
+  disconnects in 2 minutes (cable/port?).
+- **Next:** dashboard editor; `edgeline touch doctor` / `touch record`; remaining M0 (CI,
+  HARDWARE.md, README RPC table).
 
 ## Owner requests (UI)
 
@@ -28,7 +32,8 @@ work stands.
 | Dashboard page: more widgets, drag and drop, resize, customise | pending | M2 pages + M3 layout editor; next after this batch |
 | Implement all the specs | doing | in roadmap order: M1 touch, M2 pages, M3 design system + layout editor, M4 plugins ... |
 | ~10 preconfigured pages + personal pages | pending (specified) | M2, AC-2.13..2.15 |
-| Touch | doing | M1 below |
+| Touch | done (software) | M1 below: evdev ownership, gestures, lock zone, dashboard taps, Touch page; tested on a uinput twin of the panel (20/20 agent checks + UI end to end). Real-finger checks wait for the controller to reconnect |
+| Alt+` switches Desktop <-> Dashboard | done | `edgeline mode [toggle\|dashboard\|desktop]`; the app installs a GNOME custom shortcut `<Alt>grave` on first run and moves GNOME's own Alt+` (switch-group) out of the way, restoring it if turned off in Settings; grab verified (Shell action id), command verified; real keypress pending an unlocked session |
 
 ## Open questions for the product owner
 
@@ -95,7 +100,7 @@ work stands.
 
 | Milestone | State |
 |---|---|
-| M1 add-evdev-touch-ownership | doing (spike: `event4` = hid-multitouch digitizer, 15 slots, X 0..16383, Y 0..9599; `udev/61-edgeline-touch.rules` grants uaccess to 27c0:0859 only) |
+| M1 add-evdev-touch-ownership | doing: software done and tested on a uinput twin (see openspec tasks.md); open: doctor/record CLI, replay fixtures, hardware ACs |
 | M1b add-gnome-shell-companion | pending |
 | M2 add-display-modes-and-pages | pending |
 | M3 add-design-system | pending |

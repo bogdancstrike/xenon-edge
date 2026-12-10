@@ -28,7 +28,14 @@ function toggle(on, onclick, opts = {}) {
   }, el('div', { class: 'knob' }));
 }
 
+const shortcutUi = { status: null, error: '', loading: false };
+
 function settingsListCard() {
+  if (!shortcutUi.status && !shortcutUi.loading) {
+    shortcutUi.loading = true;
+    api.shortcutGet().then((st) => { shortcutUi.status = st; shortcutUi.loading = false; render(); })
+      .catch(() => { shortcutUi.loading = false; });
+  }
   const sys = state.system;
   const bus = sys.i2cBus >= 0 ? `auto (i2c-${sys.i2cBus})` : 'auto (not found)';
   const active = (typeof profileState !== 'undefined' && profileState.active) || '';
@@ -54,9 +61,18 @@ function settingsListCard() {
     settingRow('I2C bus', valueText(bus),
       { note: 'Found by matching the panel’s model string, because the bus number moves between reboots.' }),
 
-    settingRow('Global hotkeys',
-      valueText('not available', 'var(--text5)'),
-      { note: 'Not implemented in this build.', last: true }));
+    settingRow('Alt + ` switches desktop / dashboard',
+      shortcutUi.status && shortcutUi.status.supported
+        ? toggle(!!shortcutUi.status.enabled, async () => {
+            const r = await api.shortcutSet(!shortcutUi.status.enabled);
+            if (r && r.ok) shortcutUi.status = r;
+            else shortcutUi.error = (r && r.error) || 'could not change the shortcut';
+            render();
+          })
+        : valueText(shortcutUi.status ? 'GNOME only' : '…', 'var(--text5)'),
+      { note: shortcutUi.error
+          || 'A GNOME keyboard shortcut. GNOME’s own Alt+` (switch windows of an app) is moved out of the way and put back if you turn this off; Super+` still does that.',
+        last: true }));
 }
 
 function updatesCard() {

@@ -154,6 +154,8 @@ static void printUsage(std::FILE* out, const char* argv0)
         "                      call any agent method, params from the argument or stdin\n"
         "  methods             list every method the agent answers\n"
         "  perf [--sample N]   agent loop lag, CPU, memory and spawn count\n"
+        "  mode [toggle|dashboard|desktop]\n"
+        "                      switch the panel between desktop and dashboard (Alt+`)\n"
         "  watch [<event>...]  print pushed events as JSON lines until interrupted\n"
         "\nDirect hardware inspection (no agent needed):\n"
         "  list    identify the Edge and check hidraw access\n"
@@ -591,6 +593,37 @@ static int cmdCall(int argc, char** argv)
     return 0;
 }
 
+// `edgeline mode [toggle|dashboard|desktop]`: switch the panel between the
+// desktop and the dashboard (Theme mode). Bound to Alt+` by the app. The UI
+// owns the dashboard window, so this asks it to switch; with no argument it
+// prints the current mode.
+static int cmdMode(int argc, char** argv)
+{
+    QCoreApplication app(argc, argv);
+    if (argc < 3) {
+        const auto rep = xen::RpcClient::call(QStringLiteral("mode.get"));
+        if (!rep.ok)
+            return failRpc(rep);
+        const QString m = rep.result.value(QStringLiteral("mode")).toString();
+        std::printf("%s\n", m == QLatin1String("theme") ? "dashboard" : "desktop");
+        return 0;
+    }
+    QJsonObject params;
+    const QString arg = QString::fromLocal8Bit(argv[2]);
+    if (arg == QLatin1String("dashboard") || arg == QLatin1String("theme"))
+        params.insert(QStringLiteral("mode"), QStringLiteral("theme"));
+    else if (arg == QLatin1String("desktop"))
+        params.insert(QStringLiteral("mode"), QStringLiteral("desktop"));
+    else if (arg != QLatin1String("toggle")) {
+        std::fprintf(stderr, "usage: %s mode [toggle|dashboard|desktop]\n", argv[0]);
+        return 64;
+    }
+    const auto rep = xen::RpcClient::call(QStringLiteral("mode.toggle"), params);
+    if (!rep.ok)
+        return failRpc(rep);
+    return 0;
+}
+
 // `edgeline perf [--sample N] [--json]`: the agent's own performance figures
 // (agent.perf). With --sample the window is reset, N seconds pass, and the
 // figures for exactly that window are printed (PERFORMANCE-BUDGETS.md).
@@ -960,6 +993,9 @@ int main(int argc, char** argv)
 
     if (std::strcmp(argv[1], "perf") == 0)
         return cmdPerf(argc, argv);
+
+    if (std::strcmp(argv[1], "mode") == 0)
+        return cmdMode(argc, argv);
 
     if (std::strcmp(argv[1], "watch") == 0)
         return cmdWatch(argc, argv);
