@@ -1,0 +1,40 @@
+# Tasks: add-display-modes-and-pages (M2)
+
+## 1. Spike: hotkey on Ubuntu 26.04 (2 days, do first)
+- [ ] 1.1 Minimal Python/GLib client for `org.freedesktop.portal.GlobalShortcuts` binding `ALT+grave`. Record whether `Deactivated` arrives on release, its timestamp accuracy, and behaviour while the key is held (repeat Activated?)
+- [ ] 1.2 Confirm GNOME's `switch-group` default on 26.04 and whether the portal takes the combo over or refuses it
+- [ ] 1.3 Decide the primary back end (portal-only or portal plus companion poll). Record it in ADR-002 as "Validated"
+
+## 2. Agent: mode controller
+- [ ] 2.1 `ModeController` with the ordered enter and leave sequences. RPCs `mode.get`, `mode.set`, `mode.toggle`; event `mode` (AC-2.1)
+- [ ] 2.2 Persist and restore the startup mode policy
+- [ ] 2.3 Input-lock resolution (global default plus page override) wired to the companion barriers or the stage's ignore-mouse fallback (AC-2.7)
+
+## 3. Agent: hotkey engine
+- [ ] 3.1 Pure `HotkeyMachine` (injected clock) with exhaustive script tests: tap, hold, hold plus advance, Esc, timeout, autorepeat (AC-2.1 to AC-2.4)
+- [ ] 3.2 `PortalBackend` (QtDBus): CreateSession, BindShortcuts, Activated and Deactivated
+- [ ] 3.3 `CompanionPollBackend`
+- [ ] 3.4 `X11Backend` (Tier 3)
+- [ ] 3.5 CLI: `edgeline hotkey down|up`, `edgeline mode toggle|theme|desktop`, `edgeline pages menu|next|prev|set <id>`
+- [ ] 3.6 Settings: combo recorder, threshold slider, ring delay, back-end status line, GNOME conflict detection and rebind (AC-2.5, AC-2.6)
+
+## 4. Pages
+- [ ] 4.1 JSON Schema `pages.schema.json`. `Pages` store with atomic writes. RPCs `pages.list/get/set/activate/create/delete/reorder`; event `pages`
+- [ ] 4.2 Migration from `panel-prefs.json` (AC-2.8)
+- [ ] 4.3 Two-finger horizontal swipe changes page. Page dots overlay
+
+## 5. Stage
+- [ ] 5.1 Stage window (Xwayland ozone, class `edgeline-stage`), placement through the companion or Electron bounds
+- [ ] 5.2 Layer architecture. Move ripple and calibration into overlays. Remove the three old windows (AC-2.9)
+- [ ] 5.3 Hide/show with throttling and plugin visibility messages. Re-show at most 150 ms (AC-2.10)
+- [ ] 5.4 Touch-to-DOM translator in main (tap, drag, wheel with momentum, long press) (AC-2.11)
+- [ ] 5.5 Page picker overlay: cards with live thumbnails (rendered at 1/8 scale on page change), keyboard and touch navigation (AC-2.2, AC-2.3)
+- [ ] 5.6 Hold-progress ring overlay
+
+## 6. Control window
+- [ ] 6.1 Themes/Pages tab: **Theme mode / Desktop mode toggle**, input-lock toggle (global and per page) with its effective-state text, page list with add, rename, reorder and delete, and a skin per page (AC-2.12)
+- [ ] 6.2 Tray: "Theme mode" switch and "Page" submenu
+
+## 7. Verification
+- [ ] 7.1 Playwright: picker flows driven through `edgeline hotkey down/up` with a fake clock
+- [ ] 7.2 Hardware sign-off on Ubuntu 26.04: AC-2.1 to AC-2.12

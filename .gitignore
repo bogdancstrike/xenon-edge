@@ -37,3 +37,7 @@ ui/dist/
 # Packaging output
 dist/
 build-appimage/
+
+# local package output
+/build/
+.env

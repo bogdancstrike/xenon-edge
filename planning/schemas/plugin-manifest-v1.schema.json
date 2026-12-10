@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://edgeline.dev/schemas/plugin-manifest-v1.json",
+  "title": "EdgeLine plugin manifest v1",
+  "type": "object",
+  "required": ["id", "name", "version", "api", "entry", "slots"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$", "maxLength": 128 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 48 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+    "api": { "const": "1" },
+    "kit": { "type": "string", "enum": ["1"] },
+    "author": { "type": "string", "maxLength": 80 },
+    "license": { "type": "string", "maxLength": 64 },
+    "description": { "type": "string", "maxLength": 280 },
+    "category": { "enum": ["system", "media", "productivity", "social", "gaming", "dev", "tools"] },
+    "entry": { "type": "string", "pattern": "^[^/][^:]*\\.html$" },
+    "icon": { "type": "string" },
+    "slots": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "landscape": { "$ref": "#/$defs/slotList" },
+        "portrait": { "$ref": "#/$defs/slotList" }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "required": ["exec"],
+      "additionalProperties": false,
+      "properties": {
+        "exec": { "type": "string" },
+        "args": { "type": "array", "items": { "type": "string" }, "maxItems": 32 },
+        "restart": { "enum": ["on-failure", "always", "never"] },
+        "memoryMaxMb": { "type": "integer", "minimum": 16, "maximum": 1024 },
+        "rate": {
+          "type": "object",
+          "properties": {
+            "foreground": { "type": "integer", "minimum": 100 },
+            "background": { "type": "integer", "minimum": 1000 }
+          }
+        }
+      }
+    },
+    "publishes": { "type": "array", "items": { "$ref": "#/$defs/topicPattern" } },
+    "subscribes": { "type": "array", "items": { "$ref": "#/$defs/topicPattern" } },
+    "permissions": { "type": "array", "items": { "$ref": "#/$defs/permission" } },
+    "props": { "type": "array", "items": { "$ref": "#/$defs/prop" } },
+    "i18n": {
+      "type": "object",
+      "properties": {
+        "default": { "type": "string" },
+        "files": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "slotList": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["S", "M", "L", "XL"] } },
+    "topicPattern": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+|\\.\\*)*$" },
+    "permission": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["topic", "action", "url", "localhost", "file", "folder", "exec", "input.inject", "touch.raw", "clipboard", "notifications", "secrets"] },
+        "name": { "type": "string" },
+        "domain": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "path": { "type": "string" },
+        "command": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "prop": {
+      "type": "object",
+      "required": ["key", "type"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$" },
+        "type": { "enum": ["bool", "int", "number", "string", "enum", "color", "secret-ref", "list"] },
+        "label": { "type": "string" },
+        "default": {},
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "values": { "type": "array" },
+        "group": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+# Tasks: add-design-system (M3)
+
+## 1. Tokens and palette engine
+- [ ] 1.1 OKLCH palette engine (pure TS): derives roles from seeds and accent. Unit tests
+- [ ] 1.2 Contrast and colour-vision validator. CI gate for every bundled skin (AC-3.1)
+- [ ] 1.3 Token CSS generation, injected into the stage and into each plugin iframe
+
+## 2. Skins and appearance
+- [ ] 2.1 `skin.schema.json`. 24 presets (8 or more light). Legacy theme migration
+- [ ] 2.2 Appearance panel: accent hue and lightness sliders with live preview, card style, corner style, font, text size, density, spacing (AC-3.7)
+- [ ] 2.3 `.edgeskin` import and export with validation and auto-correction report
+- [ ] 2.4 Background engine: shared WebGL2 shaders (mesh, aurora, particles), image, GIF, video. Pause rules (AC-3.6, AC-3.8)
+
+## 3. UI kit v1
+- [ ] 3.1 Layout primitives: Card, Tile header, Stack, Grid (slot- and orientation-aware)
+- [ ] 3.2 Controls: Button, Icon button, Toggle, Segmented, Slider, Tabs, Search field, Pager
+- [ ] 3.3 Data: Ring and gauge, Sparkline, Area chart, Bar list, Badge, Progress, Avatar stack
+- [ ] 3.4 Media art (compact or circular, blurred-art backdrop option)
+- [ ] 3.5 States: Empty, Error with Try again, Setup with pairing code or token entry, Loading skeleton
+- [ ] 3.6 Toast with Undo (5 s default), Modal sheet, long-press menu
+- [ ] 3.7 Host on-screen keyboard overlay: QWERTY plus Romanian diacritics long-press, numeric pad mode (AC-3.9)
+- [ ] 3.8 Touch-target audit script (AC-3.3)
+- [ ] 3.9 Storybook-like gallery page (`edgeline kit gallery`) rendering every component in every skin
+
+## 4. Layout editor
+- [ ] 4.1 Long-press enters edit mode. Drag to move. Resize handles snap to allowed slots. Collision avoidance (AC-3.5)
+- [ ] 4.2 "+" palette listing installed plugins by category with slot previews
+- [ ] 4.3 Undo and redo (20 steps). Changes persisted through `pages.set`
+- [ ] 4.4 Orientation switch (landscape or portrait) per page, with automatic re-flow of tiles (AC-3.10)
+
+## 5. Settings sync
+- [ ] 5.1 Schema-driven settings form shared by the tile sheet and the control window
+- [ ] 5.2 `tile.props` broadcast. Last write wins (AC-3.11)
+
+## 6. Migrate built-in tiles
+- [ ] 6.1 Rewrite the built-in tiles (clock, CPU, GPU, memory, disk, network, now playing, power, notifications) as first-party plugins using the kit. Values patched, never rebuilt (B7, AC-3.2)
+
+## 7. Quality gates
+- [ ] 7.1 Playwright visual baselines: every skin x the default pages x both orientations (AC-3.4)
+- [ ] 7.2 Paint-count probe for the idle stage (AC-3.6)
+- [ ] 7.3 Localisation scaffold. English and Romanian strings for host and kit
