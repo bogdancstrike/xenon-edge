@@ -1,10 +1,10 @@
 {
   "name": "edgeline",
-  "version": "0.7.0",
+  "version": "0.8.0-alpha.1",
   "description": "Native Linux control for the Corsair Xeneon Edge touchscreen",
   "license": "GPL-3.0-or-later",
   "author": "Ahmed Abdelghany <ahmedabdelghany15@gmail.com>",
-  "homepage": "https://github.com/aabdelghani/corsair-xeneon-edge-linux",
+  "homepage": "https://github.com/bogdancstrike/xenon-edge",
   "main": "main.js",
   "scripts": {
     "start": "electron . --class=edgeline",

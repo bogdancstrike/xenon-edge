@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(edgeline-agent VERSION 0.7.0 LANGUAGES CXX)
+project(edgeline-agent VERSION 0.8.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -22,7 +22,7 @@ add_compile_definitions(EDGELINE_VERSION="${EDGELINE_VERSION_STRING}")
 
 # Releases carry a codename, as the design's Updates card shows. Kept beside the
 # version so the two cannot drift.
-set(EDGELINE_CODENAME "Cold Start" CACHE STRING "Codename for this release")
+set(EDGELINE_CODENAME "Touch & Modes" CACHE STRING "Codename for this release")
 add_compile_definitions(EDGELINE_CODENAME="${EDGELINE_CODENAME}")
 
 # Where the update check looks. A fork should point this at its own repo rather
@@ -37,6 +37,7 @@ pkg_check_modules(X11XI REQUIRED IMPORTED_TARGET x11 xi)
 # reading them needs a bus monitor, and a bus monitor needs libdbus: QtDBus has
 # no message filter to attach one to. See core/NotificationWatcher.h.
 pkg_check_modules(DBUS1 REQUIRED IMPORTED_TARGET dbus-1)
+pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET libudev)
 
 # --- proto: pure protocol framing, no deps, unit-testable ---
 add_library(edgeline_proto STATIC
@@ -96,10 +97,11 @@ add_library(edgeline_core STATIC
     src/x11/TouchEventSource.cpp
     src/x11/TouchProbe.cpp
     src/x11/XiTopology.cpp
+    src/linux/UdevMonitor.cpp
 )
 target_link_libraries(edgeline_core
     PUBLIC edgeline_transport edgeline_logic Qt6::Core Qt6::Network Qt6::DBus
-           PkgConfig::X11XI PkgConfig::DBUS1 ${CMAKE_DL_LIBS})
+           PkgConfig::X11XI PkgConfig::DBUS1 PkgConfig::UDEV ${CMAKE_DL_LIBS})
 
 # --- the headless agent: owns every device, speaks JSON on a socket ---
 add_executable(edgeline-agent

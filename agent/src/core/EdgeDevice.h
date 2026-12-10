@@ -29,6 +29,8 @@ public:
     explicit EdgeDevice(QObject* parent = nullptr);
 
     [[nodiscard]] State state() const { return m_state; }
+    // Re-checks on hidraw hotplug; polls every `intervalMs` only when udev is
+    // unavailable.
     void startPolling(int intervalMs = 2000);
     void pollNow();
 
@@ -38,6 +40,7 @@ signals:
 private:
     State m_state;
     QTimer m_timer;
+    class UdevMonitor* m_udev = nullptr;
 };
 
 } // namespace xen

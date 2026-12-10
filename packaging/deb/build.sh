@@ -8,13 +8,17 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-OUT="$ROOT/dist"
-PKG="$OUT/deb"
+# The package lands in build/ at the repo root (the staging tree beside it).
+OUT="$ROOT/build"
+PKG="$OUT/deb-root"
 APP=edgeline
 
 VERSION="$(node -p "require('$ROOT/ui/package.json').version")"
+# A semver prerelease (0.8.0-alpha.1) must sort before its release in dpkg too,
+# which is what "~" does there: 0.8.0~alpha.1 < 0.8.0.
+DEBVERSION="${VERSION/-/\~}"
 ARCH="$(dpkg --print-architecture)"
-DEB="$OUT/${APP}_${VERSION}_${ARCH}.deb"
+DEB="$OUT/${APP}_${DEBVERSION}_${ARCH}.deb"
 
 echo "==> EdgeLine $VERSION ($ARCH)"
 rm -rf "$PKG"
@@ -27,10 +31,12 @@ echo "==> agent"
 # version alone shipped a 0.4.1 package whose binaries reported 0.4.0.
 cmake -S "$ROOT/agent" -B "$ROOT/agent/build" \
       -DCMAKE_BUILD_TYPE=Release \
-      -DEDGELINE_VERSION_STRING="$VERSION" >/dev/null
+      -DEDGELINE_VERSION_STRING="$VERSION" \
+      -DEDGELINE_UPDATE_REPO="bogdancstrike/xenon-edge" >/dev/null
 cmake --build "$ROOT/agent/build" -j"$(nproc)" >/dev/null
 # The suites must pass in the same configuration that ships.
-( cd "$ROOT/agent/build" && ctest --output-on-failure >/dev/null )
+# The slow soak and lag suites run in CI and before a release, not per package.
+( cd "$ROOT/agent/build" && ctest -LE slow --output-on-failure >/dev/null )
 
 echo "==> ui"
 ( cd "$ROOT/ui" && npx --no-install electron-builder --linux dir --publish never >/dev/null )
@@ -71,7 +77,7 @@ install -m644 "$ROOT/packaging/icons/edgeline.svg" \
 SIZE="$(du -sk "$PKG" | cut -f1)"
 cat > "$PKG/DEBIAN/control" <<EOF
 Package: $APP
-Version: $VERSION
+Version: $DEBVERSION
 Section: utils
 Priority: optional
 Architecture: $ARCH
@@ -80,17 +86,17 @@ Depends: libc6, libstdc++6,
  libqt6dbus6 | libqt6dbus6t64, libdbus-1-3, libhidapi-hidraw0,
  libx11-6, libxi6, ddcutil, libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6,
  xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0, libgbm1,
- libasound2t64 | libasound2, udev
+ libasound2t64 | libasound2, udev, libudev1
 Recommends: x11-xserver-utils, colord
 Installed-Size: $SIZE
-Maintainer: Ahmed Abdelghany <ahmedabdelghany15@gmail.com>
-Homepage: https://github.com/aabdelghani/corsair-xeneon-edge-linux
-Description: Native Linux control for the Corsair Xeneon Edge
- Picture control over DDC/CI, four touch modes with five point calibration,
- a dashboard on the panel, profiles and per application rules.
+Maintainer: Bogdan D <bogdan.cstrike@yahoo.com>
+Homepage: https://github.com/bogdancstrike/xenon-edge
+Description: Touch-first panel platform for the Corsair Xeneon Edge
+ EdgeLine Next, a fork of EdgeLine: picture control over DDC/CI, touch,
+ a dashboard on the panel, profiles and per application rules, growing into
+ pages, a design system and sandboxed plugins (Ubuntu 26.04, GNOME Wayland).
  .
- No kernel module and no root daemon: DDC goes through ddcutil, touch through
- xinput, and the agent runs as your own user.
+ No kernel module and no root daemon: the agent runs as your own user.
 EOF
 
 cat > "$PKG/DEBIAN/postinst" <<'EOF'

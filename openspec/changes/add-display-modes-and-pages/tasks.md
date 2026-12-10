@@ -38,3 +38,9 @@
 ## 7. Verification
 - [ ] 7.1 Playwright: picker flows driven through `edgeline hotkey down/up` with a fake clock
 - [ ] 7.2 Hardware sign-off on Ubuntu 26.04: AC-2.1 to AC-2.12
+
+## Page templates and personal pages (owner request, 2026-12-10)
+- [ ] T.1 Template format (a `pages.schema.json` page plus name, description, thumbnail) and a bundled `templates/` directory with 12 templates (AC-2.14)
+- [ ] T.2 `pages.addFromTemplate`, `pages.create`, `pages.duplicate`, `pages.rename`, `pages.reorder`, `pages.delete` RPCs (agent is the single writer) (AC-2.13, AC-2.15)
+- [ ] T.3 Gallery in the page picker and in the control window, with live thumbnails; placeholders for plugins that are missing (AC-2.13)
+- [ ] T.4 Personal page settings: skin, grid, input-lock override; tile editing comes with the M3 layout editor (AC-2.15)

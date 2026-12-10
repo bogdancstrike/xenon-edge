@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/EdgeDevice.h"
 
+#include "linux/UdevMonitor.h"
+
 #include "transport/HidEnumerator.h"
 
 namespace xen {
@@ -14,7 +16,20 @@ EdgeDevice::EdgeDevice(QObject* parent)
 void EdgeDevice::startPolling(int intervalMs)
 {
     pollNow();
-    m_timer.start(intervalMs);
+    if (!m_udev) {
+        m_udev = new UdevMonitor({ QStringLiteral("hidraw") }, this);
+        // A hidraw node appearing or going away is the only thing that can
+        // change the answer (the udev rule's ACL lands with "add"/"change").
+        connect(m_udev, &UdevMonitor::deviceEvent, this, [this](const QString&, const QString&,
+                                                                const QString&, const QString&) {
+            // Let udev finish applying permissions before probing access.
+            QTimer::singleShot(250, this, &EdgeDevice::pollNow);
+        });
+    }
+    if (m_udev->ok())
+        m_timer.stop();
+    else
+        m_timer.start(intervalMs);
 }
 
 void EdgeDevice::pollNow()

@@ -18,6 +18,7 @@ work stands.
 |---|---|---|
 | U1 | "Plugins compatible with envato plugins" | resolved: Elgato marketplace (iCUE) widgets, so M4b `add-icue-widget-compat` |
 | U4 | Owner's Elgato/iCUE widgets (`~/workspace/dev/plugins-xenon-envato`): test with them, refactor, add to `plugins/`, more customisation and features, work well on Ubuntu | imported into `plugins/icue-widgets/` (no secrets, no Corsair SDK files); mapped to M4b fixtures and M5.1/5.2/5.3/5.7/5.8 starting code |
+| U5 | About 10 preconfigured pages (dashboards) to choose from, plus personal pages the user creates and configures | specified in M2 `add-display-modes-and-pages` (pages spec: template gallery with 12 templates, user-defined pages; AC-2.13 to AC-2.15; tasks T.1 to T.4) |
 | U3 | Codenotch plugin (port of `codenotch-ubuntu`, same features and design) | planned as M5.9 `openspec/changes/add-plugin-codenotch` |
 | U2 | Discord plugin must look at least as good as "Sidekick for Discord" | recorded in `openspec/changes/add-plugin-discord/REFERENCE-sidekick.md` (M5.8) |
 
@@ -57,7 +58,8 @@ work stands.
 | 7.2 Signal soak test (100 x SIGTERM, 5 clients) | done | `ctest -L slow` |
 | 7.3 Display table tests | done | real EDIDs |
 | 2.6 (extra) MprisWatcher: blocking D-Bus reads on every sensor tick | pending | found during M0; move to async |
-| Build `.deb` into `build/`, install, test on hardware | pending | |
+| Build `.deb` into `build/`, install, test on hardware | done | `bash packaging/deb/build.sh` → `build/edgeline_0.8.0~alpha.1_amd64.deb`; installed and tested on the Edge |
+| (extra) EdgeDevice HID poll blocked the loop ~55 ms every 2 s | done | found on hardware with `agent.perf`; now a udev hotplug monitor (`linux/UdevMonitor`): lagMax 54.7 → 0.26 ms, CPU 0.56 → 0.09% |
 
 ## Plugins (owner's widgets)
 

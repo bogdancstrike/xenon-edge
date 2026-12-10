@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 98
+Total acceptance criteria: 101
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -44,6 +44,9 @@ Total acceptance criteria: 98
 | AC-2.10 | M2 | `add-display-modes-and-pages` | display-modes | Single stage window | Fast re-show | HW | Not started |
 | AC-2.11 | M2 | `add-display-modes-and-pages` | display-modes | Touch delivered to plugins | Tap reaches a plugin button | HW | Not started |
 | AC-2.12 | M2 | `add-display-modes-and-pages` | display-modes | Mode toggle in the control window | Toggle reflects hotkey changes | Auto | Not started |
+| AC-2.13 | M2 | `add-display-modes-and-pages` | pages | Page template gallery | Add a page from a template | Auto | Not started |
+| AC-2.14 | M2 | `add-display-modes-and-pages` | pages | Page template gallery | Templates cover at least ten layouts | Auto | Not started |
+| AC-2.15 | M2 | `add-display-modes-and-pages` | pages | User-defined pages | Create and configure a personal page | Auto | Not started |
 | AC-3.1 | M3 | `add-design-system` | design-system | Accessible palettes | CI palette gate | Auto | Not started |
 | AC-3.2 | M3 | `add-design-system` | design-system | Token-driven styling | Three-seed skin renders everything | Auto | Not started |
 | AC-3.3 | M3 | `add-design-system` | design-system | Touch-sized components | Automated target audit | Auto | Not started |
