@@ -5,6 +5,7 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QHash>
@@ -17,20 +18,6 @@ namespace {
 const QLatin1String kPrefix("org.mpris.MediaPlayer2.");
 const QLatin1String kPath("/org/mpris/MediaPlayer2");
 const QLatin1String kPlayer("org.mpris.MediaPlayer2.Player");
-
-// A property read with a deadline. A wedged player must not be able to stall
-// the agent's poll loop, so this waits a few hundred milliseconds and gives up.
-QVariant playerProperty(QDBusConnection& bus, const QString& service, const QString& name)
-{
-    QDBusMessage call = QDBusMessage::createMethodCall(
-        service, kPath, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
-    call << QString(kPlayer) << name;
-
-    const QDBusMessage reply = bus.call(call, QDBus::Block, 400);
-    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty())
-        return {};
-    return reply.arguments().constFirst().value<QDBusVariant>().variant();
-}
 
 // a{sv} arrives as a QDBusArgument and has to be streamed out; it is not a
 // QVariantMap until someone demarshals it.
@@ -77,64 +64,117 @@ QString shortPlayerName(const QString& service)
 
 } // namespace
 
-NowPlaying MprisWatcher::read()
+MprisWatcher::MprisWatcher(QObject* parent)
+    : QObject(parent)
+{
+}
+
+NowPlaying MprisWatcher::choose(const QVector<QPair<QString, QVariantMap>>& players, QString* service)
 {
     NowPlaying np;
-    // Forget the last player first, so control() cannot reach one that has
-    // since quit and been replaced by nothing.
-    m_lastService.clear();
-
-    QDBusConnection bus = QDBusConnection::sessionBus();
-    m_busOk = bus.isConnected();
-    if (!m_busOk || !bus.interface())
-        return np;
-
-    const QDBusReply<QStringList> names = bus.interface()->registeredServiceNames();
-    if (!names.isValid())
-        return np;
-
-    QString chosen;
-    QString chosenStatus;
-    for (const QString& service : names.value()) {
-        if (!service.startsWith(kPrefix))
-            continue;
-        const QString status =
-            playerProperty(bus, service, QStringLiteral("PlaybackStatus")).toString();
-        if (chosen.isEmpty()) {
-            chosen = service;
-            chosenStatus = status;
-        }
+    int chosen = -1;
+    for (int i = 0; i < players.size(); ++i) {
+        const QString status = players[i].second.value(QStringLiteral("PlaybackStatus")).toString();
+        if (chosen < 0)
+            chosen = i;
         // Something actually playing wins over something merely open, which is
         // the difference between a paused browser tab from this morning and
         // the album you are listening to now.
         if (status == QLatin1String("Playing")) {
-            chosen = service;
-            chosenStatus = status;
+            chosen = i;
             break;
         }
     }
-    if (chosen.isEmpty())
+    if (chosen < 0)
         return np;
-
-    const QVariantMap md = toMap(playerProperty(bus, chosen, QStringLiteral("Metadata")));
+    const QVariantMap& props = players[chosen].second;
+    const QVariantMap md = toMap(props.value(QStringLiteral("Metadata")));
     np.title = md.value(QStringLiteral("xesam:title")).toString();
     np.artist = joinStrings(md.value(QStringLiteral("xesam:artist")));
     np.album = md.value(QStringLiteral("xesam:album")).toString();
     np.artUrl = md.value(QStringLiteral("mpris:artUrl")).toString();
     np.lengthUs = md.value(QStringLiteral("mpris:length"), -1).toLongLong();
-
     bool ok = false;
-    const qint64 pos = playerProperty(bus, chosen, QStringLiteral("Position")).toLongLong(&ok);
-    np.positionUs = ok ? pos : -1;
-
-    np.player = shortPlayerName(chosen);
-    np.status = chosenStatus;
+    const qint64 pos = props.value(QStringLiteral("Position")).toLongLong(&ok);
+    np.positionUs = ok && props.contains(QStringLiteral("Position")) ? pos : -1;
+    np.player = shortPlayerName(players[chosen].first);
+    np.status = props.value(QStringLiteral("PlaybackStatus")).toString();
     // A player with no title is one that has not loaded anything: a browser
     // sitting on a blank tab exports MPRIS with nothing in it, and "playing
     // nothing" is not worth a tile.
     np.valid = !np.title.isEmpty();
-    m_lastService = chosen;
+    if (service)
+        *service = players[chosen].first;
     return np;
+}
+
+NowPlaying MprisWatcher::read()
+{
+    refresh();
+    return m_cached;
+}
+
+void MprisWatcher::refresh()
+{
+    if (m_inFlight)
+        return;
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    m_busOk = bus.isConnected();
+    if (!m_busOk) {
+        m_cached = NowPlaying{};
+        m_lastService.clear();
+        return;
+    }
+    m_inFlight = true;
+    const QDBusMessage list = QDBusMessage::createMethodCall(
+        QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
+        QStringLiteral("org.freedesktop.DBus"), QStringLiteral("ListNames"));
+    auto* w = new QDBusPendingCallWatcher(bus.asyncCall(list, 400), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* w) {
+        w->deleteLater();
+        const QDBusMessage reply = w->reply();
+        m_order.clear();
+        m_round.clear();
+        if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty())
+            for (const QString& s : reply.arguments().constFirst().toStringList())
+                if (s.startsWith(kPrefix))
+                    m_order << s;
+        m_pending = int(m_order.size());
+        if (m_pending == 0) {
+            finishRound();
+            return;
+        }
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        for (const QString& service : std::as_const(m_order)) {
+            QDBusMessage get = QDBusMessage::createMethodCall(
+                service, kPath, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("GetAll"));
+            get << QString(kPlayer);
+            // A wedged player times out on its own without holding anything up.
+            auto* pw = new QDBusPendingCallWatcher(bus.asyncCall(get, 400), this);
+            connect(pw, &QDBusPendingCallWatcher::finished, this, [this, service](QDBusPendingCallWatcher* pw) {
+                pw->deleteLater();
+                const QDBusMessage r = pw->reply();
+                if (r.type() == QDBusMessage::ReplyMessage && !r.arguments().isEmpty())
+                    m_round.append({ service, toMap(r.arguments().constFirst()) });
+                if (--m_pending == 0)
+                    finishRound();
+            });
+        }
+    });
+}
+
+void MprisWatcher::finishRound()
+{
+    // Answers arrive in any order; choose in bus order, as the blocking version did.
+    QVector<QPair<QString, QVariantMap>> ordered;
+    for (const QString& s : std::as_const(m_order))
+        for (const auto& p : std::as_const(m_round))
+            if (p.first == s)
+                ordered.append(p);
+    QString service;
+    m_cached = choose(ordered, &service);
+    m_lastService = service;
+    m_inFlight = false;
 }
 
 bool MprisWatcher::control(const QString& action, QString* error)
@@ -158,12 +198,11 @@ bool MprisWatcher::control(const QString& action, QString* error)
 
     const QDBusMessage call =
         QDBusMessage::createMethodCall(m_lastService, kPath, kPlayer, method);
-    // The same short deadline as the property reads: a wedged player must not
-    // stall the agent.
-    const QDBusMessage reply = QDBusConnection::sessionBus().call(call, QDBus::Block, 800);
-    if (reply.type() == QDBusMessage::ErrorMessage) {
+    // Sent without waiting: a wedged player must not stall the agent, and the
+    // next poll shows whether the player acted on it.
+    if (!QDBusConnection::sessionBus().send(call)) {
         if (error)
-            *error = reply.errorMessage();
+            *error = QStringLiteral("the session bus refused the call");
         return false;
     }
     return true;

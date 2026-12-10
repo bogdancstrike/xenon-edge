@@ -153,6 +153,7 @@ static void printUsage(std::FILE* out, const char* argv0)
         "  call [--compact] <method> [<json-object> | -]\n"
         "                      call any agent method, params from the argument or stdin\n"
         "  methods             list every method the agent answers\n"
+        "  perf [--sample N]   agent loop lag, CPU, memory and spawn count\n"
         "  watch [<event>...]  print pushed events as JSON lines until interrupted\n"
         "\nDirect hardware inspection (no agent needed):\n"
         "  list    identify the Edge and check hidraw access\n"
@@ -590,6 +591,50 @@ static int cmdCall(int argc, char** argv)
     return 0;
 }
 
+// `edgeline perf [--sample N] [--json]`: the agent's own performance figures
+// (agent.perf). With --sample the window is reset, N seconds pass, and the
+// figures for exactly that window are printed (PERFORMANCE-BUDGETS.md).
+static int cmdPerf(int argc, char** argv)
+{
+    int sample = 0;
+    bool json = false;
+    for (int i = 2; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--json") == 0)
+            json = true;
+        else if (std::strcmp(argv[i], "--sample") == 0 && i + 1 < argc)
+            sample = std::atoi(argv[++i]);
+        else {
+            std::fprintf(stderr, "usage: %s perf [--sample SECONDS] [--json]\n", argv[0]);
+            return 64;
+        }
+    }
+    QCoreApplication app(argc, argv);
+    if (sample > 0) {
+        const auto r0 = xen::RpcClient::call(QStringLiteral("agent.perf"),
+                                             QJsonObject{ { QStringLiteral("reset"), true } });
+        if (!r0.ok)
+            return failRpc(r0);
+        std::fprintf(stderr, "sampling for %d s...\n", sample);
+        ::sleep(unsigned(sample));
+    }
+    const auto rep = xen::RpcClient::call(QStringLiteral("agent.perf"));
+    if (!rep.ok)
+        return failRpc(rep);
+    const QJsonObject& r = rep.result;
+    if (json) {
+        std::printf("%s\n", QJsonDocument(r).toJson(QJsonDocument::Indented).constData());
+        return 0;
+    }
+    auto d = [&r](const char* k) { return r.value(QLatin1String(k)).toDouble(); };
+    std::printf("window      %.1f s\n", d("windowSec"));
+    std::printf("loop lag    p50 %.3f ms   p99 %.3f ms   max %.3f ms   (%.0f samples, every %.0f ms)\n",
+                d("lagP50"), d("lagP99"), d("lagMax"), d("lagSamples"), d("intervalMs"));
+    std::printf("cpu         %.2f %% of one core\n", d("cpuPct"));
+    std::printf("rss         %.1f MB\n", d("rssKb") / 1024.0);
+    std::printf("spawns      %.0f since start\n", d("spawns"));
+    return 0;
+}
+
 static int cmdMethods(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
@@ -912,6 +957,9 @@ int main(int argc, char** argv)
 
     if (std::strcmp(argv[1], "methods") == 0)
         return cmdMethods(argc, argv);
+
+    if (std::strcmp(argv[1], "perf") == 0)
+        return cmdPerf(argc, argv);
 
     if (std::strcmp(argv[1], "watch") == 0)
         return cmdWatch(argc, argv);
