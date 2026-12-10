@@ -286,6 +286,8 @@ function lockZoneCard() {
       el('input', {
         type: 'range', min: '5', max: '90', value: String(pct),
         style: 'flex:1;min-width:120px',
+        'data-default': '40',
+        title: 'Double-click the knob to reset',
         disabled: !on || !state.connected,
         onchange: (e) => saveTouchCfg((c) => {
           c.lockZone = { ...(c.lockZone || {}), enabled: true, side,

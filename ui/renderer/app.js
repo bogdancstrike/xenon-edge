@@ -140,8 +140,6 @@ function renderChrome() {
     pill.onclick = () => setTab('profiles');
   }
 
-  $('#footDdcutil').textContent = `ddcutil ${state.system.ddcutil || '—'}`;
-  $('#footXinput').textContent = `xinput ${state.system.xinput || '—'}`;
   const det = $('#footDetect');
   det.textContent = state.ddc.ready ? 'detect ok' : (state.connected ? 'no panel' : 'no agent');
   det.className = state.ddc.ready ? 'ok' : 'bad';
@@ -150,7 +148,7 @@ function renderChrome() {
   // things. Wired here rather than as an href because the content security
   // policy forbids inline handlers, and opened through the main process so the
   // sandboxed renderer never navigates itself away from the app.
-  const REPO = 'https://github.com/aabdelghani/corsair-xeneon-edge-linux';
+  const REPO = 'https://github.com/bogdancstrike/xenon-edge';
   $('#footRepo').onclick = () => api.openExternal(REPO);
   $('#footIssue').onclick = () => api.openExternal(`${REPO}/issues/new`);
 }

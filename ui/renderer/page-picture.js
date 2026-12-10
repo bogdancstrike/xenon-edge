@@ -9,6 +9,20 @@
 // hidden, so the window stays a truthful picture of the hardware.
 'use strict';
 
+// What a double-click on a slider's knob restores (slider-reset.js). The
+// panel does not report factory values over DDC, so these are the usual MCCS
+// mid-points, as a fraction of each control's own maximum. Gain at full scale
+// is neutral (no channel attenuated).
+const SLIDER_DEFAULTS = {
+  0x10: 0.8,   // backlight
+  0x12: 0.5,   // contrast
+  0x87: 0.5,   // sharpness
+  0x16: 1, 0x18: 1, 0x1a: 1,   // RGB gain
+};
+const SCREEN_DEFAULTS = { brightness: 50 };
+const vcpDefault = (code, max) =>
+  SLIDER_DEFAULTS[code] === undefined ? null : String(Math.round(SLIDER_DEFAULTS[code] * max));
+
 const VCP = {
   BACKLIGHT: 0x10, CONTRAST: 0x12, PRESET: 0x14,
   GAIN_R: 0x16, GAIN_G: 0x18, GAIN_B: 0x1a,
@@ -68,8 +82,9 @@ function screenSliderRow(label, field) {
   const input = el('input', {
     type: 'range', min: 0, max: '100', value: String(value),
     style: 'width:100%',
+    'data-default': SCREEN_DEFAULTS[field] === undefined ? null : String(SCREEN_DEFAULTS[field]),
+    title: ok ? 'Double-click the knob to reset' : (scr.error || 'The panel\'s HID interface is not available'),
     disabled: !ok,
-    title: ok ? '' : (scr.error || 'The panel\'s HID interface is not available'),
     oninput: (e) => { out.textContent = e.target.value; },
     onchange: (e) => writeScreen(field, Number(e.target.value)),
   });
@@ -96,6 +111,8 @@ function sliderRow(label, code, opts = {}) {
   const input = el('input', {
     type: 'range', min: 0, max: String(max), value: String(value),
     style: 'width:100%',
+    'data-default': vcpDefault(code, max),
+    title: 'Double-click the knob to reset',
     disabled: !supported || !state.ddc.ready,
     oninput: (e) => { out.textContent = e.target.value; },
     onchange: (e) => writeVcp(code, Number(e.target.value)),
@@ -181,6 +198,8 @@ function gainCard() {
           ? el('input', {
               type: 'range', min: 0, max: String(max), value: String(value),
               style: 'width:100%',
+              'data-default': vcpDefault(code, max),
+              title: 'Double-click the knob to reset',
               disabled: !state.ddc.ready,
               oninput: (e) => { out.textContent = e.target.value; },
               onchange: (e) => writeVcp(code, Number(e.target.value)),
@@ -191,6 +210,17 @@ function gainCard() {
     }));
 }
 
+// The Edge has two video inputs, but its scaler reports the generic MCCS list.
+// USB-C video is DisplayPort Alt Mode, which the firmware calls DisplayPort-1
+// (0x0f): measured on the reference unit connected by USB-C only, where
+// getvcp 60 answers 0x0f and Mutter shows the panel on a DP connector. HDMI
+// is assumed to be HDMI-1 (0x11), the scaler's only other socket in use.
+const EDGE_INPUTS = [
+  { code: 0x0f, label: 'USB-C', sub: 'DisplayPort Alt Mode' },
+  { code: 0x11, label: 'HDMI', sub: 'HDMI-1' },
+];
+let showAllInputCodes = false;
+
 function inputSourceRow() {
   const f = feature(VCP.INPUT);
   const cur = vcp(VCP.INPUT);
@@ -198,25 +228,45 @@ function inputSourceRow() {
     el('div', { style: 'font-size:14px;color:var(--text2)' }, 'Input source'),
     el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text4)' }, 'VCP 60'),
   ];
+  const chip = (code, label, title) => el('button', {
+    class: `chip${cur && cur.value === code ? ' on' : ''}`,
+    style: 'padding:5px 13px;border-radius:14px;font-size:12.5px',
+    title,
+    disabled: !state.ddc.ready,
+    onclick: () => writeVcp(VCP.INPUT, code),
+  }, label);
+  let extra = null;
   if (f && f.values.length) {
-    body.push(el('div', { style: 'margin-left:auto;display:flex;gap:8px;flex-wrap:wrap' },
-      ...f.values.map((v) => el('button', {
-        class: `chip${cur && cur.value === v.code ? ' on' : ''}`,
-        style: 'padding:5px 13px;border-radius:14px;font-size:12.5px',
-        disabled: !state.ddc.ready,
-        onclick: () => writeVcp(VCP.INPUT, v.code),
-      }, v.label))));
+    const offered = new Set(f.values.map((v) => v.code));
+    const physical = EDGE_INPUTS.filter((i) => offered.has(i.code));
+    const phantom = f.values.filter((v) => !EDGE_INPUTS.some((i) => i.code === v.code));
+    const curPhantom = cur && phantom.find((v) => v.code === cur.value);
+    body.push(el('div', { style: 'margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
+      ...physical.map((i) => chip(i.code, i.label, `${i.sub} (scaler code 0x${i.code.toString(16).padStart(2, '0')})`)),
+      // If the panel is somehow on a code it has no socket for, show it rather
+      // than leaving no chip selected.
+      curPhantom && !showAllInputCodes ? chip(curPhantom.code, curPhantom.label, 'Current scaler input') : null,
+      phantom.length
+        ? el('button', {
+            class: 'chip',
+            style: 'padding:5px 10px;border-radius:14px;font-size:12px;opacity:.7',
+            title: 'The scaler also lists inputs this panel does not have',
+            onclick: () => { showAllInputCodes = !showAllInputCodes; render(); },
+          }, showAllInputCodes ? 'Hide other codes' : `+${phantom.length} codes`)
+        : null));
+    if (showAllInputCodes && phantom.length) {
+      extra = el('div', { style: 'flex-basis:100%;display:flex;flex-direction:column;gap:8px' },
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end' },
+          ...phantom.map((v) => chip(v.code, v.label, `Scaler code 0x${v.code.toString(16).padStart(2, '0')}`))),
+        // The panel lists inputs it plainly does not have, so say so rather than
+        // letting someone switch the display to a dead DVI socket and wonder why.
+        unavailableNote('These come from the scaler\'s generic list; the Edge has no such sockets. Switching to one blanks the panel until you switch back.'));
+    }
   } else {
     body.push(el('div', { style: 'margin-left:auto', class: 'card-sub' }, 'not available'));
   }
   return el('div', { class: 'card', style: 'padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap' },
-    ...body,
-    // The panel lists inputs it plainly does not have, so say so rather than
-    // letting someone switch the display to a dead DVI socket and wonder why.
-    f && f.values.length
-      ? el('div', { style: 'flex-basis:100%' },
-          unavailableNote('The scaler advertises a generic input list. Switching to a socket this panel does not have will blank it until you switch back.'))
-      : null);
+    ...body, extra);
 }
 
 function actionRow() {
