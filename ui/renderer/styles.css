@@ -253,3 +253,43 @@ input[type=range]:disabled::-webkit-slider-thumb { cursor: not-allowed; }
 ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 5px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--line); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* Documentation page */
+.doc-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 22px; align-items: start; }
+.doc-toc { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
+.doc-search {
+  background: var(--sunken); border: 1px solid var(--border2); border-radius: 8px;
+  padding: 7px 10px; color: var(--text); font-family: inherit; font-size: 13px; outline: none;
+}
+.doc-search:focus { border-color: var(--accent); }
+.doc-toc-list { display: flex; flex-direction: column; gap: 2px; }
+.doc-toc-item {
+  display: flex; align-items: center; gap: 9px; text-align: left; cursor: pointer;
+  background: none; border: 0; border-radius: 7px; padding: 7px 10px;
+  color: var(--text3); font-family: inherit; font-size: 13px;
+}
+.doc-toc-item i { width: 15px; text-align: center; opacity: .8; }
+.doc-toc-item:hover { background: var(--sunken); color: var(--text); }
+.doc-toc-item.on { color: var(--accent); }
+.doc-empty { font-size: 12.5px; color: var(--text5); padding: 6px 10px; }
+.doc-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.doc-card { padding: var(--card-pad); user-select: text; scroll-margin-top: 12px; }
+.doc-title { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 18px; font-weight: 500; }
+.doc-title i { color: var(--accent); font-size: 16px; }
+.doc-h { margin: 16px 0 6px; font-size: 14px; font-weight: 500; color: var(--text); }
+.doc-p { margin: 6px 0; font-size: 13.5px; line-height: 1.6; color: var(--text2); }
+.doc-list { margin: 6px 0; padding-left: 20px; font-size: 13.5px; line-height: 1.6; color: var(--text2); }
+.doc-list li { margin: 3px 0; }
+.doc-dl { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 8px 18px; margin: 8px 0; font-size: 13.5px; line-height: 1.55; }
+.doc-dt { color: var(--text); font-weight: 500; }
+.doc-dd { color: var(--text2); }
+.doc-code {
+  margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--sunken);
+  border: 1px solid var(--border); color: var(--text2); font-size: 12px; line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word;
+}
+.doc-note {
+  display: flex; gap: 9px; align-items: flex-start; margin: 10px 0 2px; padding: 9px 12px;
+  border-radius: 8px; border: 1px solid var(--border2); font-size: 12.5px; line-height: 1.5; color: var(--text3);
+}
+.doc-note i { color: var(--accent); margin-top: 3px; }
