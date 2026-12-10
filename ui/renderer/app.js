@@ -233,6 +233,7 @@ async function refreshAll() {
       rules: all.rules || state.rules,
       color: all.color || state.color,
       touchConfig: all.touchConfig || state.touchConfig,
+      autoBrightness: all.autoBrightness || state.autoBrightness,
     });
   } catch {
     // Leave the last known state on screen rather than blanking the UI.
@@ -277,6 +278,7 @@ function wireAgent() {
       case 'sensors': state.sensors = d; break;
       case 'rules': state.rules = d; break;
       case 'touchConfig': state.touchConfig = d; break;
+      case 'autoBrightness': state.autoBrightness = d; break;
       case 'gesture':
         // Shown briefly on the Touch page so a binding can be confirmed
         // without watching a log.

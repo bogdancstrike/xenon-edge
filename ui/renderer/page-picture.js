@@ -339,17 +339,6 @@ function ddcLogCard() {
         : [el('div', { style: 'color:var(--text5)' }, 'nothing yet')])));
 }
 
-// Ambient and per-app rules are on this page in the design but belong to a
-// later phase. They are rendered in place and marked, rather than left out, so
-// the page matches the design's shape and nobody wonders where they went.
-function notYetCard(kicker, title, body) {
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:6px' },
-    el('div', { class: 'card-kicker' }, kicker),
-    el('div', { class: 'card-title' }, title),
-    el('div', { class: 'card-sub' }, body),
-    unavailableNote('Not wired up in this build.'));
-}
-
 function rulesCard() {
   const r = state.rules || {};
   const count = (r.rules || []).length;
@@ -415,7 +404,7 @@ PAGES.picture = (host) => {
   const right = el('div', { style: 'display:flex;flex-direction:column;gap:var(--gap-section)' },
     deviceCard(),
     ddcLogCard(),
-    notYetCard('AMBIENT', 'Auto brightness', 'Follow a sunset schedule, or a webcam lux reading.'));
+    autoBrightnessCard());
 
   fill(host,
     pageHead('Picture', 'DDC/CI'),
