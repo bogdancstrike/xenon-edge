@@ -275,3 +275,16 @@ html, body {
   color: var(--kicker); background: var(--bg);
 }
 #offline.show { display: flex; }
+
+/* A finger on the panel in Theme mode (stage-touch.js). */
+.stage-ripple {
+  position: fixed; width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  border-radius: 50%; pointer-events: none; z-index: 1000;
+  border: 2px solid var(--accent, #ff6a1a); opacity: .85;
+  animation: stage-ripple .6s ease-out forwards;
+}
+@keyframes stage-ripple {
+  from { transform: scale(.4); opacity: .85; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .stage-ripple { animation-duration: .01s; } }

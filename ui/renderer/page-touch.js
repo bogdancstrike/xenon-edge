@@ -100,18 +100,6 @@ function calibrationCard() {
       : null);
 }
 
-// The whole touch stack is xinput and XInput2, so the honest position is that
-// gestures and the lock zone are not built rather than half-working.
-function notBuiltCard(kicker, title, body, why) {
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:8px' },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, kicker),
-      el('div', { style: 'margin-left:auto;font-size:12.5px;color:var(--text5)' }, 'off')),
-    el('div', { class: 'card-title' }, title),
-    el('div', { class: 'card-sub' }, body),
-    unavailableNote(why));
-}
-
 function touchTestCard() {
   const points = [...touchUi.points.values()];
   const streaming = !!state.touch.streaming;
@@ -124,7 +112,7 @@ function touchTestCard() {
       style: 'aspect-ratio:2560/720;border-radius:8px;background:var(--sidebar);'
            // Shorter while the page is not live: the "coming soon" banner above
            // takes that height, and the window is a fixed 760 with no scrolling.
-           + `border:1px solid var(--border);position:relative;max-height:${TOUCH_PAGE_LIVE ? 74 : 40}px;overflow:hidden`,
+           + 'border:1px solid var(--border);position:relative;max-height:120px;overflow:hidden',
     },
       ...points.map((p) => el('div', {
         style: `position:absolute;left:${(p.nx * 100).toFixed(2)}%;top:${(p.ny * 100).toFixed(2)}%;`
@@ -166,10 +154,16 @@ async function saveTouchCfg(mutate) {
   render();
 }
 
-// Not yet firing on the panel. The recogniser and its bindings are tested, but
-// something between the raw X11 stream and the recogniser is not delivering, so
-// the controls are shown disabled rather than pretending to work.
-const TOUCH_FEATURES_LIVE = false;
+// Live when the agent reads the digitizer itself (evdev, M1), or on X11 in
+// Ripple mode where the device is floated.
+function touchFeaturesLive() {
+  const ev = (state.touch && state.touch.evdev) || {};
+  return !!ev.available || (state.touch && state.touch.mode === 'ripple' && touchIsX11());
+}
+
+function touchIsX11() {
+  return (state.system.sessionType || '').toLowerCase() === 'x11';
+}
 
 function comingSoon(text) {
   return el('div', { class: 'why' }, icon('fa-solid fa-circle-info'),
@@ -178,20 +172,25 @@ function comingSoon(text) {
 
 function gesturesCard() {
   const cfg = touchCfg();
-  const on = TOUCH_FEATURES_LIVE && !!(cfg.gestures && cfg.gestures.enabled);
+  const live = touchFeaturesLive();
+  const on = live && !!(cfg.gestures && cfg.gestures.enabled);
   const bindings = (cfg.gestures && cfg.gestures.bindings) || {};
   const actions = cfg.availableActions || { none: 'do nothing' };
   const bound = GESTURE_NAMES.filter((g) => bindings[g] && bindings[g] !== 'none').length;
 
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:8px;opacity:.55' },
+  return el('div', { class: 'card', style: `padding:var(--card-pad);display:flex;flex-direction:column;gap:8px;${live ? '' : 'opacity:.55'}` },
     el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
       el('div', { class: 'card-kicker' }, 'GESTURES'),
       el('div', { style: 'margin-left:auto;font-size:12.5px;color:var(--text4)' },
         `${bound} bound`),
       el('button', {
         class: `toggle${on ? ' on' : ''}`,
-        disabled: true,
-        onclick: () => {},
+        disabled: !live || !state.connected,
+        title: on ? 'Turn gestures off' : 'Recognise gestures while EdgeLine owns touch',
+        onclick: () => saveTouchCfg((c) => {
+          c.gestures = c.gestures || {};
+          c.gestures.enabled = !on;
+        }),
       }, el('div', { class: 'knob' }))),
 
     el('div', { style: `display:flex;flex-direction:column;gap:2px;${on ? '' : 'opacity:.45;'}` },
@@ -216,8 +215,8 @@ function gesturesCard() {
       el('button', {
         class: 'btn btn-small',
         style: 'border-style:dashed',
-        disabled: true,
-        onclick: () => {},
+        disabled: !live,
+        onclick: () => { touchUi.gesturesOpen = true; render(); },
       }, `Show ${GESTURE_NAMES.length - PRIMARY_GESTURES} more`),
       // Bindings below the fold would otherwise be invisible.
       (() => {
@@ -228,13 +227,16 @@ function gesturesCard() {
           : null;
       })()),
 
-    comingSoon('Not working yet: touches are not reaching the recogniser. Coming later.'));
+    comingSoon(live
+      ? 'Gestures act while the dashboard is on the panel (EdgeLine owns touch). In Desktop mode a touch is a normal click.'
+      : 'Needs access to the touch controller: see Troubleshooting in Documentation.'));
 }
 
 function lockZoneCard() {
   const cfg = touchCfg();
   const z = cfg.lockZone || {};
-  const on = TOUCH_FEATURES_LIVE && !!z.enabled;
+  const live = touchFeaturesLive();
+  const on = live && !!z.enabled;
   const effective = !!cfg.lockZoneEffective;
   const pct = Math.round((z.fraction || 0.4) * 100);
   const side = z.side || 'right';
@@ -258,14 +260,17 @@ function lockZoneCard() {
                + 'font-size:11.5px;color:var(--text5)',
         }, 'whole panel accepts touch'));
 
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:8px;opacity:.55' },
+  return el('div', { class: 'card', style: `padding:var(--card-pad);display:flex;flex-direction:column;gap:8px;${live ? '' : 'opacity:.55'}` },
     el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
       el('div', { class: 'card-kicker' }, 'LOCK ZONE'),
       el('div', { style: 'margin-left:auto;font-size:12.5px;color:var(--text4)' }, on ? `${pct}%` : 'off'),
       el('button', {
         class: `toggle${on ? ' on' : ''}`,
-        disabled: true,
-        onclick: () => {},
+        disabled: !live || !state.connected,
+        title: on ? 'Turn the lock zone off' : 'Ignore touches that start in a band of the panel',
+        onclick: () => saveTouchCfg((c) => {
+          c.lockZone = { ...(c.lockZone || {}), enabled: !on, side, fraction: (z.fraction || 0.4) };
+        }),
       }, el('div', { class: 'knob' }))),
 
     el('div', { class: 'card-sub' },
@@ -295,10 +300,11 @@ function lockZoneCard() {
         }),
       })),
 
-    // The honest limit. Raw X11 touch events can be observed but not cancelled,
-    // so a touch can only be thrown away while the agent owns the device, which
-    // is what Ripple only mode does by floating it.
-    comingSoon('Not working yet. It will only ever apply in Ripple only mode.'));
+    // A touch can only be thrown away while the agent owns the device: in
+    // Desktop mode the compositor has already acted on it.
+    comingSoon(live
+      ? 'Touches that start in the band are ignored while the dashboard is on the panel.'
+      : 'Needs access to the touch controller: see Troubleshooting in Documentation.'));
 }
 
 // Every gesture and its binding, in a dialog. The card shows only the few most
@@ -362,35 +368,82 @@ function gesturesModal() {
         }, 'Done'))));
 }
 
-// The Touch page is not ready. Gestures and the lock zone never receive touches
-// on the real panel, so the page stays reachable (its state is worth seeing)
-// but nothing on it responds. The panel stays in whatever mode the agent
-// restores at login, which is Ripple only, and that is what the page shows as
-// selected: it reflects the real mode rather than painting one on.
-const TOUCH_PAGE_LIVE = false;
+// How touch is owned (M1). Desktop: the panel is an ordinary touchscreen,
+// mapped by GNOME to the Edge. Dashboard: EdgeLine holds the digitizer
+// exclusively, so nothing reaches the desktop; gestures, the lock zone and
+// taps on the dashboard all come from the agent.
+function ownershipCard() {
+  const t = state.touch || {};
+  const ev = t.evdev || {};
+  const dash = t.displayMode === 'theme';
+  const mapped = t.gnomeMapping || '';
+  const chip = (label, onState) => el('div', {
+    style: 'padding:4px 11px;border-radius:13px;font-size:12px;'
+         + (onState ? 'background:var(--accent);color:var(--on-accent)' : 'border:1px solid var(--border2);color:var(--text3)'),
+  }, label);
+  const modeBtn = (label, theme, hint) => el('button', {
+    class: `chip${dash === theme ? ' on' : ''}`,
+    style: 'padding:6px 14px;border-radius:15px;font-size:13px',
+    title: hint,
+    disabled: !state.connected || !state.app.edgePresent,
+    onclick: async () => {
+      if (dash === theme) return;
+      try { await api.dashboard(theme); } catch (err) { touchUi.error = err.message; }
+      render();
+    },
+  }, label);
+  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:10px' },
+    el('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
+      el('div', { class: 'card-kicker' }, 'WHO OWNS TOUCH'),
+      el('div', { style: 'margin-left:auto;display:flex;gap:8px' },
+        modeBtn('Desktop', false, 'The panel is a normal touchscreen for your desktop'),
+        modeBtn('Dashboard', true, 'Show the dashboard; EdgeLine takes over touch'))),
+    el('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
+      chip(ev.available ? 'digitizer open' : 'no digitizer', !!ev.available),
+      chip(t.owner === 'agent' ? 'EdgeLine owns touch' : 'desktop owns touch', t.owner === 'agent'),
+      mapped ? chip('desktop touch mapped to the Edge', true) : null,
+      ev.node ? el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text4)' },
+        `${ev.node}${ev.contacts ? ` · ${ev.contacts} down` : ''}`) : null),
+    el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px' },
+      el('div', { style: 'font-size:12.5px;line-height:1.5;color:var(--text3)' },
+        el('b', { style: 'color:var(--text2);font-weight:500' }, 'Desktop. '),
+        'The Edge is an ordinary touchscreen: tap, scroll and drag like on a phone. EdgeLine maps it to the Edge, '
+        + 'so a touch never lands on your other monitor.'),
+      el('div', { style: 'font-size:12.5px;line-height:1.5;color:var(--text3)' },
+        el('b', { style: 'color:var(--text2);font-weight:500' }, 'Dashboard. '),
+        'EdgeLine owns touch: taps press dashboard buttons, gestures run their actions, the lock zone applies, '
+        + 'and nothing reaches the desktop. If EdgeLine stops, touch returns to the desktop at once.')),
+    ev.error && !ev.available ? unavailableNote(ev.error) : null);
+}
+
+// The Touch test only sees contacts while subscribed; the page subscribes
+// while it is open and app.js unsubscribes when it is left.
+function ensureTouchSubscription() {
+  if (touchUi.subscribed || !state.connected) return;
+  touchUi.subscribed = true;
+  api.call('touch.subscribe').catch(() => { touchUi.subscribed = false; });
+}
 
 PAGES.touch = (host) => {
-  const ids = state.touch.deviceIds || [];
-  const body = el('div', {
-    style: TOUCH_PAGE_LIVE ? '' : 'opacity:.5;filter:grayscale(1);pointer-events:none;user-select:none',
-  },
-    el('div', { style: 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:var(--gap-section)' },
-      ...TOUCH_MODES.map(modeCard)),
-    calibrationCard(),
-    el('div', { style: 'height:var(--gap-section)' }),
-    el('div', { style: 'display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:var(--gap-section)' },
-      gesturesCard(), lockZoneCard()),
-    touchTestCard());
-
+  ensureTouchSubscription();
+  const ev = (state.touch && state.touch.evdev) || {};
+  const x11 = touchIsX11();
   fill(host,
-    pageHead('Touch', ids.length ? `XINPUT ID ${ids.join(' + ')} · CRSR EDGE TOUCH` : 'NO DIGITIZER'),
-    TOUCH_PAGE_LIVE ? null : el('div', { class: 'banner warn', style: 'margin:0 0 12px' },
-      icon('fa-solid fa-hourglass-half'),
-      el('span', {}, 'Touch controls are coming soon. For now the panel stays in Ripple only: '
-        + 'touches draw a ripple and never move a pointer.')),
+    pageHead('Touch', ev.available ? `${(ev.node || '').replace('/dev/input/', '').toUpperCase()} · ${ev.name || 'DIGITIZER'}`
+      : 'NO DIGITIZER'),
     touchUi.error
       ? el('div', { class: 'banner warn', style: 'margin:0 0 12px' },
           icon('fa-solid fa-triangle-exclamation'), el('span', {}, touchUi.error))
       : null,
-    body);
+    ownershipCard(),
+    el('div', { style: 'height:var(--gap-section)' }),
+    el('div', { style: 'display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:var(--gap-section)' },
+      gesturesCard(), lockZoneCard()),
+    touchTestCard(),
+    // The xinput pointer modes and matrix calibration only exist on X11.
+    x11 ? el('div', { style: 'height:var(--gap-section)' }) : null,
+    x11 ? el('div', { class: 'card-kicker', style: 'margin:0 0 8px' }, 'X11 POINTER MODES') : null,
+    x11 ? el('div', { style: 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:var(--gap-section)' },
+      ...TOUCH_MODES.map(modeCard)) : null,
+    x11 ? calibrationCard() : null);
 };

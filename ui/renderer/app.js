@@ -156,6 +156,12 @@ function renderChrome() {
 // ---------------------------------------------------------------- shell
 
 function setTab(tab) {
+  // The Touch page subscribes to raw contacts while it is open.
+  if (state.tab === 'touch' && tab !== 'touch' && typeof touchUi !== 'undefined' && touchUi.subscribed) {
+    touchUi.subscribed = false;
+    touchUi.points.clear();
+    api.call('touch.unsubscribe').catch(() => {});
+  }
   state.tab = tab;
   for (const b of document.querySelectorAll('.nav-item'))
     b.classList.toggle('active', b.dataset.tab === tab);

@@ -411,6 +411,8 @@ const TILES = {
     // session connection. The play button shows what pressing it will do.
     const btn = (cls, label, action) => {
       const b = h('div', `btn${cls ? ` ${cls}` : ''}`, label);
+      b.setAttribute('role', 'button');
+      b.dataset.action = action;
       b.addEventListener('click', () => mediaAction(action));
       return b;
     };
@@ -460,6 +462,8 @@ const TILES = {
     add(c, wrap);
 
     const clear = h('div', null, 'CLEAR ALL');
+    clear.setAttribute('role', 'button');
+    clear.dataset.action = 'notifications-clear';
     clear.addEventListener('click', () => { api.call('notifications.clear').catch(() => {}); });
     // Do not disturb would mean telling the notification daemon to be quiet. A
     // monitor connection is forbidden from sending anything at all, so this is
