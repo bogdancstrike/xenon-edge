@@ -73,6 +73,8 @@ target_link_libraries(edgeline_transport PUBLIC edgeline_proto PkgConfig::HIDAPI
 
 # --- core: device logic behind a Qt event loop ---
 add_library(edgeline_core STATIC
+    src/core/Pages.cpp
+    src/core/PagesStore.cpp
     src/core/AmdGpu.cpp
     src/core/AppSettings.cpp
     src/core/Colormgr.cpp
@@ -242,6 +244,7 @@ if(Python3_Interpreter_FOUND)
     # The long ones are labelled so `ctest -LE slow` stays quick.
     add_test(NAME m0_lag COMMAND ${Python3_EXECUTABLE} ${_m0} $<TARGET_FILE:edgeline-agent> ${_fake} lag)
     add_test(NAME m0_soak COMMAND ${Python3_EXECUTABLE} ${_m0} $<TARGET_FILE:edgeline-agent> ${_fake} soak)
+    add_test(NAME m2_pages COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_m2_pages.py $<TARGET_FILE:edgeline-agent> ${_fake})
     set_tests_properties(m0_lag m0_soak PROPERTIES LABELS slow TIMEOUT 300)
 endif()
 
@@ -264,6 +267,11 @@ add_executable(edgeline_grabpolicy_tests tests/test_grabpolicy.cpp)
 target_link_libraries(edgeline_grabpolicy_tests PRIVATE edgeline_logic)
 target_include_directories(edgeline_grabpolicy_tests PRIVATE tests)
 add_test(NAME grabpolicy COMMAND edgeline_grabpolicy_tests)
+
+add_executable(edgeline_pages_tests tests/test_pages.cpp)
+target_link_libraries(edgeline_pages_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_pages_tests PRIVATE tests)
+add_test(NAME pages COMMAND edgeline_pages_tests)
 
 # Virtual panel for the M1 integration tests (needs /dev/uinput; run with sudo).
 add_executable(fake_edge_touch tests/tools/fake_edge_touch.c)

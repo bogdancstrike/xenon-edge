@@ -1,0 +1,227 @@
+// edgeline: the dashboard page model.
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "core/Pages.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRegularExpression>
+#include <QSet>
+#include <vector>
+
+namespace xen::pages {
+
+namespace {
+
+const QRegularExpression& idRe()
+{
+    static const QRegularExpression re(QStringLiteral("^[a-z0-9-]{1,32}$"));
+    return re;
+}
+
+QString pageLabel(const QJsonObject& p, int index)
+{
+    const QString name = p.value(QStringLiteral("name")).toString();
+    return name.isEmpty() ? QStringLiteral("page %1").arg(index + 1)
+                          : QStringLiteral("page \"%1\"").arg(name);
+}
+
+bool isInt(const QJsonValue& v)
+{
+    return v.isDouble() && v.toDouble() == double(qint64(v.toDouble()));
+}
+
+QJsonObject tile(const char* id, const char* plugin, int x, int y, int w, int h,
+                 const QJsonObject& props = {})
+{
+    return QJsonObject{
+        { QStringLiteral("id"), QString::fromLatin1(id) },
+        { QStringLiteral("plugin"), QString::fromLatin1(plugin) },
+        { QStringLiteral("slot"), slotFor(w, h) },
+        { QStringLiteral("x"), x }, { QStringLiteral("y"), y },
+        { QStringLiteral("w"), w }, { QStringLiteral("h"), h },
+        { QStringLiteral("props"), props },
+    };
+}
+
+QJsonObject page(const char* id, const char* name, const QString& skin, const QJsonArray& tiles)
+{
+    return QJsonObject{
+        { QStringLiteral("id"), QString::fromLatin1(id) },
+        { QStringLiteral("name"), QString::fromLatin1(name) },
+        { QStringLiteral("skin"), skin },
+        { QStringLiteral("orientation"), QStringLiteral("landscape") },
+        { QStringLiteral("grid"), QJsonObject{ { QStringLiteral("cols"), 16 }, { QStringLiteral("rows"), 6 } } },
+        { QStringLiteral("inputLock"), QJsonValue::Null },
+        { QStringLiteral("tiles"), tiles },
+    };
+}
+
+} // namespace
+
+QString slotFor(int w, int h)
+{
+    const int area = w * h;
+    if (area <= 4) return QStringLiteral("S");
+    if (area <= 12) return QStringLiteral("M");
+    if (area <= 24) return QStringLiteral("L");
+    return QStringLiteral("XL");
+}
+
+bool validate(const QJsonObject& doc, QString* error)
+{
+    auto fail = [error](const QString& why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (doc.value(QStringLiteral("version")).toInt() != 1)
+        return fail(QStringLiteral("unsupported pages version"));
+    const QJsonArray pagesArr = doc.value(QStringLiteral("pages")).toArray();
+    if (pagesArr.isEmpty())
+        return fail(QStringLiteral("there must be at least one page"));
+    if (pagesArr.size() > kMaxPages)
+        return fail(QStringLiteral("at most %1 pages").arg(kMaxPages));
+    if (QJsonDocument(doc).toJson(QJsonDocument::Compact).size() > kMaxDocBytes)
+        return fail(QStringLiteral("the pages are too large (images over %1 MiB in total)")
+                        .arg(kMaxDocBytes / (1024 * 1024)));
+
+    QSet<QString> pageIds;
+    for (int i = 0; i < pagesArr.size(); ++i) {
+        const QJsonObject p = pagesArr.at(i).toObject();
+        const QString label = pageLabel(p, i);
+        const QString id = p.value(QStringLiteral("id")).toString();
+        if (!idRe().match(id).hasMatch())
+            return fail(QStringLiteral("%1: id must be 1 to 32 of a-z, 0-9 and -").arg(label));
+        if (pageIds.contains(id))
+            return fail(QStringLiteral("%1: id \"%2\" is used twice").arg(label, id));
+        pageIds.insert(id);
+        const QString name = p.value(QStringLiteral("name")).toString();
+        if (name.trimmed().isEmpty())
+            return fail(QStringLiteral("page %1 has no name").arg(i + 1));
+        if (name.size() > 32)
+            return fail(QStringLiteral("%1: name is longer than 32 characters").arg(label));
+
+        const QJsonObject grid = p.value(QStringLiteral("grid")).toObject();
+        const int cols = grid.value(QStringLiteral("cols")).toInt();
+        const int rows = grid.value(QStringLiteral("rows")).toInt();
+        if (cols < kMinGrid || cols > kMaxGrid || rows < kMinGrid || rows > kMaxGrid)
+            return fail(QStringLiteral("%1: the grid must be %2 to %3 cells each way")
+                            .arg(label).arg(kMinGrid).arg(kMaxGrid));
+
+        const QJsonArray tiles = p.value(QStringLiteral("tiles")).toArray();
+        if (tiles.size() > kMaxTiles)
+            return fail(QStringLiteral("%1: at most %2 tiles").arg(label).arg(kMaxTiles));
+        std::vector<int> owner(size_t(cols * rows), -1);
+        QSet<QString> tileIds;
+        for (int t = 0; t < tiles.size(); ++t) {
+            const QJsonObject o = tiles.at(t).toObject();
+            const QString tid = o.value(QStringLiteral("id")).toString();
+            if (tid.isEmpty() || tid.size() > 48)
+                return fail(QStringLiteral("%1: tile %2 has no id").arg(label).arg(t + 1));
+            if (tileIds.contains(tid))
+                return fail(QStringLiteral("%1: tile id \"%2\" is used twice").arg(label, tid));
+            tileIds.insert(tid);
+            if (o.value(QStringLiteral("plugin")).toString().isEmpty())
+                return fail(QStringLiteral("%1: tile %2 does not say which widget it is").arg(label, tid));
+            for (const char* k : { "x", "y", "w", "h" })
+                if (!isInt(o.value(QLatin1String(k))))
+                    return fail(QStringLiteral("%1: tile %2 has no whole-number %3").arg(label, tid, QLatin1String(k)));
+            const int x = o.value(QStringLiteral("x")).toInt(), y = o.value(QStringLiteral("y")).toInt();
+            const int w = o.value(QStringLiteral("w")).toInt(), h = o.value(QStringLiteral("h")).toInt();
+            if (x < 0 || y < 0 || w < 1 || h < 1 || x + w > cols || y + h > rows)
+                return fail(QStringLiteral("%1: tile %2 does not fit the %3 x %4 grid")
+                                .arg(label, tid).arg(cols).arg(rows));
+            if (o.contains(QStringLiteral("props")) && !o.value(QStringLiteral("props")).isObject())
+                return fail(QStringLiteral("%1: tile %2 settings must be an object").arg(label, tid));
+            for (int yy = y; yy < y + h; ++yy)
+                for (int xx = x; xx < x + w; ++xx) {
+                    int& cell = owner[size_t(yy * cols + xx)];
+                    if (cell >= 0)
+                        return fail(QStringLiteral("%1: tile %2 overlaps %3").arg(label, tid,
+                            tiles.at(cell).toObject().value(QStringLiteral("id")).toString()));
+                    cell = t;
+                }
+        }
+    }
+    return true;
+}
+
+QJsonObject normalise(const QJsonObject& doc)
+{
+    QJsonObject out = doc;
+    QJsonArray pagesOut;
+    QString firstId;
+    QSet<QString> ids;
+    for (const QJsonValue& pv : doc.value(QStringLiteral("pages")).toArray()) {
+        QJsonObject p = pv.toObject();
+        if (!p.contains(QStringLiteral("skin")) || p.value(QStringLiteral("skin")).toString().isEmpty())
+            p.insert(QStringLiteral("skin"), QStringLiteral("night"));
+        if (p.value(QStringLiteral("orientation")).toString() != QLatin1String("portrait"))
+            p.insert(QStringLiteral("orientation"), QStringLiteral("landscape"));
+        if (!p.contains(QStringLiteral("inputLock")))
+            p.insert(QStringLiteral("inputLock"), QJsonValue::Null);
+        QJsonArray tilesOut;
+        for (const QJsonValue& tv : p.value(QStringLiteral("tiles")).toArray()) {
+            QJsonObject t = tv.toObject();
+            t.insert(QStringLiteral("slot"), slotFor(t.value(QStringLiteral("w")).toInt(),
+                                                     t.value(QStringLiteral("h")).toInt()));
+            if (!t.value(QStringLiteral("props")).isObject())
+                t.insert(QStringLiteral("props"), QJsonObject{});
+            tilesOut.append(t);
+        }
+        p.insert(QStringLiteral("tiles"), tilesOut);
+        const QString id = p.value(QStringLiteral("id")).toString();
+        if (firstId.isEmpty()) firstId = id;
+        ids.insert(id);
+        pagesOut.append(p);
+    }
+    out.insert(QStringLiteral("pages"), pagesOut);
+    out.insert(QStringLiteral("version"), 1);
+    if (!ids.contains(out.value(QStringLiteral("active")).toString()))
+        out.insert(QStringLiteral("active"), firstId);
+    if (!out.value(QStringLiteral("defaults")).isObject())
+        out.insert(QStringLiteral("defaults"), QJsonObject{});
+    return out;
+}
+
+QJsonObject fromPanelPrefs(const QJsonObject& prefs)
+{
+    // The old panel had two fixed layouts and hid tiles by label. They become
+    // two ordinary pages on the 16 x 6 grid; a hidden tile is simply absent.
+    const QJsonObject hidden = prefs.value(QStringLiteral("tiles")).toObject();
+    auto shown = [&hidden](const char* label) {
+        return hidden.value(QLatin1String(label)).toBool(true);
+    };
+    QString skin = prefs.value(QStringLiteral("theme")).toString();
+    if (skin.isEmpty()) skin = QStringLiteral("night");
+
+    QJsonArray sys;
+    if (shown("Clock")) sys.append(tile("clock", "clock", 0, 0, 4, 4));
+    if (shown("CPU")) sys.append(tile("cpu", "cpu", 4, 0, 4, 2));
+    if (shown("GPU")) sys.append(tile("gpu", "gpu", 8, 0, 4, 2));
+    if (shown("Notifications")) sys.append(tile("notifications", "notifications", 12, 0, 4, 6));
+    if (shown("Memory")) sys.append(tile("memory", "memory", 4, 2, 3, 2));
+    if (shown("Disk I/O")) sys.append(tile("disk", "disk-io", 7, 2, 2, 2));
+    if (shown("Network")) sys.append(tile("network", "network", 9, 2, 3, 2));
+    if (shown("Now playing")) sys.append(tile("nowplaying", "now-playing", 0, 4, 7, 2));
+    if (shown("Power")) sys.append(tile("power", "power", 7, 4, 5, 2));
+
+    QJsonArray media;
+    if (shown("Clock")) media.append(tile("clock", "clock", 0, 0, 4, 4));
+    if (shown("Now playing")) media.append(tile("nowplaying", "now-playing", 4, 0, 8, 4));
+    if (shown("Notifications")) media.append(tile("notifications", "notifications", 12, 0, 4, 6));
+    if (shown("Memory")) media.append(tile("memory", "memory", 0, 4, 4, 2));
+    if (shown("Network")) media.append(tile("network", "network", 4, 4, 4, 2));
+    if (shown("Power")) media.append(tile("power", "power", 8, 4, 4, 2));
+
+    QJsonObject doc{
+        { QStringLiteral("version"), 1 },
+        { QStringLiteral("active"), prefs.value(QStringLiteral("page")).toString() == QLatin1String("media")
+                                        ? QStringLiteral("media") : QStringLiteral("system") },
+        { QStringLiteral("defaults"), QJsonObject{} },
+        { QStringLiteral("pages"), QJsonArray{ page("system", "System", skin, sys),
+                                               page("media", "Media", skin, media) } },
+    };
+    return normalise(doc);
+}
+
+} // namespace xen::pages

@@ -24,6 +24,9 @@
 
 #include <QCoreApplication>
 #include <QJsonArray>
+#include "core/Pages.h"
+#include "core/PagesStore.h"
+
 #include <QDateTime>
 #include <QDir>
 #include <QRegularExpression>
@@ -106,6 +109,7 @@ void Api::start()
     m_edge->start();
     refreshColor();
     m_rules = rules::load();
+    m_pages = pages::load();
     if (m_rules.enabled)
         setRulesActive(true);
     m_touchCfg = touchcfg::load();
@@ -1012,6 +1016,44 @@ void Api::onTouchPoint(int id, int phase, double nx, double ny, qint64 tMs)
     send(false);
 }
 
+QJsonObject Api::pagesSnapshot() const
+{
+    QJsonObject o = m_pages;
+    o.insert(QStringLiteral("rev"), m_pagesRev);
+    return o;
+}
+
+bool Api::commitPages(const QJsonObject& doc, QString& error)
+{
+    QJsonObject n = pages::normalise(doc);
+    n.remove(QStringLiteral("rev"));
+    if (!pages::validate(n, &error))
+        return false;
+    if (!pages::save(n, &error))
+        return false;
+    m_pages = n;
+    ++m_pagesRev;
+    m_rpc->broadcast(QStringLiteral("pages"), pagesSnapshot());
+    return true;
+}
+
+void Api::stepPage(int delta)
+{
+    const QJsonArray list = m_pages.value(QStringLiteral("pages")).toArray();
+    if (list.size() < 2)
+        return;
+    int cur = 0;
+    for (int i = 0; i < list.size(); ++i)
+        if (list.at(i).toObject().value(QStringLiteral("id")).toString()
+            == m_pages.value(QStringLiteral("active")).toString())
+            cur = i;
+    const int next = int(((cur + delta) % list.size() + list.size()) % list.size());
+    QJsonObject doc = m_pages;
+    doc.insert(QStringLiteral("active"), list.at(next).toObject().value(QStringLiteral("id")));
+    QString err;
+    commitPages(doc, err);
+}
+
 void Api::runGestureAction(const QString& action)
 {
     auto stepBrightness = [this](int delta) {
@@ -1049,6 +1091,14 @@ void Api::runGestureAction(const QString& action)
         QJsonObject result;
         QString error;
         applyProfile(names.at(next), result, error);
+        return;
+    }
+
+    if (action == QLatin1String("dashboard-page-next")) { stepPage(+1); return; }
+    if (action == QLatin1String("dashboard-page-previous")) { stepPage(-1); return; }
+    if (action.startsWith(QLatin1String("media-"))) {
+        QString err;
+        m_sensors->mediaControl(action.mid(6), &err);
         return;
     }
 
@@ -1138,7 +1188,8 @@ void Api::registerMethods()
                          { QStringLiteral("color"), colorSnapshot() },
                          { QStringLiteral("touchConfig"), touchConfigSnapshot() },
                          { QStringLiteral("display"), m_edge->snapshot() },
-                         { QStringLiteral("autoBrightness"), m_auto->toJson() } };
+                         { QStringLiteral("autoBrightness"), m_auto->toJson() },
+                         { QStringLiteral("pages"), pagesSnapshot() } };
         return true;
     });
 
@@ -1687,6 +1738,53 @@ void Api::registerMethods()
     // The now playing tile's transport buttons. Ordinary MPRIS method calls on
     // the player, over the normal session connection: the notification
     // monitor's connection is forbidden from sending and is not involved.
+    // ---- pages (M2): the agent is the single writer of pages.json
+    m_rpc->addMethod(QStringLiteral("pages.get"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        r = pagesSnapshot();
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("pages.set"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        // A whole document. With baseRev, a writer that started from an older
+        // version is refused instead of silently undoing someone else's edit;
+        // it re-reads and re-applies its change.
+        if (p.contains(QStringLiteral("baseRev"))
+            && qint64(p.value(QStringLiteral("baseRev")).toDouble()) != m_pagesRev) {
+            e = QStringLiteral("conflict: pages changed since rev %1 (now %2)")
+                    .arg(qint64(p.value(QStringLiteral("baseRev")).toDouble())).arg(m_pagesRev);
+            return false;
+        }
+        QJsonObject doc = p.value(QStringLiteral("doc")).toObject();
+        if (doc.isEmpty()) {
+            e = QStringLiteral("'doc' is required");
+            return false;
+        }
+        if (!commitPages(doc, e))
+            return false;
+        r = pagesSnapshot();
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("pages.activate"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        if (p.contains(QStringLiteral("step"))) {
+            stepPage(p.value(QStringLiteral("step")).toInt() >= 0 ? 1 : -1);
+            r = pagesSnapshot();
+            return true;
+        }
+        const QString id = p.value(QStringLiteral("id")).toString();
+        bool found = false;
+        for (const QJsonValue& v : m_pages.value(QStringLiteral("pages")).toArray())
+            found |= v.toObject().value(QStringLiteral("id")).toString() == id;
+        if (!found) {
+            e = QStringLiteral("no page with id '%1'").arg(id);
+            return false;
+        }
+        QJsonObject doc = m_pages;
+        doc.insert(QStringLiteral("active"), id);
+        if (!commitPages(doc, e))
+            return false;
+        r = pagesSnapshot();
+        return true;
+    });
+
     m_rpc->addMethod(QStringLiteral("media.control"),
                      [this](const QJsonObject& p, QJsonObject& r, QString& e) {
         if (!m_sensors->mediaControl(p.value(QStringLiteral("action")).toString(), &e))

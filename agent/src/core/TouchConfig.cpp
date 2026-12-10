@@ -28,6 +28,10 @@ QMap<QString, QString> actions()
         { QStringLiteral("brightness-down"), QStringLiteral("brightness down 10") },
         { QStringLiteral("dashboard-toggle"), QStringLiteral("show or hide the dashboard") },
         { QStringLiteral("dashboard-page-next"), QStringLiteral("next dashboard page") },
+        { QStringLiteral("dashboard-page-previous"), QStringLiteral("previous dashboard page") },
+        { QStringLiteral("media-playpause"), QStringLiteral("play or pause") },
+        { QStringLiteral("media-next"), QStringLiteral("next track") },
+        { QStringLiteral("media-previous"), QStringLiteral("previous track") },
     };
 }
 

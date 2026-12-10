@@ -110,6 +110,11 @@ private:
     bool m_colorPending = false;
 
     rules::Config m_rules;
+    QJsonObject m_pages;        // pages.json, the agent being its only writer
+    qint64 m_pagesRev = 1;      // bumped per change; pages.set may name a base
+    bool commitPages(const QJsonObject& doc, QString& error);
+    QJsonObject pagesSnapshot() const;
+    void stepPage(int delta);
     touchcfg::Config m_touchCfg;
     GestureRecognizer m_gestures;
     // Contacts that began inside the lock zone. Their later moves and their

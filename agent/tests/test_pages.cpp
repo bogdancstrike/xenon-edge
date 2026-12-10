@@ -1,0 +1,88 @@
+// edgeline: page model validation and migration.
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "core/Pages.h"
+#include "check.h"
+
+#include <QJsonArray>
+#include <QJsonObject>
+
+using namespace xen;
+
+static QJsonObject t(const char* id, int x, int y, int w, int h)
+{
+    return QJsonObject{ { "id", id }, { "plugin", "clock" }, { "x", x }, { "y", y }, { "w", w }, { "h", h } };
+}
+
+static QJsonObject doc(QJsonArray tiles, int cols = 16, int rows = 6)
+{
+    QJsonObject p{ { "id", "p1" }, { "name", "One" }, { "skin", "night" }, { "orientation", "landscape" },
+                   { "grid", QJsonObject{ { "cols", cols }, { "rows", rows } } }, { "tiles", tiles } };
+    return QJsonObject{ { "version", 1 }, { "active", "p1" }, { "pages", QJsonArray{ p } } };
+}
+
+int main()
+{
+    QString err;
+    CHECK(pages::validate(doc({ t("a", 0, 0, 4, 2), t("b", 4, 0, 4, 2) }), &err));
+    // edge to edge is fine, one cell of overlap is not
+    CHECK(!pages::validate(doc({ t("a", 0, 0, 4, 2), t("b", 3, 1, 2, 2) }), &err));
+    CHECK(err.contains("overlaps a"));
+    // out of the grid
+    CHECK(!pages::validate(doc({ t("a", 14, 0, 3, 1) }), &err));
+    CHECK(err.contains("does not fit"));
+    CHECK(!pages::validate(doc({ t("a", -1, 0, 1, 1) }), &err));
+    CHECK(!pages::validate(doc({ t("a", 0, 0, 0, 1) }), &err));
+    // duplicate tile ids, grid limits
+    CHECK(!pages::validate(doc({ t("a", 0, 0, 1, 1), t("a", 2, 0, 1, 1) }), &err));
+    CHECK(!pages::validate(doc({}, 3, 6), &err));
+    CHECK(!pages::validate(doc({}, 17, 6), &err));
+    CHECK(pages::validate(doc({}, 4, 4), &err));
+    // non-integer geometry
+    QJsonObject half = t("a", 0, 0, 1, 1);
+    half.insert("x", 0.5);
+    CHECK(!pages::validate(doc({ half }), &err));
+    // at least one page, unique ids, id pattern
+    QJsonObject empty{ { "version", 1 }, { "active", "" }, { "pages", QJsonArray{} } };
+    CHECK(!pages::validate(empty, &err));
+    QJsonObject two = doc({});
+    QJsonArray ps = two.value("pages").toArray();
+    ps.append(ps.at(0));
+    two.insert("pages", ps);
+    CHECK(!pages::validate(two, &err));
+    CHECK(err.contains("used twice"));
+    QJsonObject badId = doc({});
+    QJsonArray ps2 = badId.value("pages").toArray();
+    QJsonObject p0 = ps2.at(0).toObject();
+    p0.insert("id", "Has Spaces");
+    ps2[0] = p0;
+    badId.insert("pages", ps2);
+    CHECK(!pages::validate(badId, &err));
+
+    // normalise fills slot/props/active
+    QJsonObject n = pages::normalise(QJsonObject{ { "version", 1 }, { "active", "gone" },
+        { "pages", doc({ t("a", 0, 0, 4, 4) }).value("pages") } });
+    CHECK(n.value("active").toString() == "p1");
+    const QJsonObject nt = n.value("pages").toArray().at(0).toObject().value("tiles").toArray().at(0).toObject();
+    CHECK(nt.value("slot").toString() == "L");
+    CHECK(nt.value("props").isObject());
+    CHECK(pages::slotFor(2, 2) == "S" && pages::slotFor(4, 2) == "M" && pages::slotFor(16, 6) == "XL");
+
+    // migration: theme, active page and hidden tiles carry over (AC-2.8)
+    QJsonObject prefs{ { "theme", "sage" }, { "page", "media" },
+                       { "tiles", QJsonObject{ { "Clock", false }, { "Power", false } } } };
+    QJsonObject m = pages::fromPanelPrefs(prefs);
+    CHECK(pages::validate(m, &err));
+    CHECK(m.value("active").toString() == "media");
+    const QJsonArray mp = m.value("pages").toArray();
+    CHECK(mp.size() == 2);
+    CHECK(mp.at(0).toObject().value("skin").toString() == "sage");
+    bool sawClock = false, sawCpu = false;
+    for (const QJsonValue& v : mp.at(0).toObject().value("tiles").toArray()) {
+        sawClock |= v.toObject().value("plugin").toString() == "clock";
+        sawCpu |= v.toObject().value("plugin").toString() == "cpu";
+    }
+    CHECK(!sawClock && sawCpu);
+    CHECK(pages::validate(pages::fromPanelPrefs({}), &err));
+
+    return xen::test::report("pages");
+}
