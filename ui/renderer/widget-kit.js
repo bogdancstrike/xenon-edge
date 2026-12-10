@@ -1,0 +1,271 @@
+// EdgeLine: the widget kit shared by the panel and the layout editor.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Everything lives under window.EdgeWidgets so the control window, whose
+// renderer scripts are global, gets no name clashes. A widget is a plain
+// definition: metadata for the palette, a settings schema the editor turns
+// into a form, the sizes it supports, and a render(card, ctx) that builds its
+// DOM from ctx.s (the agent's sensor snapshot) and ctx.props (its settings).
+//
+// Rendering happens once a second, from scratch. Widgets keep no DOM between
+// renders; what must survive (a running stopwatch) lives in kit.state by tile.
+(function (root) {
+  'use strict';
+
+  const W = root.EdgeWidgets = root.EdgeWidgets || {};
+  const registry = W.registry = W.registry || {};
+  W.order = W.order || [];
+
+  W.CATEGORIES = [
+    { id: 'time', label: 'Time & date', icon: 'fa-regular fa-clock' },
+    { id: 'system', label: 'System', icon: 'fa-solid fa-microchip' },
+    { id: 'media', label: 'Media & alerts', icon: 'fa-solid fa-music' },
+    { id: 'controls', label: 'Controls', icon: 'fa-solid fa-sliders' },
+    { id: 'info', label: 'Notes & info', icon: 'fa-regular fa-note-sticky' },
+  ];
+
+  // Plugins templates may name before they exist. Shown as a labelled
+  // placeholder, never as a gap (pages spec, template gallery).
+  W.PLUGIN_NAMES = {
+    'discord-voice': 'Discord voice',
+    'discord-status': 'Discord status',
+    'steam-library': 'Steam library',
+    'ai-usage': 'AI usage rings',
+    'ai-sessions': 'AI agent sessions',
+    'ai-approvals': 'AI approvals',
+    'codenotch': 'Codenotch',
+    'obs-control': 'OBS control',
+    'clipboard': 'Clipboard history',
+  };
+
+  W.define = function define(def) {
+    const d = {
+      category: 'info', icon: 'fa-solid fa-square', desc: '', props: [], needs: {},
+      size: { min: [2, 2], def: [4, 2], max: [16, 6] },
+      ...def,
+    };
+    if (!registry[d.id]) W.order.push(d.id);
+    registry[d.id] = d;
+    return d;
+  };
+
+  // Settings with every default filled in, so render never checks for undefined.
+  W.propsOf = function propsOf(def, props) {
+    const out = {};
+    for (const p of (def && def.props) || []) out[p.key] = p.default;
+    return { ...out, ...(props || {}) };
+  };
+
+  // ------------------------------------------------------------- DOM helpers
+
+  function h(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function add(parent, ...kids) {
+    for (const k of kids) if (k) parent.append(k);
+    return parent;
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+
+  // A number in a right-aligned box a fixed number of characters wide, so the
+  // unit after it does not shuffle as the value goes from 7 to 44 to 310.
+  function fixed(text, chars, cls) {
+    const e = h('span', `fixed${cls ? ` ${cls}` : ''}`, text);
+    e.style.width = `${chars}ch`;
+    return e;
+  }
+
+  // A press: a click, with the role marked so stage-touch finds it by finger.
+  function button(cls, label, onPress) {
+    const b = h('div', cls, label);
+    b.setAttribute('role', 'button');
+    b.addEventListener('click', (e) => { e.stopPropagation(); onPress(e); });
+    return b;
+  }
+
+  const SVG = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) {
+    const e = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, String(v));
+    return e;
+  }
+
+  // A sparkline over the history. floor is the smallest full scale, so an idle
+  // machine draws a flat line near the bottom instead of amplified noise.
+  function spark(hist, cls, floor, fillArea) {
+    const n = Math.max(hist.length, 2);
+    const max = Math.max(floor || 1, ...hist.filter((v) => v >= 0));
+    const s = svg('svg', { class: `spark${cls ? ` ${cls}` : ''}`, viewBox: `0 0 ${n - 1} 100`, preserveAspectRatio: 'none' });
+    const pts = hist.map((v, i) => `${i},${(100 - (Math.max(0, v) / max) * 96 - 2).toFixed(2)}`).join(' ');
+    if (fillArea && hist.length > 1)
+      s.append(svg('polygon', { points: `0,100 ${pts} ${hist.length - 1},100`, class: 'area' }));
+    s.append(svg('polyline', { points: pts, 'vector-effect': 'non-scaling-stroke' }));
+    return s;
+  }
+
+  // A ring gauge, 0..1. Thresholds colour the arc: warnAt / hotAt as fractions.
+  function ring(frac, label, sub, opts = {}) {
+    const f = Math.max(0, Math.min(1, frac >= 0 ? frac : 0));
+    const sweep = opts.sweep || 270;
+    const r = 42;
+    const c = 2 * Math.PI * r;
+    const arc = (c * sweep) / 360;
+    const rot = 90 + (360 - sweep) / 2;
+    const wrap = h('div', 'ring');
+    const s = svg('svg', { viewBox: '0 0 100 100' });
+    s.append(svg('circle', { cx: 50, cy: 50, r, class: 'track',
+      'stroke-dasharray': `${arc} ${c}`, transform: `rotate(${rot} 50 50)` }));
+    let tone = '';
+    if (opts.hotAt !== undefined && f >= opts.hotAt) tone = ' hot';
+    else if (opts.warnAt !== undefined && f >= opts.warnAt) tone = ' warn';
+    if (frac >= 0)
+      s.append(svg('circle', { cx: 50, cy: 50, r, class: `value${tone}`,
+        'stroke-dasharray': `${arc * f} ${c}`, transform: `rotate(${rot} 50 50)` }));
+    wrap.append(s);
+    add(wrap, add(h('div', 'ring-label'), h('div', 'ring-value', label), sub ? h('div', 'ring-sub', sub) : null));
+    return wrap;
+  }
+
+  function bar(frac, cls) {
+    const b = h('div', `bar${cls ? ` ${cls}` : ''}`);
+    const f = h('div', 'fill');
+    f.style.width = `${Math.max(0, Math.min(100, (frac >= 0 ? frac : 0) * 100)).toFixed(1)}%`;
+    return add(b, f);
+  }
+
+  // A tile with no source says so. Nothing here invents a plausible figure.
+  function none(card, what, why) {
+    add(card, h('div', 'none', what));
+    if (why) add(card, h('div', 'why', why));
+    return card;
+  }
+
+  function head(kicker, meta) {
+    return add(h('div', 'head'), h('span', 'kicker', kicker), meta ? h('span', 'meta', meta) : null);
+  }
+
+  // ------------------------------------------------------------- formatting
+
+  const whole = (v) => (v >= 0 ? String(Math.round(v)) : '—');
+  function gib(v) {
+    if (!(v >= 0)) return '—';
+    if (v >= 1024) return `${(v / 1024).toFixed(1)} TB`;
+    if (v >= 100) return `${Math.round(v)} GB`;
+    return `${v.toFixed(1)} GB`;
+  }
+  // A byte rate from the agent (MiB/s) in bits, the way network gear is quoted.
+  function netRate(mbs) {
+    if (!(mbs >= 0)) return ['—', 'Mb/s'];
+    const mbit = mbs * 8 * 1.048576;
+    if (mbit >= 1000) return [(mbit / 1000).toFixed(1), 'Gb/s'];
+    if (mbit >= 10) return [Math.round(mbit).toString(), 'Mb/s'];
+    if (mbit >= 1) return [mbit.toFixed(1), 'Mb/s'];
+    return [Math.round(mbit * 1000).toString(), 'kb/s'];
+  }
+  function diskRate(mbs) {
+    if (!(mbs >= 0)) return ['—', 'MB/s'];
+    if (mbs >= 1000) return [(mbs / 1024).toFixed(1), 'GB/s'];
+    if (mbs >= 10) return [Math.round(mbs).toString(), 'MB/s'];
+    return [mbs.toFixed(1), 'MB/s'];
+  }
+  function uptimeText(sec) {
+    if (!(sec >= 0)) return '—';
+    const d = Math.floor(sec / 86400);
+    const hh = Math.floor((sec % 86400) / 3600);
+    const mm = Math.floor((sec % 3600) / 60);
+    return d > 0 ? `${d}d ${hh}h` : hh > 0 ? `${hh}h ${pad(mm)}m` : `${mm}m`;
+  }
+  function agoText(ms) {
+    const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (s < 60) return 'now';
+    if (s < 3600) return `${Math.floor(s / 60)}m`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h`;
+    return `${Math.floor(s / 86400)}d`;
+  }
+  // The time in a chosen IANA zone, or local. A bad zone falls back to local.
+  function zoned(date, tz) {
+    if (!tz) return { h: date.getHours(), m: date.getMinutes(), s: date.getSeconds(), d: date };
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(date);
+      const get = (t) => Number((parts.find((p) => p.type === t) || {}).value);
+      const d = new Date(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+      return { h: get('hour'), m: get('minute'), s: get('second'), d };
+    } catch {
+      return { h: date.getHours(), m: date.getMinutes(), s: date.getSeconds(), d: date };
+    }
+  }
+  function clockText(hh, mm, use24) {
+    if (use24) return `${pad(hh)}:${pad(mm)}`;
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${h12}:${pad(mm)}`;
+  }
+
+  // ---------------------------------------------------------------- history
+
+  // One sample per sensor event, per metric, kept here so every widget that
+  // draws a line shares one history and survives page switches.
+  const hist = new Map();
+  const HIST_KEEP = 120;
+  function history(key) { return hist.get(key) || []; }
+  function pushHist(key, v) {
+    if (!hist.has(key)) hist.set(key, []);
+    const a = hist.get(key);
+    a.push(v >= 0 ? v : -1);
+    while (a.length > HIST_KEEP) a.shift();
+  }
+
+  // Anything a generic gauge, graph or stat tile can show. max is the full
+  // scale; null means auto (the graph scales to its history).
+  const METRICS = {
+    cpu: { label: 'CPU load', short: 'CPU', unit: '%', max: 100, warn: 0.75, hot: 0.92, get: (s) => s.cpuLoadPct },
+    cpuTemp: { label: 'CPU temperature', short: 'CPU TEMP', unit: '°C', max: 100, warn: 0.75, hot: 0.88, get: (s) => s.cpuTempC },
+    gpu: { label: 'GPU load', short: 'GPU', unit: '%', max: 100, warn: 0.8, hot: 0.95, get: (s) => s.gpuUtilPct },
+    gpuTemp: { label: 'GPU temperature', short: 'GPU TEMP', unit: '°C', max: 100, warn: 0.75, hot: 0.87, get: (s) => s.gpuTempC },
+    vram: { label: 'GPU memory', short: 'VRAM', unit: '%', max: 100, warn: 0.85, hot: 0.95,
+      get: (s) => (s.gpuMemTotalGiB > 0 ? (100 * s.gpuMemUsedGiB) / s.gpuMemTotalGiB : -1) },
+    gpuPower: { label: 'GPU power', short: 'GPU W', unit: 'W', max: null, get: (s) => s.gpuPowerW },
+    ram: { label: 'Memory', short: 'RAM', unit: '%', max: 100, warn: 0.8, hot: 0.92, get: (s) => s.ramPct },
+    swap: { label: 'Swap', short: 'SWAP', unit: '%', max: 100, warn: 0.5, hot: 0.8,
+      get: (s) => (s.swapTotalGiB > 0 ? (100 * s.swapUsedGiB) / s.swapTotalGiB : -1) },
+    disk: { label: 'Root disk used', short: 'DISK', unit: '%', max: 100, warn: 0.85, hot: 0.95, get: (s) => s.diskUsedPct },
+    netRx: { label: 'Download', short: 'DOWN', unit: 'Mb/s', max: null, get: (s) => (s.netRxMBs >= 0 ? s.netRxMBs * 8.388608 : -1) },
+    netTx: { label: 'Upload', short: 'UP', unit: 'Mb/s', max: null, get: (s) => (s.netTxMBs >= 0 ? s.netTxMBs * 8.388608 : -1) },
+    diskRead: { label: 'Disk read', short: 'READ', unit: 'MB/s', max: null, get: (s) => s.diskReadMBs },
+    diskWrite: { label: 'Disk write', short: 'WRITE', unit: 'MB/s', max: null, get: (s) => s.diskWriteMBs },
+    power: { label: 'Power draw', short: 'POWER', unit: 'W', max: null,
+      get: (s) => (s.packageWatts >= 0 ? s.packageWatts : s.gpuPowerW) },
+    load1: { label: 'Load average (1 min)', short: 'LOAD', unit: '', max: null, get: (s) => s.load1 },
+    fan: { label: 'Fan speed', short: 'FAN', unit: 'rpm', max: null, get: (s) => s.fanRpm },
+  };
+  const metricOptions = () => Object.entries(METRICS).map(([id, m]) => [id, m.label]);
+  function metricValueText(m, v) {
+    if (!(v >= 0)) return '—';
+    if (m.unit === 'Mb/s' || m.unit === 'MB/s') return v >= 100 ? String(Math.round(v)) : v.toFixed(1);
+    if (m.unit === '') return v.toFixed(2);
+    return String(Math.round(v));
+  }
+
+  function sample(s) {
+    for (const [id, m] of Object.entries(METRICS)) pushHist(`m:${id}`, m.get(s));
+    for (const g of s.gpus || []) pushHist(`gpu:${g.id}`, g.utilPct);
+  }
+
+  // Per-tile runtime state (a running stopwatch), never persisted.
+  const tileState = new Map();
+  function state(id, init) {
+    if (!tileState.has(id)) tileState.set(id, typeof init === 'function' ? init() : { ...(init || {}) });
+    return tileState.get(id);
+  }
+
+  W.kit = {
+    h, add, pad, fixed, button, svg, spark, ring, bar, none, head,
+    whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
+    history, sample, METRICS, metricOptions, metricValueText, state,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

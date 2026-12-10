@@ -18,7 +18,7 @@ function stageIsTap(start, end, widthPx, heightPx) {
   return Math.hypot(dx, dy) <= STAGE_TAP_MAX_PX && end.t - start.t <= STAGE_TAP_MAX_MS;
 }
 
-if (typeof document !== 'undefined') {
+if (typeof document !== 'undefined' && window.edgeline) {
   const contacts = new Map();
 
   const ripple = (x, y) => {

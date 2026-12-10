@@ -42,7 +42,7 @@ function fill(node, ...children) {
 // ---------------------------------------------------------------- state
 
 const state = {
-  tab: 'picture',
+  tab: 'home',
   theme: 'ubuntu-dark',
   themeAuto: true,   // matching the machine rather than an explicit choice
   connected: false,
@@ -79,6 +79,9 @@ function feature(code) {
 // ---------------------------------------------------------------- pages
 
 const PAGES = {};   // filled in by page modules below
+
+// The repository this build comes from (footer, Home, Documentation).
+const REPO = 'https://github.com/bogdancstrike/xenon-edge';
 
 // A page is rebuilt from scratch on every state change, and sensor updates
 // arrive about once a second. Rebuilding while someone is using a dropdown,
@@ -148,7 +151,6 @@ function renderChrome() {
   // things. Wired here rather than as an href because the content security
   // policy forbids inline handlers, and opened through the main process so the
   // sandboxed renderer never navigates itself away from the app.
-  const REPO = 'https://github.com/bogdancstrike/xenon-edge';
   $('#footRepo').onclick = () => api.openExternal(REPO);
   $('#footIssue').onclick = () => api.openExternal(`${REPO}/issues/new`);
 }
@@ -296,12 +298,8 @@ function wireAgent() {
       case 'ui.action':
         // Actions the agent cannot perform itself, because they are windows
         // rather than devices.
+        // Page changes are the agent's own now (pages.activate).
         if (d.action === 'dashboard-toggle' && typeof toggleDashboard === 'function') toggleDashboard();
-        else if (d.action === 'dashboard-page-next' && typeof dashUi !== 'undefined') {
-          dashUi.page = (dashUi.page + 1) % 2;
-          if (typeof pushDashLayout === 'function') pushDashLayout();
-          render();
-        }
         return;
       case 'focus':
         state.rules = { ...state.rules, focused: d };

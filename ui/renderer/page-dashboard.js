@@ -1,266 +1,1082 @@
-// EdgeLine: the Dashboard configuration page.
+// EdgeLine: the Dashboard page, a layout editor for the panel's pages.
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Modelled on how iCUE arranges widgets on the Edge: a categorised widget
+// palette, a live picture of the panel where tiles are dragged, resized and
+// snapped to a grid (never overlapping), and a panel of settings and
+// personalisation for the selected tile. Pages come from a template gallery
+// or start blank, and every change is undoable.
+//
+// The page being edited is the page on the panel, so every change shows on
+// the glass as it is made. The agent owns pages.json; this page edits it
+// through pages.set and redraws from what the agent answers.
+//
+// The editor's DOM is built once and kept: the window re-renders every page
+// once a second, and rebuilding would drop a drag in progress and reload the
+// preview. Sections are rebuilt only when the editor's own state changes.
 'use strict';
 
-// The panel's three themes. Only the colours the preview needs are listed; the
-// full token sets live in dashboard.css.
-const DASH_THEMES = [
-  { id: 'night', label: 'Night',
-    bg: '#07080A', card: '#101216', line: '#1E2127', text: '#E8EAED', kicker: '#8F969E', accent: '#FF5B1E' },
-  { id: 'daylight', label: 'Daylight',
-    bg: '#F1EDE6', card: '#FFFCF7', line: '#E4DCD0', text: '#2A2622', kicker: '#6B6459', accent: '#D45C7C' },
-  { id: 'porcelain', label: 'Porcelain',
-    bg: '#A89878', card: '#BCAE90', line: '#9E8E6C', text: '#221F1C', kicker: '#3A352E', accent: '#8F3A53' },
-  { id: 'sage', label: 'Sage',
-    bg: '#6F9066', card: '#86A67C', line: '#648460', text: '#161B17', kicker: '#21281E', accent: '#793146' },
-];
+const EW = window.EdgeWidgets;
 
-// The User theme's starting colours, until something is chosen and saved.
-const DASH_USER_DEFAULT = { bg: '#07080A', card: '#101216', text: '#E8EAED' };
+const pickUi = { gpus: [], gpuIds: [], gpusLoaded: false, ifaces: [], iface: '', ifacesLoaded: false };
 
-function dashMix(a, b, t) {
-  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
-  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-  return `#${pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
-}
-
-function dashLum(h) {
-  const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-
-const dashContrast = (a, b) => {
-  const x = dashLum(a);
-  const y = dashLum(b);
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+const ed = {
+  root: null, frame: null, overlay: null, frameReady: false,
+  doc: null, rev: 0, loading: false,
+  sel: '', undo: [], redo: [],
+  q: '', cat: 'all',
+  drag: null, ghost: null,
+  open: false, error: '', note: '',
+  gallery: false, confirmDelete: false,
+  v: 1, drawn: 0, sentSensors: null, apps: null,
+  parts: {},
 };
 
-// The fixed themes plus User, whose preview colours are derived the same way
-// dashboard.js derives the panel's.
-function dashThemeList() {
-  const u = dashUi.userTheme;
-  return [...DASH_THEMES, {
-    id: 'user', label: 'User', bg: u.bg, card: u.card, text: u.text,
-    line: dashMix(u.card, u.text, 0.22), kicker: dashMix(u.text, u.card, 0.32), accent: '#FF5B1E',
-  }];
+const edClone = (o) => JSON.parse(JSON.stringify(o));
+const edBump = () => { ed.v += 1; };
+function edPage() {
+  if (!ed.doc) return null;
+  // The page being edited need not be the one on the panel: pages are edited
+  // in place and deployed with "Show on panel".
+  return ed.doc.pages.find((p) => p.id === ed.editId) || ed.doc.pages.find((p) => p.id === ed.doc.active) || ed.doc.pages[0] || null;
+}
+const edTile = () => { const p = edPage(); return p && p.tiles.find((t) => t.id === ed.sel); };
+
+function edFlash(msg, isError) {
+  if (isError) ed.error = msg; else ed.note = msg;
+  edBump();
+  render();
+  clearTimeout(edFlash.t);
+  edFlash.t = setTimeout(() => { ed.note = ''; if (!isError) { edBump(); render(); } }, 2600);
 }
 
-const dashUi = {
-  open: false,
-  error: '',
-  // Theme, page and tiles are saved by the main process as they change, and
-  // loaded from its panel prefs on this page's first render.
-  theme: 'night',
-  page: 'system',
-  userTheme: { ...DASH_USER_DEFAULT },
-  prefsLoaded: false,
-  // Tile visibility, per key. Unset means shown.
-  tiles: {},
-  loaded: false,
-  // Every GPU in the machine, and the ids the tile is showing. An empty
-  // selection means automatic, which is the card with the most VRAM.
-  gpus: [],
-  gpuIds: [],
-  gpusLoaded: false,
-  // Network interfaces, and the one chosen. An empty name means automatic.
-  ifaces: [],
-  iface: '',
-  ifacesLoaded: false,
-  showVirtual: false,
-};
+// ------------------------------------------------------------- persistence
 
-if (typeof api !== 'undefined' && typeof api.onDashboardStatus === 'function') {
-  api.onDashboardStatus((s) => {
-    if (s && typeof s.open === 'boolean') {
-      dashUi.open = s.open;
-      render();
+async function edLoad() {
+  if (ed.loading) return;
+  ed.loading = true;
+  try {
+    const d = await api.call('pages.get');
+    ed.rev = d.rev; delete d.rev;
+    ed.doc = d;
+    edBump();
+    render();
+  } catch { /* agent not up yet: the next render tries again */ }
+  ed.loading = false;
+}
+
+// Applies mutate to a copy of the document and saves it. Optimistic: the
+// editor shows the result at once; a refusal puts the old one back.
+async function edCommit(mutate, opts = {}) {
+  if (!ed.doc) return false;
+  const before = edClone(ed.doc);
+  const next = edClone(ed.doc);
+  if (mutate(next) === false) return false;
+  ed.doc = next;
+  if (!opts.noUndo) {
+    ed.undo.push(before);
+    if (ed.undo.length > 60) ed.undo.shift();
+    ed.redo = [];
+  }
+  ed.error = '';
+  edBump();
+  render();
+  const send = async (doc, baseRev) => {
+    const r = await api.call('pages.set', { doc, baseRev });
+    ed.rev = r.rev; delete r.rev;
+    ed.doc = r;
+  };
+  try {
+    await send(next, ed.rev);
+  } catch (err) {
+    if (/conflict/.test(err.message)) {
+      // Someone else (the panel ticking a to-do) saved first: redo this
+      // change on top of theirs.
+      try {
+        const cur = await api.call('pages.get');
+        const rev = cur.rev; delete cur.rev;
+        if (mutate(cur) !== false) await send(cur, rev);
+      } catch (e2) { ed.doc = before; ed.error = e2.message; }
+    } else {
+      ed.doc = before;
+      if (!opts.noUndo) ed.undo.pop();
+      ed.error = err.message;
     }
+  }
+  edBump();
+  render();
+  return !ed.error;
+}
+
+function edUndo() {
+  if (!ed.undo.length) return;
+  const prev = ed.undo.pop();
+  ed.redo.push(edClone(ed.doc));
+  edCommit((doc) => edReplace(doc, prev), { noUndo: true });
+}
+function edRedo() {
+  if (!ed.redo.length) return;
+  const next = ed.redo.pop();
+  ed.undo.push(edClone(ed.doc));
+  edCommit((doc) => edReplace(doc, next), { noUndo: true });
+}
+
+// Inside edCommit's mutate: replace the document's contents in place.
+function edReplace(target, source) {
+  for (const k of Object.keys(target)) delete target[k];
+  Object.assign(target, edClone(source));
+}
+
+function edMutPage(fn) {
+  return edCommit((doc) => {
+    const id = edPage() ? edPage().id : doc.active;
+    const p = doc.pages.find((x) => x.id === id);
+    if (!p) return false;
+    return fn(p, doc);
   });
 }
 
-// [tile, columns, rows] on the panel's twelve by three grid. These mirror the
-// layouts in dashboard.js, so the preview below is the panel rather than an
-// impression of it.
-const DASH_PAGES = [
-  { id: 'system', label: 'System',
-    tiles: [['Clock', 3, 2], ['CPU', 3, 1], ['GPU', 3, 1], ['Notifications', 3, 3],
-            ['Memory', 2, 1], ['Disk I/O', 2, 1], ['Network', 2, 1],
-            ['Now playing', 5, 1], ['Power', 4, 1]] },
-  { id: 'media', label: 'Media',
-    tiles: [['Clock', 3, 2], ['Now playing', 6, 2], ['Notifications', 3, 3],
-            ['Memory', 3, 1], ['Network', 3, 1], ['Power', 3, 1]] },
-];
-
-const dashPageTiles = () => (DASH_PAGES.find((p) => p.id === dashUi.page) || DASH_PAGES[0]).tiles;
-
-const DASH_TILE_META = {
-  Clock: ['fa-regular fa-clock', '24h · date · uptime'],
-  CPU: ['fa-solid fa-microchip', 'load · temp'],
-  GPU: ['fa-solid fa-server', 'nvidia-smi · amdgpu'],
-  Memory: ['fa-solid fa-memory', 'used / total'],
-  Network: ['fa-solid fa-wifi', 'interface picked below'],
-  'Disk I/O': ['fa-solid fa-hard-drive', 'whole device'],
-  'Now playing': ['fa-solid fa-music', 'MPRIS player'],
-  Notifications: ['fa-regular fa-bell', 'D-Bus monitor'],
-  Power: ['fa-solid fa-bolt', 'powercap, else GPU'],
-};
-
-function pushDashLayout() {
-  api.dashboardLayout({
-    tiles: dashUi.tiles, theme: dashUi.theme, page: dashUi.page, userTheme: dashUi.userTheme,
-  }).catch(() => {});
+function edMutTile(id, fn) {
+  return edMutPage((p) => {
+    const t = p.tiles.find((x) => x.id === id);
+    if (!t) return false;
+    return fn(t, p);
+  });
 }
 
-function setDashPage(id) {
-  dashUi.page = id;
-  pushDashLayout();   // the main process saves it as it forwards it
-  render();
+// --------------------------------------------------------------- geometry
+
+const AB = EW.ARTBOARD;
+function edGeom(page, widthPx) {
+  const k = widthPx / AB.w;
+  const { cols, rows } = page.grid;
+  const canvas = EW.isCanvas(page);
+  const pad = canvas ? { x: 0, y: 0, gap: 0 } : { x: AB.padX, y: AB.padY, gap: AB.gap };
+  const cw = canvas ? EW.CANVAS.unit : (AB.w - 2 * pad.x - (cols - 1) * pad.gap) / cols;
+  const ch = canvas ? EW.CANVAS.unit : (AB.h - 2 * pad.y - (rows - 1) * pad.gap) / rows;
+  return {
+    k, cols, rows, canvas,
+    rect: (x, y, w, h) => {
+      const r = EW.tileRect(page, { x, y, w, h });
+      return { left: r.left * k, top: r.top * k, width: r.width * k, height: r.height * k };
+    },
+    // The cell (or lattice unit) under a point, unclamped so a drag can
+    // reach past the edge and be clamped by the caller.
+    cellAt: (px, py) => ({
+      x: Math.floor((px / k - pad.x + pad.gap / 2) / (cw + pad.gap)),
+      y: Math.floor((py / k - pad.y + pad.gap / 2) / (ch + pad.gap)),
+    }),
+  };
 }
 
-function setDashTheme(id) {
-  dashUi.theme = id;
-  pushDashLayout();   // the main process saves it as it forwards it
-  render();
+const edDef = (t) => EW.registry[t.plugin];
+function edSizeLimits(plugin) {
+  return EW.sizeLimits(edPage(), plugin);
 }
+
+// Editor preferences that are not part of the page.
+const edPrefs = (() => {
+  try { return { snap: 2, guides: true, ...JSON.parse(localStorage.getItem('edgeline.editor') || '{}') }; }
+  catch { return { snap: 2, guides: true }; }
+})();
+function edSavePrefs() { localStorage.setItem('edgeline.editor', JSON.stringify(edPrefs)); }
+
+function edNewId(page, plugin) {
+  let n = 1;
+  while (page.tiles.some((t) => t.id === `${plugin}-${n}`)) n++;
+  return `${plugin}-${n}`;
+}
+
+// Adds a widget: at (x, y) when given and free, else the first free spot at
+// its default size, else its smallest.
+function edAddWidget(plugin, at) {
+  const page = edPage();
+  if (!page) return;
+  const lim = edSizeLimits(plugin);
+  const sizes = [lim.def, lim.min];
+  let spot = null;
+  let size = null;
+  for (const [w, h] of sizes) {
+    const cand = at ? { id: '', x: Math.max(0, Math.min(at.x, page.grid.cols - w)), y: Math.max(0, Math.min(at.y, page.grid.rows - h)), w, h } : null;
+    if (cand && !EW.overlaps(page, cand)) { spot = cand; size = [w, h]; break; }
+    const free = EW.findSpot(page, w, h);
+    if (free && !at) { spot = free; size = [w, h]; break; }
+  }
+  if (!spot && at) {
+    for (const [w, h] of sizes) { const free = EW.findSpot(page, w, h); if (free) { spot = free; size = [w, h]; break; } }
+  }
+  if (!spot) { edFlash('No room for that on this page: make space, shrink a tile, or use a finer grid.', true); return; }
+  let newId = '';
+  edMutPage((p) => {
+    newId = edNewId(p, plugin);
+    p.tiles.push({ id: newId, plugin, x: spot.x, y: spot.y, w: size[0], h: size[1], props: {} });
+  }).then((ok) => { if (ok) { ed.sel = newId; edBump(); render(); } });
+}
+
+function edDeleteTile(id) {
+  edMutPage((p) => { p.tiles = p.tiles.filter((t) => t.id !== id); });
+  if (ed.sel === id) ed.sel = '';
+}
+
+function edDuplicateTile(id) {
+  const page = edPage();
+  const t = page && page.tiles.find((x) => x.id === id);
+  if (!t) return;
+  const spot = EW.isCanvas(page)
+    ? { x: Math.min(page.grid.cols - t.w, t.x + 3), y: Math.min(page.grid.rows - t.h, t.y + 3) }
+    : EW.findSpot(page, t.w, t.h);
+  if (!spot) { edFlash('No free space the same size for a copy.', true); return; }
+  let newId = '';
+  edMutPage((p) => {
+    newId = edNewId(p, t.plugin);
+    p.tiles.push({ ...edClone(t), id: newId, x: spot.x, y: spot.y });
+  }).then((ok) => { if (ok) { ed.sel = newId; edBump(); render(); } });
+}
+
+// On a canvas, a tile's place in the list is its layer: last is on top.
+function edLayer(id, where) {
+  const page = edPage();
+  if (!page || !EW.isCanvas(page)) return;
+  edMutPage((p) => {
+    const i = p.tiles.findIndex((t) => t.id === id);
+    if (i < 0) return false;
+    const j = where === 'front' ? p.tiles.length - 1 : where === 'back' ? 0
+      : where === 'up' ? Math.min(p.tiles.length - 1, i + 1) : Math.max(0, i - 1);
+    if (i === j) return false;
+    const [t] = p.tiles.splice(i, 1);
+    p.tiles.splice(j, 0, t);
+  });
+}
+
+// Switches the page between grid and canvas, keeping tiles where they were.
+function edSetLayout(layout) {
+  const page = edPage();
+  if (!page || (layout === 'canvas') === EW.isCanvas(page)) return;
+  const { page: conv, dropped } = EW.convertPage(page, layout);
+  if (dropped.length && !ed.confirmLayout) {
+    ed.confirmLayout = true;
+    edFlash(`${dropped.length} overlapping tile${dropped.length === 1 ? '' : 's'} will not fit the grid and would be removed. Click Grid again to go ahead, or Undo after.`, true);
+    setTimeout(() => { ed.confirmLayout = false; }, 5000);
+    return;
+  }
+  ed.confirmLayout = false;
+  edMutPage((p) => { edReplace(p, conv); });
+  if (dropped.some((t) => t.id === ed.sel)) ed.sel = '';
+}
+
+// ------------------------------------------------------------ the preview
+
+function edPost(msg) {
+  if (ed.frame && ed.frame.contentWindow && ed.frameReady) ed.frame.contentWindow.postMessage(msg, '*');
+}
+function edSyncPreview(force) {
+  const page = edPage();
+  const fresh = state.sensors !== ed.sentSensors;
+  if (!force && !fresh) return;
+  ed.sentSensors = state.sensors;
+  edPost({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: fresh,
+    ddc: state.ddcRaw || null, profiles: ed.profiles || null });
+}
+
+window.addEventListener('message', (e) => {
+  if (!ed.frame || e.source !== ed.frame.contentWindow) return;
+  const m = e.data || {};
+  if (m.type === 'preview-ready') { ed.frameReady = true; edSyncPreview(true); }
+  if (m.type === 'need-weather') {
+    const key = `${(m.city || '').trim().toLowerCase()}|${m.units}`;
+    api.weather({ city: m.city, units: m.units }).then((value) => edPost({ type: 'state', weather: { [key]: value } }))
+      .catch(() => {});
+  }
+});
+
+// ------------------------------------------------------------- the overlay
+
+const ED_HANDLES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+
+function edSizeText(page, t) {
+  return EW.isCanvas(page) ? `${t.w * EW.CANVAS.unit}×${t.h * EW.CANVAS.unit}` : `${t.w}×${t.h}`;
+}
+
+function edDrawOverlay() {
+  const ov = ed.overlay;
+  const page = edPage();
+  if (!ov || !page || ed.drag) return;
+  const g = edGeom(page, ov.clientWidth || 1);
+  ov.classList.toggle('canvas', g.canvas);
+  // The lattice on a canvas is drawn by CSS: its pitch is the snap step.
+  ov.style.setProperty('--lattice', `${edPrefs.snap * EW.CANVAS.unit * g.k}px`);
+  const kids = [];
+  if (!g.canvas) {
+    for (let y = 0; y < g.rows; y++)
+      for (let x = 0; x < g.cols; x++) {
+        const r = g.rect(x, y, 1, 1);
+        kids.push(el('div', { class: 'ed-cell', style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px` }));
+      }
+  }
+  for (const t of page.tiles) {
+    const r = g.rect(t.x, t.y, t.w, t.h);
+    const def = edDef(t);
+    const sel = t.id === ed.sel;
+    kids.push(el('div', {
+      class: `ed-tile${sel ? ' sel' : ''}${def ? '' : ' missing'}`,
+      'data-tile': t.id,
+      style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`,
+    },
+      el('div', { class: 'ed-tag' }, def ? def.name : (EW.PLUGIN_NAMES[t.plugin] || t.plugin), el('span', {}, ` ${edSizeText(page, t)}`)),
+      ...(sel ? ED_HANDLES.map((d) => el('div', { class: `ed-handle ${d}`, 'data-handle': d })) : []),
+      sel ? el('button', { class: 'ed-x', title: 'Remove (Delete)', 'data-remove': t.id }, '✕') : null));
+  }
+  ov.replaceChildren(...kids);
+}
+
+// Alignment guides while dragging on a canvas: the lines a tile snapped to.
+function edGuides(lines) {
+  for (const n of ed.overlay.querySelectorAll('.ed-guide')) n.remove();
+  const page = edPage();
+  const g = edGeom(page, ed.overlay.clientWidth);
+  const u = EW.CANVAS.unit * g.k;
+  for (const ln of lines) {
+    ed.overlay.append(el('div', {
+      class: `ed-guide ${ln.axis}`,
+      style: ln.axis === 'v' ? `left:${ln.at * u}px` : `top:${ln.at * u}px`,
+    }));
+  }
+}
+
+// Snaps a canvas rect: to the lattice, then (within a few units) to the
+// panel's edges and centre and to other tiles' edges, centres and a neat
+// gutter beside them. Returns the rect and the guide lines it used.
+function edSnap(page, cand, mode, free) {
+  const step = edPrefs.snap;
+  const q = (v) => Math.round(v / step) * step;
+  const out = { ...cand };
+  const lines = [];
+  if (free) return { rect: out, lines };
+  const GUT = 2;   // 16 px, the gap a grid page leaves between tiles
+  const xs = [0, page.grid.cols, page.grid.cols / 2];
+  const ys = [0, page.grid.rows, page.grid.rows / 2];
+  if (edPrefs.guides) {
+    for (const t of page.tiles) {
+      if (t.id === cand.id) continue;
+      xs.push(t.x, t.x + t.w, t.x + t.w / 2, t.x - GUT, t.x + t.w + GUT);
+      ys.push(t.y, t.y + t.h, t.y + t.h / 2, t.y - GUT, t.y + t.h + GUT);
+    }
+  }
+  const TH = 3;
+  const near = (vals, targets) => {
+    let best = null;
+    for (const [v, k] of vals)
+      for (const tg of targets) {
+        const d = tg - v;
+        if (Math.abs(d) <= TH && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, at: tg, k };
+      }
+    return best;
+  };
+  if (mode === 'move') {
+    out.x = q(out.x); out.y = q(out.y);
+    const bx = near([[out.x, 'l'], [out.x + out.w, 'r'], [out.x + out.w / 2, 'c']], xs);
+    if (bx) { out.x = Math.round(out.x + bx.d); lines.push({ axis: 'v', at: bx.at }); }
+    const by = near([[out.y, 't'], [out.y + out.h, 'b'], [out.y + out.h / 2, 'c']], ys);
+    if (by) { out.y = Math.round(out.y + by.d); lines.push({ axis: 'h', at: by.at }); }
+  } else {
+    if (mode.includes('e')) {
+      let r = q(out.x + out.w);
+      const b = near([[r, 'r']], xs); if (b) { r = Math.round(r + b.d); lines.push({ axis: 'v', at: b.at }); }
+      out.w = r - out.x;
+    }
+    if (mode.includes('w')) {
+      const r = out.x + out.w;
+      let l = q(out.x);
+      const b = near([[l, 'l']], xs); if (b) { l = Math.round(l + b.d); lines.push({ axis: 'v', at: b.at }); }
+      out.x = l; out.w = r - l;
+    }
+    if (mode.includes('s')) {
+      let bt = q(out.y + out.h);
+      const b = near([[bt, 'b']], ys); if (b) { bt = Math.round(bt + b.d); lines.push({ axis: 'h', at: b.at }); }
+      out.h = bt - out.y;
+    }
+    if (mode.includes('n')) {
+      const bt = out.y + out.h;
+      let tp = q(out.y);
+      const b = near([[tp, 't']], ys); if (b) { tp = Math.round(tp + b.d); lines.push({ axis: 'h', at: b.at }); }
+      out.y = tp; out.h = bt - tp;
+    }
+  }
+  return { rect: out, lines };
+}
+
+function edGhost(cand, ok) {
+  const page = edPage();
+  if (!ed.ghost) { ed.ghost = el('div', { class: 'ed-ghost' }); ed.overlay.append(ed.ghost); }
+  const g = edGeom(page, ed.overlay.clientWidth);
+  const r = g.rect(cand.x, cand.y, cand.w, cand.h);
+  Object.assign(ed.ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  ed.ghost.classList.toggle('bad', !ok);
+}
+function edClearGhost() { if (ed.ghost) ed.ghost.remove(); ed.ghost = null; }
+
+function edLocal(e) {
+  const b = ed.overlay.getBoundingClientRect();
+  return { px: e.clientX - b.left, py: e.clientY - b.top };
+}
+
+function edPointerDown(e) {
+  const page = edPage();
+  if (!page || e.button !== 0) return;
+  const rm = e.target.closest('[data-remove]');
+  if (rm) { edDeleteTile(rm.dataset.remove); return; }
+  const tileEl = e.target.closest('[data-tile]');
+  if (!tileEl) {
+    if (ed.sel) { ed.sel = ''; edBump(); render(); }
+    return;
+  }
+  const t = page.tiles.find((x) => x.id === tileEl.dataset.tile);
+  if (!t) return;
+  if (ed.sel !== t.id) { ed.sel = t.id; edBump(); render(); }
+  const g = edGeom(page, ed.overlay.clientWidth);
+  const { px, py } = edLocal(e);
+  const c = g.cellAt(px, py);
+  const handle = e.target.closest('[data-handle]');
+  ed.drag = { mode: handle ? handle.dataset.handle : 'move', tile: edClone(t), dx: c.x - t.x, dy: c.y - t.y, cand: { ...t }, moved: false };
+  ed.overlay.setPointerCapture(e.pointerId);
+  ed.overlay.classList.add('dragging');
+  e.preventDefault();
+}
+
+function edPointerMove(e) {
+  const d = ed.drag;
+  if (!d) return;
+  const page = edPage();
+  const g = edGeom(page, ed.overlay.clientWidth);
+  const { px, py } = edLocal(e);
+  const c = g.cellAt(px, py);
+  const t = d.tile;
+  const lim = edSizeLimits(t.plugin);
+  let cand;
+  if (d.mode === 'move') {
+    cand = { ...t, x: c.x - d.dx, y: c.y - d.dy };
+  } else {
+    let { x, y, w, h } = t;
+    if (d.mode.includes('e')) w = c.x - t.x + 1;
+    if (d.mode.includes('s')) h = c.y - t.y + 1;
+    if (d.mode.includes('w')) { x = c.x; w = t.x + t.w - c.x; }
+    if (d.mode.includes('n')) { y = c.y; h = t.y + t.h - c.y; }
+    cand = { ...t, x, y, w, h };
+  }
+  let lines = [];
+  if (g.canvas) {
+    const snapped = edSnap(page, cand, d.mode, e.altKey);
+    cand = snapped.rect;
+    lines = snapped.lines;
+  }
+  // Size limits, then the page's bounds; a resize from the left or top
+  // keeps the opposite edge where it was.
+  const clampW = Math.max(lim.min[0], Math.min(lim.max[0], cand.w));
+  const clampH = Math.max(lim.min[1], Math.min(lim.max[1], cand.h));
+  if (d.mode.includes('w')) cand.x = cand.x + cand.w - clampW;
+  if (d.mode.includes('n')) cand.y = cand.y + cand.h - clampH;
+  cand.w = clampW; cand.h = clampH;
+  if (d.mode === 'move') {
+    cand.x = Math.max(0, Math.min(g.cols - cand.w, cand.x));
+    cand.y = Math.max(0, Math.min(g.rows - cand.h, cand.y));
+  } else {
+    if (cand.x < 0) { cand.w += cand.x; cand.x = 0; }
+    if (cand.y < 0) { cand.h += cand.y; cand.y = 0; }
+    cand.w = Math.min(cand.w, g.cols - cand.x);
+    cand.h = Math.min(cand.h, g.rows - cand.y);
+  }
+  d.moved = d.moved || cand.x !== t.x || cand.y !== t.y || cand.w !== t.w || cand.h !== t.h;
+  d.cand = cand;
+  d.ok = cand.w >= lim.min[0] && cand.h >= lim.min[1] && !EW.overlaps(page, cand);
+  if (d.moved) {
+    edGhost(cand, d.ok);
+    if (g.canvas) edGuides(lines);
+    if (ed.ghost) ed.ghost.dataset.size = edSizeText(page, cand);
+  }
+}
+
+function edPointerUp() {
+  const d = ed.drag;
+  if (!d) return;
+  ed.drag = null;
+  ed.overlay.classList.remove('dragging');
+  edClearGhost();
+  edGuides([]);
+  if (d.moved && d.ok) {
+    const { x, y, w, h } = d.cand;
+    edMutTile(d.tile.id, (t) => { Object.assign(t, { x, y, w, h }); });
+  } else {
+    if (d.moved) edFlash('That spot is taken: tiles cannot overlap.', true);
+    edDrawOverlay();
+  }
+}
+
+function edDragOver(e) {
+  const plugin = ed.paletteDrag;
+  if (!plugin) return;
+  e.preventDefault();
+  const page = edPage();
+  const g = edGeom(page, ed.overlay.clientWidth);
+  const { px, py } = edLocal(e);
+  const c = g.cellAt(px, py);
+  const lim = edSizeLimits(plugin);
+  let cand = null;
+  for (const [w, h] of [lim.def, lim.min]) {
+    let x = Math.max(0, Math.min(g.cols - w, c.x - Math.floor(w / 2)));
+    let y = Math.max(0, Math.min(g.rows - h, c.y - Math.floor(h / 2)));
+    if (g.canvas) {
+      const sn = edSnap(page, { id: '', x, y, w, h }, 'move', e.altKey).rect;
+      x = Math.max(0, Math.min(g.cols - w, sn.x)); y = Math.max(0, Math.min(g.rows - h, sn.y));
+    }
+    cand = { id: '', x, y, w, h };
+    if (!EW.overlaps(page, cand)) break;
+  }
+  ed.dropAt = cand;
+  edGhost(cand, !EW.overlaps(page, cand));
+}
+
+function edDrop(e) {
+  const plugin = ed.paletteDrag;
+  ed.paletteDrag = '';
+  edClearGhost();
+  if (!plugin) return;
+  e.preventDefault();
+  edAddWidget(plugin, ed.dropAt);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (state.tab !== 'dashboard' || !ed.doc) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'PageDown' || e.key === 'PageUp') {
+    e.preventDefault();
+    const i = ed.doc.pages.indexOf(edPage());
+    const n = ed.doc.pages.length;
+    edSelectPage(ed.doc.pages[(i + (e.key === 'PageDown' ? 1 : -1) + n) % n].id);
+    return;
+  }
+  if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); edUndo(); return; }
+  if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); edRedo(); return; }
+  const t = edTile();
+  if (!t) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); edDeleteTile(t.id); return; }
+  if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); edDuplicateTile(t.id); return; }
+  if (e.key === 'Escape') { ed.sel = ''; edBump(); render(); return; }
+  if (e.key === ']' || e.key === '[') { e.preventDefault(); edLayer(t.id, e.key === ']' ? 'front' : 'back'); return; }
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (dir) {
+    e.preventDefault();
+    const page = edPage();
+    const k = EW.isCanvas(page) ? edPrefs.snap : 1;
+    const step = [dir[0] * k, dir[1] * k];
+    const cand = e.shiftKey
+      ? { ...t, w: t.w + step[0], h: t.h + step[1] }
+      : { ...t, x: t.x + step[0], y: t.y + step[1] };
+    const lim = edSizeLimits(t.plugin);
+    if (cand.w < lim.min[0] || cand.h < lim.min[1] || cand.w > lim.max[0] || cand.h > lim.max[1]) return;
+    if (!EW.overlaps(page, cand)) edMutTile(t.id, (x) => { Object.assign(x, { x: cand.x, y: cand.y, w: cand.w, h: cand.h }); });
+  }
+});
+
+// ----------------------------------------------------------------- sections
 
 async function toggleDashboard() {
-  dashUi.error = '';
+  ed.error = '';
   try {
     // Decide from the main process's view, not ours: the window can also be
-    // opened from the tray, a gesture or --restore. And never flip after the
-    // await: main sends dashboard-status before the reply arrives, so a flip
-    // undid that update and left the toggle stuck showing "stopped" while the
-    // panel stayed on, with every click asking to open it again.
-    const cur = await api.dashboardState().catch(() => ({ open: dashUi.open }));
+    // opened from the tray, a gesture, Alt+` or --restore. And never flip
+    // after the await: main sends dashboard-status before the reply arrives.
+    const cur = await api.dashboardState().catch(() => ({ open: ed.open }));
     const want = !cur.open;
     const r = await api.dashboard(want);
-    if (!r.ok) { dashUi.error = r.error || 'could not toggle the dashboard window'; render(); return; }
-    dashUi.open = typeof r.open === 'boolean' ? r.open : want;
-    if (dashUi.open) setTimeout(pushDashLayout, 400);
+    if (!r.ok) { ed.error = r.error || 'could not toggle the dashboard window'; render(); return; }
+    ed.open = typeof r.open === 'boolean' ? r.open : want;
   } catch (err) {
-    dashUi.error = err.message;
+    ed.error = err.message;
   }
+  edBump();
   render();
 }
+// The old name, still called by app.js when the window reports its state.
+const dashUi = { get open() { return ed.open; }, set open(v) { ed.open = v; edBump(); } };
 
-// A byte rate from the agent (MiB/s) as a [number, unit] pair in bits, the way
-// network gear is quoted. Whole megabits hid ordinary traffic: a browsing
-// session on Wi-Fi is tens of kilobits and read as a flat 0 Mb/s.
-function netRate(mbs) {
-  const mbit = mbs * 8;
-  const kbit = Math.round(mbit * 1024);
-  if (kbit < 1000) return [String(kbit), 'Kb/s'];
-  if (mbit < 10) return [mbit.toFixed(1), 'Mb/s'];
-  return [String(Math.round(mbit)), 'Mb/s'];
+function edHeader() {
+  const edge = !!state.app.edgePresent;
+  return el('div', { class: 'ed-header' },
+    el('div', { class: 'page-title' }, 'Dashboard'),
+    el('button', {
+      class: `toggle lg${ed.open ? ' on' : ''}`, disabled: !edge || !state.connected,
+      title: 'Show the dashboard on the Edge (Alt+`)', onclick: toggleDashboard,
+    }, el('div', { class: 'knob' })),
+    el('div', { class: 'ed-sub' },
+      !edge ? 'the Edge is not attached to this session'
+        : ed.open ? 'on the panel · touch belongs to the dashboard' : 'off · Alt+` shows it'),
+    el('div', { class: 'ed-spacer' }),
+    el('button', { class: 'btn btn-small', disabled: !ed.undo.length, title: 'Undo (Ctrl+Z)', onclick: edUndo },
+      icon('fa-solid fa-rotate-left', 'margin-right:6px'), 'Undo'),
+    el('button', { class: 'btn btn-small', disabled: !ed.redo.length, title: 'Redo (Ctrl+Shift+Z)', onclick: edRedo },
+      icon('fa-solid fa-rotate-right', 'margin-right:6px'), 'Redo'));
 }
 
-function stripPreview() {
-  const s = state.sensors || {};
-  const t = dashThemeList().find((x) => x.id === dashUi.theme) || DASH_THEMES[0];
-  const gpuText = () => {
-    const all = s.gpus || [];
-    const shown = (s.gpuIdsShown || []).map((id) => all.find((g) => g.id === id)).filter(Boolean);
-    const use = shown.length ? shown : (s.gpuOk ? [{ utilPct: s.gpuUtilPct }] : []);
-    return use.length ? use.map((g) => `${Math.round(g.utilPct)}%`).join(' · ') : '—';
-  };
-  const powerText = () => {
-    if (s.packageWatts >= 0) return `${Math.round(s.packageWatts)} W`;
-    const g = (s.gpus || []).find((x) => x.powerW >= 1);
-    return g ? `${Math.round(g.powerW)} W` : '—';
-  };
-  const value = {
-    Clock: ['LOCAL TIME', new Date().toTimeString().slice(0, 5)],
-    CPU: ['CPU', s.cpuLoadPct >= 0 ? `${Math.round(s.cpuLoadPct)}%` : '—'],
-    GPU: ['GPU', gpuText()],
-    Memory: ['MEMORY', s.ramTotalGiB ? `${s.ramUsedGiB.toFixed(1)} GB` : '—'],
-    Network: ['NETWORK', s.netRxMBs >= 0 ? netRate(s.netRxMBs + s.netTxMBs).join(' ') : '—'],
-    'Disk I/O': ['DISK I/O', s.diskReadMBs >= 0
-      ? `${(s.diskReadMBs + s.diskWriteMBs).toFixed(1)} MB/s` : '—'],
-    'Now playing': ['NOW PLAYING',
-      s.nowPlaying && s.nowPlaying.valid ? s.nowPlaying.title : 'nothing playing'],
-    Notifications: ['NOTIFICATIONS', s.notifyActive === false
-      ? 'not watching'
-      : ((s.notifications || []).length ? `${s.notifications.length} new` : 'nothing new')],
-    Power: ['POWER DRAW', powerText()],
-  };
+// Live thumbnails of every page, kept across rebuilds (one small preview
+// each) and fed whenever the pages change.
+const edThumbs = new Map();
+function edThumb(page) {
+  let t = edThumbs.get(page.id);
+  if (!t) {
+    const frame = el('iframe', { class: 'ed-thumb-frame', src: 'dashboard.html?preview', tabindex: '-1' });
+    t = { frame, ready: false, sent: null };
+    frame.addEventListener('load', () => { t.ready = true; t.sent = null; edFeedThumbs(); });
+    edThumbs.set(page.id, t);
+  }
+  return t;
+}
+function edFeedThumbs() {
+  if (!ed.doc) return;
+  for (const page of ed.doc.pages) {
+    const t = edThumbs.get(page.id);
+    if (!t || !t.ready || !t.frame.contentWindow) continue;
+    const key = JSON.stringify(page);
+    if (t.sent === key) continue;
+    t.sent = key;
+    t.frame.contentWindow.postMessage({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true }, '*');
+  }
+  for (const id of [...edThumbs.keys()]) if (!ed.doc.pages.some((p) => p.id === id)) edThumbs.delete(id);
+}
 
-  return el('div', {
-    style: `border-radius:12px;background:${t.bg};border:1px solid var(--border);`
-         + 'aspect-ratio:2560/720;display:grid;gap:8px;padding:12px;'
-         + 'max-height:220px;overflow:hidden;'
-         + 'grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(3,1fr)',
-  },
-    ...dashPageTiles().filter(([k]) => dashUi.tiles[k] !== false).map(([k, cols, rows]) => {
-      const [kicker, big] = value[k] || ['', '—'];
+function edSelectPage(id) {
+  if (!ed.doc.pages.some((p) => p.id === id)) return;
+  ed.editId = id;
+  ed.sel = '';
+  ed.confirmDelete = false;
+  edBump();
+  render();
+  requestAnimationFrame(() => {
+    const card = ed.parts.pages && ed.parts.pages.querySelector(`[data-page="${id}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  });
+}
+
+async function edDeploy(id) {
+  const ok = await edCommit((x) => { x.active = id; }, { noUndo: true });
+  if (ok && !ed.open) edFlash('This page is now the panel\'s page. Turn the dashboard on (or press Alt+`) to see it.');
+}
+
+function edPagesBar() {
+  const doc = ed.doc;
+  const page = edPage();
+  const idx = doc.pages.indexOf(page);
+  const live = page.id === doc.active;
+  const move = (d) => edCommit((x) => {
+    const i = x.pages.findIndex((p) => p.id === page.id);
+    const j = i + d;
+    if (j < 0 || j >= x.pages.length) return false;
+    [x.pages[i], x.pages[j]] = [x.pages[j], x.pages[i]];
+  });
+  const strip = el('div', { class: 'ed-strip' },
+    ...doc.pages.map((p, i) => {
+      const t = edThumb(p);
+      const skin = EW.SKINS.find((s) => s.id === p.skin) || EW.SKINS[0];
       return el('div', {
-        style: `grid-column:span ${cols};grid-row:span ${rows};`
-             + `min-width:0;min-height:0;border-radius:9px;background:${t.card};border:1px solid ${t.line};`
-             + 'display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 12px;overflow:hidden',
+        class: `ed-pcard${p.id === page.id ? ' editing' : ''}${p.id === doc.active ? ' live' : ''}`,
+        'data-page': p.id, title: p.id === page.id ? 'Editing this page' : 'Edit this page',
+        onclick: () => edSelectPage(p.id),
+        ondblclick: () => edDeploy(p.id),
       },
-        el('div', {
-          class: 'mono',
-          style: `font-size:10.5px;letter-spacing:.14em;color:${t.kicker};white-space:nowrap;overflow:hidden`,
-        }, kicker),
-        el('div', {
-          style: `font-size:${k === 'Clock' ? 26 : 16}px;font-weight:500;line-height:1.1;color:${t.text};`
-               + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis',
-        }, big));
-    }));
-}
-
-function tileListCard() {
-  const tiles = dashPageTiles();
-  const shown = tiles.filter(([k]) => dashUi.tiles[k] !== false).length;
-  return el('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, 'TILES ON THIS PAGE'),
-      el('div', { style: 'margin-left:auto;font-size:12px;color:var(--text4)' },
-        `${shown} on`)),
-    // Two columns, so the list fits the fixed 760 window without scrolling.
-    el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;column-gap:14px' },
-      ...tiles.map(([k]) => {
-        const [ic, meta] = DASH_TILE_META[k];
-        const on = dashUi.tiles[k] !== false;
-        return el('div', {
-          style: 'display:flex;align-items:center;gap:9px;font-size:13px;'
-               + 'cursor:pointer;padding:2px 0;min-width:0',
-          onclick: () => { dashUi.tiles[k] = !on; pushDashLayout(); render(); },
+        el('div', { class: 'ed-pthumb', style: `background:${skin.bg}` }, t.frame,
+          p.id === doc.active ? el('span', { class: 'ed-live' }, el('i'), 'LIVE') : null,
+          el('span', { class: 'ed-pnum' }, String(i + 1))),
+        el('div', { class: 'ed-pname' }, p.name),
+        el('div', { class: 'ed-pmeta' }, `${p.tiles.length} widget${p.tiles.length === 1 ? '' : 's'} · ${p.layout === 'canvas' ? 'canvas' : 'grid'}`));
+    }),
+    el('div', { class: 'ed-pcard add', title: 'New page: from a template or blank', onclick: () => { ed.gallery = true; edBump(); render(); } },
+      el('div', { class: 'ed-pthumb empty' }, icon('fa-solid fa-plus')),
+      el('div', { class: 'ed-pname' }, 'New page'),
+      el('div', { class: 'ed-pmeta' }, 'template or blank')));
+  const scrollBy = (d) => strip.scrollBy({ left: d * strip.clientWidth * 0.8, behavior: 'smooth' });
+  return el('div', { class: 'ed-pages-wrap' },
+    el('div', { class: 'ed-pages-head' },
+      el('div', { class: 'card-kicker' }, `PAGES · ${doc.pages.length}`),
+      el('div', { class: 'ed-dim' }, 'Click to edit · double-click or Show on panel to deploy · PgUp / PgDn to flip'),
+      el('div', { class: 'ed-spacer' }),
+      el('button', {
+        class: `btn btn-small${live ? '' : ' btn-accent'}`, disabled: live || null,
+        title: live ? 'This page is on the panel' : 'Make this the page the panel shows',
+        onclick: () => edDeploy(page.id),
+      }, icon(live ? 'fa-solid fa-circle-check' : 'fa-solid fa-upload', 'margin-right:6px'), live ? 'Live on panel' : 'Show on panel'),
+      el('button', { class: 'icon-btn', title: 'Move left', disabled: idx <= 0, onclick: () => move(-1) }, icon('fa-solid fa-arrow-left')),
+      el('button', { class: 'icon-btn', title: 'Move right', disabled: idx >= doc.pages.length - 1, onclick: () => move(1) }, icon('fa-solid fa-arrow-right')),
+      el('button', {
+        class: 'icon-btn', title: 'Duplicate this page',
+        onclick: () => {
+          let newId = '';
+          edCommit((x) => {
+            const src = x.pages.find((p) => p.id === page.id);
+            const ids = x.pages.map((p) => p.id);
+            newId = `${src.id}-copy`.slice(0, 28);
+            for (let n = 2; ids.includes(newId); n++) newId = `${src.id.slice(0, 24)}-${n}`;
+            x.pages.splice(x.pages.indexOf(src) + 1, 0, { ...edClone(src), id: newId, name: `${src.name} copy`.slice(0, 32) });
+          }).then((ok) => { if (ok) edSelectPage(newId); });
         },
-          el('div', {
-            style: 'width:14px;height:14px;border-radius:4px;flex:none;border:1px solid '
-                 + (on ? 'var(--accent)' : 'var(--line)') + (on ? ';background:var(--accent)' : ''),
-          }),
-          icon(ic, 'width:14px;text-align:center;font-size:11px;color:var(--text4);flex:none'),
-          el('div', {
-            style: `color:${on ? 'var(--text)' : 'var(--text4)'};white-space:nowrap`,
-          }, k),
-          el('div', {
-            style: 'margin-left:auto;font-size:11px;padding-left:6px;min-width:0;color:var(--text5);'
-                 + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap',
-          }, meta));
-      })));
+      }, icon('fa-regular fa-copy')),
+      el('button', {
+        class: `icon-btn${ed.confirmDelete ? ' danger' : ''}`,
+        title: doc.pages.length < 2 ? 'The last page cannot be deleted' : ed.confirmDelete ? 'Click again to delete' : 'Delete this page',
+        disabled: doc.pages.length < 2,
+        onclick: () => {
+          if (!ed.confirmDelete) { ed.confirmDelete = true; edBump(); render(); setTimeout(() => { ed.confirmDelete = false; edBump(); render(); }, 3000); return; }
+          ed.confirmDelete = false;
+          const next = doc.pages[idx + 1] || doc.pages[idx - 1];
+          edCommit((x) => {
+            const i = x.pages.findIndex((p) => p.id === page.id);
+            x.pages.splice(i, 1);
+            if (x.active === page.id) x.active = next.id;
+          }).then(() => edSelectPage(next.id));
+        },
+      }, icon('fa-regular fa-trash-can'), ed.confirmDelete ? el('span', { style: 'margin-left:6px' }, 'Delete?') : null)),
+    el('div', { class: 'ed-strip-wrap' },
+      el('button', { class: 'ed-strip-nav l', title: 'Scroll left', onclick: () => scrollBy(-1) }, icon('fa-solid fa-chevron-left')),
+      strip,
+      el('button', { class: 'ed-strip-nav r', title: 'Scroll right', onclick: () => scrollBy(1) }, icon('fa-solid fa-chevron-right'))));
 }
 
+function edPageSettings() {
+  const page = edPage();
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const setGrid = (key, val) => {
+    const next = { ...page.grid, [key]: val };
+    const out = page.tiles.filter((t) => t.x + t.w > next.cols || t.y + t.h > next.rows);
+    if (out.length) {
+      edFlash(`${out.length} tile${out.length === 1 ? '' : 's'} would fall off a ${next.cols}×${next.rows} grid: move or shrink ${out.length === 1 ? 'it' : 'them'} first.`, true);
+      return;
+    }
+    edMutPage((p) => { p.grid = next; });
+  };
+  const colors = page.colors || {};
+  return el('div', { class: 'ed-settings' },
+    el('label', { class: 'ed-field' }, el('span', {}, 'Name'),
+      el('input', {
+        class: 'input', value: page.name, maxlength: 32,
+        onchange: (e) => { const v = e.target.value.trim(); if (v) edMutPage((p) => { p.name = v; }); },
+      })),
+    el('div', { class: 'ed-field' }, el('span', {}, 'Skin'),
+      el('div', { class: 'ed-skins' }, ...EW.SKINS.map((s) => el('button', {
+        class: `ed-skin${page.skin === s.id ? ' on' : ''}`, title: s.label,
+        style: `background:${s.bg};border-color:${page.skin === s.id ? s.accent : 'transparent'}`,
+        onclick: () => edMutPage((p) => { p.skin = s.id; if (s.id === 'custom' && !p.colors) p.colors = { bg: '#0B0D12', card: '#151922', text: '#E8EAED', accent: '#FF5B1E' }; }),
+      }, el('span', { style: `background:${s.card}` }), el('i', { style: `background:${s.accent}` }))))),
+    page.skin === 'custom'
+      ? el('div', { class: 'ed-field' }, el('span', {}, 'Colours'),
+          el('div', { class: 'ed-colors' }, ...[['bg', 'Ground'], ['card', 'Cards'], ['text', 'Text'], ['accent', 'Accent']].map(([k, label]) =>
+            el('label', { class: 'ed-color' }, el('input', {
+              type: 'color', value: colors[k] || '#000000',
+              onchange: (e) => edMutPage((p) => { p.colors = { ...(p.colors || {}), [k]: e.target.value }; }),
+            }), label))))
+      : null,
+    el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
+      el('div', { class: 'seg' },
+        el('button', { class: `seg-btn${EW.isCanvas(page) ? '' : ' on'}`, title: 'Tiles snap to cells with even gutters',
+          onclick: () => edSetLayout('grid') }, icon('fa-solid fa-table-cells-large', 'margin-right:6px'), 'Grid'),
+        el('button', { class: `seg-btn${EW.isCanvas(page) ? ' on' : ''}`, title: 'Place and size tiles freely; tiles may overlap',
+          onclick: () => edSetLayout('canvas') }, icon('fa-solid fa-object-group', 'margin-right:6px'), 'Canvas'))),
+    EW.isCanvas(page)
+      ? el('div', { class: 'ed-field' }, el('span', {}, 'Snap'),
+          el('div', { class: 'ed-inline' },
+            el('select', { class: 'input', onchange: (e) => { edPrefs.snap = Number(e.target.value); edSavePrefs(); edBump(); render(); } },
+              ...[[1, '8 px'], [2, '16 px'], [4, '32 px'], [8, '64 px']].map(([v, l]) => el('option', { value: v, selected: edPrefs.snap === v || null }, l))),
+            el('label', { class: 'ed-check', title: 'Line tiles up with each other and the panel\'s edges and centre' },
+              el('input', { type: 'checkbox', checked: edPrefs.guides || null,
+                onchange: (e) => { edPrefs.guides = e.target.checked; edSavePrefs(); } }), 'Smart guides'),
+            el('span', { class: 'ed-dim' }, 'hold Alt to place freely')))
+      : el('div', { class: 'ed-field' }, el('span', {}, 'Grid'),
+      el('div', { class: 'ed-inline' },
+        el('select', { class: 'input', onchange: (e) => setGrid('cols', Number(e.target.value)) },
+          ...range(4, 16).map((n) => el('option', { value: n, selected: n === page.grid.cols || null }, `${n} columns`))),
+        el('select', { class: 'input', onchange: (e) => setGrid('rows', Number(e.target.value)) },
+          ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))))));
+}
+
+// ------------------------------------------------------------------ palette
+
+function edPalette() {
+  const q = ed.q.trim().toLowerCase();
+  const list = EW.order.map((id) => EW.registry[id])
+    .filter((d) => (ed.cat === 'all' || d.category === ed.cat)
+      && (!q || `${d.name} ${d.desc} ${d.category}`.toLowerCase().includes(q)));
+  const cats = [{ id: 'all', label: 'All', icon: 'fa-solid fa-border-all' }, ...EW.CATEGORIES];
+  const count = (id) => (id === 'all' ? EW.order.length : EW.order.filter((w) => EW.registry[w].category === id).length);
+  return el('div', { class: 'card ed-palette' },
+    el('div', { class: 'ed-pal-head' },
+      el('div', { class: 'card-kicker' }, `WIDGETS · ${EW.order.length}`),
+      el('input', {
+        class: 'input ed-search', type: 'search', placeholder: 'Search widgets', value: ed.q,
+        oninput: (e) => { ed.q = e.target.value; edRebuild('palette'); },
+      })),
+    el('div', { class: 'ed-cats' }, ...cats.map((c) => el('button', {
+      class: `chip${ed.cat === c.id ? ' on' : ''}`, onclick: () => { ed.cat = c.id; edRebuild('palette'); },
+    }, icon(c.icon, 'margin-right:6px;font-size:11px'), `${c.label} (${count(c.id)})`))),
+    el('div', { class: 'ed-pal-list' },
+      ...(list.length ? list.map((d) => el('div', {
+        class: 'ed-widget', draggable: 'true', title: 'Drag onto the panel, or click to add',
+        ondragstart: (e) => { ed.paletteDrag = d.id; e.dataTransfer.setData('text/plain', d.id); e.dataTransfer.effectAllowed = 'copy'; },
+        ondragend: () => { ed.paletteDrag = ''; edClearGhost(); },
+        onclick: () => edAddWidget(d.id),
+      },
+        el('div', { class: 'ed-w-icon' }, icon(d.icon)),
+        el('div', { class: 'ed-w-body' },
+          el('div', { class: 'ed-w-name' }, d.name),
+          el('div', { class: 'ed-w-desc' }, d.desc)),
+        el('div', { class: 'ed-w-size', title: 'smallest size, in grid cells' }, `${d.size.min[0]}×${d.size.min[1]}+`)))
+        : [el('div', { class: 'ed-empty' }, 'No widget matches.')])));
+}
+
+// ---------------------------------------------------------------- inspector
+
+function edField(def, p, tile) {
+  const props = EW.propsOf(def, tile.props);
+  const set = (v) => edMutTile(tile.id, (t) => { t.props = { ...(t.props || {}), [p.key]: v }; });
+  const label = el('span', {}, p.label);
+  switch (p.type) {
+    case 'bool':
+      return el('div', { class: 'ed-row' }, label,
+        el('button', { class: `toggle${props[p.key] ? ' on' : ''}`, onclick: () => set(!props[p.key]) }, el('div', { class: 'knob' })));
+    case 'select':
+      return el('label', { class: 'ed-row' }, label,
+        el('select', { class: 'input', onchange: (e) => set(e.target.value) },
+          ...p.options.map(([v, l]) => el('option', { value: v, selected: String(props[p.key]) === String(v) || null }, l))));
+    case 'number':
+      return el('label', { class: 'ed-row' }, label,
+        el('input', { class: 'input num', type: 'number', min: p.min, max: p.max, value: props[p.key],
+          onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) set(Math.max(p.min ?? v, Math.min(p.max ?? v, v))); } }));
+    case 'gpu': {
+      const gpus = (state.sensors && state.sensors.gpus) || [];
+      return el('label', { class: 'ed-row' }, label,
+        el('select', { class: 'input', onchange: (e) => set(e.target.value) },
+          el('option', { value: 'auto', selected: props[p.key] === 'auto' || null }, 'As chosen below (automatic)'),
+          ...gpus.map((g) => el('option', { value: g.id, selected: props[p.key] === g.id || null }, g.name))));
+    }
+    case 'textarea':
+    case 'launcher':
+      return el('label', { class: 'ed-col' }, label,
+        el('textarea', { class: 'input', rows: 4, onchange: (e) => set(e.target.value) }, String(props[p.key] || '')),
+        p.type === 'launcher' ? edAppPicker((line) => set(`${String(props[p.key] || '').trim()}\n${line}`.trim())) : null);
+    case 'image':
+      return el('div', { class: 'ed-col' }, label,
+        el('div', { class: 'ed-inline' },
+          el('label', { class: 'btn btn-small' }, icon('fa-regular fa-image', 'margin-right:6px'), props[p.key] ? 'Replace…' : 'Choose…',
+            el('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: (e) => edPickImage(e.target.files[0], set) })),
+          props[p.key] ? el('button', { class: 'btn btn-small', onclick: () => set('') }, 'Remove') : null));
+    default:
+      return el('label', { class: 'ed-row' }, label,
+        el('input', { class: 'input', value: props[p.key] ?? '', placeholder: p.placeholder || '',
+          onchange: (e) => set(e.target.value) }));
+  }
+}
+
+function edAppPicker(onPick) {
+  if (!ed.apps) {
+    ed.apps = [];
+    api.appsList().then((a) => { ed.apps = a; edBump(); render(); }).catch(() => {});
+  }
+  return el('select', {
+    class: 'input', onchange: (e) => { const a = ed.apps.find((x) => x.id === e.target.value); if (a) onPick(`${a.name} | ${a.id}`); },
+  }, el('option', { value: '' }, ed.apps.length ? '+ Add an installed app…' : 'Loading apps…'),
+    ...ed.apps.map((a) => el('option', { value: a.id }, a.name)));
+}
+
+// Pictures are scaled down to the panel's size and kept inline in the page,
+// so pages.json stays self-contained (and a page can be shared as one file).
+function edPickImage(file, set) {
+  if (!file) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    set(c.toDataURL('image/jpeg', 0.85));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); edFlash('That file is not a picture this app can read.', true); };
+  img.src = url;
+}
+
+function edLooks(tile) {
+  const p = tile.props || {};
+  const set = (k, v) => edMutTile(tile.id, (t) => {
+    t.props = { ...(t.props || {}) };
+    if (v === undefined) delete t.props[k]; else t.props[k] = v;
+  });
+  const color = (k, label) => el('div', { class: 'ed-row' }, el('span', {}, label),
+    el('div', { class: 'ed-inline' },
+      el('input', { type: 'color', value: p[k] || '#808080', onchange: (e) => set(k, e.target.value) }),
+      p[k] ? el('button', { class: 'btn btn-small', onclick: () => set(k, undefined) }, 'Skin') : el('span', { class: 'ed-dim' }, 'from skin')));
+  const slider = (k, label, min, max, dflt, unit) => el('label', { class: 'ed-row' }, el('span', {}, label),
+    el('div', { class: 'ed-inline' },
+      el('input', { type: 'range', min, max, value: p[k] ?? dflt, 'data-default': dflt,
+        onchange: (e) => set(k, Number(e.target.value) === dflt ? undefined : Number(e.target.value)) }),
+      el('span', { class: 'ed-dim mono' }, `${p[k] ?? dflt}${unit}`)));
+  return [
+    color('_bg', 'Background'), slider('_opacity', 'Opacity', 0, 100, 100, '%'),
+    color('_accent', 'Accent'), color('_text', 'Text'),
+    slider('_radius', 'Corners', 0, 40, 18, 'px'),
+    el('div', { class: 'ed-row' }, el('span', {}, 'Border'),
+      el('button', { class: `toggle${p._border === false ? '' : ' on'}`, onclick: () => set('_border', p._border === false ? undefined : false) }, el('div', { class: 'knob' }))),
+  ];
+}
+
+function edSizePresets(tile, def) {
+  const page = edPage();
+  const lim = EW.sizeLimits(page, tile.plugin);
+  const g = page.grid;
+  const presets = [
+    ['S', lim.min], ['M', lim.def],
+    ['L', [Math.min(lim.max[0], Math.max(lim.def[0], Math.round(lim.def[0] * 1.5))), Math.min(lim.max[1], lim.def[1] + 1)]],
+    ['XL', [Math.min(lim.max[0], g.cols, lim.def[0] * 2), Math.min(lim.max[1], g.rows, lim.def[1] * 2)]],
+  ];
+  if (EW.isCanvas(page)) {
+    presets[2][1] = [Math.min(g.cols, Math.round(lim.def[0] * 1.5)), Math.min(g.rows, Math.round(lim.def[1] * 1.5))];
+  }
+  return el('div', { class: 'ed-inline' }, ...presets.map(([name, [w, h]]) => {
+    const cand = { ...tile, w, h, x: Math.min(tile.x, g.cols - w), y: Math.min(tile.y, g.rows - h) };
+    const fits = !EW.overlaps(page, cand);
+    const on = tile.w === w && tile.h === h;
+    return el('button', {
+      class: `chip${on ? ' on' : ''}`, disabled: !fits && !on,
+      title: fits ? `${edSizeText(page, cand)}` : `${edSizeText(page, cand)} does not fit here`,
+      onclick: () => edMutTile(tile.id, (t) => { t.w = w; t.h = h; t.x = cand.x; t.y = cand.y; }),
+    }, `${name} ${edSizeText(page, cand)}`);
+  }));
+}
+
+// Exact numbers for a canvas tile, in panel pixels.
+function edCanvasNumbers(t) {
+  const page = edPage();
+  const u = EW.CANVAS.unit;
+  const lim = EW.sizeLimits(page, t.plugin);
+  const field = (key, label) => el('label', { class: 'ed-num' }, el('span', {}, label),
+    el('input', {
+      class: 'input num', type: 'number', step: u, value: t[key] * u,
+      onchange: (e) => {
+        const v = Math.round(Number(e.target.value) / u);
+        if (!Number.isFinite(v)) return;
+        const c = { ...t, [key]: v };
+        c.w = Math.max(lim.min[0], Math.min(page.grid.cols, c.w));
+        c.h = Math.max(lim.min[1], Math.min(page.grid.rows, c.h));
+        c.x = Math.max(0, Math.min(page.grid.cols - c.w, c.x));
+        c.y = Math.max(0, Math.min(page.grid.rows - c.h, c.y));
+        edMutTile(t.id, (x) => { Object.assign(x, { x: c.x, y: c.y, w: c.w, h: c.h }); });
+      },
+    }));
+  return el('div', { class: 'ed-nums' }, field('x', 'X'), field('y', 'Y'), field('w', 'W'), field('h', 'H'),
+    el('span', { class: 'ed-dim' }, 'px on the panel'));
+}
+
+function edInspector() {
+  const t = edTile();
+  if (!t) {
+    return el('div', { class: 'card ed-inspector' },
+      el('div', { class: 'card-kicker' }, 'SELECTED TILE'),
+      el('div', { class: 'ed-hint' },
+        el('p', {}, 'Click a tile on the panel above to change its settings and looks.'),
+        el('ul', {},
+          el('li', {}, 'Drag a widget from the list onto the panel, or click it to add it to the first free space.'),
+          el('li', {}, 'Drag a tile to move it; drag its edge or corner to resize. Tiles snap to the grid and never overlap.'),
+          el('li', {}, 'Choose Canvas in the page settings to place and size tiles freely, layer them, and line them up with smart guides.'),
+          el('li', {}, 'Keys: arrows move, Shift+arrows resize, Delete removes, Ctrl+D duplicates, [ and ] change layer, Ctrl+Z undoes.'))));
+  }
+  const def = edDef(t);
+  return el('div', { class: 'card ed-inspector' },
+    el('div', { class: 'ed-ins-head' },
+      el('div', { class: 'ed-w-icon' }, icon(def ? def.icon : 'fa-solid fa-puzzle-piece')),
+      el('div', {},
+        el('div', { class: 'ed-w-name' }, def ? def.name : (EW.PLUGIN_NAMES[t.plugin] || t.plugin)),
+        el('div', { class: 'ed-w-desc' }, def ? def.desc : 'This plugin is not installed yet; the tile keeps its place.')),
+      el('div', { class: 'ed-spacer' }),
+      el('button', { class: 'icon-btn', title: 'Duplicate (Ctrl+D)', onclick: () => edDuplicateTile(t.id) }, icon('fa-regular fa-copy')),
+      el('button', { class: 'icon-btn danger', title: 'Remove (Delete)', onclick: () => edDeleteTile(t.id) }, icon('fa-regular fa-trash-can'))),
+    el('div', { class: 'ed-sec' }, EW.isCanvas(edPage()) ? 'Position and size' : 'Size'),
+    EW.isCanvas(edPage()) ? edCanvasNumbers(t) : el('div', { class: 'ed-row' }, el('span', {}, `${t.w} × ${t.h} cells at column ${t.x + 1}, row ${t.y + 1}`)),
+    edSizePresets(t, def),
+    EW.isCanvas(edPage()) ? el('div', { class: 'ed-inline' },
+      el('button', { class: 'btn btn-small', title: 'Bring to front (])', onclick: () => edLayer(t.id, 'front') }, icon('fa-solid fa-angles-up', 'margin-right:6px'), 'Front'),
+      el('button', { class: 'btn btn-small', title: 'Forward', onclick: () => edLayer(t.id, 'up') }, icon('fa-solid fa-angle-up')),
+      el('button', { class: 'btn btn-small', title: 'Backward', onclick: () => edLayer(t.id, 'down') }, icon('fa-solid fa-angle-down')),
+      el('button', { class: 'btn btn-small', title: 'Send to back ([)', onclick: () => edLayer(t.id, 'back') }, icon('fa-solid fa-angles-down', 'margin-right:6px'), 'Back')) : null,
+    def && def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
+    ...(def ? def.props.map((p) => edField(def, p, t)) : []),
+    el('div', { class: 'ed-sec' }, 'Personalization'),
+    ...edLooks(t));
+}
+
+// ------------------------------------------------------------------ gallery
+
+function edGallery() {
+  if (!ed.gallery) return null;
+  const close = () => { ed.gallery = false; edBump(); render(); };
+  const add = (page) => {
+    close();
+    ed.sel = '';
+    edCommit((x) => { x.pages.push(page); }).then((ok) => { if (ok) edSelectPage(page.id); });
+  };
+  const ids = ed.doc.pages.map((p) => p.id);
+  const blankId = (() => { let id = 'page'; for (let n = 2; ids.includes(id); n++) id = `page-${n}`; return id; })();
+  const thumb = (page) => {
+    const f = el('iframe', { class: 'ed-thumb-frame', src: 'dashboard.html?preview', tabindex: '-1' });
+    f.addEventListener('load', () => {
+      const send = () => f.contentWindow && f.contentWindow.postMessage({ type: 'state', page, sensors: state.sensors, sample: true, pages: ed.doc }, '*');
+      send();
+      setTimeout(send, 300);
+    });
+    return el('div', { class: 'ed-thumb' }, f);
+  };
+  return el('div', { class: 'ed-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
+    el('div', { class: 'ed-modal-box' },
+      el('div', { class: 'ed-modal-head' },
+        el('div', { class: 'ed-w-name' }, 'Add a page'),
+        el('div', { class: 'ed-dim' }, 'Templates are copied into your pages, where you can change anything.'),
+        el('div', { class: 'ed-spacer' }),
+        el('button', { class: 'icon-btn', onclick: close }, '✕')),
+      el('div', { class: 'ed-gallery' },
+        el('div', { class: 'ed-tpl blank', onclick: () => add({ id: blankId, name: 'My page', skin: 'night', orientation: 'landscape', grid: { cols: 16, rows: 6 }, inputLock: null, tiles: [] }) },
+          el('div', { class: 'ed-thumb empty' }, icon('fa-solid fa-plus')),
+          el('div', { class: 'ed-tpl-name' }, 'Blank grid'),
+          el('div', { class: 'ed-dim' }, 'Tiles snap to a 16 × 6 grid.')),
+        el('div', { class: 'ed-tpl blank', onclick: () => add({ id: blankId, name: 'My canvas', skin: 'night', layout: 'canvas', orientation: 'landscape', grid: { cols: EW.CANVAS.cols, rows: EW.CANVAS.rows }, inputLock: null, tiles: [] }) },
+          el('div', { class: 'ed-thumb empty lattice' }, icon('fa-solid fa-object-group')),
+          el('div', { class: 'ed-tpl-name' }, 'Blank canvas'),
+          el('div', { class: 'ed-dim' }, 'Place and size widgets freely.')),
+        ...EW.TEMPLATES.map((tpl) => {
+          const page = EW.pageFromTemplate(tpl, ids);
+          return el('div', { class: 'ed-tpl', onclick: () => add(page) },
+            thumb(page),
+            el('div', { class: 'ed-tpl-name' }, tpl.name),
+            el('div', { class: 'ed-dim' }, tpl.desc));
+        }))));
+}
+
+// ------------------------------------------------------------- data sources
 function setGpuSelection(ids) {
-  dashUi.gpuIds = ids;
-  render();
+  pickUi.gpuIds = ids;
+  edBump(); render();
   api.call('sensors.selectGpus', { ids }).then((r) => {
     // The agent answers with what it kept, which drops any card that has been
     // removed since the choice was saved.
-    dashUi.gpus = r.gpus || dashUi.gpus;
-    dashUi.gpuIds = r.selected || [];
-    render();
+    pickUi.gpus = r.gpus || pickUi.gpus;
+    pickUi.gpuIds = r.selected || [];
+    edBump(); render();
   }).catch(() => {});
 }
 
 function setNetInterface(name) {
-  dashUi.iface = name;
-  render();
+  pickUi.iface = name;
+  edBump(); render();
   api.call('sensors.selectInterface', { name }).then((r) => {
-    dashUi.ifaces = r.interfaces || dashUi.ifaces;
-    dashUi.iface = r.selected || '';
-    render();
+    pickUi.ifaces = r.interfaces || pickUi.ifaces;
+    pickUi.iface = r.selected || '';
+    edBump(); render();
   }).catch(() => {});
 }
 
@@ -268,13 +1084,13 @@ const bytesText = (b) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB`
   : b >= 1024 ** 2 ? `${Math.round(b / 1024 ** 2)} MB` : `${Math.round(b / 1024)} KB`);
 
 function netPickerCard() {
-  if (!dashUi.ifaces.length) return null;
-  const physical = dashUi.ifaces.filter((n) => !n.virtual);
-  const virtual = dashUi.ifaces.filter((n) => n.virtual);
+  if (!pickUi.ifaces.length) return null;
+  const physical = pickUi.ifaces.filter((n) => !n.virtual);
+  const virtual = pickUi.ifaces.filter((n) => n.virtual);
   // A saved virtual choice stays visible even with the list folded, so the
   // selected row is never hidden.
-  const shown = [...physical, ...virtual.filter((n) => dashUi.showVirtual || n.name === dashUi.iface)];
-  const auto = !dashUi.iface;
+  const shown = [...physical, ...virtual.filter((n) => pickUi.showVirtual || n.name === pickUi.iface)];
+  const auto = !pickUi.iface;
   const active = (state.sensors || {}).netInterface;
 
   const row = (on, label, meta, onclick) => el('div', {
@@ -298,11 +1114,11 @@ function netPickerCard() {
     el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
       el('div', { class: 'card-kicker' }, 'NETWORK TILE'),
       el('div', { class: 'mono', style: 'margin-left:auto;font-size:12px;color:var(--text4)' },
-        active ? `reading ${active}` : auto ? 'automatic' : dashUi.iface)),
+        active ? `reading ${active}` : auto ? 'automatic' : pickUi.iface)),
     el('div', { class: 'card-sub' }, 'Which interface the tile measures.'),
     row(auto, 'Automatic', 'busiest interface that is up', () => setNetInterface('')),
     ...shown.map((n) => row(
-      dashUi.iface === n.name,
+      pickUi.iface === n.name,
       n.name,
       [n.up ? 'up' : 'down', n.wireless ? 'Wi-Fi' : n.virtual ? 'virtual' : '',
        bytesText(n.rxBytes + n.txBytes)].filter(Boolean).join(' · '),
@@ -310,8 +1126,8 @@ function netPickerCard() {
     virtual.length
       ? el('div', {
           style: 'font-size:12px;color:var(--text4);cursor:pointer;padding-top:2px',
-          onclick: () => { dashUi.showVirtual = !dashUi.showVirtual; render(); },
-        }, dashUi.showVirtual
+          onclick: () => { pickUi.showVirtual = !pickUi.showVirtual; edBump(); render(); },
+        }, pickUi.showVirtual
           ? 'hide bridges, containers and tunnels'
           : `show bridges, containers and tunnels (${virtual.length})`)
       : null);
@@ -320,9 +1136,9 @@ function netPickerCard() {
 function gpuPickerCard() {
   // Nothing to choose on a single-GPU machine, and a card explaining that
   // would be noise on most of them.
-  if (dashUi.gpus.length < 2) return null;
+  if (pickUi.gpus.length < 2) return null;
 
-  const auto = dashUi.gpuIds.length === 0;
+  const auto = pickUi.gpuIds.length === 0;
   const row = (on, label, meta, onclick) => el('div', {
     style: 'display:flex;align-items:center;gap:11px;font-size:14px;cursor:pointer;padding:3px 0',
     onclick,
@@ -343,175 +1159,122 @@ function gpuPickerCard() {
     el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
       el('div', { class: 'card-kicker' }, 'GPU TILE'),
       el('div', { style: 'margin-left:auto;font-size:12px;color:var(--text4)' },
-        auto ? 'automatic' : `${dashUi.gpuIds.length} of ${dashUi.gpus.length}`)),
+        auto ? 'automatic' : `${pickUi.gpuIds.length} of ${pickUi.gpus.length}`)),
     // The card only exists when there is more than one GPU, so saying so here
     // would waste the line.
     el('div', { class: 'card-sub' }, 'Show any one of them, or all side by side.'),
     row(auto, 'Automatic', 'the card with the most VRAM', () => setGpuSelection([])),
-    ...dashUi.gpus.map((g) => row(
-      dashUi.gpuIds.includes(g.id),
+    ...pickUi.gpus.map((g) => row(
+      pickUi.gpuIds.includes(g.id),
       g.name || g.id,
       [g.memTotalGiB >= 0 ? `${Math.round(g.memTotalGiB)} GB` : '', g.source]
         .filter(Boolean).join(' · '),
-      () => setGpuSelection(dashUi.gpuIds.includes(g.id)
-        ? dashUi.gpuIds.filter((x) => x !== g.id)
-        : [...dashUi.gpuIds, g.id]))));
+      () => setGpuSelection(pickUi.gpuIds.includes(g.id)
+        ? pickUi.gpuIds.filter((x) => x !== g.id)
+        : [...pickUi.gpuIds, g.id]))));
 }
 
 // Theme chips sit where the page chips used to, so choosing a theme costs the
 // fixed-height page no extra room. Each carries a swatch of its own ground,
 // card and accent, which says more than the name does.
-function pageChips() {
-  return el('div', { style: 'display:flex;align-items:center;gap:8px' },
-    el('div', { style: 'font-size:12.5px;color:var(--text4)' }, 'Page'),
-    ...DASH_PAGES.map((p) => el('button', {
-      class: `chip${dashUi.page === p.id ? ' on' : ''}`,
-      style: 'padding:5px 13px;border-radius:14px;font-size:12.5px',
-      onclick: () => setDashPage(p.id),
-    }, p.label)));
+
+// ---------------------------------------------------------------- assembly
+
+function edBuild() {
+  const frame = el('iframe', { class: 'ed-frame', src: 'dashboard.html?preview', tabindex: '-1', title: 'Panel preview' });
+  const overlay = el('div', { class: 'ed-overlay' });
+  overlay.addEventListener('pointerdown', edPointerDown);
+  overlay.addEventListener('pointermove', edPointerMove);
+  overlay.addEventListener('pointerup', edPointerUp);
+  overlay.addEventListener('pointercancel', edPointerUp);
+  overlay.addEventListener('dragover', edDragOver);
+  overlay.addEventListener('dragleave', () => edClearGhost());
+  overlay.addEventListener('drop', edDrop);
+  ed.frame = frame;
+  ed.overlay = overlay;
+  new ResizeObserver(() => edDrawOverlay()).observe(overlay);
+  const part = (name) => (ed.parts[name] = el('div', { class: `ed-part-${name}` }));
+  ed.root = el('div', { class: 'ed' },
+    part('header'), part('banner'), part('pages'),
+    el('div', { class: 'ed-stage' }, frame, overlay),
+    part('settings'),
+    el('div', { class: 'ed-cols' }, part('palette'), part('inspector')),
+    el('div', { class: 'ed-sources' }, part('sources')),
+    part('gallery'));
 }
 
-function themeChips() {
-  // A dropdown now there are five themes: a chip for each no longer fits the
-  // fixed-height page's header. The swatch beside it shows the chosen theme's
-  // ground, card and accent, since a list of names alone says little.
-  const t = dashThemeList().find((x) => x.id === dashUi.theme) || DASH_THEMES[0];
-  return el('div', { style: 'display:flex;align-items:center;gap:8px' },
-    el('div', { style: 'font-size:12.5px;color:var(--text4)' }, 'Panel theme'),
-    el('span', {
-      style: `width:34px;height:20px;border-radius:10px;flex:none;background:${t.bg};`
-           + `border:1px solid ${t.line};display:flex;align-items:center;gap:3px;`
-           + 'justify-content:flex-end;padding-right:4px;box-sizing:border-box',
-    },
-      el('span', { style: `width:9px;height:9px;border-radius:3px;background:${t.card}` }),
-      el('span', { style: `width:9px;height:9px;border-radius:50%;background:${t.accent}` })),
-    el('select', {
-      style: 'background:var(--sunken);border:1px solid var(--border2);border-radius:12px;'
-           + 'padding:4px 10px;color:var(--text);font-family:inherit;font-size:12.5px;outline:none;cursor:pointer',
-      // Blur first: the page does not redraw while a control inside it has
-      // focus, and the User colour card has to appear as soon as it is picked.
-      onchange: (e) => { e.target.blur(); setDashTheme(e.target.value); },
-    }, ...dashThemeList().map((x) =>
-      el('option', { value: x.id, selected: x.id === dashUi.theme || null }, x.label))));
-}
-
-function setUserColor(key, value) {
-  dashUi.userTheme = { ...dashUi.userTheme, [key]: value.toLowerCase() };
-  pushDashLayout();   // saved by the main process and sent straight to the panel
-}
-
-// Shown only while User is the chosen theme. Each colour can be picked, with
-// Chromium's chooser offering RGB, HSL and hex fields of its own, or typed as
-// hex. The panel follows every valid change live; the readouts say when a
-// choice would make text hard to read rather than refusing it.
-function userThemeCard() {
-  if (dashUi.theme !== 'user') return null;
-  const u = dashUi.userTheme;
-
-  const row = (key, label) => el('div', { style: 'display:flex;align-items:center;gap:10px;font-size:13px' },
-    el('div', { style: 'width:86px;color:var(--text3)' }, label),
-    el('input', {
-      type: 'color', value: u[key],
-      style: 'width:40px;height:26px;padding:0 2px;border:1px solid var(--border2);'
-           + 'border-radius:6px;background:var(--sunken);cursor:pointer',
-      oninput: (e) => setUserColor(key, e.target.value),
-      onchange: () => render(),
-    }),
-    el('input', {
-      type: 'text', value: u[key].toUpperCase(), maxlength: '7', spellcheck: 'false', class: 'mono',
-      style: 'width:88px;background:var(--sunken);border:1px solid var(--border2);border-radius:8px;'
-           + 'padding:4px 8px;color:var(--text);font-size:12.5px;outline:none',
-      oninput: (e) => {
-        const v = e.target.value.trim();
-        const hex = v.startsWith('#') ? v : `#${v}`;
-        if (/^#[0-9a-fA-F]{6}$/.test(hex)) setUserColor(key, hex);
-      },
-      onchange: () => render(),
-    }));
-
-  const readout = (label, a, b, need) => {
-    const r = dashContrast(a, b);
-    return el('span', { style: `color:${r >= need ? 'var(--text4)' : '#f99b11'}` },
-      `${label} ${r.toFixed(1)}:1${r >= need ? '' : ', hard to read'}`);
-  };
-
-  return el('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:9px' },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, 'USER THEME'),
-      el('div', { style: 'margin-left:auto;font-size:12px;color:var(--text4)' }, 'saved as you change it')),
-    row('bg', 'Background'),
-    row('card', 'Cards'),
-    row('text', 'Text'),
-    el('div', { style: 'display:flex;gap:14px;flex-wrap:wrap;font-size:12px' },
-      readout('text on cards', u.text, u.card, 4.5),
-      readout('text on background', u.text, u.bg, 4.5)));
+function edRebuild(only) {
+  const p = ed.parts;
+  const page = edPage();
+  const want = (n) => !only || only === n;
+  if (want('header')) fill(p.header, edHeader());
+  if (want('banner')) fill(p.banner,
+    ed.error ? el('div', { class: 'banner warn' }, icon('fa-solid fa-triangle-exclamation'), el('span', {}, ed.error),
+      el('button', { class: 'icon-btn', style: 'margin-left:auto', onclick: () => { ed.error = ''; edBump(); render(); } }, '✕')) : null,
+    ed.note ? el('div', { class: 'banner' }, icon('fa-solid fa-circle-info'), el('span', {}, ed.note)) : null);
+  if (!page) return;
+  if (want('pages')) { fill(p.pages, edPagesBar()); edFeedThumbs(); }
+  if (want('settings') && !p.settings.contains(document.activeElement)) fill(p.settings, edPageSettings());
+  if (want('palette') && !(only !== 'palette' && p.palette.contains(document.activeElement))) {
+    const search = p.palette.querySelector('.ed-search');
+    const caret = search && document.activeElement === search ? search.selectionStart : -1;
+    fill(p.palette, edPalette());
+    if (caret >= 0) { const s = p.palette.querySelector('.ed-search'); s.focus(); s.setSelectionRange(caret, caret); }
+  }
+  if (want('inspector') && !p.inspector.contains(document.activeElement)) fill(p.inspector, edInspector());
+  if (want('sources')) fill(p.sources, gpuPickerCard(), netPickerCard());
+  if (want('gallery')) fill(p.gallery, edGallery());
+  if (!only) { edDrawOverlay(); edSyncPreview(true); }
 }
 
 PAGES.dashboard = (host) => {
-  // Before anything on this page can push a layout, so a first click can never
-  // overwrite the saved choices with these defaults.
-  if (!dashUi.prefsLoaded && state.app && state.app.panelPrefs) {
-    dashUi.prefsLoaded = true;
-    const p = state.app.panelPrefs;
-    const hex = /^#[0-9a-fA-F]{6}$/;
-    if (p.userTheme && ['bg', 'card', 'text'].every((k) => hex.test(p.userTheme[k])))
-      dashUi.userTheme = { bg: p.userTheme.bg, card: p.userTheme.card, text: p.userTheme.text };
-    if (dashThemeList().some((t) => t.id === p.theme)) dashUi.theme = p.theme;
-    if (DASH_PAGES.some((pg) => pg.id === p.page)) dashUi.page = p.page;
-    if (p.tiles && typeof p.tiles === 'object') dashUi.tiles = { ...p.tiles };
+  if (!ed.root) edBuild();
+  if (host.firstChild !== ed.root) fill(host, ed.root);
+  if (!ed.doc) edLoad();
+  if (!ed.openLoaded) {
+    ed.openLoaded = true;
+    api.dashboardState().then((s) => { ed.open = s.open; edBump(); render(); }).catch(() => { ed.openLoaded = false; });
   }
-  if (!dashUi.loaded) {
-    dashUi.loaded = true;
-    api.dashboardState().then((s) => { dashUi.open = s.open; render(); }).catch(() => {});
+  if (!ed.streaming && state.connected) {
+    // The preview draws real readings, so the stream runs while this page is
+    // in use (the panel window asks for the same stream; this only adds).
+    ed.streaming = true;
+    api.call('sensors.stream', { enabled: true, intervalMs: 1000, processes: true }).catch(() => { ed.streaming = false; });
+    api.call('ddc.state').then((d) => { state.ddcRaw = d; }).catch(() => {});
+    api.call('profiles.list').then((r) => { ed.profiles = r; }).catch(() => {});
   }
-  if (!dashUi.gpusLoaded) {
-    dashUi.gpusLoaded = true;
-    // Asked for once per session. This enumerates both vendors in the agent,
-    // so it works before anything has started a sensor stream.
-    api.call('sensors.gpus').then((r) => {
-      dashUi.gpus = r.gpus || [];
-      dashUi.gpuIds = r.selected || [];
-      render();
-    }).catch(() => {
-      // Opening this page before the agent has connected fails the call. Let
-      // the next render try again rather than leaving the picker missing for
-      // the rest of the session.
-      dashUi.gpusLoaded = false;
-    });
+  if (!pickUi.gpusLoaded) {
+    pickUi.gpusLoaded = true;
+    api.call('sensors.gpus').then((r) => { pickUi.gpus = r.gpus || []; pickUi.gpuIds = r.selected || []; edBump(); render(); })
+      .catch(() => { pickUi.gpusLoaded = false; });
   }
-  if (!dashUi.ifacesLoaded) {
-    dashUi.ifacesLoaded = true;
-    api.call('sensors.interfaces').then((r) => {
-      dashUi.ifaces = r.interfaces || [];
-      dashUi.iface = r.selected || '';
-      render();
-    }).catch(() => { dashUi.ifacesLoaded = false; });
+  if (!pickUi.ifacesLoaded) {
+    pickUi.ifacesLoaded = true;
+    api.call('sensors.interfaces').then((r) => { pickUi.ifaces = r.interfaces || []; pickUi.iface = r.selected || ''; edBump(); render(); })
+      .catch(() => { pickUi.ifacesLoaded = false; });
   }
-  const edge = !!state.app.edgePresent;
-
-  fill(host,
-    el('div', { style: 'display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap' },
-      el('div', { class: 'page-title' }, 'Dashboard'),
-      el('button', {
-        class: `toggle lg${dashUi.open ? ' on' : ''}`,
-        disabled: !edge || !state.connected,
-        onclick: toggleDashboard,
-      }, el('div', { class: 'knob' })),
-      el('div', { style: 'font-size:13px;color:var(--text3)' },
-        !edge ? 'the Edge is not attached to this session'
-              : dashUi.open ? 'running on the panel' : 'stopped'),
-      el('div', { style: 'margin-left:auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap' },
-        pageChips(), themeChips())),
-
-    dashUi.error
-      ? el('div', { class: 'banner error', style: 'margin-bottom:16px' },
-          icon('fa-solid fa-triangle-exclamation'), el('span', {}, dashUi.error))
-      : null,
-
-    stripPreview(),
-    el('div', { style: 'height:16px' }),
-    el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start' },
-      tileListCard(),
-      el('div', { style: 'display:flex;flex-direction:column;gap:16px;min-width:0' },
-        gpuPickerCard(), netPickerCard(), userThemeCard())));
+  if (ed.v !== ed.drawn) {
+    ed.drawn = ed.v;
+    edRebuild();
+  } else {
+    edSyncPreview(false);
+  }
 };
+
+api.onDashboardStatus((v) => { ed.open = !!(v && v.open); edBump(); render(); });
+
+// Edits made elsewhere (the panel ticking a to-do, a swipe to the next page,
+// another window) arrive as pages events.
+api.onEvent((msg) => {
+  if (msg.event === 'pages' && msg.data) {
+    const d = { ...msg.data };
+    if (d.rev < ed.rev) return;
+    ed.rev = d.rev; delete d.rev;
+    ed.doc = d;
+    if (ed.sel && !(edPage() && edPage().tiles.some((t) => t.id === ed.sel))) ed.sel = '';
+    edBump();
+    if (state.tab === 'dashboard') render();
+  } else if (msg.event === 'ddc') {
+    state.ddcRaw = msg.data;
+  }
+});

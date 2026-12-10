@@ -762,6 +762,87 @@ ipcMain.handle('open-external', (_e, url) => {
   return true;
 });
 
+// ---- Weather for the dashboard's weather widget (Open-Meteo, no account).
+// Fetched here because the panel window's content policy allows no network.
+// Only the city name the user typed into the widget leaves the machine.
+const weatherMemo = new Map();
+async function fetchJson(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`weather service answered ${r.status}`);
+  return r.json();
+}
+ipcMain.handle('weather', async (_e, q) => {
+  const city = String((q && q.city) || '').trim().slice(0, 80);
+  const units = q && q.units === 'f' ? 'f' : 'c';
+  if (!city) return { ok: false, error: 'set a city in the tile’s settings' };
+  const key = `${city.toLowerCase()}|${units}`;
+  const hit = weatherMemo.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.value;
+  try {
+    const geo = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${encodeURIComponent(city)}`);
+    const place = geo.results && geo.results[0];
+    if (!place) return { ok: false, error: `no place called “${city}”` };
+    const f = await fetchJson('https://api.open-meteo.com/v1/forecast'
+      + `?latitude=${place.latitude}&longitude=${place.longitude}&timezone=auto&forecast_days=7`
+      + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+      + (units === 'f' ? '&temperature_unit=fahrenheit' : ''));
+    const value = {
+      ok: true,
+      place: [place.name, place.country_code].filter(Boolean).join(', '),
+      temp: f.current.temperature_2m, feels: f.current.apparent_temperature,
+      code: f.current.weather_code, wind: f.current.wind_speed_10m,
+      daily: (f.daily.time || []).map((date, i) => ({
+        date, code: f.daily.weather_code[i], max: f.daily.temperature_2m_max[i], min: f.daily.temperature_2m_min[i],
+      })),
+    };
+    weatherMemo.set(key, { at: Date.now(), value });
+    return value;
+  } catch (err) {
+    return { ok: false, error: err.name === 'TimeoutError' ? 'the weather service did not answer' : err.message };
+  }
+});
+
+// ---- Launcher widget: an http(s) link in the browser, or an installed app by
+// its desktop id. Nothing else: a tile never runs an arbitrary command line.
+ipcMain.handle('launch', async (_e, spec) => {
+  const target = String((spec && spec.target) || '').trim();
+  if (/^https?:\/\//i.test(target)) {
+    await shell.openExternal(target);
+    return { ok: true };
+  }
+  const id = target.endsWith('.desktop') ? target : `${target}.desktop`;
+  if (!/^[A-Za-z0-9._-]+\.desktop$/.test(id)) return { ok: false, error: 'not a link or an app id' };
+  const child = require('child_process').spawn('gtk-launch', [id], { detached: true, stdio: 'ignore' });
+  child.on('error', () => {});
+  child.unref();
+  return { ok: true };
+});
+
+// Installed apps, for the launcher's settings.
+ipcMain.handle('apps-list', () => {
+  const dirs = [
+    '/usr/share/applications', '/usr/local/share/applications', '/var/lib/flatpak/exports/share/applications',
+    '/var/lib/snapd/desktop/applications', path.join(os.homedir(), '.local/share/applications'),
+    path.join(os.homedir(), '.local/share/flatpak/exports/share/applications'),
+  ];
+  const apps = new Map();
+  for (const dir of dirs) {
+    let names = [];
+    try { names = fs.readdirSync(dir).filter((n) => n.endsWith('.desktop')); } catch { continue; }
+    for (const n of names) {
+      try {
+        const text = fs.readFileSync(path.join(dir, n), 'utf8');
+        const entry = text.split(/\n\[/)[0];
+        if (/^NoDisplay=true/m.test(entry) || /^Hidden=true/m.test(entry) || !/^Type=Application/m.test(entry)) continue;
+        const name = (entry.match(/^Name=(.+)$/m) || [])[1];
+        if (name && !apps.has(n)) apps.set(n, { id: n, name: name.trim() });
+      } catch { /* unreadable entry */ }
+    }
+  }
+  return [...apps.values()].sort((a, b) => a.name.localeCompare(b.name));
+});
+
 // ---- Alt+` : switch the panel between desktop and dashboard (GNOME keybinding)
 const shortcut = require('./shortcut');
 

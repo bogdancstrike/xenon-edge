@@ -6,16 +6,16 @@ work stands.
 
 ## Where things stand
 
-- **Now:** dashboard editor (drag/resize, 30-40 widgets, page templates: M2 + M3).
-- **Last done:** M1 touch ownership end to end (agent owns the digitizer in Dashboard mode, taps
-  press dashboard buttons, gestures and lock zone live, Touch page rebuilt); Alt+` desktop /
-  dashboard shortcut (`edgeline mode toggle`, GNOME keybinding installed on first run).
-- **Waiting on hardware/owner:** a real Alt+` keypress test needs an unlocked session (GNOME
-  ignores custom shortcuts on the lock screen; the grab itself is verified). Real-finger M1 checks
-  (AC-1.2, 1.7, 1.8, 1.10) need the touch controller, which dropped off USB at 22:12 after 11
-  disconnects in 2 minutes (cable/port?).
-- **Next:** dashboard editor; `edgeline touch doctor` / `touch record`; remaining M0 (CI,
-  HARDWARE.md, README RPC table).
+- **Now:** committing the dashboard batch (widget library, pages, layout editor with grid + canvas,
+  page strip, Home page); then Launcher plugin, plugin import + docs, Discord plugin, rich Settings.
+- **Last done:** layout editor (drag/resize/palette drop/undo, iCUE-style settings + personalization),
+  canvas pages (free placement, layers, smart guides), 14-template gallery, Home page, M2 pages
+  RPCs, extra sensors. Earlier: M1 touch ownership, Alt+` shortcut.
+- **Waiting on hardware/owner:** a real Alt+` keypress test needs an unlocked session. Real-finger
+  M1 checks need the touch controller (27c0:0859), which is off USB again (it came back briefly
+  at ~22:40 with 163 frames, then dropped). Cable or port worth checking.
+- **Next:** Launcher plugin, plugin import, Discord plugin, rich Settings, then remaining specs
+  (`edgeline touch doctor` / `touch record`, M0 CI + HARDWARE.md, M3 rest, M4 plugin host ...).
 
 ## Owner requests (UI)
 
@@ -29,9 +29,21 @@ work stands.
 | Documentation page in the sidebar (all features, how to set and use) | done | `renderer/page-docs.js`: 9 sections, searchable sticky table of contents; claims checked against the code and package |
 | Window too small: no scrollbar, bottom of pages unreachable | done | `#main` scrolls (upstream hid the overflow); verified at the 940x620 minimum |
 | (found) agent inherited the UI's DevTools listening socket | done | agent closes inherited fds at startup |
-| Dashboard page: more widgets, drag and drop, resize, customise | pending | M2 pages + M3 layout editor; next after this batch |
+| Dashboard page: more widgets, drag and drop, resize, customise | done | layout editor written and tested: live preview of the panel, drag to move, handles to resize, palette drag-and-drop, undo/redo, keyboard, per-tile settings + Personalization (colours, opacity, corners, border), page bar (add, duplicate, reorder, delete, rename), skins incl. custom colours. Packaging + docs + commit next |
+| Widget palette with 30-40 widgets | done | 43 widgets in 5 categories (time 9, system 21, media 3, controls 5, info 5); category chips show counts, e.g. "System (21)"; search |
+| iCUE-style customisation (widget library, settings, personalization) | done | researched Corsair's widget docs; palette by category with search, Widget settings + Personalization sections per tile, size presets S/M/L/XL |
+| Canvas pages: free placement and sizing, not only grid cells | done | page Layout: Grid or Canvas (8 px lattice over 2560x720, tiles may overlap, layers front/back, smart guides to edges/centres/neighbours, Alt = no snap, exact X/Y/W/H in px). Agent validator accepts `layout: "canvas"` (unit tests pass); editor test running |
+| Home page (first in the sidebar, default): general info, quick actions, status | done | `renderer/page-home.js`: greeting + clock + Show dashboard; 6 status tiles (Edge, picture control, touch, dashboard, auto brightness, agent) with a fix button when something is wrong; quick actions (dashboard, next page, edit layout, auto brightness, backlight presets); live machine glance; panel pages; profiles; help links |
+| Launcher plugin: apps, scripts, multi-launch, web + saved sites, very customisable | pending | replaces the basic launcher widget |
+| Easy plugin import + "how to write a plugin" in Documentation | pending | with M4 plugin host |
+| Remake the predefined pages and add more (after all plugins/widgets are in) | pending | include canvas templates |
+| Pages easy to create, edit, flip through and deploy | done | page strip with live thumbnails, LIVE badge; editing a page no longer puts it on the panel; "Show on panel" / double-click deploys; PgUp/PgDn flips; New page card opens the gallery |
+| Sidebar: Dashboard second, after Home | done | |
+| Settings page: very rich (many settings, toggles, sliders) | pending | |
+| Discord plugin like "My Discord Widget" (Elgato marketplace) + Sidekick look | pending | high priority; M5.8 |
+| Implement every feature in the specs (docs/, openspec/) | doing | roadmap order, interleaved with the requests above |
 | Implement all the specs | doing | in roadmap order: M1 touch, M2 pages, M3 design system + layout editor, M4 plugins ... |
-| ~10 preconfigured pages + personal pages | pending (specified) | M2, AC-2.13..2.15 |
+| ~10 preconfigured pages + personal pages | done | 14 templates in an "Add a page" gallery with live thumbnails, plus blank grid / blank canvas; pages.json is the agent's (M2 RPCs, 16/16 integration checks) |
 | Touch | done (software) | M1 below: evdev ownership, gestures, lock zone, dashboard taps, Touch page; tested on a uinput twin of the panel (20/20 agent checks + UI end to end). Real-finger checks wait for the controller to reconnect |
 | Alt+` switches Desktop <-> Dashboard | done | `edgeline mode [toggle\|dashboard\|desktop]`; the app installs a GNOME custom shortcut `<Alt>grave` on first run and moves GNOME's own Alt+` (switch-group) out of the way, restoring it if turned off in Settings; grab verified (Shell action id), command verified; real keypress pending an unlocked session |
 
