@@ -16,6 +16,10 @@
 
 #include <cstdio>
 #include <cstring>
+#include <vector>
+
+#include <dirent.h>
+#include <unistd.h>
 
 namespace {
 
@@ -63,8 +67,31 @@ int handleEarlyArgs(int argc, char** argv, QString& socketPath)
 
 } // namespace
 
+// The UI spawns the agent, and whatever descriptors the parent forgot to mark
+// close-on-exec arrive here: Electron's --remote-debugging-port listener did,
+// so the agent kept port 9333 open after the UI that owned it had quit. The
+// agent opens everything it needs itself, so drop all inherited descriptors
+// above stderr before anything else runs.
+static void closeInheritedFds()
+{
+    std::vector<int> fds;
+    if (DIR* d = ::opendir("/proc/self/fd")) {
+        const int self = ::dirfd(d);
+        while (const dirent* e = ::readdir(d)) {
+            char* end = nullptr;
+            const long fd = std::strtol(e->d_name, &end, 10);
+            if (end != e->d_name && *end == '\0' && fd > 2 && fd != self)
+                fds.push_back(int(fd));
+        }
+        ::closedir(d);
+    }
+    for (int fd : fds)
+        ::close(fd);
+}
+
 int main(int argc, char** argv)
 {
+    closeInheritedFds();
     QString socketPath;
     const int early = handleEarlyArgs(argc, argv, socketPath);
     if (early >= 0)
