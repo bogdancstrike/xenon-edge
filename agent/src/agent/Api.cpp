@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "agent/Api.h"
 
+#include "agent/AutoBrightness.h"
+
 #include "core/AppSettings.h"
 #include "core/Calibration.h"
 #include "core/Colormgr.h"
@@ -102,6 +104,22 @@ void Api::start()
     m_touchCfg = touchcfg::load();
 
     m_ddc->start();
+
+    m_auto = new AutoBrightness(this);
+    connect(m_auto, &AutoBrightness::apply, this, [this](int percent) {
+        if (!m_ddcReady)
+            return;
+        const auto it = m_vcp.constFind(0x10);
+        const int max = it != m_vcp.constEnd() && it->max > 0 ? it->max : 100;
+        const int raw = (percent * max + 50) / 100;
+        if (it != m_vcp.constEnd() && it->current == raw)
+            return;
+        m_ddc->setVcp(0x10, quint16(raw));
+    });
+    connect(m_auto, &AutoBrightness::changed, this, [this] {
+        m_rpc->broadcast(QStringLiteral("autoBrightness"), m_auto->toJson());
+    });
+    m_auto->start();
     m_device->startPolling(2000);
     m_touch->refresh();
 
@@ -125,6 +143,8 @@ void Api::wireSignals()
 
     connect(m_ddc, &DdcClient::readyChanged, this, [this](bool ready, const QString& msg) {
         m_ddcReady = ready;
+        if (ready && m_auto)
+            QTimer::singleShot(1500, m_auto, [this] { m_auto->tick(true); });
         m_ddcMessage = msg;
         if (ready && !m_capsFetched) {
             m_capsFetched = true;
@@ -895,8 +915,11 @@ void Api::runGestureAction(const QString& action)
             return;
         const int max = it->max > 0 ? it->max : 100;
         const int next = std::clamp(it->current + delta, 0, max);
-        if (next != it->current)
+        if (next != it->current) {
             m_ddc->setVcp(0x10, quint16(next));
+            if (m_auto)
+                m_auto->manualOverride();
+        }
     };
 
     if (action == QLatin1String("brightness-up")) { stepBrightness(+10); return; }
@@ -999,7 +1022,8 @@ void Api::registerMethods()
                          { QStringLiteral("rules"), rulesSnapshot() },
                          { QStringLiteral("color"), colorSnapshot() },
                          { QStringLiteral("touchConfig"), touchConfigSnapshot() },
-                         { QStringLiteral("display"), m_edge->snapshot() } };
+                         { QStringLiteral("display"), m_edge->snapshot() },
+                         { QStringLiteral("autoBrightness"), m_auto->toJson() } };
         return true;
     });
 
@@ -1054,7 +1078,25 @@ void Api::registerMethods()
             return false;
         }
         m_ddc->setVcp(quint8(code), quint16(value));
+        if (code == 0x10 && m_auto)
+            m_auto->manualOverride();
         r.insert(QStringLiteral("queued"), true);
+        return true;
+    });
+
+    m_rpc->addMethod(QStringLiteral("autoBrightness.get"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        r = m_auto->toJson();
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("autoBrightness.set"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        if (!m_auto->set(p, &e))
+            return false;
+        r = m_auto->toJson();
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("autoBrightness.resume"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        m_auto->resume();
+        r = m_auto->toJson();
         return true;
     });
 

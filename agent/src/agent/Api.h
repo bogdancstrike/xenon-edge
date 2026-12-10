@@ -87,6 +87,7 @@ private:
 
     RpcServer* m_rpc = nullptr;
     DdcClient* m_ddc = nullptr;
+    class AutoBrightness* m_auto = nullptr;
     TouchControl* m_touch = nullptr;
     EdgeDevice* m_device = nullptr;
     SensorSource* m_sensors = nullptr;

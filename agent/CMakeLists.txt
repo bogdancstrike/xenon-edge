@@ -51,6 +51,7 @@ add_library(edgeline_logic STATIC
     src/core/Calibration.cpp
     src/core/ColorProfiles.cpp
     src/core/DdcCapabilities.cpp
+    src/core/BrightnessSchedule.cpp
     src/core/DisplayIdentity.cpp
     src/core/Gestures.cpp
     src/core/LagHistogram.cpp
@@ -107,6 +108,7 @@ target_link_libraries(edgeline_core
 add_executable(edgeline-agent
     src/agent/main.cpp
     src/agent/Api.cpp
+    src/agent/AutoBrightness.cpp
 )
 target_link_libraries(edgeline-agent PRIVATE edgeline_core)
 
@@ -238,3 +240,13 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME m0_soak COMMAND ${Python3_EXECUTABLE} ${_m0} $<TARGET_FILE:edgeline-agent> ${_fake} soak)
     set_tests_properties(m0_lag m0_soak PROPERTIES LABELS slow TIMEOUT 300)
 endif()
+
+add_executable(edgeline_mpris_tests tests/test_mpris.cpp)
+target_link_libraries(edgeline_mpris_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_mpris_tests PRIVATE tests)
+add_test(NAME mpris COMMAND edgeline_mpris_tests)
+
+add_executable(edgeline_brightness_tests tests/test_brightness_schedule.cpp)
+target_link_libraries(edgeline_brightness_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_brightness_tests PRIVATE tests)
+add_test(NAME brightness-schedule COMMAND edgeline_brightness_tests)
