@@ -1,0 +1,7 @@
+{
+  "port": 47850,
+  "security": {
+    "allowIcue": true,
+    "requireAuth": true
+  }
+}

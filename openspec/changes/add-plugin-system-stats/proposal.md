@@ -21,3 +21,6 @@ Hardware monitoring is the most-used Edge widget and the best first test of the 
 - Affected specs: new `plugin-system-stats`
 - Code: `agent/src/providers/system/*`, `plugins/system-stats/*`
 - Depends on: `harden-agent-runtime` (NVML), `add-plugin-platform`, `add-design-system`
+
+## Starting point
+The owner's own iCUE widget `plugins/icue-widgets/system-stats/` (widget + companion service) is the starting code for this plugin: port it to the plugin platform and to Ubuntu, keep its features, and make it more customisable. See `plugins/README.md`.

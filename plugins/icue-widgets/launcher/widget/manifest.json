@@ -1,0 +1,17 @@
+{
+  "author": "Xenon Edge",
+  "id": "com.xenonedge.launcher",
+  "name": "Macro Deck",
+  "description": "Smart launcher and macro deck: launch apps, run PowerShell, Bash and Python scripts, send keyboard shortcuts and open whole workspaces with one touch.",
+  "version": "1.0.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.52",
+  "min_framework_version": "1.9.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd", "features": ["sensor-screen"] }],
+  "interactive": true,
+  "permissions": [
+    { "type": "url", "domain": "localhost", "port": 47850 },
+    { "type": "url", "domain": "127.0.0.1", "port": 47850 }
+  ]
+}

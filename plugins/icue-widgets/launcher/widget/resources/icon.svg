@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Macro Deck">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2740"/>
+      <stop offset="1" stop-color="#101827"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#070b14"/>
+  <rect x="18" y="18" width="40" height="40" rx="11" fill="url(#g)"/>
+  <rect x="70" y="18" width="40" height="40" rx="11" fill="url(#t)" stroke="#2a3a5c" stroke-width="2"/>
+  <rect x="18" y="70" width="40" height="40" rx="11" fill="url(#t)" stroke="#2a3a5c" stroke-width="2"/>
+  <rect x="70" y="70" width="40" height="40" rx="11" fill="url(#t)" stroke="#2a3a5c" stroke-width="2"/>
+  <path d="M33 30v16l12-8z" fill="#06101d"/>
+  <path d="M81 33l7 5-7 5M90 44h8" fill="none" stroke="#7dd3fc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30 83h16v16H30zM34 87v8" fill="none" stroke="#a5b4fc" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M90 80l-7 10h7l-2 9 8-11h-7z" fill="#fbbf24"/>
+</svg>

@@ -32,3 +32,7 @@ The user wants Discord voice and chat on the panel. Their list, plus the marketp
 - Code: `plugins/discord/` (front end, provider with IPC framing: opcode, length, JSON)
 - Depends on: `add-plugin-platform` (secrets, url permission for `discord.com` token exchange), `add-design-system`
 - Risk: Discord can change RPC access. This plugin ships last and is isolated, so it blocks nothing else.
+
+## Starting point
+The owner's own iCUE widget `plugins/icue-widgets/discord/` (widget + companion service) is the starting code for this plugin: port it to the plugin platform and to Ubuntu, keep its features, and make it more customisable. See `plugins/README.md`.
+The visual bar is `REFERENCE-sidekick.md`: at least as good as Sidekick for Discord.

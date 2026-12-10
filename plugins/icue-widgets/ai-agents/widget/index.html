@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr('AI Agent Monitor')</title>
+    <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+    <!-- XENON:HEAD -->
+    <link rel="stylesheet" href="styles/main.css" />
+    <meta name="x-icue-property" content="hideIdleAfter" data-label="tr('Hide idle sessions after')" data-type="slider" data-default="60" data-min="5" data-max="480" data-step="5" data-unit-label="tr('min')" />
+    <meta name="x-icue-property" content="showCost" data-label="tr('Show cost')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showInference" data-label="tr('Show inference servers')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showGpu" data-label="tr('Show GPU memory')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="approvalTimeout" data-label="tr('Approval wait time')" data-type="slider" data-default="25" data-min="5" data-max="120" data-step="5" data-unit-label="'s'" />
+    <!-- XENON:APPEARANCE -->
+    <script id="x-icue-groups" type="application/json">
+    [
+      { "title": "tr('AI Agent Monitor')", "properties": ["hideIdleAfter", "showCost", "showInference", "showGpu", "approvalTimeout"] },
+      "XENON:APPEARANCE_GROUP"
+    ]
+    </script>
+</head>
+<body>
+  <div class="x-app" id="app">
+    <div class="x-header">
+      <div class="x-title"><span class="x-dot" id="liveDot"></span><span>Agent Control</span></div>
+      <div class="hdr-chips" id="hdrChips"></div>
+      <div class="x-spacer"></div>
+      <div class="x-chip num" id="clock">--:--</div>
+    </div>
+
+    <main class="board" id="board">
+      <section class="kpis" id="kpis">
+        <div class="x-card kpi kpi-agents accent-top" id="kpiAgents">
+          <div class="x-label">Active agents</div>
+          <div class="mini" id="agentsMini"></div>
+          <div class="kpi-big"><span class="x-value" id="agentsCount">0</span><span class="kpi-of" id="agentsOf"></span></div>
+          <div class="seg" id="agentsSeg"></div>
+          <div class="x-sub" id="agentsSub">No sessions</div>
+        </div>
+        <div class="x-card kpi kpi-block" id="kpiBlock">
+          <div class="x-label block-label">5h window</div>
+          <div class="block-ring" id="blockRing">
+            <div class="center">
+              <div class="ring-val num" id="blockVal">--</div>
+              <div class="ring-cap" id="blockCap">5h block</div>
+            </div>
+          </div>
+          <div class="block-side">
+            <div class="x-label">5h block</div>
+            <div class="x-sub" id="blockReset">No active block</div>
+            <div class="x-sub" id="blockBurn"></div>
+          </div>
+        </div>
+        <div class="x-card kpi kpi-today" id="kpiToday">
+          <div class="x-label">Today</div>
+          <div class="kpi-big"><span class="x-value" id="todayVal">--</span></div>
+          <div class="x-sub" id="todaySub"></div>
+          <svg class="kpi-spark" id="todaySpark"></svg>
+        </div>
+        <div class="x-card kpi kpi-infer" id="kpiInfer">
+          <div class="x-label" id="inferLabel">Inference</div>
+          <div class="kpi-big"><span class="x-value" id="inferVal">--</span><span class="x-unit" id="inferUnit"></span></div>
+          <div class="x-sub" id="inferSub"></div>
+          <svg class="kpi-spark" id="inferSpark"></svg>
+          <div class="x-bar kpi-bar" id="inferBar"><i></i></div>
+        </div>
+      </section>
+
+      <section class="x-card panel p-sessions" id="sessionsPanel">
+        <div class="panel-head"><div class="x-label">Sessions</div><div class="x-spacer"></div><div class="x-sub" id="sessionsMeta"></div></div>
+        <div class="sessions x-list" id="sessions"></div>
+      </section>
+
+      <section class="x-card panel p-limits" id="limitsPanel">
+        <div class="panel-head"><div class="x-label">Usage &amp; limits</div></div>
+        <div class="limits" id="limits"></div>
+        <div class="spend">
+          <div class="spend-head"><span class="x-label">24h spend</span><span class="x-sub num" id="spendTotal"></span></div>
+          <div class="spend-bars" id="spendBars"></div>
+        </div>
+      </section>
+
+      <section class="x-card panel p-infer" id="inferPanel">
+        <div class="panel-head"><div class="x-label">Inference servers</div><div class="x-spacer"></div><div class="x-sub" id="inferMeta"></div></div>
+        <div class="infer-list" id="inferList"></div>
+      </section>
+
+      <section class="x-card panel p-gpu" id="gpuPanel">
+        <div class="panel-head"><div class="x-label">GPU memory</div><div class="x-spacer"></div><div class="x-sub num" id="gpuMeta"></div></div>
+        <div id="gpuBody"></div>
+      </section>
+
+    </main>
+
+    <div class="approval" id="approval">
+      <div class="approval-card x-card" id="approvalCard">
+        <div class="ap-top">
+          <div class="ap-icon" id="apIcon"></div>
+          <div class="x-label ap-kicker">Permission request</div>
+          <div class="x-spacer"></div>
+          <div class="x-chip bad num" id="apCountdown">--</div>
+        </div>
+        <div class="ap-title" id="apTitle"></div>
+        <div class="x-sub ap-sub" id="apSub"></div>
+        <div class="ap-code" id="apCode"></div>
+        <div class="ap-actions">
+          <button class="x-btn ap-deny" id="apDeny"></button>
+          <button class="x-btn primary ap-allow" id="apAllow"></button>
+        </div>
+        <div class="ap-more x-sub" id="apMore"></div>
+        <div class="ap-timer"><i id="apTimer"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- XENON:SCRIPTS -->
+  <script src="scripts/main.js"></script>
+  <script>
+    icueEvents = {
+      onICUEInitialized: function (p) { Xenon.handleIcueEvent(p); },
+      onDataUpdated: function (p) { Xenon.handleIcueEvent(p); }
+    };
+  </script>
+</body>
+</html>

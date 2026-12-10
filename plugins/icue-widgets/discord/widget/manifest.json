@@ -1,0 +1,17 @@
+{
+  "author": "Xenon Edge",
+  "id": "com.xenonedge.discord",
+  "name": "Discord Command Center",
+  "description": "Voice channel controls with live speaking indicators, mute/deafen, volumes, unread messages, friends online and server navigation.",
+  "version": "1.0.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.52",
+  "min_framework_version": "1.9.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd", "features": ["sensor-screen"] }],
+  "interactive": true,
+  "permissions": [
+    { "type": "url", "domain": "localhost", "port": 47850 },
+    { "type": "url", "domain": "127.0.0.1", "port": 47850 }
+  ]
+}

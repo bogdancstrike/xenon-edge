@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr('Discord Command Center')</title>
+    <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+    <!-- XENON:HEAD -->
+    <link rel="stylesheet" href="styles/main.css" />
+    <meta name="x-icue-property" content="showMessages" data-label="tr('Show Messages')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showFriends" data-label="tr('Show Friends')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="messagePreview" data-label="tr('Show Message Text')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="compactVoice" data-label="tr('Compact Voice Panel')" data-type="switch" data-default="false" />
+    <!-- XENON:APPEARANCE -->
+    <script id="x-icue-groups" type="application/json">
+    [
+      { "title": "tr('Discord Command Center')", "properties": ["showMessages", "showFriends", "messagePreview", "compactVoice"] },
+      "XENON:APPEARANCE_GROUP"
+    ]
+    </script>
+</head>
+<body>
+  <div class="x-app" id="app">
+    <div class="x-header">
+      <div class="x-title"><span class="x-dot"></span><span>Discord</span></div>
+      <div class="x-spacer"></div>
+      <div class="x-chip accent unread-chip" id="unreadChip" hidden="hidden"></div>
+      <div class="x-chip me-chip" id="meChip" hidden="hidden"></div>
+      <div class="x-chip" id="connChip"><span class="pulse"></span><span>Connecting</span></div>
+    </div>
+    <div class="layout" id="layout"></div>
+  </div>
+
+  <div class="x-overlay" id="authOverlay">
+    <div class="box auth-box">
+      <div class="auth-icon" id="authIcon"></div>
+      <h2 id="authTitle">Connect Discord</h2>
+      <p id="authText"></p>
+      <ol class="auth-steps" id="authSteps"></ol>
+      <div class="x-scan" id="authScan" hidden="hidden"></div>
+    </div>
+  </div>
+
+  <div class="popover" id="memberPop" hidden="hidden">
+    <div class="pop-card x-card">
+      <div class="pop-head">
+        <div class="x-avatar" id="popAvatar"></div>
+        <div class="grow"><div class="pop-name" id="popName"></div><div class="x-sub" id="popSub"></div></div>
+        <button class="x-btn round ghost" id="popClose"></button>
+      </div>
+      <div class="pop-row"><span class="x-label">User volume</span><span class="num pop-vol" id="popVol"></span></div>
+      <div class="x-range" id="popRange"></div>
+      <div class="pop-actions">
+        <button class="x-btn" id="popMute"></button>
+        <button class="x-btn" id="popReset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- XENON:SCRIPTS -->
+  <script src="scripts/main.js"></script>
+  <script>
+    icueEvents = {
+      onICUEInitialized: function (p) { Xenon.handleIcueEvent(p); },
+      onDataUpdated: function (p) { Xenon.handleIcueEvent(p); }
+    };
+  </script>
+</body>
+</html>

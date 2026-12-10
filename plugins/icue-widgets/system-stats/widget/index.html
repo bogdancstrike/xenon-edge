@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr('System Stats')</title>
+    <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+    <!-- XENON:HEAD -->
+    <link rel="stylesheet" href="styles/main.css" />
+    <meta name="x-icue-property" content="cpuTempSensor" data-label="tr('CPU Temperature Sensor')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('temperature', 'package')" />
+    <meta name="x-icue-property" content="gpuTempSensor" data-label="tr('GPU Temperature Sensor (non-NVIDIA)')" data-type="sensors-combobox" />
+    <meta name="x-icue-property" content="tempUnit" data-label="tr('Temperature Unit')" data-type="tab-buttons" data-default="'c'" data-values="[{'key':'c','value':'Celsius'},{'key':'f','value':'Fahrenheit'}]" />
+    <meta name="x-icue-property" content="graphRange" data-label="tr('Graph Range')" data-type="tab-buttons" data-default="'5m'" data-values="[{'key':'1m','value':'1 min'},{'key':'5m','value':'5 min'},{'key':'15m','value':'15 min'},{'key':'2h','value':'2 h'}]" />
+    <meta name="x-icue-property" content="alertsEnabled" data-label="tr('Temperature Alerts')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="cpuAlert" data-label="tr('CPU Alert Threshold')" data-type="slider" data-default="88" data-min="50" data-max="105" data-step="1" data-unit-label="'C'" />
+    <meta name="x-icue-property" content="gpuAlert" data-label="tr('GPU Alert Threshold')" data-type="slider" data-default="83" data-min="50" data-max="100" data-step="1" data-unit-label="'C'" />
+    <meta name="x-icue-property" content="showFans" data-label="tr('Show Fans')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showDisks" data-label="tr('Show Disks')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showNetwork" data-label="tr('Show Network')" data-type="switch" data-default="true" />
+    <!-- XENON:APPEARANCE -->
+    <script id="x-icue-groups" type="application/json">
+    [
+      { "title": "tr('System Stats')", "properties": ["cpuTempSensor", "gpuTempSensor", "tempUnit", "graphRange", "showFans", "showDisks", "showNetwork"] },
+      { "title": "tr('Alerts')", "properties": ["alertsEnabled", "cpuAlert", "gpuAlert"] },
+      "XENON:APPEARANCE_GROUP"
+    ]
+    </script>
+</head>
+<body>
+  <div class="x-app" id="app">
+    <section class="tiles" id="tiles">
+      <article class="x-card tile accent-top" data-k="cpu">
+        <div class="tile-head"><span class="x-label">CPU</span><span class="tile-name" id="cpuName"></span></div>
+        <div class="tile-body">
+          <div class="gauge" id="cpuRing"><div class="center"><div class="x-value" id="cpuLoad">--</div><div class="gauge-unit">% load</div></div></div>
+          <div class="facts">
+            <div class="fact temp" id="cpuTempFact"><span class="ico"></span><b class="num" id="cpuTemp">--</b><small id="cpuTempU"></small></div>
+            <div class="fact"><span class="ico" data-ico="activity"></span><b class="num" id="cpuFreq">--</b><small>GHz</small></div>
+            <div class="fact extra"><span class="ico" data-ico="chip"></span><b class="num" id="cpuThreads">--</b><small>threads</small></div>
+          </div>
+        </div>
+        <svg class="tile-spark" id="cpuSpark"></svg>
+      </article>
+      <article class="x-card tile accent-top" data-k="gpu">
+        <div class="tile-head"><span class="x-label">GPU</span><span class="tile-name" id="gpuName"></span></div>
+        <div class="tile-body">
+          <div class="gauge" id="gpuRing"><div class="center"><div class="x-value" id="gpuLoad">--</div><div class="gauge-unit">% load</div></div></div>
+          <div class="facts">
+            <div class="fact temp" id="gpuTempFact"><span class="ico"></span><b class="num" id="gpuTemp">--</b><small id="gpuTempU"></small></div>
+            <div class="fact"><span class="ico" data-ico="bolt"></span><b class="num" id="gpuPower">--</b><small>W</small></div>
+            <div class="fact extra"><span class="ico" data-ico="activity"></span><b class="num" id="gpuClock">--</b><small>MHz</small></div>
+          </div>
+        </div>
+        <svg class="tile-spark" id="gpuSpark"></svg>
+      </article>
+      <article class="x-card tile accent-top" data-k="ram">
+        <div class="tile-head"><span class="x-label">Memory</span><span class="tile-name" id="ramTotal"></span></div>
+        <div class="tile-body">
+          <div class="gauge" id="ramRing"><div class="center"><div class="x-value" id="ramPct">--</div><div class="gauge-unit">% used</div></div></div>
+          <div class="facts">
+            <div class="fact"><span class="ico" data-ico="memory"></span><b class="num" id="ramUsed">--</b><small>GB used</small></div>
+            <div class="fact"><span class="ico" data-ico="layers"></span><b class="num" id="ramFree">--</b><small>GB free</small></div>
+          </div>
+        </div>
+        <svg class="tile-spark" id="ramSpark"></svg>
+      </article>
+      <article class="x-card tile accent-top" data-k="vram">
+        <div class="tile-head"><span class="x-label">VRAM</span><span class="tile-name" id="vramTotal"></span></div>
+        <div class="tile-body">
+          <div class="gauge" id="vramRing"><div class="center"><div class="x-value" id="vramPct">--</div><div class="gauge-unit">% used</div></div></div>
+          <div class="facts">
+            <div class="fact"><span class="ico" data-ico="gpu"></span><b class="num" id="vramUsed">--</b><small>GB used</small></div>
+            <div class="fact"><span class="ico" data-ico="fan"></span><b class="num" id="gpuFan">--</b><small>% fan</small></div>
+          </div>
+        </div>
+        <svg class="tile-spark" id="vramSpark"></svg>
+      </article>
+    </section>
+
+    <section class="x-card graph-card" id="graphCard">
+      <div class="graph-head">
+        <div class="x-tabs" id="graphTabs">
+          <button class="x-tab active" data-g="load">Load</button>
+          <button class="x-tab" data-g="temps">Temps</button>
+          <button class="x-tab" data-g="net">Network</button>
+          <button class="x-tab" data-g="power">Power</button>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="graph-wrap"><canvas id="graph"></canvas></div>
+    </section>
+
+    <aside class="side" id="side">
+      <section class="x-card panel" id="netPanel">
+        <div class="panel-head"><span class="x-label">Network</span><span class="x-sub" id="netAdapter"></span></div>
+        <div class="net-rows">
+          <div class="net-row down"><span class="ico" data-ico="down"></span><b class="num" id="netDown">--</b><small id="netDownU">KB/s</small><svg class="net-spark" id="downSpark"></svg></div>
+          <div class="net-row up"><span class="ico" data-ico="up"></span><b class="num" id="netUp">--</b><small id="netUpU">KB/s</small><svg class="net-spark" id="upSpark"></svg></div>
+        </div>
+      </section>
+      <section class="x-card panel" id="fanPanel">
+        <div class="panel-head"><span class="x-label">Fans &amp; Pumps</span><span class="x-sub" id="fanCount"></span></div>
+        <div class="fan-list" id="fanList"></div>
+      </section>
+      <section class="x-card panel" id="diskPanel">
+        <div class="panel-head"><span class="x-label">Storage</span><span class="x-sub" id="diskIo"></span></div>
+        <div class="disk-list" id="diskList"></div>
+      </section>
+      <section class="x-card panel" id="corePanel">
+        <div class="panel-head"><span class="x-label">CPU Threads</span><span class="x-sub" id="coreMax"></span></div>
+        <div class="cores" id="cores"></div>
+      </section>
+    </aside>
+
+    <footer class="strip" id="strip">
+      <div class="strip-item"><span class="ico" data-ico="down"></span><b class="num" id="sDown">--</b></div>
+      <div class="strip-item"><span class="ico" data-ico="up"></span><b class="num" id="sUp">--</b></div>
+      <div class="strip-item"><span class="ico" data-ico="disk"></span><b class="num" id="sDisk">--</b></div>
+      <div class="strip-item fans"><span class="ico spin" data-ico="fan"></span><b class="num" id="sFan">--</b></div>
+      <div class="x-spacer"></div>
+      <div class="strip-item"><span class="ico" data-ico="clock"></span><b class="num" id="sUptime">--</b></div>
+    </footer>
+
+    <div class="alert-banner" id="alertBanner"><span class="ico" data-ico="thermo"></span><span id="alertText"></span></div>
+    <div class="x-alert-frame" id="alertFrame"></div>
+  </div>
+  <!-- XENON:SCRIPTS -->
+  <script src="common/plugins/IcueWidgetApiWrapper.js"></script>
+  <script src="common/plugins/SimpleSensorApiWrapper.js"></script>
+  <script src="scripts/main.js"></script>
+  <script>
+    icueEvents = {
+      onICUEInitialized: function (p) { Xenon.handleIcueEvent(p); },
+      onDataUpdated: function (p) { Xenon.handleIcueEvent(p); }
+    };
+    pluginSensorsdataproviderEvents = {
+      onInitialized: function () { StatsApp.onSensorsReady(); }
+    };
+    if (typeof pluginSensorsdataprovider_initialized !== 'undefined' && pluginSensorsdataprovider_initialized) { StatsApp.onSensorsReady(); }
+  </script>
+</body>
+</html>

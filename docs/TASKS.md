@@ -17,6 +17,7 @@ work stands.
 | # | Question | State |
 |---|---|---|
 | U1 | "Plugins compatible with envato plugins" | resolved: Elgato marketplace (iCUE) widgets, so M4b `add-icue-widget-compat` |
+| U4 | Owner's Elgato/iCUE widgets (`~/workspace/dev/plugins-xenon-envato`): test with them, refactor, add to `plugins/`, more customisation and features, work well on Ubuntu | imported into `plugins/icue-widgets/` (no secrets, no Corsair SDK files); mapped to M4b fixtures and M5.1/5.2/5.3/5.7/5.8 starting code |
 | U3 | Codenotch plugin (port of `codenotch-ubuntu`, same features and design) | planned as M5.9 `openspec/changes/add-plugin-codenotch` |
 | U2 | Discord plugin must look at least as good as "Sidekick for Discord" | recorded in `openspec/changes/add-plugin-discord/REFERENCE-sidekick.md` (M5.8) |
 
@@ -57,6 +58,18 @@ work stands.
 | 7.3 Display table tests | done | real EDIDs |
 | 2.6 (extra) MprisWatcher: blocking D-Bus reads on every sensor tick | pending | found during M0; move to async |
 | Build `.deb` into `build/`, install, test on hardware | pending | |
+
+## Plugins (owner's widgets)
+
+| Task | State | Notes |
+|---|---|---|
+| Import widget sources into `plugins/icue-widgets/` | done | config.json (Discord secret), token, built packages, .exe and Corsair SDK wrappers excluded |
+| Use them as iCUE compatibility fixtures | pending | M4b |
+| Port system-stats → M5.1 | pending | |
+| Port media-audio → M5.2 | pending | |
+| Port launcher → M5.3 | pending | |
+| Port ai-agents → M5.7 | pending | |
+| Port discord → M5.8 (Sidekick-level visuals) | pending | |
 
 ## Later milestones
 

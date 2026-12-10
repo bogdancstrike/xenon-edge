@@ -28,3 +28,6 @@ Now-playing and audio control are the second most-used Edge features. The user a
 - Code: `agent/src/providers/media/*` (MPRIS, ArtCache, Visualizer, PulseMixer), `plugins/music/*`, `plugins/audio-mixer/*`
 - New dependencies: libpipewire-0.3, libpulse, kissfft (vendored, BSD)
 - Depends on: `add-plugin-platform`, `add-design-system`
+
+## Starting point
+The owner's own iCUE widget `plugins/icue-widgets/media-audio/` (widget + companion service) is the starting code for this plugin: port it to the plugin platform and to Ubuntu, keep its features, and make it more customisable. See `plugins/README.md`.

@@ -28,3 +28,6 @@ The user runs Claude Code, Codex and OpenCode, plus self-hosted LiteLLM and vLLM
 - Code: `plugins/ai-monitor/` (front end, provider, `hooks/` templates)
 - Depends on: `add-plugin-platform` (localhost and folder permissions, secrets for Prometheus auth), `add-design-system`
 - ADR: `planning/decisions/ADR-007-metrics-via-prometheus.md`. Threat model section T6 in `planning/SECURITY-THREAT-MODEL.md`
+
+## Starting point
+The owner's own iCUE widget `plugins/icue-widgets/ai-agents/` (widget + companion service) is the starting code for this plugin: port it to the plugin platform and to Ubuntu, keep its features, and make it more customisable. See `plugins/README.md`.

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr('Macro Deck')</title>
+    <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+    <!-- XENON:HEAD -->
+    <link rel="stylesheet" href="styles/main.css" />
+    <meta name="x-icue-property" content="tileSize" data-label="tr('Tile Size')" data-type="tab-buttons" data-default="'comfortable'" data-values="[{'key':'compact','value':'Compact'},{'key':'comfortable','value':'Comfortable'},{'key':'large','value':'Large'}]" />
+    <meta name="x-icue-property" content="tileStyle" data-label="tr('Tile Style')" data-type="tab-buttons" data-default="'tinted'" data-values="[{'key':'tinted','value':'Tinted'},{'key':'solid','value':'Solid'},{'key':'minimal','value':'Minimal'}]" />
+    <meta name="x-icue-property" content="showLabels" data-label="tr('Show Labels')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showHeader" data-label="tr('Show Header and Tabs')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="startPage" data-label="tr('Start Page (name or number)')" data-type="textfield" data-default="''" />
+    <meta name="x-icue-property" content="confirmScripts" data-label="tr('Confirm Scripts and Workspaces')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="showToasts" data-label="tr('Show Result Messages')" data-type="switch" data-default="true" />
+    <!-- XENON:APPEARANCE -->
+    <script id="x-icue-groups" type="application/json">
+    [
+      { "title": "tr('Macro Deck')", "properties": ["tileSize", "tileStyle", "showLabels", "showHeader", "startPage", "confirmScripts", "showToasts"] },
+      "XENON:APPEARANCE_GROUP"
+    ]
+    </script>
+</head>
+<body>
+  <div class="x-app" id="app">
+    <div class="x-header deck-header" id="header">
+      <div class="x-title"><span class="x-dot"></span><span>Macro Deck</span></div>
+      <span class="x-chip warn deck-issues" id="issues" style="display:none"></span>
+      <div class="x-spacer"></div>
+      <div class="x-tabs deck-tabs" id="tabs"></div>
+    </div>
+    <div class="deck-viewport" id="viewport">
+      <div class="deck-track" id="track"></div>
+    </div>
+    <div class="deck-dots" id="dots"></div>
+  </div>
+  <!-- XENON:SCRIPTS -->
+  <script src="scripts/main.js"></script>
+  <script>
+    icueEvents = {
+      onICUEInitialized: function (p) { Xenon.handleIcueEvent(p); },
+      onDataUpdated: function (p) { Xenon.handleIcueEvent(p); }
+    };
+  </script>
+</body>
+</html>

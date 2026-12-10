@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tr('Media and Audio')</title>
+    <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+    <!-- XENON:HEAD -->
+    <link rel="stylesheet" href="styles/main.css" />
+    <meta name="x-icue-property" content="visualizerStyle" data-label="tr('Visualizer')" data-type="combobox" data-default="'bars'" data-values="[{'key':'bars','value':'Bars'},{'key':'mirror','value':'Mirror'},{'key':'wave','value':'Wave'},{'key':'ring','value':'Ring around artwork'},{'key':'off','value':'Off'}]" />
+    <meta name="x-icue-property" content="visualizerBands" data-label="tr('Visualizer Bands')" data-type="slider" data-default="48" data-min="16" data-max="96" data-step="8" />
+    <meta name="x-icue-property" content="showMixer" data-label="tr('Show Mixer')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="hideSystemSounds" data-label="tr('Hide System Sounds')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="useArtworkColor" data-label="tr('Accent From Artwork')" data-type="switch" data-default="true" />
+    <meta name="x-icue-property" content="artBackdrop" data-label="tr('Artwork Backdrop')" data-type="switch" data-default="true" />
+    <!-- XENON:APPEARANCE -->
+    <script id="x-icue-groups" type="application/json">
+    [
+      { "title": "tr('Media and Audio')", "properties": ["visualizerStyle", "visualizerBands", "showMixer", "hideSystemSounds", "useArtworkColor", "artBackdrop"] },
+      "XENON:APPEARANCE_GROUP"
+    ]
+    </script>
+</head>
+<body>
+  <div id="backdrop"></div>
+  <div class="x-app" id="app">
+    <section class="x-card accent-top" id="np">
+      <div class="art-wrap" id="artWrap">
+        <canvas id="ringViz"></canvas>
+        <div class="art" id="art">
+          <img id="artImg" alt="" />
+          <div class="art-empty" id="artEmpty"></div>
+        </div>
+      </div>
+      <div class="np-body">
+        <div class="np-top">
+          <span class="x-chip source" id="source"><img id="sourceIcon" alt="" /><span id="sourceName">Media</span></span>
+          <span class="x-chip state" id="playState"><span class="pulse"></span><span id="playStateText">Paused</span></span>
+          <span class="x-spacer"></span>
+          <span class="x-chip bad offline-badge" id="x-offline-badge" style="display:none">Companion offline</span>
+          <button class="x-chip device-chip" id="deviceChip"><span class="dev-ico" id="deviceIcon"></span><span id="deviceName">Output</span></button>
+        </div>
+        <div class="meta">
+          <div class="title" id="title">Nothing playing</div>
+          <div class="artist" id="artist">Start music in Spotify, YouTube or any media app</div>
+          <div class="album" id="album"></div>
+        </div>
+        <div class="viz-slot"><canvas id="viz"></canvas></div>
+        <div class="controls">
+          <button class="x-btn round ghost ctl" id="btnPrev" aria-label="Previous"></button>
+          <button class="x-btn round primary ctl play" id="btnPlay" aria-label="Play or pause"></button>
+          <button class="x-btn round ghost ctl" id="btnNext" aria-label="Next"></button>
+          <div class="mini-vol" id="miniVol">
+            <button class="x-btn round ghost" id="miniMute" aria-label="Mute"></button>
+            <div class="x-range" id="miniRange"></div>
+            <span class="vol-num num" id="miniNum">--</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="x-card" id="mix">
+      <div class="panel-head">
+        <span class="x-label">Mixer</span>
+        <span class="x-spacer"></span>
+        <span class="x-chip" id="appCount">0 apps</span>
+      </div>
+      <div class="master-rows">
+        <div class="mrow" id="rowOut">
+          <button class="x-btn round mute" id="outMute"></button>
+          <div class="mlabel"><span class="name">Master</span><span class="sub" id="outName">Output</span></div>
+          <div class="x-range" id="outRange"></div>
+          <span class="vol-num num" id="outNum">--</span>
+        </div>
+        <div class="mrow" id="rowIn">
+          <button class="x-btn round mute" id="inMute"></button>
+          <div class="mlabel"><span class="name">Microphone</span><span class="sub" id="inName">Input</span></div>
+          <div class="x-range" id="inRange"></div>
+          <span class="vol-num num" id="inNum">--</span>
+        </div>
+      </div>
+      <div class="x-list apps" id="apps"></div>
+    </section>
+
+    <section class="x-card" id="dev">
+      <div class="panel-head"><span class="x-label">Devices</span></div>
+      <div class="dev-group">
+        <div class="dev-title"><span class="x-ico-wrap" id="outIco"></span>Output</div>
+        <div class="x-list" id="outList"></div>
+      </div>
+      <div class="dev-group">
+        <div class="dev-title"><span class="x-ico-wrap" id="inIco"></span>Input</div>
+        <div class="x-list" id="inList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="sheet-card x-card">
+      <div class="sheet-head">
+        <div class="x-tabs" id="sheetTabs">
+          <button class="x-tab active" data-flow="output" id="tabOut">Output</button>
+          <button class="x-tab" data-flow="input" id="tabIn">Input</button>
+        </div>
+        <span class="x-spacer"></span>
+        <button class="x-btn round ghost" id="sheetClose" aria-label="Close"></button>
+      </div>
+      <div class="x-list" id="sheetList"></div>
+    </div>
+  </div>
+
+  <!-- XENON:SCRIPTS -->
+  <script src="common/plugins/IcueWidgetApiWrapper.js"></script>
+  <script src="common/plugins/SimpleMediaApiWrapper.js"></script>
+  <script src="scripts/main.js"></script>
+  <script>
+    icueEvents = {
+      onICUEInitialized: function (p) { Xenon.handleIcueEvent(p); MediaApp.onMediaPlugin(); },
+      onDataUpdated: function (p) { Xenon.handleIcueEvent(p); }
+    };
+    pluginMediadataproviderEvents = {
+      onInitialized: function () { MediaApp.onMediaPlugin(); }
+    };
+    if (typeof pluginMediadataprovider_initialized !== 'undefined' && pluginMediadataprovider_initialized) {
+      MediaApp.onMediaPlugin();
+    }
+  </script>
+</body>
+</html>

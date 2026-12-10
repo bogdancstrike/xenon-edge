@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Media and Audio">
+  <defs>
+    <linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121a2e"/>
+      <stop offset="1" stop-color="#070a12"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#d)"/>
+  <rect x="20" y="24" width="48" height="48" rx="10" fill="url(#g)" opacity="0.9"/>
+  <path d="M38 38v18M38 38l14-3v18" stroke="#070a12" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="35" cy="57" r="4" fill="#070a12"/><circle cx="49" cy="54" r="4" fill="#070a12"/>
+  <g stroke="url(#g)" stroke-width="7" stroke-linecap="round">
+    <path d="M82 60v12"/><path d="M94 44v28"/><path d="M106 52v20"/>
+  </g>
+  <g stroke="url(#g)" stroke-width="6" stroke-linecap="round" opacity="0.85">
+    <path d="M22 92h84"/><path d="M22 106h56"/>
+  </g>
+  <circle cx="70" cy="92" r="7" fill="#e8eef9"/>
+  <circle cx="54" cy="106" r="7" fill="#e8eef9"/>
+</svg>

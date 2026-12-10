@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Xenon Edge Companion</title>
+<style>
+  :root { --bg:#070a12; --panel:#0e1422; --line:#1e2a40; --text:#e8eef9; --muted:#8a9bb8; --accent:#38bdf8; --accent2:#818cf8; --ok:#34d399; --bad:#fb7185; --warn:#fbbf24; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; background:radial-gradient(900px 500px at 0 0,#0d1a33,transparent),var(--bg); color:var(--text); min-height:100vh; }
+  header { padding:28px 32px 8px; display:flex; align-items:center; gap:14px; }
+  header .logo { width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 30px rgba(56,189,248,.35); }
+  h1 { font-size:22px; margin:0; font-weight:650; letter-spacing:-.01em; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  main { padding:16px 32px 48px; display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:18px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
+  section h2 { margin:0 0 4px; font-size:15px; display:flex; align-items:center; gap:10px; }
+  .pill { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  .pill.ok { color:var(--ok); border-color:rgba(52,211,153,.4); } .pill.bad { color:var(--bad); border-color:rgba(251,113,133,.4); } .pill.warn { color:var(--warn); border-color:rgba(251,191,36,.4); }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:6px 14px; font-size:13px; margin:12px 0; }
+  dt { color:var(--muted); } dd { margin:0; word-break:break-word; }
+  textarea { width:100%; min-height:180px; background:#060a14; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; font:12px/1.5 "Cascadia Mono",Consolas,monospace; resize:vertical; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { background:#15203a; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 14px; font:600 13px inherit; cursor:pointer; }
+  button.primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#04111d; border:0; }
+  button:hover { filter:brightness(1.15); }
+  .msg { font-size:12px; color:var(--muted); margin-top:8px; min-height:16px; }
+  .hint { font-size:12.5px; color:var(--muted); line-height:1.5; margin:6px 0 0; }
+  .hint code, dd code { background:#15203a; padding:1px 6px; border-radius:6px; font-size:12px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:10px; }
+  input[type=text], input[type=password] { width:100%; background:#060a14; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 10px; font:13px inherit; }
+  label { font-size:12px; color:var(--muted); display:block; margin:10px 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div><h1>Xenon Edge Companion</h1><p id="sub">Local service for your Xeneon Edge widgets - port __XENON_PORT__</p></div>
+</header>
+<main id="main"></main>
+<script>
+const TOKEN = '__XENON_TOKEN__';
+const H = { 'X-Xenon-Token': TOKEN, 'Content-Type': 'application/json' };
+const api = (p, body) => fetch(p, body === undefined ? { headers: H } : { method: 'POST', headers: H, body: JSON.stringify(body) })
+  .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || r.status); return d; });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TITLES = { 'system-stats': 'System Stats', discord: 'Discord Command Center', 'ai-agents': 'AI & Coding Agent Monitor', 'media-audio': 'Media & Audio Control', launcher: 'Smart Launcher & Macro Deck' };
+
+function fmt(v) {
+  if (v === true) return '<span class="pill ok">yes</span>';
+  if (v === false) return '<span class="pill bad">no</span>';
+  if (v && typeof v === 'object') return '<code>' + esc(JSON.stringify(v)) + '</code>';
+  return esc(v);
+}
+
+async function render() {
+  const [status, config] = await Promise.all([api('/api/core/status'), api('/api/core/config')]);
+  document.getElementById('sub').textContent = `Local service for your Xeneon Edge widgets - port ${status.port} - native helper ${status.helper ? 'running' : 'offline'} - NVIDIA ${status.nvidia ? 'detected' : 'not detected'}`;
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  for (const [name, st] of Object.entries(status.modules)) {
+    const sec = document.createElement('section');
+    const ok = st.ok !== false;
+    const fields = Object.entries(st).filter(([k]) => !['ok', 'actions', 'setup', 'fields'].includes(k));
+    sec.innerHTML = `<h2>${esc(TITLES[name] || name)} <span class="pill ${ok ? 'ok' : 'warn'}">${ok ? 'ready' : 'needs setup'}</span></h2>
+      ${st.setup ? `<p class="hint">${st.setup}</p>` : ''}
+      <dl>${fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${fmt(v)}</dd>`).join('')}</dl>
+      <div class="fields"></div>
+      <div class="row actions"></div>
+      <details><summary>Edit ${esc(name)} configuration (JSON)</summary>
+        <textarea spellcheck="false">${esc(JSON.stringify(config[name] || {}, null, 2))}</textarea>
+        <div class="row"><button class="primary save">Save</button></div>
+      </details>
+      <div class="msg"></div>`;
+    const msg = sec.querySelector('.msg');
+    // simple form fields declared by the module status (e.g. Discord client secret)
+    for (const f of st.fields || []) {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<label>${esc(f.label)}</label><input type="${f.secret ? 'password' : 'text'}" placeholder="${esc(f.placeholder || '')}" value="${esc(f.secret ? '' : (f.value ?? ''))}" />`;
+      const input = wrap.querySelector('input');
+      input.addEventListener('change', async () => {
+        try { await api('/api/core/config', { [name]: { [f.key]: input.value.trim() } }); msg.textContent = `${f.label} saved.`; setTimeout(render, 600); }
+        catch (e) { msg.textContent = 'Error: ' + e.message; }
+      });
+      sec.querySelector('.fields').appendChild(wrap);
+    }
+    for (const a of st.actions || []) {
+      const b = document.createElement('button');
+      b.textContent = a.label;
+      if (a.primary) b.className = 'primary';
+      b.onclick = async () => {
+        msg.textContent = a.pending || 'Working...';
+        try { const r = await api(a.path, a.body || {}); msg.textContent = r.message || 'Done.'; setTimeout(render, 800); }
+        catch (e) { msg.textContent = 'Error: ' + e.message; }
+      };
+      sec.querySelector('.actions').appendChild(b);
+    }
+    sec.querySelector('.save').onclick = async () => {
+      try {
+        const val = JSON.parse(sec.querySelector('textarea').value);
+        await api('/api/core/config', { [name]: val });
+        msg.textContent = 'Saved.'; setTimeout(render, 600);
+      } catch (e) { msg.textContent = 'Error: ' + e.message; }
+    };
+    main.appendChild(sec);
+  }
+}
+render().catch((e) => { document.getElementById('main').innerHTML = `<section><h2>Error</h2><p class="hint">${esc(e.message)}</p></section>`; });
+</script>
+</body>
+</html>

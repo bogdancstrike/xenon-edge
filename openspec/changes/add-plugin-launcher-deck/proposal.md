@@ -21,3 +21,6 @@ A touch deck that launches apps, runs scripts, sends shortcuts and opens whole w
 - Affected specs: new `plugin-launcher-deck`
 - Code: `agent/src/providers/deck/*` (DesktopEntries, Runner, PortalInput, Workspaces), `plugins/launcher-deck/*`
 - Depends on: `add-plugin-platform`, `add-gnome-shell-companion` (placement), `add-design-system`
+
+## Starting point
+The owner's own iCUE widget `plugins/icue-widgets/launcher/` (widget + companion service) is the starting code for this plugin: port it to the plugin platform and to Ubuntu, keep its features, and make it more customisable. See `plugins/README.md`.

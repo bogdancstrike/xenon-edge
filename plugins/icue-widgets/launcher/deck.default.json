@@ -1,0 +1,88 @@
+{
+  "$comment": "Xenon Edge Macro Deck. Copied to deck.json on first run (buttons whose app is not installed are dropped). Edit deck.json - changes hot-reload. See README.md for every action type.",
+  "pages": [
+    {
+      "id": "apps",
+      "name": "Apps",
+      "icon": "app",
+      "buttons": [
+        { "id": "discord", "label": "Discord", "color": "#5865F2", "iconFrom": "%LOCALAPPDATA%\\Discord\\app.ico",
+          "action": { "type": "app", "path": "%LOCALAPPDATA%\\Discord\\Update.exe", "args": ["--processStart", "Discord.exe"] } },
+        { "id": "steam", "label": "Steam", "color": "#66C0F4",
+          "action": { "type": "app", "path": "%PROGRAMFILES(X86)%\\Steam\\steam.exe" } },
+        { "id": "vscode", "label": "VS Code", "color": "#3B9EFF",
+          "action": { "type": "app", "path": "%PROGRAMFILES%\\Microsoft VS Code\\Code.exe" } },
+        { "id": "vscode-user", "label": "VS Code", "color": "#3B9EFF",
+          "action": { "type": "app", "path": "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe" } },
+        { "id": "chrome", "label": "Chrome", "color": "#FBBC04",
+          "action": { "type": "app", "path": "%PROGRAMFILES%\\Google\\Chrome\\Application\\chrome.exe" } },
+        { "id": "terminal", "label": "Terminal", "icon": "terminal", "color": "#A1A1AA",
+          "action": { "type": "app", "path": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\wt.exe" } },
+        { "id": "powershell", "label": "PowerShell", "icon": "terminal", "color": "#2F80ED",
+          "action": { "type": "app", "path": "%WINDIR%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "cwd": "%USERPROFILE%" } },
+        { "id": "explorer", "label": "Explorer", "icon": "folder", "color": "#FCD34D",
+          "action": { "type": "app", "path": "%WINDIR%\\explorer.exe" } },
+        { "id": "taskmgr", "label": "Task Manager", "icon": "activity", "color": "#34D399",
+          "action": { "type": "keys", "keys": "ctrl+shift+esc" } },
+        { "id": "icue", "label": "iCUE", "color": "#F5D000", "iconFrom": "%PROGRAMFILES%\\Corsair\\Corsair iCUE5 Software\\iCUE.exe",
+          "action": { "type": "app", "path": "%PROGRAMFILES%\\Corsair\\Corsair iCUE5 Software\\iCUE Launcher.exe" } }
+      ]
+    },
+    {
+      "id": "shortcuts",
+      "name": "Shortcuts",
+      "icon": "keyboard",
+      "buttons": [
+        { "id": "snip", "label": "Screenshot", "icon": "scissors", "action": { "type": "keys", "keys": "win+shift+s" } },
+        { "id": "desktop", "label": "Desktop", "icon": "monitor", "action": { "type": "keys", "keys": "win+d" } },
+        { "id": "lock", "label": "Lock PC", "icon": "lock", "color": "#FB7185", "action": { "type": "keys", "keys": "win+l" } },
+        { "id": "prev", "label": "Previous", "icon": "prev", "action": { "type": "keys", "keys": "prevtrack" } },
+        { "id": "playpause", "label": "Play / Pause", "icon": "play", "color": "#34D399", "action": { "type": "keys", "keys": "playpause" } },
+        { "id": "next", "label": "Next", "icon": "next", "action": { "type": "keys", "keys": "nexttrack" } },
+        { "id": "voldown", "label": "Volume -", "icon": "volumeLow", "action": { "type": "keys", "keys": "volumedown volumedown" } },
+        { "id": "volup", "label": "Volume +", "icon": "volumeHigh", "action": { "type": "keys", "keys": "volumeup volumeup" } },
+        { "id": "mute", "label": "Mute", "icon": "volumeX", "action": { "type": "keys", "keys": "volumemute" } },
+        { "id": "emoji", "label": "Emoji", "icon": "heart", "color": "#F472B6", "action": { "type": "keys", "keys": "win+period" } },
+        { "id": "clipboard", "label": "Clipboard", "icon": "list", "action": { "type": "keys", "keys": "win+v" } },
+        { "id": "taskview", "label": "Task View", "icon": "layers", "action": { "type": "keys", "keys": "win+tab" } }
+      ]
+    },
+    {
+      "id": "scripts",
+      "name": "Scripts",
+      "icon": "code",
+      "buttons": [
+        { "id": "sysinfo", "label": "System Info", "icon": "cpu", "color": "#38BDF8",
+          "action": { "type": "powershell", "file": "scripts\\system-info.ps1" } },
+        { "id": "disk-report", "label": "Disk Report", "icon": "disk", "color": "#FBBF24",
+          "action": { "type": "python", "file": "scripts\\disk-report.py" } },
+        { "id": "copy-ip", "label": "Copy IP", "icon": "globe", "color": "#818CF8",
+          "action": { "type": "powershell", "script": "$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback|vEthernet' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress; Set-Clipboard $ip; \"Copied $ip\"" } },
+        { "id": "python-check", "label": "Python Check", "icon": "python", "color": "#3776AB",
+          "action": { "type": "python", "script": "import sys, platform\nprint(f'Python {platform.python_version()} on {platform.system()} {platform.release()}')" } },
+        { "id": "git-pull-all", "label": "Pull All Repos", "icon": "refresh", "color": "#F05032",
+          "action": { "type": "bash", "file": "scripts/git-pull-all.sh", "terminal": true } },
+        { "id": "ping-test", "label": "Ping Test", "icon": "activity", "color": "#34D399",
+          "action": { "type": "cmd", "script": "@echo off\r\nfor /f \"tokens=*\" %%a in ('ping -n 3 1.1.1.1 ^| findstr /i \"Average\"') do echo %%a" } }
+      ]
+    },
+    {
+      "id": "workspaces",
+      "name": "Workspaces",
+      "icon": "layers",
+      "buttons": [
+        { "id": "ws-dev", "label": "Dev", "icon": "code", "color": "#38BDF8", "subtitle": "Code, terminal, browser",
+          "action": { "type": "workspace", "steps": [
+            { "ref": "vscode" },
+            { "ref": "vscode-user" },
+            { "ref": "terminal", "delayMs": 600 },
+            { "type": "url", "url": "http://localhost:3000", "delayMs": 600 }
+          ] } },
+        { "id": "ws-gaming", "label": "Gaming", "icon": "gamepad", "color": "#A78BFA", "subtitle": "Steam + Discord",
+          "action": { "type": "workspace", "steps": [ { "ref": "steam" }, { "ref": "discord", "delayMs": 800 } ] } },
+        { "id": "ws-edge", "label": "Edge Setup", "icon": "settings", "color": "#F5D000", "subtitle": "iCUE + companion",
+          "action": { "type": "workspace", "steps": [ { "ref": "icue" }, { "type": "url", "url": "http://localhost:47850/", "delayMs": 500 } ] } }
+      ]
+    }
+  ]
+}

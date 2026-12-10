@@ -20,3 +20,6 @@ A large catalogue of Xeneon Edge widgets already exists for iCUE. These are HTML
 - New code: `ui/compat/icue-shim.js`, `agent/plugins/IcueImporter.*`, `ui/compat/providers/*.js`
 - Depends on: `add-plugin-platform`
 - Legal: widgets are only ever loaded from files the user imports. Nothing is bundled or redistributed. Trademarks appear only in descriptive text.
+
+## Fixtures
+The owner's five widgets in `plugins/icue-widgets/` (system-stats, discord, ai-agents, media-audio, launcher) are the first compatibility fixtures. They must load unmodified, with their `x-icue-property` settings and `x-icue-groups` panels, under the iCUE shim. Corsair's SDK wrapper scripts are never vendored: the shim provides compatible globals.
