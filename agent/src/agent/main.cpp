@@ -6,6 +6,7 @@
 // is another; a shell with socat is a third, which is how this gets debugged.
 #include "agent/Api.h"
 #include "core/AppSettings.h"
+#include "core/UnixSignals.h"
 #include "ipc/RpcServer.h"
 
 #include <QCoreApplication>
@@ -13,7 +14,6 @@
 #include <QLockFile>
 #include <QTimer>
 
-#include <csignal>
 #include <cstdio>
 #include <cstring>
 
@@ -102,14 +102,16 @@ int main(int argc, char** argv)
 
     // Leave the socket tidy on a normal shutdown. A SIGKILL still leaves a
     // stale node behind, which is why listen() also probes and clears one.
-    static xen::RpcServer* shutdownTarget = &rpc;
-    auto onSignal = [](int) {
-        if (shutdownTarget)
-            shutdownTarget->stop();
+    // The handler itself only writes to a pipe (B1); the work happens here, on
+    // the loop. Child processes (ddcutil, providers) are QProcess objects owned
+    // by `api`, whose destructors kill them when main() returns.
+    xen::UnixSignals unixSignals;
+    QObject::connect(&unixSignals, &xen::UnixSignals::received, &app, [&rpc](int) {
+        rpc.stop();
         QCoreApplication::quit();
-    };
-    std::signal(SIGINT, onSignal);
-    std::signal(SIGTERM, onSignal);
+    });
+    if (!unixSignals.install())
+        std::fprintf(stderr, "edgeline-agent: could not install signal handlers\n");
 
     std::printf("edgeline-agent %s listening on %s\n",
                 EDGELINE_VERSION, rpc.socketPath().toUtf8().constData());

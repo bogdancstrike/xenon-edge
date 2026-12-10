@@ -29,12 +29,16 @@ struct GpuInfo {
     // different card.
     QString id;
     QString name;
-    QString source;        // "nvidia-smi" or "amdgpu"
+    QString source;        // "nvml", "nvidia-smi" or "amdgpu"
     double utilPct = -1;
     double tempC = -1;
     double memUsedGiB = -1;
     double memTotalGiB = -1;
     double powerW = -1;
+    // NVML only for now; -1 when the source does not report them.
+    double clockMHz = -1;
+    double memClockMHz = -1;
+    double fanPct = -1;
 
     [[nodiscard]] bool valid() const { return !id.isEmpty(); }
 };

@@ -41,3 +41,4 @@ build-appimage/
 # local package output
 /build/
 .env
+__pycache__/

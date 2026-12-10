@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/TouchControl.h"
 
+#include "core/Spawn.h"
 #include "core/XinputParse.h"
+#include "x11/XiTopology.h"
 
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -18,7 +20,7 @@ constexpr const char* kTouchName = "wch.cn TouchScreen";
 QString runCapture(const QString& prog, const QStringList& args, int* exitCode = nullptr)
 {
     QProcess p;
-    p.start(prog, args);
+    spawn::start(p, prog, args);
     if (!p.waitForStarted(1500)) {
         if (exitCode)
             *exitCode = -1;
@@ -48,49 +50,26 @@ bool TouchControl::isX11()
 
 QList<int> TouchControl::deviceIds()
 {
+    // Tier 1: the X server only sees Xwayland's virtual devices, so there is
+    // nothing to find, and asking would cost a round trip per snapshot.
     QList<int> ids;
-    int rc = 0;
-    const QString out = runCapture(QStringLiteral("xinput"),
-                                   { QStringLiteral("list"), QStringLiteral("--short") }, &rc);
-    if (rc != 0)
+    if (!isX11())
         return ids;
-    // Lines like: "⎜   ↳ wch.cn TouchScreen  id=20  [slave  pointer  (2)]" or,
-    // when detached from the master, "... id=20 [floating slave]".
-    const QStringList lines = out.split('\n');
-    static const QRegularExpression re(QStringLiteral("id=(\\d+)"));
-    for (const QString& line : lines) {
-        if (line.contains(QLatin1String(kTouchName))) {
-            const auto m = re.match(line);
-            if (m.hasMatch())
-                ids.append(m.captured(1).toInt());
-        }
-    }
+    for (const XiDevice& d : XiTopology::instance().devices())
+        if (d.name.contains(QLatin1String(kTouchName)) && d.use != XiDevice::Use::SlaveKeyboard
+            && d.use != XiDevice::Use::MasterKeyboard && d.use != XiDevice::Use::MasterPointer)
+            ids.append(d.id);
     return ids;
 }
 
 bool TouchControl::deviceMovesPointer(int id)
 {
     // Moves the pointer only if it is enabled AND attached to a master pointer.
-    int rc = 0;
-    const QString props =
-        runCapture(QStringLiteral("xinput"),
-                   { QStringLiteral("list-props"), QString::number(id) }, &rc);
-    static const QRegularExpression re(QStringLiteral("Device Enabled[^:]*:\\s*(\\d)"));
-    const auto m = re.match(props);
-    const bool enabled = m.hasMatch() && m.captured(1) == QLatin1String("1");
-
-    // "floating slave" in the short listing => detached, cannot move pointer.
-    int rc2 = 0;
-    const QString shortList =
-        runCapture(QStringLiteral("xinput"), { QStringLiteral("list"), QStringLiteral("--short") },
-                   &rc2);
-    bool floating = false;
-    for (const QString& line : shortList.split('\n')) {
-        if (line.contains(QString::asprintf("id=%d", id))
-            && line.contains(QLatin1String(kTouchName)))
-            floating = line.contains(QStringLiteral("floating"));
-    }
-    return enabled && !floating;
+    // Matched by exact id, not by substring (B11).
+    for (const XiDevice& d : XiTopology::instance().devices())
+        if (d.id == id)
+            return d.enabled && d.use == XiDevice::Use::SlavePointer;
+    return false;
 }
 
 namespace {
@@ -99,23 +78,9 @@ constexpr const char* kEdgeMasterName = "xeneon-edge";
 
 int TouchControl::deviceMasterId(int id)
 {
-    // "... id=20 [slave  pointer  (2)]" -> master id 2; "floating" -> -1.
-    int rc = 0;
-    const QString out =
-        runCapture(QStringLiteral("xinput"), { QStringLiteral("list"), QStringLiteral("--short") },
-                   &rc);
-    for (const QString& line : out.split('\n')) {
-        if (line.contains(QString::asprintf("id=%d", id))
-            && line.contains(QLatin1String(kTouchName))) {
-            if (line.contains(QStringLiteral("floating")))
-                return -1;
-            // "[slave  pointer  (2)]" -> master id 2 (note trailing ']').
-            static const QRegularExpression re(QStringLiteral("pointer\\s*\\((\\d+)\\)"));
-            const auto m = re.match(line);
-            if (m.hasMatch())
-                return m.captured(1).toInt();
-        }
-    }
+    for (const XiDevice& d : XiTopology::instance().devices())
+        if (d.id == id)
+            return d.use == XiDevice::Use::SlavePointer ? d.attachment : -1;
     return -1;
 }
 
@@ -151,14 +116,16 @@ TouchControl::Mode TouchControl::mode()
     if (ids.isEmpty())
         return Mode::Off;
 
-    // Enabled? (any disabled -> Off)
+    const QList<XiDevice> all = XiTopology::instance().devices();
+    auto find = [&all](int id) -> const XiDevice* {
+        for (const XiDevice& d : all)
+            if (d.id == id)
+                return &d;
+        return nullptr;
+    };
     for (int const id : ids) {
-        int rc = 0;
-        const QString props = runCapture(
-            QStringLiteral("xinput"), { QStringLiteral("list-props"), QString::number(id) }, &rc);
-        static const QRegularExpression re(QStringLiteral("Device Enabled[^:]*:\\s*(\\d)"));
-        const auto m = re.match(props);
-        if (!(m.hasMatch() && m.captured(1) == QLatin1String("1")))
+        const XiDevice* d = find(id);
+        if (!d || !d->enabled)
             return Mode::Off;
     }
 
@@ -255,19 +222,16 @@ void TouchControl::removeEdgeMasterIfEmpty()
 
 int TouchControl::masterPointerId()
 {
-    int rc = 0;
-    const QString out =
-        runCapture(QStringLiteral("xinput"), { QStringLiteral("list"), QStringLiteral("--short") },
-                   &rc);
-    static const QRegularExpression idre(QStringLiteral("id=(\\d+)"));
-    for (const QString& line : out.split('\n')) {
-        if (line.contains(QStringLiteral("master pointer"))) {
-            const auto m = idre.match(line);
-            if (m.hasMatch())
-                return m.captured(1).toInt();
-        }
+    int first = -1;
+    for (const XiDevice& d : XiTopology::instance().devices()) {
+        if (d.use != XiDevice::Use::MasterPointer)
+            continue;
+        if (d.name == QLatin1String("Virtual core pointer"))
+            return d.id;
+        if (first < 0)
+            first = d.id;
     }
-    return -1;
+    return first;
 }
 
 QString TouchControl::edgeOutputName()
@@ -319,23 +283,14 @@ QList<double> TouchControl::matrix()
     const QList<int> ids = deviceIds();
     if (ids.isEmpty())
         return ident;
-    int rc = 0;
-    const QString props = runCapture(
-        QStringLiteral("xinput"),
-        { QStringLiteral("list-props"), QString::number(ids.first()) }, &rc);
-    static const QRegularExpression re(
-        QStringLiteral("Coordinate Transformation Matrix[^:]*:\\s*([^\\n]+)"));
-    const auto m = re.match(props);
-    if (!m.hasMatch())
-        return ident;
-    QList<double> out;
-    for (const QString& tok : m.captured(1).split(','))
-        out.append(tok.trimmed().toDouble());
-    return out.size() == 9 ? out : ident;
+    const QList<double> m = XiTopology::instance().matrix(ids.first());
+    return m.size() == 9 ? m : ident;
 }
 
 bool TouchControl::applyOutputMapping()
 {
+    if (!isX11())
+        return false;
     const QString out = edgeOutputName();
     if (out.isEmpty())
         return false;
@@ -352,7 +307,7 @@ bool TouchControl::applyOutputMapping()
 
 bool TouchControl::setMatrix(const QList<double>& m)
 {
-    if (m.size() != 9)
+    if (!isX11() || m.size() != 9)
         return false;
     QStringList vals;
     for (double const v : m)

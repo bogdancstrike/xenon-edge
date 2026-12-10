@@ -50,7 +50,10 @@ add_library(edgeline_logic STATIC
     src/core/Calibration.cpp
     src/core/ColorProfiles.cpp
     src/core/DdcCapabilities.cpp
+    src/core/DisplayIdentity.cpp
     src/core/Gestures.cpp
+    src/core/LagHistogram.cpp
+    src/core/Subscriptions.cpp
     src/core/XinputParse.cpp
 )
 target_include_directories(edgeline_logic PUBLIC src)
@@ -70,14 +73,21 @@ add_library(edgeline_core STATIC
     src/core/Colormgr.cpp
     src/core/DdcClient.cpp
     src/core/EdgeDevice.cpp
+    src/core/EdgeLocator.cpp
     src/core/Gpus.cpp
     src/core/MprisWatcher.cpp
     src/core/NotificationWatcher.cpp
+    src/core/NvmlGpu.cpp
+    src/core/PerfProbe.cpp
     src/core/Profiles.cpp
     src/core/RulesStore.cpp
     src/core/TouchConfig.cpp
     src/core/SensorSource.cpp
+    src/core/Spawn.cpp
+    src/core/ToolInfo.cpp
     src/core/TouchControl.cpp
+    src/core/TouchReplay.cpp
+    src/core/UnixSignals.cpp
     src/core/UpdateChecker.cpp
     src/core/WriteGate.cpp
     src/ipc/RpcClient.cpp
@@ -85,10 +95,11 @@ add_library(edgeline_core STATIC
     src/x11/FocusWatcher.cpp
     src/x11/TouchEventSource.cpp
     src/x11/TouchProbe.cpp
+    src/x11/XiTopology.cpp
 )
 target_link_libraries(edgeline_core
     PUBLIC edgeline_transport edgeline_logic Qt6::Core Qt6::Network Qt6::DBus
-           PkgConfig::X11XI PkgConfig::DBUS1)
+           PkgConfig::X11XI PkgConfig::DBUS1 ${CMAKE_DL_LIBS})
 
 # --- the headless agent: owns every device, speaks JSON on a socket ---
 add_executable(edgeline-agent
@@ -189,3 +200,39 @@ target_link_libraries(edgeline_cli_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_cli_tests PRIVATE tests)
 # Runs the real CLI binary against an in-process RpcServer on a temp socket.
 add_test(NAME cli COMMAND edgeline_cli_tests $<TARGET_FILE:edgeline>)
+
+# --- EdgeLine Next M0 (harden-agent-runtime) ---
+add_executable(edgeline_laghistogram_tests tests/test_laghistogram.cpp)
+target_link_libraries(edgeline_laghistogram_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_laghistogram_tests PRIVATE tests)
+add_test(NAME laghistogram COMMAND edgeline_laghistogram_tests)
+
+add_executable(edgeline_subscriptions_tests tests/test_subscriptions.cpp)
+target_link_libraries(edgeline_subscriptions_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_subscriptions_tests PRIVATE tests)
+add_test(NAME subscriptions COMMAND edgeline_subscriptions_tests)
+
+add_executable(edgeline_display_tests tests/test_display.cpp)
+target_link_libraries(edgeline_display_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_display_tests PRIVATE tests)
+add_test(NAME display COMMAND edgeline_display_tests
+         ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/displays)
+
+add_executable(edgeline_replay_tests tests/test_replay.cpp)
+target_link_libraries(edgeline_replay_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_replay_tests PRIVATE tests)
+add_test(NAME replay COMMAND edgeline_replay_tests
+         ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/touch)
+
+# Agent-level acceptance tests: a real agent, a fake ddcutil, private dirs.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    set(_m0 ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_m0_agent.py)
+    set(_fake ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/fake-ddcutil)
+    add_test(NAME m0_subscriptions COMMAND ${Python3_EXECUTABLE} ${_m0} $<TARGET_FILE:edgeline-agent> ${_fake} subscriptions)
+    add_test(NAME m0_spawns COMMAND ${Python3_EXECUTABLE} ${_m0} $<TARGET_FILE:edgeline-agent> ${_fake} spawns)
+    # The long ones are labelled so `ctest -LE slow` stays quick.
+    add_test(NAME m0_lag COMMAND ${Python3_EXECUTABLE} ${_m0} $<TARGET_FILE:edgeline-agent> ${_fake} lag)
+    add_test(NAME m0_soak COMMAND ${Python3_EXECUTABLE} ${_m0} $<TARGET_FILE:edgeline-agent> ${_fake} soak)
+    set_tests_properties(m0_lag m0_soak PROPERTIES LABELS slow TIMEOUT 300)
+endif()

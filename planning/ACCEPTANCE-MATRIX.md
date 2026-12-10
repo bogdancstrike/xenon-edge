@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 92
+Total acceptance criteria: 98
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -98,6 +98,12 @@ Total acceptance criteria: 92
 | AC-5.8.3 | M5.8 | `add-plugin-discord` | plugin-discord | Channel navigation | Join voice | HW | Not started |
 | AC-5.8.4 | M5.8 | `add-plugin-discord` | plugin-discord | Resilient connection | Discord restart | Auto | Not started |
 | AC-5.8.5 | M5.8 | `add-plugin-discord` | plugin-discord | Honest capability limits | Another app holds voice settings | Auto | Not started |
+| AC-5.9.1 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Codenotch usage provider | Snapshot published | Auto | Not started |
+| AC-5.9.2 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Codenotch usage provider | Disabled provider untouched | Auto | Not started |
+| AC-5.9.3 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Codenotch usage provider | Missing data stays missing | Auto | Not started |
+| AC-5.9.4 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Codenotch visual parity | Same pixels as the extension | Auto | Not started |
+| AC-5.9.5 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Codenotch visual parity | Interrupted spring continues | Auto | Not started |
+| AC-5.9.6 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Shared Codenotch settings | Settings shared live | Auto | Not started |
 | AC-6.1 | M6 | `update-packaging-ubuntu` | packaging | One-step install on Ubuntu 26.04 | Clean VM | HW | Not started |
 | AC-6.2 | M6 | `update-packaging-ubuntu` | packaging | Agent lifecycle under systemd | UI closed, panel still driven | Auto | Not started |
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |

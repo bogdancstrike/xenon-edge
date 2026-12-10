@@ -10,6 +10,15 @@
 #include <QSysInfo>
 #include <QTextStream>
 #include <QTimer>
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusObjectPath>
+#include <QDBusPendingCallWatcher>
+#include <QDateTime>
+
+#include "core/NvmlGpu.h"
+#include "core/Spawn.h"
 
 #include <iterator>
 #include <numeric>
@@ -63,8 +72,6 @@ SensorSource::SensorSource(QObject* parent)
     , m_cpuTempPath(findCpuTempInput())
 {
     m_gpu.setProcessChannelMode(QProcess::MergedChannels);
-    connect(&m_units, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-            &SensorSource::onUnitsFinished);
     connect(&m_gpu, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
             &SensorSource::onGpuFinished);
     connect(&m_gpu, &QProcess::errorOccurred, this, &SensorSource::onGpuError);
@@ -169,9 +176,15 @@ QStringList SensorSource::nvidiaQueryArgs()
 
 void SensorSource::kickGpuQuery()
 {
+    // NVML answers in-process in well under a millisecond, so it is read here
+    // directly; nvidia-smi is only the fallback for a driver without NVML.
+    if (Nvml::instance().available()) {
+        m_nvidiaGpus = Nvml::instance().read();
+        return;
+    }
     if (m_nvidiaFailed || m_gpu.state() != QProcess::NotRunning)
         return;
-    m_gpu.start(QStringLiteral("nvidia-smi"), nvidiaQueryArgs());
+    spawn::start(m_gpu, QStringLiteral("nvidia-smi"), nvidiaQueryArgs());
 }
 
 void SensorSource::onGpuFinished(int exitCode, QProcess::ExitStatus)
@@ -197,25 +210,38 @@ QString SensorSource::amdGpuName(const AmdGpuSample& g)
     if (m_amdNames.contains(key))
         return m_amdNames.value(key);
 
-    QString name;
-    if (!g.busAddress.isEmpty()) {
-        QProcess p;
-        p.start(QStringLiteral("lspci"), { QStringLiteral("-s"), g.busAddress, QStringLiteral("-mm") });
-        if (p.waitForStarted(1000) && p.waitForFinished(2000)) {
-            // Fields are quoted: slot "class" "vendor" "device" ...
+    const QString fallback =
+        QStringLiteral("AMD Radeon (%1)").arg(g.deviceId.isEmpty() ? g.card : g.deviceId);
+    if (g.busAddress.isEmpty()) {
+        m_amdNames.insert(key, fallback);
+        return fallback;
+    }
+    // Asked once per card, without waiting: the fallback name is shown until
+    // lspci answers, and the answer is remembered.
+    if (!m_amdNamePending.contains(key)) {
+        m_amdNamePending.insert(key);
+        auto* p = new QProcess(this);
+        connect(p, &QProcess::finished, this, [this, p, key, fallback](int, QProcess::ExitStatus) {
             static const QRegularExpression quoted(QStringLiteral("\"([^\"]*)\""));
             QStringList fields;
-            auto it = quoted.globalMatch(QString::fromUtf8(p.readAllStandardOutput()));
+            auto it = quoted.globalMatch(QString::fromUtf8(p->readAllStandardOutput()));
             while (it.hasNext())
                 fields << it.next().captured(1);
-            if (fields.size() >= 3 && !fields.at(2).startsWith(QLatin1String("Device ")))
-                name = fields.at(2);
-        }
+            m_amdNames.insert(key, fields.size() >= 3 && !fields.at(2).startsWith(QLatin1String("Device "))
+                                       ? fields.at(2) : fallback);
+            m_amdNamePending.remove(key);
+            p->deleteLater();
+        });
+        connect(p, &QProcess::errorOccurred, this, [this, p, key, fallback](QProcess::ProcessError e) {
+            if (e != QProcess::FailedToStart)
+                return;
+            m_amdNames.insert(key, fallback);
+            m_amdNamePending.remove(key);
+            p->deleteLater();
+        });
+        spawn::start(*p, QStringLiteral("lspci"), { QStringLiteral("-s"), g.busAddress, QStringLiteral("-mm") });
     }
-    if (name.isEmpty())
-        name = QStringLiteral("AMD Radeon (%1)").arg(g.deviceId.isEmpty() ? g.card : g.deviceId);
-    m_amdNames.insert(key, name);
-    return name;
+    return fallback;
 }
 
 QList<GpuInfo> SensorSource::readAmdGpuList()
@@ -274,17 +300,10 @@ void SensorSource::setGpuSelection(const QStringList& ids)
 
 QList<GpuInfo> SensorSource::enumerateGpus()
 {
-    // The settings page asks for the list before anything has started a sensor
-    // stream, so nvidia-smi is run and waited on here instead of being left to
-    // the poll loop. Two seconds is the same budget lspci gets above.
-    if (!m_nvidiaFailed) {
-        QProcess p;
-        p.start(QStringLiteral("nvidia-smi"), nvidiaQueryArgs());
-        if (p.waitForStarted(1000) && p.waitForFinished(2000) && p.exitCode() == 0)
-            m_nvidiaGpus = parseNvidiaSmi(QString::fromUtf8(p.readAllStandardOutput()));
-        else
-            m_nvidiaFailed = true;
-    }
+    // The settings page asks before any sensor stream exists. NVML answers
+    // immediately; without it the last nvidia-smi result is returned and a
+    // fresh query started, never waited on.
+    kickGpuQuery();
     QList<GpuInfo> all = m_nvidiaGpus;
     all.append(readAmdGpuList());
     return all;
@@ -574,26 +593,45 @@ void SensorSource::readCpuTopology(SensorSnapshot& s)
 
 void SensorSource::kickUnitsQuery()
 {
-    if (m_units.state() != QProcess::NotRunning)
+    // Failed units change rarely; asking systemd once every 30 s over D-Bus
+    // replaces a `systemctl --failed` process per sensor tick.
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (m_unitsPending || (m_unitsLastMs != 0 && now - m_unitsLastMs < 30000))
         return;
-    m_units.start(QStringLiteral("systemctl"),
-                  { QStringLiteral("--failed"), QStringLiteral("--no-legend"),
-                    QStringLiteral("--plain"), QStringLiteral("--no-pager") });
-}
-
-void SensorSource::onUnitsFinished(int exitCode, QProcess::ExitStatus)
-{
-    const QString out = QString::fromUtf8(m_units.readAllStandardOutput());
-    if (exitCode != 0 && out.isEmpty())
-        return;   // keep the last known figure rather than claiming zero
-    QStringList names;
-    for (const QString& line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-        const QString unit = line.trimmed().section(QLatin1Char(' '), 0, 0);
-        if (!unit.isEmpty())
-            names << unit;
-    }
-    m_snap.failedUnitNames = names;
-    m_snap.failedUnits = int(names.size());
+    QDBusConnection bus = QDBusConnection::systemBus();
+    if (!bus.isConnected())
+        return;
+    m_unitsPending = true;
+    m_unitsLastMs = now;
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QStringLiteral("org.freedesktop.systemd1"), QStringLiteral("/org/freedesktop/systemd1"),
+        QStringLiteral("org.freedesktop.systemd1.Manager"), QStringLiteral("ListUnitsFiltered"));
+    call << QStringList{ QStringLiteral("failed") };
+    auto* w = new QDBusPendingCallWatcher(bus.asyncCall(call, 3000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* w) {
+        w->deleteLater();
+        m_unitsPending = false;
+        const QDBusMessage reply = w->reply();
+        if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty())
+            return;   // keep the last known figure rather than claiming zero
+        // a(ssssssouso): name, description, load, active, sub, following, path,
+        // job id, job type, job path.
+        QStringList names;
+        const QDBusArgument a = reply.arguments().constFirst().value<QDBusArgument>();
+        a.beginArray();
+        while (!a.atEnd()) {
+            QString name, desc, load, active, sub, following, jobType;
+            QDBusObjectPath path, jobPath;
+            uint jobId = 0;
+            a.beginStructure();
+            a >> name >> desc >> load >> active >> sub >> following >> path >> jobId >> jobType >> jobPath;
+            a.endStructure();
+            names << name;
+        }
+        a.endArray();
+        m_snap.failedUnitNames = names;
+        m_snap.failedUnits = int(names.size());
+    });
 }
 
 void SensorSource::poll()

@@ -35,6 +35,7 @@ MILESTONE = {
     "add-plugin-task-board": "M5.6",
     "add-plugin-ai-agent-monitor": "M5.7",
     "add-plugin-discord": "M5.8",
+    "add-plugin-codenotch": "M5.9",
     "update-packaging-ubuntu": "M6",
 }
 

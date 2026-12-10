@@ -37,6 +37,20 @@ public:
     // emit an event later.
     using Handler = std::function<bool(const QJsonObject& params, QJsonObject& result, QString& error)>;
 
+    // Every connection gets an id that is never reused for the life of the
+    // server, so a subscription keyed by it cannot be inherited by whoever
+    // connects next on a recycled socket pointer.
+    using ClientId = quint64;
+
+    // A reply that a handler finishes later. Call defer() inside a handler,
+    // return true, and hand the token to complete() or fail() once the work is
+    // done. A token for a client that has gone away is silently dropped.
+    struct Deferred {
+        ClientId client = 0;
+        QJsonValue id;
+        [[nodiscard]] bool valid() const { return client != 0; }
+    };
+
     explicit RpcServer(QObject* parent = nullptr);
     ~RpcServer() override;
 
@@ -55,22 +69,46 @@ public:
     // Push to every connected client. Used for touch, sensors, device
     // hotplug and DDC log lines.
     void broadcast(const QString& event, const QJsonObject& data);
+    // Push to one client only. A no-op if it has disconnected.
+    void sendTo(ClientId client, const QString& event, const QJsonObject& data);
+
+    // The connection whose request is being handled right now; 0 outside a
+    // handler. This is how per-connection state (subscriptions) finds its owner.
+    [[nodiscard]] ClientId currentClient() const { return m_current; }
+
+    // Only valid inside a handler. Suppresses the automatic reply.
+    Deferred defer();
+    void complete(const Deferred& d, const QJsonObject& result);
+    void fail(const Deferred& d, const QString& error);
 
 signals:
     void clientConnected();
     void clientDisconnected();
+    // Emitted for every connection that closes, before clientDisconnected().
+    void clientGone(quint64 client);
 
 private:
     void onNewConnection();
     void onReadyRead(QLocalSocket* sock);
     void dispatch(QLocalSocket* sock, const QJsonObject& msg);
     static void sendLine(QLocalSocket* sock, const QJsonObject& obj);
+    void sendReply(const Deferred& d, const QJsonObject& body);
+
+    struct Client {
+        ClientId id = 0;
+        QByteArray buffer;
+    };
 
     QLocalServer* m_server = nullptr;
     QString m_path;
     QString m_error;
-    QHash<QLocalSocket*, QByteArray> m_buffers;
+    QHash<QLocalSocket*, Client> m_clients;
+    QHash<ClientId, QLocalSocket*> m_byId;
     QHash<QString, Handler> m_methods;
+    ClientId m_nextId = 1;
+    ClientId m_current = 0;
+    QJsonValue m_currentRequestId;
+    bool m_deferred = false;
 };
 
 } // namespace xen

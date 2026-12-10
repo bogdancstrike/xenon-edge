@@ -13,6 +13,7 @@
 #include <QHash>
 #include <QObject>
 #include <QProcess>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -164,7 +165,6 @@ private:
     void readPackagePower(SensorSnapshot& s);
     void readCpuTopology(SensorSnapshot& s);   // cached after the first call
     void kickUnitsQuery();
-    void onUnitsFinished(int exitCode, QProcess::ExitStatus);
     void onGpuFinished(int exitCode, QProcess::ExitStatus);
 
     QTimer* m_timer = nullptr;
@@ -176,7 +176,9 @@ private:
     QList<GpuInfo> m_nvidiaGpus;          // last good nvidia-smi result
     QStringList m_gpuSelection;           // empty = automatic
     QHash<QString, QString> m_amdNames;   // bus address -> name, from lspci, once
-    QProcess m_units;
+    QSet<QString> m_amdNamePending;       // lspci queries in flight
+    bool m_unitsPending = false;
+    qint64 m_unitsLastMs = 0;
     MprisWatcher m_mpris;
     NotificationWatcher m_notify;
 

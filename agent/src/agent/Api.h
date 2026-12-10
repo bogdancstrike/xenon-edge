@@ -12,6 +12,7 @@
 #include "core/TouchConfig.h"
 #include "core/DdcCapabilities.h"
 #include "core/RulesStore.h"
+#include "core/Subscriptions.h"
 #include "core/DdcClient.h"
 #include "core/EdgeDevice.h"
 #include "core/SensorSource.h"
@@ -30,6 +31,8 @@ namespace xen {
 
 class TouchEventSource;
 class FocusWatcher;
+class PerfProbe;
+class EdgeLocator;
 
 class Api : public QObject {
     Q_OBJECT
@@ -76,8 +79,11 @@ private:
     // click in the UI cannot diverge.
     bool applyProfile(const QString& name, QJsonObject& result, QString& error);
 
-    static QString toolVersion(const QString& exe, const QStringList& args);
-    static QString toolPath(const QString& exe);
+    // Per-connection streams (B8). Recomputes what runs from who is subscribed.
+    void syncSensorStreaming();
+    void onClientGone(quint64 client);
+    // colord state is cached and refreshed asynchronously; state.all reads it.
+    void refreshColor();
 
     RpcServer* m_rpc = nullptr;
     DdcClient* m_ddc = nullptr;
@@ -87,6 +93,11 @@ private:
     UpdateChecker* m_updates = nullptr;
     TouchEventSource* m_touchStream = nullptr;
     FocusWatcher* m_focus = nullptr;
+    PerfProbe* m_perf = nullptr;
+    EdgeLocator* m_edge = nullptr;
+    Subscriptions m_subs;
+    QJsonObject m_color;
+    bool m_colorPending = false;
 
     rules::Config m_rules;
     touchcfg::Config m_touchCfg;

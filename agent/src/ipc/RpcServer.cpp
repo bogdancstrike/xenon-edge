@@ -79,17 +79,23 @@ void RpcServer::stop()
 {
     if (!m_server)
         return;
-    const auto socks = m_buffers.keys();
-    for (QLocalSocket* s : socks)
-        s->disconnectFromServer();
-    m_buffers.clear();
+    const auto socks = m_clients.keys();
+    for (QLocalSocket* s : socks) {
+        // Detach first so the disconnected() handler does not run against a
+        // half-torn-down server during shutdown.
+        s->disconnect(this);
+        s->abort();
+        s->deleteLater();
+    }
+    m_clients.clear();
+    m_byId.clear();
     if (m_server->isListening()) {
         m_server->close();
         QLocalServer::removeServer(m_path);
     }
 }
 
-int RpcServer::clientCount() const { return int(m_buffers.size()); }
+int RpcServer::clientCount() const { return int(m_clients.size()); }
 
 void RpcServer::addMethod(const QString& name, Handler fn)
 {
@@ -99,11 +105,15 @@ void RpcServer::addMethod(const QString& name, Handler fn)
 void RpcServer::onNewConnection()
 {
     while (QLocalSocket* sock = m_server->nextPendingConnection()) {
-        m_buffers.insert(sock, QByteArray());
+        const ClientId id = m_nextId++;
+        m_clients.insert(sock, Client{ id, QByteArray() });
+        m_byId.insert(id, sock);
         connect(sock, &QLocalSocket::readyRead, this, [this, sock]() { onReadyRead(sock); });
-        connect(sock, &QLocalSocket::disconnected, this, [this, sock]() {
-            m_buffers.remove(sock);
+        connect(sock, &QLocalSocket::disconnected, this, [this, sock, id]() {
+            m_clients.remove(sock);
+            m_byId.remove(id);
             sock->deleteLater();
+            emit clientGone(id);
             emit clientDisconnected();
         });
         emit clientConnected();
@@ -112,15 +122,15 @@ void RpcServer::onNewConnection()
 
 void RpcServer::onReadyRead(QLocalSocket* sock)
 {
-    auto it = m_buffers.find(sock);
-    if (it == m_buffers.end())
+    auto it = m_clients.find(sock);
+    if (it == m_clients.end())
         return;
-    it->append(sock->readAll());
+    it->buffer.append(sock->readAll());
 
     int nl = 0;
-    while ((nl = it->indexOf('\n')) >= 0) {
-        const QByteArray line = it->left(nl);
-        it->remove(0, nl + 1);
+    while ((nl = it->buffer.indexOf('\n')) >= 0) {
+        const QByteArray line = it->buffer.left(nl);
+        it->buffer.remove(0, nl + 1);
         if (line.trimmed().isEmpty())
             continue;
 
@@ -132,12 +142,16 @@ void RpcServer::onReadyRead(QLocalSocket* sock)
             continue;
         }
         dispatch(sock, doc.object());
+        // A handler may have closed this very connection.
+        it = m_clients.find(sock);
+        if (it == m_clients.end())
+            return;
     }
 
-    if (it->size() > kMaxLineBytes) {
+    if (it->buffer.size() > kMaxLineBytes) {
         sendLine(sock, QJsonObject{ { QStringLiteral("error"),
                                       QStringLiteral("request line too long") } });
-        it->clear();
+        it->buffer.clear();
         sock->disconnectFromServer();
     }
 }
@@ -167,7 +181,16 @@ void RpcServer::dispatch(QLocalSocket* sock, const QJsonObject& msg)
 
     QJsonObject result;
     QString error;
+    m_current = m_clients.value(sock).id;
+    m_currentRequestId = idVal;
+    m_deferred = false;
     const bool ok = (*it)(msg.value(QStringLiteral("params")).toObject(), result, error);
+    const bool deferred = m_deferred;
+    m_current = 0;
+    m_currentRequestId = QJsonValue();
+    m_deferred = false;
+    if (ok && deferred)
+        return;
     if (ok)
         reply(QJsonObject{ { QStringLiteral("result"), result } });
     else
@@ -178,8 +201,44 @@ void RpcServer::dispatch(QLocalSocket* sock, const QJsonObject& msg)
 void RpcServer::broadcast(const QString& event, const QJsonObject& data)
 {
     const QJsonObject msg{ { QStringLiteral("event"), event }, { QStringLiteral("data"), data } };
-    for (auto it = m_buffers.constBegin(); it != m_buffers.constEnd(); ++it)
+    for (auto it = m_clients.constBegin(); it != m_clients.constEnd(); ++it)
         sendLine(it.key(), msg);
+}
+
+void RpcServer::sendTo(ClientId client, const QString& event, const QJsonObject& data)
+{
+    if (QLocalSocket* s = m_byId.value(client))
+        sendLine(s, QJsonObject{ { QStringLiteral("event"), event }, { QStringLiteral("data"), data } });
+}
+
+RpcServer::Deferred RpcServer::defer()
+{
+    if (m_current == 0)
+        return {};
+    m_deferred = true;
+    return Deferred{ m_current, m_currentRequestId };
+}
+
+void RpcServer::sendReply(const Deferred& d, const QJsonObject& body)
+{
+    QLocalSocket* s = m_byId.value(d.client);
+    if (!s)
+        return;
+    QJsonObject out = body;
+    if (!d.id.isUndefined())
+        out.insert(QStringLiteral("id"), d.id);
+    sendLine(s, out);
+}
+
+void RpcServer::complete(const Deferred& d, const QJsonObject& result)
+{
+    sendReply(d, QJsonObject{ { QStringLiteral("result"), result } });
+}
+
+void RpcServer::fail(const Deferred& d, const QString& error)
+{
+    sendReply(d, QJsonObject{ { QStringLiteral("error"),
+                                error.isEmpty() ? QStringLiteral("failed") : error } });
 }
 
 void RpcServer::sendLine(QLocalSocket* sock, const QJsonObject& obj)

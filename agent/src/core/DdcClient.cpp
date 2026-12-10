@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/DdcClient.h"
 
+#include "core/Spawn.h"
+
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -128,7 +130,7 @@ void DdcClient::startNext()
                  QStringLiteral("capabilities") };
         break;
     }
-    m_proc.start(QStringLiteral("ddcutil"), args);
+    spawn::start(m_proc, QStringLiteral("ddcutil"), args);
 }
 
 void DdcClient::finishJob(int exitCode)

@@ -4,6 +4,9 @@
 #include "core/AppSettings.h"
 #include "core/Calibration.h"
 #include "core/Colormgr.h"
+#include "core/EdgeLocator.h"
+#include "core/PerfProbe.h"
+#include "core/ToolInfo.h"
 #include "core/Profiles.h"
 #include "core/WriteGate.h"
 #include "x11/FocusWatcher.h"
@@ -14,7 +17,6 @@
 #include <QJsonArray>
 #include <QDateTime>
 #include <QDir>
-#include <QProcess>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -32,6 +34,13 @@ constexpr int kScreenReplyMs = 1000;
 // The picture controls a profile stores. Power (0xD6) and input source (0x60)
 // are excluded on purpose; see captureProfile().
 constexpr int kPictureCodes[] = { 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x87 };
+
+// Stream topics and the sensor interval bounds (task 3.3).
+const std::string kSensorsTopic = "sensors";
+const std::string kTouchTopic = "touch";
+constexpr int kSensorMinMs = 250;
+constexpr int kSensorMaxMs = 10000;
+constexpr int kSensorDefaultMs = 1000;
 
 constexpr int kRestoreFactory = 0x04;
 constexpr int kRestoreBrightness = 0x05;
@@ -67,7 +76,11 @@ Api::Api(RpcServer* rpc, QObject* parent)
     , m_device(new EdgeDevice(this))
     , m_sensors(new SensorSource(this))
     , m_updates(new UpdateChecker(this))
+    , m_perf(new PerfProbe(this))
+    , m_edge(new EdgeLocator(this))
 {
+    m_color = QJsonObject{ { QStringLiteral("available"), false },
+                           { QStringLiteral("reason"), QStringLiteral("checking colord") } };
     // Which GPUs the dashboard shows is a saved preference, so it has to be in
     // place before the first poll rather than pushed by whichever window
     // happens to open first.
@@ -79,6 +92,10 @@ Api::Api(RpcServer* rpc, QObject* parent)
 
 void Api::start()
 {
+    m_perf->start();
+    ToolInfo::instance().start();
+    m_edge->start();
+    refreshColor();
     m_rules = rules::load();
     if (m_rules.enabled)
         setRulesActive(true);
@@ -99,22 +116,13 @@ void Api::start()
     syncTouchStreaming();
 }
 
-QString Api::toolVersion(const QString& exe, const QStringList& args)
-{
-    QProcess p;
-    p.setProcessChannelMode(QProcess::MergedChannels);
-    p.start(exe, args);
-    if (!p.waitForStarted(1500) || !p.waitForFinished(3000))
-        return {};
-    const QString out = QString::fromUtf8(p.readAll());
-    // Both ddcutil and xinput put a bare dotted version somewhere in line one.
-    static const QRegularExpression re(QStringLiteral("(\\d+\\.\\d+(?:\\.\\d+)?)"));
-    const auto m = re.match(out);
-    return m.hasMatch() ? m.captured(1) : QString();
-}
-
 void Api::wireSignals()
 {
+    connect(m_rpc, &RpcServer::clientGone, this, &Api::onClientGone);
+    connect(m_edge, &EdgeLocator::changed, this, [this](const QJsonObject& s) {
+        m_rpc->broadcast(QStringLiteral("display.edge"), s);
+    });
+
     connect(m_ddc, &DdcClient::readyChanged, this, [this](bool ready, const QString& msg) {
         m_ddcReady = ready;
         m_ddcMessage = msg;
@@ -347,7 +355,10 @@ QJsonObject gpuJson(const GpuInfo& g)
                         { QStringLiteral("tempC"), g.tempC },
                         { QStringLiteral("memUsedGiB"), g.memUsedGiB },
                         { QStringLiteral("memTotalGiB"), g.memTotalGiB },
-                        { QStringLiteral("powerW"), g.powerW } };
+                        { QStringLiteral("powerW"), g.powerW },
+                        { QStringLiteral("clockMHz"), g.clockMHz },
+                        { QStringLiteral("memClockMHz"), g.memClockMHz },
+                        { QStringLiteral("fanPct"), g.fanPct } };
 }
 
 } // namespace
@@ -440,15 +451,6 @@ QJsonObject Api::sensorSnapshot() const
                           QJsonArray::fromStringList(m_snap.failedUnitNames) } };
 }
 
-QString Api::toolPath(const QString& exe)
-{
-    QProcess p;
-    p.start(QStringLiteral("which"), { exe });
-    if (!p.waitForStarted(1000) || !p.waitForFinished(2000))
-        return {};
-    return QString::fromUtf8(p.readAllStandardOutput()).trimmed();
-}
-
 QJsonObject Api::systemSnapshot() const
 {
     // The bus the panel was actually found on, so the Settings page can show
@@ -463,14 +465,14 @@ QJsonObject Api::systemSnapshot() const
         { QStringLiteral("codename"), QStringLiteral(EDGELINE_CODENAME) },
         { QStringLiteral("configPath"), settings::configPath() },
         { QStringLiteral("profilesPath"), profiles::directory() },
-        { QStringLiteral("ddcutilPath"), toolPath(QStringLiteral("ddcutil")) },
-        { QStringLiteral("xinputPath"), toolPath(QStringLiteral("xinput")) },
+        { QStringLiteral("ddcutilPath"), ToolInfo::instance().path(QStringLiteral("ddcutil")) },
+        { QStringLiteral("xinputPath"), ToolInfo::instance().path(QStringLiteral("xinput")) },
         { QStringLiteral("i2cBus"), bus },
         { QStringLiteral("autostart"), settings::autostartEnabled() },
         { QStringLiteral("updatesEnabled"), UpdateChecker::enabled() },
         { QStringLiteral("hidLog"), QDir::homePath() + QStringLiteral("/.local/share/edgeline/hid.log") },
-        { QStringLiteral("ddcutil"), toolVersion(QStringLiteral("ddcutil"), { QStringLiteral("--version") }) },
-        { QStringLiteral("xinput"), toolVersion(QStringLiteral("xinput"), { QStringLiteral("--version") }) },
+        { QStringLiteral("ddcutil"), ToolInfo::instance().version(QStringLiteral("ddcutil")) },
+        { QStringLiteral("xinput"), ToolInfo::instance().version(QStringLiteral("xinput")) },
         { QStringLiteral("sessionType"), qEnvironmentVariable("XDG_SESSION_TYPE") },
         { QStringLiteral("socket"), m_rpc->socketPath() }
     };
@@ -620,7 +622,13 @@ QJsonObject Api::focusSnapshot() const
 
 QJsonObject Api::colorSnapshot() const
 {
-    const std::vector<ColorDevice> devices = readColorDevices();
+    return m_color;
+}
+
+namespace {
+
+QJsonObject colorJson(const std::vector<ColorDevice>& devices)
+{
     const ColorDevice* edge = findEdge(devices);
     if (!edge) {
         return QJsonObject{
@@ -651,6 +659,23 @@ QJsonObject Api::colorSnapshot() const
         // profile counts, or gain would be locked on a panel nobody calibrated.
         { QStringLiteral("calibrated"), edge->hasCalibration() },
     };
+}
+
+} // namespace
+
+void Api::refreshColor()
+{
+    if (m_colorPending)
+        return;
+    m_colorPending = true;
+    readColorDevicesAsync(this, [this](std::vector<ColorDevice> devices) {
+        m_colorPending = false;
+        const QJsonObject next = colorJson(devices);
+        if (next != m_color) {
+            m_color = next;
+            m_rpc->broadcast(QStringLiteral("color"), m_color);
+        }
+    });
 }
 
 void Api::setRulesActive(bool on)
@@ -910,14 +935,34 @@ void Api::runGestureAction(const QString& action)
 // them wanting it is reason enough to run it.
 void Api::syncTouchStreaming()
 {
+    // The lock zone only matters while ripple runs, so it adds nothing here
+    // (B12). Any connection subscribed to touch also keeps the reader up.
     const bool ripple = int(TouchControl::mode()) == 3;
-    const bool wanted = ripple || m_touchCfg.gesturesEnabled
-        || (m_touchCfg.lockZone.enabled && ripple);
+    const bool wanted = ripple || m_touchCfg.gesturesEnabled || m_subs.active(kTouchTopic);
     setTouchStreaming(wanted);
     if (!wanted) {
         m_gestures.reset();
         m_lockedContacts.clear();
     }
+}
+
+void Api::syncSensorStreaming()
+{
+    const bool on = m_subs.active(kSensorsTopic);
+    m_sensorStreaming = on;
+    if (on)
+        m_sensors->start(m_subs.interval(kSensorsTopic, kSensorMinMs, kSensorMaxMs, kSensorDefaultMs));
+    else
+        m_sensors->stop();
+}
+
+void Api::onClientGone(quint64 client)
+{
+    const auto affected = m_subs.dropClient(client);
+    if (affected.count(kSensorsTopic))
+        syncSensorStreaming();
+    if (affected.count(kTouchTopic))
+        syncTouchStreaming();
 }
 
 QJsonObject Api::touchConfigSnapshot() const
@@ -953,7 +998,8 @@ void Api::registerMethods()
                          { QStringLiteral("sensors"), sensorSnapshot() },
                          { QStringLiteral("rules"), rulesSnapshot() },
                          { QStringLiteral("color"), colorSnapshot() },
-                         { QStringLiteral("touchConfig"), touchConfigSnapshot() } };
+                         { QStringLiteral("touchConfig"), touchConfigSnapshot() },
+                         { QStringLiteral("display"), m_edge->snapshot() } };
         return true;
     });
 
@@ -1093,15 +1139,33 @@ void Api::registerMethods()
         return true;
     });
 
-    m_rpc->addMethod(QStringLiteral("touch.stream"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
-        const bool on = p.value(QStringLiteral("enabled")).toBool(true);
-        setTouchStreaming(on);
+    // Per-connection (B8): a client only ever changes its own subscription.
+    auto touchSubscribe = [this](bool on, QJsonObject& r, QString& e) {
+        const quint64 client = m_rpc->currentClient();
+        if (on)
+            m_subs.subscribe(kTouchTopic, client);
+        else
+            m_subs.unsubscribe(kTouchTopic, client);
+        syncTouchStreaming();
         if (on && !m_touchStreaming) {
+            m_subs.unsubscribe(kTouchTopic, client);
             e = m_touchStream ? m_touchStream->lastError() : QStringLiteral("could not start the touch reader");
             return false;
         }
+        r.insert(QStringLiteral("subscribed"), m_subs.isSubscribed(kTouchTopic, client));
+        r.insert(QStringLiteral("subscribers"), m_subs.subscribers(kTouchTopic));
         r.insert(QStringLiteral("streaming"), m_touchStreaming);
         return true;
+    };
+    m_rpc->addMethod(QStringLiteral("touch.subscribe"), [touchSubscribe](const QJsonObject&, QJsonObject& r, QString& e) {
+        return touchSubscribe(true, r, e);
+    });
+    m_rpc->addMethod(QStringLiteral("touch.unsubscribe"), [touchSubscribe](const QJsonObject&, QJsonObject& r, QString& e) {
+        return touchSubscribe(false, r, e);
+    });
+    // Deprecated alias, kept for scripts: acts on the caller's own subscription.
+    m_rpc->addMethod(QStringLiteral("touch.stream"), [touchSubscribe](const QJsonObject& p, QJsonObject& r, QString& e) {
+        return touchSubscribe(p.value(QStringLiteral("enabled")).toBool(true), r, e);
     });
 
     m_rpc->addMethod(QStringLiteral("touch.applyOutputMapping"),
@@ -1340,39 +1404,72 @@ void Api::registerMethods()
         return true;
     });
 
-    m_rpc->addMethod(QStringLiteral("color.setProfile"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+    m_rpc->addMethod(QStringLiteral("color.setProfile"), [this](const QJsonObject& p, QJsonObject&, QString& e) {
         const QString deviceId = p.value(QStringLiteral("deviceId")).toString();
         const QString profileId = p.value(QStringLiteral("profileId")).toString();
         if (deviceId.isEmpty() || profileId.isEmpty()) {
             e = QStringLiteral("both 'deviceId' and 'profileId' are required");
             return false;
         }
-        QProcess proc;
-        proc.setProcessChannelMode(QProcess::MergedChannels);
-        proc.start(QStringLiteral("colormgr"),
-                   { QStringLiteral("device-make-profile-default"), deviceId, profileId });
-        if (!proc.waitForStarted(1500) || !proc.waitForFinished(8000)) {
-            e = QStringLiteral("colormgr did not respond");
-            return false;
-        }
-        if (proc.exitCode() != 0) {
-            e = QString::fromUtf8(proc.readAll()).trimmed();
-            if (e.isEmpty())
-                e = QStringLiteral("colormgr refused the profile");
-            return false;
-        }
-        r = colorSnapshot();
+        // Answered when colormgr finishes; the loop keeps running meanwhile.
+        const RpcServer::Deferred reply = m_rpc->defer();
+        runColormgrAsync(this, { QStringLiteral("device-make-profile-default"), deviceId, profileId },
+                         [this, reply](int code, const QString& out) {
+            if (code != 0) {
+                const QString msg = out.trimmed();
+                m_rpc->fail(reply, code < 0 ? QStringLiteral("colormgr did not respond")
+                                            : (msg.isEmpty() ? QStringLiteral("colormgr refused the profile") : msg));
+                return;
+            }
+            readColorDevicesAsync(this, [this, reply](std::vector<ColorDevice> devices) {
+                m_color = colorJson(devices);
+                m_rpc->broadcast(QStringLiteral("color"), m_color);
+                m_rpc->complete(reply, m_color);
+            });
+        });
         return true;
     });
 
-    m_rpc->addMethod(QStringLiteral("sensors.stream"), [this](const QJsonObject& p, QJsonObject& r, QString&) {
-        const bool on = p.value(QStringLiteral("enabled")).toBool(true);
-        m_sensorStreaming = on;
+    // Per-connection subscriptions (B8, AC-0.4). The sampler runs while anyone
+    // is subscribed, at the fastest interval asked for, clamped to 250..10000.
+    auto sensorSubscribe = [this](bool on, const QJsonObject& p, QJsonObject& r) {
+        const quint64 client = m_rpc->currentClient();
         if (on)
-            m_sensors->start(p.value(QStringLiteral("intervalMs")).toInt(1000));
+            m_subs.subscribe(kSensorsTopic, client, p.value(QStringLiteral("intervalMs")).toInt(0));
         else
-            m_sensors->stop();
-        r.insert(QStringLiteral("streaming"), on);
+            m_subs.unsubscribe(kSensorsTopic, client);
+        syncSensorStreaming();
+        r.insert(QStringLiteral("subscribed"), m_subs.isSubscribed(kSensorsTopic, client));
+        r.insert(QStringLiteral("subscribers"), m_subs.subscribers(kSensorsTopic));
+        r.insert(QStringLiteral("streaming"), m_sensorStreaming);
+        r.insert(QStringLiteral("intervalMs"),
+                 m_subs.interval(kSensorsTopic, kSensorMinMs, kSensorMaxMs, kSensorDefaultMs));
+        return true;
+    };
+    m_rpc->addMethod(QStringLiteral("sensors.subscribe"), [sensorSubscribe](const QJsonObject& p, QJsonObject& r, QString&) {
+        return sensorSubscribe(true, p, r);
+    });
+    m_rpc->addMethod(QStringLiteral("sensors.unsubscribe"), [sensorSubscribe](const QJsonObject& p, QJsonObject& r, QString&) {
+        return sensorSubscribe(false, p, r);
+    });
+    // Deprecated alias: maps onto the caller's own subscription only.
+    m_rpc->addMethod(QStringLiteral("sensors.stream"), [sensorSubscribe](const QJsonObject& p, QJsonObject& r, QString&) {
+        return sensorSubscribe(p.value(QStringLiteral("enabled")).toBool(true), p, r);
+    });
+
+    m_rpc->addMethod(QStringLiteral("agent.perf"), [this](const QJsonObject& p, QJsonObject& r, QString&) {
+        // Asking arms the fine-grained lag probe for the next few minutes.
+        m_perf->arm();
+        if (p.value(QStringLiteral("reset")).toBool())
+            m_perf->reset();
+        r = m_perf->snapshot();
+        return true;
+    });
+
+    m_rpc->addMethod(QStringLiteral("display.edge"), [this](const QJsonObject& p, QJsonObject& r, QString&) {
+        if (p.value(QStringLiteral("refresh")).toBool())
+            m_edge->refresh();
+        r = m_edge->snapshot();
         return true;
     });
 
