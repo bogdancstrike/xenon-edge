@@ -128,6 +128,7 @@ input[type=range]:disabled::-webkit-slider-thumb { cursor: not-allowed; }
 #sidebar {
   background: var(--sidebar); border-right: 1px solid var(--border);
   padding: 14px 12px; display: flex; flex-direction: column; gap: 4px;
+  min-height: 0; overflow-y: auto;   /* a very short window must still reach the footer */
 }
 .nav-item {
   padding: 9px 12px; border-radius: 8px; font-size: 14px; cursor: pointer;
@@ -159,14 +160,11 @@ input[type=range]:disabled::-webkit-slider-thumb { cursor: not-allowed; }
 .sidebar-foot .foot-link { cursor: pointer; }
 .sidebar-foot .foot-link:hover { color: var(--accent); }
 
-/* The window is sized to the tallest page, so this should never scroll. It
-   stays auto rather than hidden so a screen too short for the content degrades
-   into a scrollbar instead of clipping. */
-/* Fixed window height and no scrolling: pages are sized to fit 708px. If one
-   ever exceeds it the overflow is hidden rather than scrolled, which fails
-   visibly in testing instead of quietly growing a scrollbar in front of the
-   user. */
-#main { min-width: 0; overflow: hidden; }
+/* The content area scrolls on its own, under a fixed title bar and sidebar.
+   Upstream hid the overflow on the theory that every page fits 708 px; pages
+   have since grown and windows can be smaller than that, and hidden overflow
+   simply made the bottom of a page unreachable. */
+#main { min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
 .page { padding: var(--page-pad-y) var(--page-pad-x); display: none; }
 .page.active { display: block; }
 .page-title { font-size: 23px; font-weight: 500; }
