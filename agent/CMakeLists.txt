@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(edgeline-agent VERSION 0.8.0 LANGUAGES CXX)
+project(edgeline-agent VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,6 +38,7 @@ pkg_check_modules(X11XI REQUIRED IMPORTED_TARGET x11 xi)
 # no message filter to attach one to. See core/NotificationWatcher.h.
 pkg_check_modules(DBUS1 REQUIRED IMPORTED_TARGET dbus-1)
 pkg_check_modules(UDEV REQUIRED IMPORTED_TARGET libudev)
+pkg_check_modules(EVDEV REQUIRED IMPORTED_TARGET libevdev)
 
 # --- proto: pure protocol framing, no deps, unit-testable ---
 add_library(edgeline_proto STATIC
@@ -51,6 +52,8 @@ add_library(edgeline_logic STATIC
     src/core/Calibration.cpp
     src/core/ColorProfiles.cpp
     src/core/DdcCapabilities.cpp
+    src/input/GrabPolicy.cpp
+    src/input/MtDecoder.cpp
     src/core/BrightnessSchedule.cpp
     src/core/DisplayIdentity.cpp
     src/core/Gestures.cpp
@@ -99,10 +102,11 @@ add_library(edgeline_core STATIC
     src/x11/TouchProbe.cpp
     src/x11/XiTopology.cpp
     src/linux/UdevMonitor.cpp
+    src/input/EvdevTouch.cpp
 )
 target_link_libraries(edgeline_core
     PUBLIC edgeline_transport edgeline_logic Qt6::Core Qt6::Network Qt6::DBus
-           PkgConfig::X11XI PkgConfig::DBUS1 PkgConfig::UDEV ${CMAKE_DL_LIBS})
+           PkgConfig::X11XI PkgConfig::DBUS1 PkgConfig::UDEV PkgConfig::EVDEV ${CMAKE_DL_LIBS})
 
 # --- the headless agent: owns every device, speaks JSON on a socket ---
 add_executable(edgeline-agent
@@ -250,3 +254,21 @@ add_executable(edgeline_brightness_tests tests/test_brightness_schedule.cpp)
 target_link_libraries(edgeline_brightness_tests PRIVATE edgeline_logic)
 target_include_directories(edgeline_brightness_tests PRIVATE tests)
 add_test(NAME brightness-schedule COMMAND edgeline_brightness_tests)
+
+add_executable(edgeline_mtdecoder_tests tests/test_mtdecoder.cpp)
+target_link_libraries(edgeline_mtdecoder_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_mtdecoder_tests PRIVATE tests)
+add_test(NAME mtdecoder COMMAND edgeline_mtdecoder_tests)
+
+add_executable(edgeline_grabpolicy_tests tests/test_grabpolicy.cpp)
+target_link_libraries(edgeline_grabpolicy_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_grabpolicy_tests PRIVATE tests)
+add_test(NAME grabpolicy COMMAND edgeline_grabpolicy_tests)
+
+# Virtual panel for the M1 integration tests (needs /dev/uinput; run with sudo).
+add_executable(fake_edge_touch tests/tools/fake_edge_touch.c)
+target_link_libraries(fake_edge_touch PRIVATE PkgConfig::EVDEV)
+# Needs a virtual panel started as root (see docs/TESTING-TOUCH.md); skipped otherwise.
+add_test(NAME m1_touch COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_m1_touch.py)
+set_tests_properties(m1_touch PROPERTIES LABELS "uinput" SKIP_RETURN_CODE 77 TIMEOUT 120
+    ENVIRONMENT "EDGELINE_AGENT=${CMAKE_CURRENT_BINARY_DIR}/edgeline-agent")

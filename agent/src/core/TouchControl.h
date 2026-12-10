@@ -49,6 +49,9 @@ public:
 
     static QList<int> touchDeviceIds() { return deviceIds(); }
 
+    // True on an X11 session (Tier 3): the xinput modes only exist there.
+    [[nodiscard]] static bool isX11();
+
 signals:
     void stateChanged(xen::TouchControl::State state, const QString& detail);
 
@@ -60,7 +63,6 @@ private:
     static int ensureEdgeMaster();       // id of "xeneon-edge pointer", creating if needed
     static void removeEdgeMasterIfEmpty();
     static QString edgeOutputName();     // xrandr output showing the 2560x720 Edge
-    [[nodiscard]] static bool isX11() ;
 
     State m_state = State::Unknown;
     QString m_detail;

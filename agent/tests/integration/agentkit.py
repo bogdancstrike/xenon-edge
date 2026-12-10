@@ -50,8 +50,10 @@ class Client:
             if msg.get("id") == rid:
                 return msg
 
-    def collect(self, seconds, event=None):
-        """Read pushed events for `seconds`; returns those matching `event`."""
+    def collect(self, seconds, event=None, *more):
+        """Read pushed events for `seconds`; returns those matching `event`
+        (or any of `event, *more`; all events when None)."""
+        wanted = None if event is None else {event, *more}
         deadline = time.monotonic() + seconds
         got = []
         while True:
@@ -60,7 +62,7 @@ class Client:
                 break
             if "event" in msg:
                 self.events.append(msg)
-                if event is None or msg["event"] == event:
+                if wanted is None or msg["event"] in wanted:
                     got.append(msg)
         return got
 
@@ -71,7 +73,7 @@ class Client:
 class Agent:
     """Starts edgeline-agent with a private runtime dir, config and a fake ddcutil."""
 
-    def __init__(self, binary, fake_bin=None, keep_session_bus=True):
+    def __init__(self, binary, fake_bin=None, keep_session_bus=True, extra_env=None):
         self.binary = binary
         self.dir = tempfile.mkdtemp(prefix="edgeline-it-")
         self.sock = os.path.join(self.dir, "edgeline.sock")
@@ -84,6 +86,7 @@ class Agent:
             env["PATH"] = fake_bin + os.pathsep + env.get("PATH", "")
         if not keep_session_bus:
             env.pop("DBUS_SESSION_BUS_ADDRESS", None)
+        env.update(extra_env or {})
         os.makedirs(env["XDG_CONFIG_HOME"], exist_ok=True)
         self.env = env
         self.proc = None
@@ -117,6 +120,12 @@ class Agent:
             self.proc.wait()
             return None
         return time.monotonic() - t0
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *exc):
+        self.cleanup()
 
     def cleanup(self):
         if self.proc and self.proc.poll() is None:

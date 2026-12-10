@@ -3,6 +3,13 @@
 
 #include "agent/AutoBrightness.h"
 
+#include <QProcess>
+#include <QSettings>
+
+#include <array>
+#include "input/EvdevTouch.h"
+#include "core/Spawn.h"
+
 #include "core/AppSettings.h"
 #include "core/Calibration.h"
 #include "core/Colormgr.h"
@@ -102,6 +109,29 @@ void Api::start()
     if (m_rules.enabled)
         setRulesActive(true);
     m_touchCfg = touchcfg::load();
+
+    // M1: the agent reads the digitizer itself. Open whenever present; it
+    // only grabs (owns) touch in Theme mode.
+    m_evdev = new EvdevTouch(this);
+    {
+        QSettings st;
+        const QVariantList m = st.value(QStringLiteral("touch/evdevMatrix")).toList();
+        if (m.size() == 9) {
+            std::array<double, 9> a{};
+            for (int i = 0; i < 9; ++i)
+                a[size_t(i)] = m[i].toDouble();
+            m_evdev->setCalibration(a);
+        }
+    }
+    connect(m_evdev, &EvdevTouch::contact, this, [this](int id, int phase, double nx, double ny, qint64 tUs) {
+        onTouchPoint(id, phase, nx, ny, tUs / 1000);
+    });
+    connect(m_evdev, &EvdevTouch::stateChanged, this, [this] {
+        m_touchStreaming = m_evdev->isOpen() || (m_touchStream && m_touchStreaming);
+        m_rpc->broadcast(QStringLiteral("touch"), touchSnapshot());
+    });
+    m_evdev->start();
+    connect(m_edge, &EdgeLocator::changed, this, [this] { ensureGnomeTouchMapping(); });
 
     m_ddc->start();
 
@@ -350,8 +380,76 @@ QJsonObject Api::touchSnapshot() const
         { QStringLiteral("detail"), m_touch->detail() },
         { QStringLiteral("deviceIds"), ids },
         { QStringLiteral("matrix"), toArray(TouchControl::matrix()) },
-        { QStringLiteral("streaming"), m_touchStreaming }
+        { QStringLiteral("streaming"), m_touchStreaming },
+        { QStringLiteral("owner"), agentOwnsTouch() ? QStringLiteral("agent") : QStringLiteral("compositor") },
+        { QStringLiteral("displayMode"), m_displayMode },
+        { QStringLiteral("evdev"), m_evdev ? m_evdev->state() : QJsonObject{} },
+        { QStringLiteral("x11"), TouchControl::isX11() },
+        { QStringLiteral("gnomeMapping"), m_gnomeMapped },
     };
+}
+
+bool Api::agentOwnsTouch() const
+{
+    // Theme mode with the digitizer grabbed, or (Tier 3 X11) Ripple mode with
+    // the device floated.
+    return (m_evdev && m_evdev->grabbed()) || int(TouchControl::mode()) == 3;
+}
+
+void Api::setDisplayMode(const QString& mode, quint64 owner)
+{
+    const QString m = mode == QLatin1String("theme") ? mode : QStringLiteral("desktop");
+    m_stageOwner = m == QLatin1String("theme") ? owner : 0;
+    if (m == m_displayMode)
+        return;
+    m_displayMode = m;
+    if (m_evdev)
+        m_evdev->setOwned(m == QLatin1String("theme"));
+    if (m != QLatin1String("theme")) {
+        m_gestures.reset();
+        m_lockedContacts.clear();
+    }
+    m_rpc->broadcast(QStringLiteral("mode"), QJsonObject{ { QStringLiteral("mode"), m_displayMode } });
+    m_rpc->broadcast(QStringLiteral("touch"), touchSnapshot());
+}
+
+// GNOME maps a touchscreen to a monitor through a relocatable schema keyed by
+// the controller's USB id; the value is the monitor's [vendor, product,
+// serial] as Mutter reports them. Unset, desktop touch spans every monitor.
+// Written once per identity, asynchronously (not a hot path).
+void Api::ensureGnomeTouchMapping()
+{
+    if (!qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(QLatin1String("GNOME"), Qt::CaseInsensitive))
+        return;
+    const QJsonObject e = m_edge->snapshot();
+    if (!e.value(QStringLiteral("found")).toBool())
+        return;
+    const auto q = [](const QString& s) { return QStringLiteral("'%1'").arg(QString(s).replace(QLatin1Char('\''), QStringLiteral("\\'"))); };
+    const QString value = QStringLiteral("[%1, %2, %3]").arg(q(e.value(QStringLiteral("vendor")).toString()),
+                                                            q(e.value(QStringLiteral("product")).toString()),
+                                                            q(e.value(QStringLiteral("serial")).toString()));
+    if (value == m_gnomeMapped)
+        return;
+    const QString schema = QStringLiteral("org.gnome.desktop.peripherals.touchscreen:/org/gnome/desktop/peripherals/touchscreens/27c0:0859/");
+    auto* get = new QProcess(this);
+    connect(get, &QProcess::finished, this, [this, get, schema, value](int code, QProcess::ExitStatus) {
+        get->deleteLater();
+        const QString cur = QString::fromUtf8(get->readAllStandardOutput()).trimmed();
+        if (code == 0 && cur == value) {
+            m_gnomeMapped = value;
+            return;
+        }
+        auto* set = new QProcess(this);
+        connect(set, &QProcess::finished, this, [this, set, value](int c, QProcess::ExitStatus) {
+            set->deleteLater();
+            if (c == 0) {
+                m_gnomeMapped = value;
+                m_rpc->broadcast(QStringLiteral("touch"), touchSnapshot());
+            }
+        });
+        spawn::start(*set, QStringLiteral("gsettings"), { QStringLiteral("set"), schema, QStringLiteral("output"), value });
+    });
+    spawn::start(*get, QStringLiteral("gsettings"), { QStringLiteral("get"), schema, QStringLiteral("output") });
 }
 
 QJsonObject Api::deviceSnapshot() const
@@ -856,33 +954,45 @@ bool Api::applyProfile(const QString& name, QJsonObject& result, QString& error)
     return true;
 }
 
-void Api::onTouchPoint(int id, int phase, double nx, double ny)
+void Api::onTouchPoint(int id, int phase, double nx, double ny, qint64 tMs)
 {
     static const char* kPhase[] = { "begin", "update", "end" };
     const bool begin = phase == 0;
     const bool end = phase == 2;
+    const bool owned = agentOwnsTouch();
+    // Contacts are pushed to clients only when someone has a use for them: the
+    // stage in Theme mode, the ripple overlay, or an explicit subscriber.
+    const bool publish = owned || m_subs.active(kTouchTopic);
+    const auto send = [&](bool locked) {
+        if (!publish)
+            return;
+        QJsonObject o{ { QStringLiteral("id"), id },
+                       { QStringLiteral("phase"), QLatin1String(kPhase[phase]) },
+                       { QStringLiteral("nx"), nx },
+                       { QStringLiteral("ny"), ny } };
+        if (locked)
+            o.insert(QStringLiteral("locked"), true);
+        m_rpc->broadcast(QStringLiteral("touch.point"), o);
+    };
 
-    // Lock zone. Judged on where the contact STARTED: a palm that lands in the
+    // Lock zone, judged on where the contact STARTED: a palm that lands in the
     // reserved band and then slides out is still the palm you asked to ignore.
-    // This only holds while the digitizer is floating, which is Ripple mode. In
-    // the pointer modes X has already delivered the touch to a pointer by the
-    // time we see it and there is nothing left to suppress.
-    if (begin && touchcfg::inLockZone(m_touchCfg.lockZone, nx, ny))
+    // It can only drop a touch while the agent owns the device.
+    if (owned && begin && touchcfg::inLockZone(m_touchCfg.lockZone, nx, ny))
         m_lockedContacts.insert(id);
     if (m_lockedContacts.contains(id)) {
         if (end)
             m_lockedContacts.remove(id);
-        m_rpc->broadcast(QStringLiteral("touch.point"),
-                         QJsonObject{ { QStringLiteral("id"), id },
-                                      { QStringLiteral("phase"), QLatin1String(kPhase[phase]) },
-                                      { QStringLiteral("nx"), nx },
-                                      { QStringLiteral("ny"), ny },
-                                      { QStringLiteral("locked"), true } });
+        send(true);
         return;
     }
 
-    if (m_touchCfg.gesturesEnabled) {
-        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // Gestures only while the agent owns touch: in Desktop mode the same
+    // contact is also a click on the desktop, and acting on both would be wrong.
+    if (owned && m_touchCfg.gesturesEnabled) {
+        // Kernel event time when we have it (B4): a stalled loop must not turn
+        // a tap into a long press.
+        const qint64 now = tMs >= 0 ? tMs : QDateTime::currentMSecsSinceEpoch();
         if (begin)
             m_gestures.begin(id, nx, ny, now);
         else if (end) {
@@ -899,12 +1009,7 @@ void Api::onTouchPoint(int id, int phase, double nx, double ny)
         } else
             m_gestures.update(id, nx, ny, now);
     }
-
-    m_rpc->broadcast(QStringLiteral("touch.point"),
-                     QJsonObject{ { QStringLiteral("id"), id },
-                                  { QStringLiteral("phase"), QLatin1String(kPhase[phase]) },
-                                  { QStringLiteral("nx"), nx },
-                                  { QStringLiteral("ny"), ny } });
+    send(false);
 }
 
 void Api::runGestureAction(const QString& action)
@@ -962,7 +1067,12 @@ void Api::syncTouchStreaming()
     // (B12). Any connection subscribed to touch also keeps the reader up.
     const bool ripple = int(TouchControl::mode()) == 3;
     const bool wanted = ripple || m_touchCfg.gesturesEnabled || m_subs.active(kTouchTopic);
-    setTouchStreaming(wanted);
+    // The evdev reader is the source whenever the digitizer is readable; XI2
+    // remains only as the Tier 3 fallback on X11 without access to the node.
+    const bool evdev = m_evdev && m_evdev->isOpen();
+    setTouchStreaming(wanted && !evdev && TouchControl::isX11());
+    if (evdev)
+        m_touchStreaming = true;
     if (!wanted) {
         m_gestures.reset();
         m_lockedContacts.clear();
@@ -981,6 +1091,10 @@ void Api::syncSensorStreaming()
 
 void Api::onClientGone(quint64 client)
 {
+    // The stage's UI went away: nothing on the panel can receive touch any
+    // more, so hand it back to the desktop.
+    if (client == m_stageOwner && m_displayMode == QLatin1String("theme"))
+        setDisplayMode(QStringLiteral("desktop"), 0);
     const auto affected = m_subs.dropClient(client);
     if (affected.count(kSensorsTopic))
         syncSensorStreaming();
@@ -998,7 +1112,8 @@ QJsonObject Api::touchConfigSnapshot() const
     o.insert(QStringLiteral("availableActions"), acts);
     o.insert(QStringLiteral("streaming"), m_touchStreaming);
     // The lock zone can only drop a touch while the agent owns the device.
-    o.insert(QStringLiteral("lockZoneEffective"), int(TouchControl::mode()) == 3);
+    o.insert(QStringLiteral("lockZoneEffective"), agentOwnsTouch());
+    o.insert(QStringLiteral("evdev"), m_evdev ? m_evdev->isOpen() : false);
     o.insert(QStringLiteral("path"), touchcfg::path());
     return o;
 }
@@ -1124,6 +1239,51 @@ void Api::registerMethods()
         return true;
     });
 
+    m_rpc->addMethod(QStringLiteral("mode.get"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        r = QJsonObject{ { QStringLiteral("mode"), m_displayMode } };
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("mode.set"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        const QString m = p.value(QStringLiteral("mode")).toString();
+        if (m != QLatin1String("theme") && m != QLatin1String("desktop")) {
+            e = QStringLiteral("'mode' must be theme or desktop");
+            return false;
+        }
+        setDisplayMode(m, m_rpc->currentClient());
+        r = QJsonObject{ { QStringLiteral("mode"), m_displayMode } };
+        return true;
+    });
+    // For a keyboard shortcut or a script: asks the UI to switch. The UI owns
+    // the dashboard window and answers with mode.set, so the agent never
+    // grabs touch with nothing on the panel to receive it.
+    m_rpc->addMethod(QStringLiteral("mode.toggle"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        const QString want = m_displayMode == QLatin1String("theme") ? QStringLiteral("desktop") : QStringLiteral("theme");
+        m_rpc->broadcast(QStringLiteral("ui.action"),
+                         QJsonObject{ { QStringLiteral("action"), QStringLiteral("mode-request") },
+                                      { QStringLiteral("mode"), want } });
+        r = QJsonObject{ { QStringLiteral("requested"), want } };
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("touch.calibration"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        if (p.contains(QStringLiteral("matrix"))) {
+            const QJsonArray a = p.value(QStringLiteral("matrix")).toArray();
+            if (a.size() != 9) { e = QStringLiteral("'matrix' must have 9 numbers"); return false; }
+            std::array<double, 9> m{};
+            QVariantList store;
+            for (int i = 0; i < 9; ++i) {
+                m[size_t(i)] = a[i].toDouble();
+                store << m[size_t(i)];
+            }
+            m_evdev->setCalibration(m);
+            QSettings().setValue(QStringLiteral("touch/evdevMatrix"), store);
+        }
+        QJsonArray out;
+        for (double v : m_evdev->calibration())
+            out.append(v);
+        r = QJsonObject{ { QStringLiteral("matrix"), out } };
+        return true;
+    });
+
     m_rpc->addMethod(QStringLiteral("touch.state"), [this](const QJsonObject&, QJsonObject& r, QString&) {
         r = touchSnapshot();
         return true;
@@ -1191,7 +1351,9 @@ void Api::registerMethods()
         syncTouchStreaming();
         if (on && !m_touchStreaming) {
             m_subs.unsubscribe(kTouchTopic, client);
-            e = m_touchStream ? m_touchStream->lastError() : QStringLiteral("could not start the touch reader");
+            e = m_evdev && !m_evdev->state().value(QStringLiteral("error")).toString().isEmpty()
+                    ? m_evdev->state().value(QStringLiteral("error")).toString()
+                    : m_touchStream ? m_touchStream->lastError() : QStringLiteral("could not start the touch reader");
             return false;
         }
         r.insert(QStringLiteral("subscribed"), m_subs.isSubscribed(kTouchTopic, client));

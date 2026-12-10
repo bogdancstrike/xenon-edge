@@ -70,7 +70,12 @@ private:
     // The raw stream is needed by more than one feature now, so who wants it is
     // recomputed rather than tied to a single mode.
     void syncTouchStreaming();
-    void onTouchPoint(int id, int phase, double nx, double ny);
+    // tMs: the contact's own time (kernel CLOCK_MONOTONIC for evdev), or -1
+    // to stamp it now (XI2 path).
+    void onTouchPoint(int id, int phase, double nx, double ny, qint64 tMs = -1);
+    void setDisplayMode(const QString& mode, quint64 owner);
+    void ensureGnomeTouchMapping();
+    [[nodiscard]] bool agentOwnsTouch() const;
     void runGestureAction(const QString& action);
     [[nodiscard]] QJsonObject touchConfigSnapshot() const;
     void setRulesActive(bool on);
@@ -93,6 +98,10 @@ private:
     SensorSource* m_sensors = nullptr;
     UpdateChecker* m_updates = nullptr;
     TouchEventSource* m_touchStream = nullptr;
+    class EvdevTouch* m_evdev = nullptr;
+    QString m_displayMode = QStringLiteral("desktop");   // desktop | theme
+    quint64 m_stageOwner = 0;   // the client that put the panel in Theme mode
+    QString m_gnomeMapped;      // the output triple last written to GNOME
     FocusWatcher* m_focus = nullptr;
     PerfProbe* m_perf = nullptr;
     EdgeLocator* m_edge = nullptr;
