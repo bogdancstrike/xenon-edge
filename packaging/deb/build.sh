@@ -61,6 +61,7 @@ EOF
 chmod 755 "$PKG/usr/bin/edgeline-ui"
 
 install -m644 "$ROOT/udev/60-corsair-xeneon.rules" "$PKG/usr/lib/udev/rules.d/"
+install -m644 "$ROOT/udev/61-edgeline-touch.rules" "$PKG/usr/lib/udev/rules.d/"
 install -m644 "$ROOT/packaging/dev.edgeline.Ctl.desktop" "$PKG/usr/share/applications/"
 install -m644 "$ROOT/packaging/dev.edgeline.Ctl.metainfo.xml" "$PKG/usr/share/metainfo/"
 install -m644 "$ROOT/LICENSE" "$PKG/usr/share/doc/$APP/copyright"
@@ -107,6 +108,7 @@ set -e
 chmod 4755 /opt/edgeline/chrome-sandbox 2>/dev/null || true
 udevadm control --reload-rules 2>/dev/null || true
 udevadm trigger --subsystem-match=hidraw --action=add 2>/dev/null || true
+udevadm trigger --subsystem-match=input --action=change 2>/dev/null || true
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true
 # Picture control needs i2c access, which is group membership, not a udev rule.
