@@ -1,0 +1,55 @@
+/* Xenon-Edge widgets (widgets-island): the status pill. Redraws happen every
+   second, so animations take a negative delay (--is-t, --is-age) and carry
+   on from where they were instead of restarting. */
+.w-status-island { padding: 0 !important; justify-content: center; align-items: stretch; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.w-status-island .is-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2cqw, 16px); padding: 0 clamp(4px, 1.4cqw, 14px); }
+.w-status-island.is-edge .is-stage { align-items: flex-start; }
+.w-status-island .is-pill { position: relative; flex: 0 1 auto; min-width: min(100%, calc(var(--is-h, 64px) * 4.2)); max-width: 100%; height: var(--is-h, 64px); display: flex; align-items: center; gap: calc(var(--is-h) * .22);
+  padding: 0 calc(var(--is-h) * .34) 0 calc(var(--is-h) * .14); border-radius: 999px; background: #000; color: #f5f5f7; overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .07); font-size: clamp(12px, calc(var(--is-h) * .27), 34px);
+  transition: background .3s; }
+.w-status-island.is-edge .is-pill { border-radius: 0 0 calc(var(--is-h) * .5) calc(var(--is-h) * .5); }
+.w-status-island.is-square .is-pill { border-radius: calc(var(--is-h) * .26); }
+.w-status-island.is-glass .is-pill { background: rgba(20, 20, 24, .5); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 6px 24px rgba(0, 0, 0, .3); }
+.w-status-island .is-pill.tappable { cursor: pointer; }
+.w-status-island .is-pill.tappable:active { transform: scale(.97); }
+.w-status-island .is-ic { flex: none; width: calc(var(--is-h) * .72); height: calc(var(--is-h) * .72); border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 26%, #111); color: var(--accent); font-size: max(12px, calc(var(--is-h) * .3)); }
+.w-status-island .t-hot .is-ic { background: rgba(255, 69, 58, .22); color: #ff453a; }
+.w-status-island .t-warn .is-ic { background: rgba(255, 181, 71, .2); color: #ffb547; }
+.w-status-island .t-ok .is-ic { background: rgba(48, 209, 88, .2); color: #30d158; }
+.w-status-island .t-live .is-ic, .w-status-island .t-soon .is-ic { background: rgba(48, 209, 88, .2); color: #30d158; }
+.w-status-island .is-pill.t-hot { box-shadow: 0 0 0 1px rgba(255, 69, 58, .55), 0 0 22px rgba(255, 69, 58, .35); }
+.w-status-island .is-pill.t-soon { animation: is-soon 2s ease-in-out infinite; animation-delay: calc(var(--is-t, 0s) * -1); }
+@keyframes is-soon { 50% { box-shadow: 0 0 0 2px rgba(48, 209, 88, .6), 0 0 26px rgba(48, 209, 88, .35); } }
+.w-status-island .is-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; }
+.w-status-island .is-t { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.w-status-island .is-s { color: rgba(245, 245, 247, .62); font-size: max(12px, .72em); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-status-island .is-ring { flex: none; width: calc(var(--is-h) * .5); height: calc(var(--is-h) * .5); border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--f, 0) * 360deg), rgba(255, 255, 255, .14) 0);
+  -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%); }
+.w-status-island .is-prog { position: absolute; left: calc(var(--is-h) * .5); right: calc(var(--is-h) * .5); bottom: calc(var(--is-h) * .09); height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.w-status-island .is-prog i { display: block; height: 100%; background: var(--accent); }
+.w-status-island .is-eq { flex: none; display: flex; align-items: flex-end; gap: calc(var(--is-h) * .05); height: calc(var(--is-h) * .36); }
+.w-status-island .is-eq i { width: calc(var(--is-h) * .06); min-width: 2px; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: bottom;
+  animation: is-eq 1.1s ease-in-out infinite; animation-delay: calc(var(--is-t, 0s) * -1); }
+.w-status-island .is-eq i:nth-child(2) { animation-duration: .8s; }
+.w-status-island .is-eq i:nth-child(3) { animation-duration: 1.3s; }
+.w-status-island .is-eq i:nth-child(4) { animation-duration: .95s; }
+@keyframes is-eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+/* A toast grows out of the pill, holds, then fades back. */
+.w-status-island .is-pill.toast { animation: is-toast 3.8s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--is-age, 0ms) * -1); }
+@keyframes is-toast { 0% { transform: scale(.72, .6); opacity: 0; } 7% { transform: scale(1.04); opacity: 1; } 12% { transform: none; } 84% { opacity: 1; } 100% { opacity: 0; transform: scale(.96); } }
+.w-status-island .is-bar { flex: none; width: clamp(40px, 14cqw, 180px); height: calc(var(--is-h) * .12); min-height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.w-status-island .is-bar i { display: block; height: 100%; background: #f5f5f7; border-radius: 99px; }
+.w-status-island .is-bubble { flex: none; height: calc(var(--is-h) * .8); min-width: calc(var(--is-h) * .8); padding: 0 calc(var(--is-h) * .22); border-radius: 999px; background: #000; color: #f5f5f7;
+  display: flex; align-items: center; justify-content: center; gap: .4em; font-size: clamp(12px, calc(var(--is-h) * .24), 26px); font-weight: 650; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.w-status-island.is-glass .is-bubble { background: rgba(20, 20, 24, .5); backdrop-filter: blur(18px); }
+.w-status-island .is-bubble i { color: var(--accent); }
+.w-status-island .is-bubble.t-hot i { color: #ff453a; }
+.w-status-island .is-bubble.t-warn i { color: #ffb547; }
+.w-status-island .is-bubble.t-soon i, .w-status-island .is-bubble.t-live i { color: #30d158; }
+.w-status-island .is-sample { position: absolute; top: 4px; right: 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #ffb547; }
+@media (prefers-reduced-motion: reduce) { .w-status-island .is-eq i, .w-status-island .is-pill.t-soon, .w-status-island .is-pill.toast { animation: none; } }
+body.reduce-motion .w-status-island .is-eq i, body.reduce-motion .w-status-island .is-pill.t-soon, body.reduce-motion .w-status-island .is-pill.toast { animation: none; }

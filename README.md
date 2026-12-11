@@ -94,8 +94,9 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
+- **Status pill.** One island-style pill with the most important live thing, in your priority order: PC running hot, low battery (laptop, mouse, headset), a meeting about to start (tap to join), what is playing (tap to pause), a muted microphone, or else the time and load. Other live things wait beside it as bubbles; volume, mute, output, new track and device changes pop out of it and fade.
 - **Alerts on any tile.** Pick a reading and a line; the tile glows, pulses, or puts the whole panel on red alert, with a badge naming the value. Sustain times and hysteresis keep it calm and predictable.
-- **284 widgets in 13 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
+- **285 widgets in 13 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
   - *Calendars (ICS, webcal, GNOME/Evolution; no sign-in):* the next meeting as a countdown with a Join button for Meet, Zoom, Teams and Webex that pulses as it nears and flashes when it starts, an agenda grouped by day in each calendar's colour, today as a timeline of blocks, the week ahead, and free time with the next focus block. Recurring events, time zones and moved or cancelled meetings are handled; events never leave the machine.
   - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
   - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, and gauges, graphs and big numbers for any reading.
@@ -510,7 +511,7 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 284 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
+| Dashboard: grid and canvas editor, 285 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
 | Media library: photo, GIF, video and slideshow wallpapers | ✅ done |
 | iCUE parity (M7): tile pictures and glass, style strip, sensor and clock-face galleries, slideshow, video, web and YouTube tiles, four new widget categories | 🚧 in progress ([plan](docs/ICUE-RESEARCH.md)) |
 | Time Tracker: time per app category, Companion shell extension | ✅ done |
