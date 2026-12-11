@@ -150,7 +150,7 @@ function petBuild() {
   petUi.root = el('div', { class: 'petp' },
     pageHeadBar('Pet', 'A COMPANION ON YOUR DASHBOARD', where,
       toggle(!!cfg.enabled, () => { petSet({ enabled: !petUi.cfg.enabled }); petBuild(); }, { lg: true })),
-    el('div', { class: 'card petp-stage' },
+    el('div', { class: 'card flush petp-stage' },
       el('div', { class: 'petp-stage-sky' }, stage),
       el('div', { class: 'petp-stage-foot' },
         el('div', { class: 'petp-acts' },

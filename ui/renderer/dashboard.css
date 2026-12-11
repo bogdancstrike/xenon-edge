@@ -180,7 +180,10 @@ body.preview { cursor: default; }
   position: absolute; inset: 0; box-sizing: border-box; overflow: hidden;
   display: flex; flex-direction: column;
   gap: clamp(4px, 3cqmin, 14px);
-  padding: clamp(12px, 7cqmin, 30px) clamp(14px, 7cqmin, 32px);
+  /* One margin for every tile on the page (the board is a fixed artboard,
+     scaled as a whole), so a big clock and a small CPU tile line up. Tiny
+     tiles get a little less, never cramped. */
+  padding: var(--tile-pad, min(22px, 18cqmin));
   font-size: clamp(14px, 9cqmin, 30px);
   background: var(--card); border: 1px solid var(--line); border-radius: 18px;
   color: var(--text);

@@ -272,7 +272,7 @@ function inputSourceRow() {
   } else {
     body.push(el('div', { style: 'margin-left:auto', class: 'card-sub' }, 'not available'));
   }
-  return el('div', { class: 'card', style: 'padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap' },
+  return el('div', { class: 'card', style: 'padding:var(--xk-pad);display:flex;align-items:center;gap:12px;flex-wrap:wrap' },
     ...body, extra);
 }
 

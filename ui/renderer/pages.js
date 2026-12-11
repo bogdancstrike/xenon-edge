@@ -43,7 +43,7 @@ function unavailableNote(text) {
 function stub(host, title, kicker, lines) {
   fill(host,
     pageHead(title, kicker),
-    el('div', { class: 'card', style: 'padding:22px;display:flex;flex-direction:column;gap:10px' },
+    el('div', { class: 'card', style: 'padding:var(--xk-pad);display:flex;flex-direction:column;gap:10px' },
       el('div', { class: 'card-kicker' }, 'NOT BUILT YET'),
       el('div', { class: 'card-sub' },
         'This page is part of the redesign and is not implemented in this build.'),
