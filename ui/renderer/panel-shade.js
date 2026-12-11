@@ -296,6 +296,8 @@
     const sliders = h('section', 'sh-sec', h('div', 'sh-h', tr('Picture')),
       ddcRow('10', 'fa-solid fa-sun', 'Brightness'), ddcRow('12', 'fa-solid fa-circle-half-stroke', 'Contrast'));
     const foot = h('div', 'sh-foot',
+      // The same page menu as holding Alt+` (page-menu.js).
+      window.EdgePageMenu ? btn('sh-act primary', [ic('fa-solid fa-table-cells-large'), h('span', '', tr('Switch page'))], () => { close(); setTimeout(() => window.EdgePageMenu.show(), 180); }) : null,
       btn('sh-act', [ic('fa-solid fa-up-right-from-square'), h('span', '', tr('Open Xenon-Edge'))], () => { close(); if (window.edgeline.panelQuick) window.edgeline.panelQuick('open-app', 'home'); }),
       btn('sh-act', [ic('fa-solid fa-gear'), h('span', '', tr('Settings'))], () => { close(); if (window.edgeline.panelQuick) window.edgeline.panelQuick('open-app', 'settings'); }));
     return h('div', 'sh-cols', h('div', 'sh-col', tiles, foot), h('div', 'sh-col', sliders));

@@ -62,7 +62,7 @@ t('bad values fall back with a line each', () => {
     kind: 'xenon-edge-skin', version: 1, name: 'Broken', preset: 'nope',
     seeds: { bg: '#000', surface: 'blue', text: '#FFFFFF' },
     look: { card: 'chrome', corners: 'sharp', font: 'comic', text: 300, hue: 'red' },
-    background: { id: 'lava', speed: 1 },
+    background: { id: 'no-such-bg', speed: 1 },
   });
   assert.ok(got.ok);
   const all = got.report.join('\n');
@@ -73,7 +73,7 @@ t('bad values fall back with a line each', () => {
   assert.match(all, /Font "comic" is not an option/);
   assert.match(all, /Text size 300%/);
   assert.match(all, /Accent hue "red"/);
-  assert.match(all, /Background "lava"/);
+  assert.match(all, /Background "no-such-bg"/);
   assert.strictEqual(got.patch.colors.bg, '#000000');
   assert.strictEqual(got.patch.look.corners, 'sharp');
   assert.strictEqual(got.patch.look.text, 130);

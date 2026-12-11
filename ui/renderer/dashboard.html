@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: edgeline-plugin:; frame-src edgeline-plugin:;">
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: edgeline-plugin:; frame-src 'self' file: edgeline-plugin:;">
 <title>EdgeLine dashboard</title>
 <!-- The panel has its own palette and its own typeface and does not follow the
      control window's four themes, so styles.css is deliberately not loaded. -->
@@ -33,6 +33,7 @@
 <script src="profile-presets.js"></script>
 <script src="plugin-frames.js"></script>
 <script src="dashboard.js"></script>
+<script src="page-preview.js"></script>
 <script src="page-menu.js"></script>
 <script src="panel-pager.js"></script>
 <script src="panel-shade.js"></script>

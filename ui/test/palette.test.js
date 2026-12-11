@@ -96,18 +96,21 @@ t('page accent: hue and lightness, clamped; skin own when unset', () => {
   assert.strictEqual(a.on, '#111111');
   assert.strictEqual(W.lookAccent(W.lookOf({ look: { hue: 260, light: 32 } })).on, '#ffffff');
 });
-t('backgrounds: 20+ themes, unique ids, known groups, light and dark', () => {
-  assert.ok(W.BACKGROUNDS.length >= 20, `${W.BACKGROUNDS.length} backgrounds`);
+t('backgrounds: 60+ themes in Static and Animated, unique ids, known groups', () => {
+  assert.ok(W.BACKGROUNDS.length >= 60, `${W.BACKGROUNDS.length} backgrounds`);
   assert.strictEqual(new Set(W.BACKGROUNDS.map((b) => b.id)).size, W.BACKGROUNDS.length);
+  const cats = Object.fromEntries(W.BG_CATEGORIES.map((c) => [c.id, c.groups]));
   for (const b of W.BACKGROUNDS) {
-    assert.ok(W.BG_GROUPS.includes(b.group), b.id);
-    assert.ok(b.kind === 'css' || b.kind === 'canvas', b.id);
+    assert.ok(['css', 'canvas', 'static'].includes(b.kind), b.id);
+    assert.strictEqual(b.motion, b.kind === 'static' ? 'static' : 'animated', b.id);
+    assert.ok(cats[b.motion].includes(b.group), `${b.id} in ${b.motion}/${b.group}`);
     if (b.kind === 'css') assert.ok(b.blobs >= 1 && b.blobs <= 4, b.id);
   }
+  assert.ok(W.BACKGROUNDS.filter((b) => b.motion === 'static').length >= 20, 'static ones');
   assert.ok(W.BACKGROUNDS.filter((b) => b.light).length >= 5);
   assert.ok(W.BACKGROUNDS.some((b) => b.id === 'haze'), 'a purple one');
   const css = fs.readFileSync(path.join(__dirname, '../renderer/backgrounds.css'), 'utf8');
-  for (const b of W.BACKGROUNDS) if (b.kind === 'css') assert.ok(css.includes(`.pbg-${b.id}`), `css for ${b.id}`);
+  for (const b of W.BACKGROUNDS) if (b.kind !== 'canvas') assert.ok(css.includes(`.pbg-${b.id}`), `css for ${b.id}`);
 });
 t('page background: cleaned, clamped, none when unknown', () => {
   assert.strictEqual(W.bgOf({}), null);

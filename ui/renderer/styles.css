@@ -1048,8 +1048,8 @@ input[type=range].acc-hue::-webkit-slider-thumb, input[type=range].acc-light::-w
 .pf-prev:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 .pf-mini { position: relative; aspect-ratio: 32 / 9; border-radius: 7px; overflow: hidden; border: 1px solid var(--border2); transition: border-color .15s; }
 .pf-mini.live { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
-.pf-mini span { position: absolute; box-sizing: border-box; border: 1px solid transparent; background-clip: padding-box; background-color: var(--tc); border-radius: 2px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ta) 70%, transparent); }
-.pf-mini span { border-width: 1.5px; border-color: transparent; background-color: color-mix(in srgb, var(--tc) 86%, var(--ta) 14%); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ta) 80%, transparent); }
+.pf-mini > span:not(.live-prev) { position: absolute; box-sizing: border-box; border: 1px solid transparent; background-clip: padding-box; background-color: var(--tc); border-radius: 2px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ta) 70%, transparent); }
+.pf-mini > span:not(.live-prev) { border-width: 1.5px; border-color: transparent; background-color: color-mix(in srgb, var(--tc) 86%, var(--ta) 14%); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ta) 80%, transparent); }
 .pf-prev-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: baseline; }
 .pf-prev-name b { color: var(--text4); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pf-empty-add { grid-column: 1 / -1; padding: 18px; border: 1px dashed var(--border2); border-radius: 10px; background: none; color: var(--text3); cursor: pointer; font: inherit; }
@@ -1199,3 +1199,13 @@ button.xk-item:hover { background: var(--sunken); }
 .xk-row-ctl .set-slider { width: 240px; min-width: 0; }
 .xk-row-ctl .acc-hue { width: 200px; }
 .xk-row-ctl .acc-light { width: 200px; }
+
+/* live page previews (page-preview.js) */
+.live-prev { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.live-prev-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; display: block; }
+
+/* A label and its control stay close: a row stops at a comfortable width
+   even in a card that spans the window. */
+.xk-row, .set-row { max-width: 760px; }
+.xk-grid > .xk-row { max-width: none; }
+.ed-bg-tune .xk-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 380px)); justify-content: start; column-gap: 56px; }

@@ -39,24 +39,18 @@
     if (tell) bridge.pageMenuClosed();
   }
 
+  // The real page, drawn live (page-preview.js), so you see what you pick.
+  window.PagePreview.source(() => ({
+    pages: doc, sensors: typeof sensors !== 'undefined' ? sensors : null,
+    plugins: W.pluginFrames && W.pluginFrames.list,
+    ddc: typeof ddc !== 'undefined' ? ddc : null,
+    system: typeof system !== 'undefined' ? system : null,
+    notes: typeof notes !== 'undefined' ? notes : null,
+    activity: typeof activity !== 'undefined' ? activity : null,
+  }));
   function minimap(page) {
-    const skin = (W.SKINS || []).find((s) => s.id === page.skin) || W.SKINS[0];
     const box = el('div', 'pm-map');
-    box.style.background = page.bg && page.bg.color ? page.bg.color : skin.bg;
-    const canvas = page.layout === 'canvas';
-    const cols = canvas ? 320 : (page.grid && page.grid.cols) || 16;
-    const rows = canvas ? 90 : (page.grid && page.grid.rows) || 6;
-    for (const t of (page.tiles || []).slice(0, 60)) {
-      const def = W.registry[t.plugin];
-      const tile = el('div', 'pm-tile', def && def.icon ? fa(def.icon) : null);
-      tile.style.left = `${(t.x / cols) * 100}%`;
-      tile.style.top = `${(t.y / rows) * 100}%`;
-      tile.style.width = `calc(${(t.w / cols) * 100}% - 3px)`;
-      tile.style.height = `calc(${(t.h / rows) * 100}% - 3px)`;
-      tile.style.background = skin.card;
-      tile.style.color = skin.accent;
-      box.append(tile);
-    }
+    box.append(window.PagePreview.get(`pm:${page.id}`, page));
     return box;
   }
 
@@ -89,7 +83,6 @@
     const ids = W.runningPages(doc);
     const running = W.runningProfile(doc);
     const panel = root.querySelector('.pm-panel');
-    panel.replaceChildren();
     const head = el('div', 'pm-head',
       el('div', 'pm-badge', fa(running ? running.icon || 'fa-solid fa-layer-group' : 'fa-solid fa-layer-group')),
       el('div', 'pm-titles',
@@ -98,7 +91,27 @@
       el('div', 'pm-hint', 'Tap a page'));
     if (running && running.color) panel.style.setProperty('--pm', running.color);
     else panel.style.removeProperty('--pm');
+    const idsKey = ids.join('|');
+    if (root._cards && root._idsKey === idsKey) {
+      for (const card of root._cards.children) {
+        const on = card.dataset.id === doc.active;
+        card.classList.toggle('on', on);
+        const now = card.querySelector('.pm-now');
+        if (on && !now) card.append(el('div', 'pm-now', 'On screen'));
+        if (!on && now) now.remove();
+        const page = doc.pages.find((p) => p.id === card.dataset.id);
+        if (page) window.PagePreview.get(`pm:${page.id}`, page);
+      }
+      // Only the header and the profile row change: moving the cards would
+      // reload every preview.
+      for (const n of [...panel.children]) if (n !== root._cards) n.remove();
+      panel.prepend(head);
+      appendProfiles(panel, running);
+      return;
+    }
+    panel.replaceChildren();
     const cards = el('div', 'pm-cards');
+    root._cards = cards; root._idsKey = idsKey;
     ids.forEach((id, i) => {
       const page = doc.pages.find((p) => p.id === id);
       if (!page) return;
@@ -106,11 +119,16 @@
         minimap(page),
         el('div', 'pm-name', el('span', 'pm-num', String(i + 1)), page.name),
         id === doc.active ? el('div', 'pm-now', 'On screen') : null);
+      card.dataset.id = id;
       card.addEventListener('click', (e) => { e.stopPropagation(); pick(id); });
       cards.append(card);
     });
     if (ids.length > 5) cards.classList.add('many');
     panel.append(head, cards);
+    appendProfiles(panel, running);
+  }
+
+  function appendProfiles(panel, running) {
     const others = (doc.profiles || []).filter((p) => p.enabled !== false && (!running || p.id !== running.id));
     if (others.length) {
       const row = el('div', 'pm-profiles', el('span', 'pm-plabel', 'Switch profile'));

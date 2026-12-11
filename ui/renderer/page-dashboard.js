@@ -736,6 +736,19 @@ function edFeedThumbs() {
   for (const id of [...edThumbs.keys()]) if (!ed.doc.pages.some((p) => p.id === id)) edThumbs.delete(id);
 }
 
+// Bring an item of a sideways strip into view by scrolling the strip only:
+// scrollIntoView would also move the window up and down.
+function edRevealSideways(item) {
+  let strip = item.parentElement;
+  while (strip && strip.scrollWidth <= strip.clientWidth + 1) strip = strip.parentElement;
+  if (!strip || strip.tagName === 'MAIN' || strip === document.body) return;
+  const s = strip.getBoundingClientRect();
+  const r = item.getBoundingClientRect();
+  const pad = 24;
+  if (r.left < s.left) strip.scrollBy({ left: r.left - s.left - pad, behavior: 'smooth' });
+  else if (r.right > s.right) strip.scrollBy({ left: r.right - s.right + pad, behavior: 'smooth' });
+}
+
 function edSelectPage(id) {
   if (!ed.doc.pages.some((p) => p.id === id)) return;
   ed.editId = id;
@@ -745,7 +758,7 @@ function edSelectPage(id) {
   render();
   requestAnimationFrame(() => {
     const card = ed.parts.pages && ed.parts.pages.querySelector(`[data-page="${id}"]`);
-    if (card) card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    if (card) edRevealSideways(card);
   });
 }
 
@@ -1704,6 +1717,12 @@ function edRebuild(only) {
   // content is shorter, so the scroll position stays where it was.
   const sc = ed.root.closest('main');
   const top = sc ? sc.scrollTop : 0;
+  // Scrolling lists inside the editor keep their place across a redraw too.
+  const inner = {};
+  for (const cls of ['ed-strip', 'ed-pal-list']) {
+    const n = ed.root.querySelector(`.${cls}`);
+    if (n) inner[cls] = [n.scrollLeft, n.scrollTop];
+  }
   if (p.tabs) { fill(p.tabs, edTabs()); edShowTab(); }
   if (want('header')) fill(p.header, edHeader());
   if (want('banner')) fill(p.banner,
@@ -1730,6 +1749,10 @@ function edRebuild(only) {
   if (want('gallery')) fill(p.gallery, edGallery());
   const stage = ed.root.querySelector('.ed-stage');
   if (stage) stage.classList.toggle('portrait', !!ed.portrait);
+  for (const [cls, [l, t]] of Object.entries(inner)) {
+    const n = ed.root.querySelector(`.${cls}`);
+    if (n && (n.scrollLeft !== l || n.scrollTop !== t)) { n.scrollLeft = l; n.scrollTop = t; }
+  }
   if (sc) edHoldScroll(sc, top);
   if (!only) { edDrawOverlay(); edSyncPreview(true); }
 }

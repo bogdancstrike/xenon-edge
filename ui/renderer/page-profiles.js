@@ -196,18 +196,9 @@ function pfPageRow(pr, id, i) {
 
 // A page drawn small from its own layout and skin colours: where each tile is,
 // without rendering any widget (cheap enough for a dozen cards).
-function pfMini(page, live) {
-  const skin = (EWP.SKINS || []).find((s) => s.id === page.skin) || (EWP.SKINS || [])[0] || {};
-  const canvas = page.layout === 'canvas';
-  const cols = canvas ? 320 : (page.grid && page.grid.cols) || 16;
-  const rows = canvas ? 90 : (page.grid && page.grid.rows) || 6;
-  const box = el('div', { class: `pf-mini${live ? ' live' : ''}`, style: `background:${skin.bg || '#08090b'}` });
-  for (const t of page.tiles || []) {
-    box.appendChild(el('span', {
-      style: `left:${(t.x / cols) * 100}%;top:${(t.y / rows) * 100}%;width:${(t.w / cols) * 100}%;height:${(t.h / rows) * 100}%;`
-        + `--tc:${skin.card || '#16181c'};--ta:${skin.accent || '#FF5B1E'}`,
-    }));
-  }
+function pfMini(page, live, key) {
+  const box = el('div', { class: `pf-mini${live ? ' live' : ''}` });
+  box.appendChild(PagePreview.get(`pf:${key || ''}:${page.id}`, page));
   return box;
 }
 
@@ -245,7 +236,7 @@ function pfCard(pr) {
       return el('button', {
         class: 'pf-prev', title: running ? `Show ${p.name} on the panel` : `Edit ${p.name}`,
         onclick: () => (running ? edCommit((doc) => { doc.active = id; }, { noUndo: true }) : pfEditPage(id)),
-      }, pfMini(p, live), el('span', { class: 'pf-prev-name' }, el('b', {}, String(i + 1)), p.name));
+      }, pfMini(p, live, pr.id), el('span', { class: 'pf-prev-name' }, el('b', {}, String(i + 1)), p.name));
     }), pr.pages.length > 6 ? el('span', { class: 'pf-chip more' }, `+${pr.pages.length - 6}`) : null,
     !pr.pages.length ? el('button', { class: 'pf-empty-add', onclick: () => { pf.open = pr.id; render(); } },
       icon('fa-solid fa-plus', 'margin-right:6px'), 'Add the first page') : null),
