@@ -431,6 +431,18 @@
         for (let i = 0; i < 4; i++) later(300 + i * 380, () => puff('flash', 1, { x: b.x + b.facing * b.size * 0.3, y: petTop() + b.size * 0.36, always: true }));
         return start('snap', 1900, () => start('happy', 900));
       }
+      if (kind === 'runway') {
+        // A spotlight follows her down the runway, flashes on both sides,
+        // then a pose, a hair flip and a kiss at the end.
+        say('special', { force: true });
+        const end = b.x < W / 2 ? W * 0.8 : W * 0.2;
+        const spot = el('div', 'pfx-spot');
+        spot.style.width = `${b.size * 1.8}px`; spot.style.height = `${ground}px`; fx.append(spot);
+        for (let i = 0; i <= 90; i++) later(i * 60, () => { spot.style.left = `${b.x - b.size * 0.9}px`; });
+        later(5600, () => spot.remove());
+        for (let i = 0; i < 6; i++) later(350 + i * 420, () => puff('flash', 1, { x: b.x + (i % 2 ? 1 : -1) * b.size * 0.8, y: petTop() + b.size * 0.25, always: true }));
+        return start('walkTo', 0, () => { signature('hairflip'); later(1300, () => { signature('kiss'); }); }, { target: end, catwalk: true });
+      }
       if (kind === 'catwalk') {
         // Down the runway (as far as the panel allows), cameras flashing, then
         // the hair and the pose.

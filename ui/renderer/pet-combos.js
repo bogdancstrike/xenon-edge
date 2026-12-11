@@ -15,17 +15,17 @@
   P.COMBOS = [
     {
       id: 'photoshoot', name: 'Photo shoot', icon: 'fa-solid fa-camera',
-      cast: ['bruno', 'hana'],
-      blurb: 'Bruno chases the perfect shot, Hana, the neko idol, gives him every angle. He directs, she poses, they argue about lighting.',
+      cast: ['bruno', 'vivi'],
+      blurb: 'Bruno chases the perfect shot, Vivi, the fox-girl supermodel, gives him every angle. He directs, she poses, they argue about lighting.',
       scenes: { photo: 5, closeup: 3, chase: 2, talk: 3, dance: 2, highfive: 1, showoff: 2, selfie: 2, rest: 1, bow: 1 },
       lines: {
-        photo: [[['A', 'Give me fierce!'], ['B', 'Nya~ like this? ☆']], [['A', 'Chin up… perfect!'], ['B', 'My good side, please.']], [['A', 'Work it, work it!'], ['B', 'Like this?'], ['A', 'Magnifique!']]],
+        photo: [[['A', 'Give me fierce!'], ['B', 'Darling, I AM fierce.']], [['A', 'Chin up… perfect!'], ['B', 'My good side, please.']], [['A', 'Work it, work it!'], ['B', 'Like this?'], ['A', 'Magnifique!']]],
         closeup: [[['A', 'Closer… closer…'], ['B', 'Not the nose!']], [['A', 'Hold that smile!'], ['B', 'Cheeeese~']]],
-        talk: [[['B', 'Did you get my good side?'], ['A', 'You only have good sides.']], [['A', 'The light is perfect today.'], ['B', 'Because I am here.']], [['B', 'I want a magazine cover, nya!'], ['A', 'I’ll call Vogue. Woof.']]],
+        talk: [[['B', 'Did you get my good side?'], ['A', 'You only have good sides.']], [['A', 'The light is perfect today.'], ['B', 'Because I am here.']], [['B', 'I want the cover. Again.'], ['A', 'I’ll call Vogue. Woof.']]],
         chase: [[['B', 'No more photos!'], ['A', 'Just one more!']]],
         selfie: [[['B', 'Selfie time!'], ['A', 'Squeeze in!']]],
         showoff: [[['B', 'Watch this pose.'], ['A', 'Hold it, hold it!']]],
-        end: [[['B', 'Kira kira~ ♥'], ['A', 'That’s a wrap!']], [['A', 'Gorgeous. Next look!'], ['B', 'Coffee first.']]],
+        end: [[['B', 'Mwah~ ♥'], ['A', 'That’s a wrap!']], [['A', 'Gorgeous. Next look!'], ['B', 'Coffee first.']]],
       },
     },
     {
