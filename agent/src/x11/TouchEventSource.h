@@ -10,6 +10,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointF>
+#include <QSet>
 
 class QSocketNotifier;
 
@@ -44,6 +45,10 @@ private:
     };
 
     void onReadable();
+    // Xlib may already hold events it read during a round trip (setup,
+    // XIQueryDevice): the socket is then empty and the notifier never fires
+    // for them (B6). Handled on the next loop pass.
+    void drainQueued();
     void queryDevices();                              // (re)discover wch.cn valuator ranges
     bool collectDev(const void* xiDeviceInfo, Dev& out); // fill Dev from an XIDeviceInfo*
     void processRawTouch(void* rawEvent, int evtype);    // handle one XIRawEvent
@@ -53,8 +58,12 @@ private:
     int m_xiOpcode = 0;
     unsigned long m_root = 0;
     QSocketNotifier* m_notifier = nullptr;
-    QHash<int, Dev> m_devs;        // deviceid -> valuator ranges
-    QHash<int, QPointF> m_lastByTouch; // touchid -> last normalized pos (for End)
+    QHash<int, Dev> m_devs;        // slave deviceid -> valuator ranges
+    QSet<int> m_masters;           // master device ids: their raw events repeat a slave's (B5)
+    // Touch ids are per device, so contacts are keyed by (sourceid, touchid) (B5).
+    QHash<quint64, QPointF> m_lastByTouch; // key -> last normalized pos (for End)
+    QHash<quint64, int> m_ids;     // key -> the id we publish
+    int m_nextId = 1;
     QString m_error;
 };
 

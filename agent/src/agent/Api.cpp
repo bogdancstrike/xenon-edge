@@ -631,12 +631,16 @@ void Api::setTouchStreaming(bool on)
     if (on == m_touchStreaming)
         return;
     if (on) {
-        if (!m_touchStream)
+        // Connected once, when the reader is made: Qt refuses UniqueConnection
+        // for a lambda, so the old per-start connect never connected at all
+        // and XI2 touches never reached onTouchPoint on X11.
+        if (!m_touchStream) {
             m_touchStream = new TouchEventSource(this);
-        connect(m_touchStream, &TouchEventSource::touch, this,
-                [this](int id, TouchEventSource::Phase phase, double nx, double ny) {
-                    onTouchPoint(id, int(phase), nx, ny);
-                }, Qt::UniqueConnection);
+            connect(m_touchStream, &TouchEventSource::touch, this,
+                    [this](int id, TouchEventSource::Phase phase, double nx, double ny) {
+                        onTouchPoint(id, int(phase), nx, ny);
+                    });
+        }
         m_touchStreaming = m_touchStream->start();
     } else {
         if (m_touchStream)

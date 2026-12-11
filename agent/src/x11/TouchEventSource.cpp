@@ -2,6 +2,7 @@
 #include "x11/TouchEventSource.h"
 
 #include <QSocketNotifier>
+#include <QTimer>
 
 #include <X11/Xlib.h>
 #include <X11/extensions/XInput2.h>
@@ -73,7 +74,14 @@ bool TouchEventSource::start()
 
     m_notifier = new QSocketNotifier(ConnectionNumber(dpy), QSocketNotifier::Read, this);
     connect(m_notifier, &QSocketNotifier::activated, this, &TouchEventSource::onReadable);
+    drainQueued();
     return true;
+}
+
+void TouchEventSource::drainQueued()
+{
+    if (m_dpy && XEventsQueued(dpyOf(m_dpy), QueuedAlready) > 0)
+        QTimer::singleShot(0, this, &TouchEventSource::onReadable);
 }
 
 void TouchEventSource::stop()
@@ -88,7 +96,9 @@ void TouchEventSource::stop()
         m_dpy = nullptr;
     }
     m_devs.clear();
+    m_masters.clear();
     m_lastByTouch.clear();
+    m_ids.clear();
 }
 
 bool TouchEventSource::collectDev(const void* xiDeviceInfo, Dev& out)
@@ -138,11 +148,16 @@ bool TouchEventSource::collectDev(const void* xiDeviceInfo, Dev& out)
 void TouchEventSource::queryDevices()
 {
     m_devs.clear();
+    m_masters.clear();
     Display* dpy = dpyOf(m_dpy);
     int n = 0;
     XIDeviceInfo* infos = XIQueryDevice(dpy, XIAllDevices, &n);
     for (int i = 0; i < n; ++i) {
         const XIDeviceInfo& d = infos[i];
+        if (d.use == XIMasterPointer || d.use == XIMasterKeyboard) {
+            m_masters.insert(d.deviceid);
+            continue;
+        }
         if (!d.name || std::strstr(d.name, kTouchName) == nullptr)
             continue;
         Dev dev;
@@ -182,30 +197,35 @@ void TouchEventSource::normalizeXY(void* rawEvent, const Dev& dev, QPointF& io)
 void TouchEventSource::processRawTouch(void* rawEvent, int evtype)
 {
     auto* re = static_cast<XIRawEvent*>(rawEvent);
-    int devId = -1;
-    if (m_devs.contains(re->deviceid))
-        devId = re->deviceid;
-    else if (m_devs.contains(re->sourceid))
-        devId = re->sourceid;
-    if (devId < 0)
+    // A raw event arrives once from the slave and again through its master
+    // (deviceid = master, sourceid = slave): take the slave's only (B5).
+    if (m_masters.contains(re->deviceid))
+        return;
+    const int devId = re->sourceid;
+    if (!m_devs.contains(devId))
         return;
     const Dev dev = m_devs.value(devId);
-    const int touchId = re->detail;
+    const quint64 key = (quint64(quint32(devId)) << 32) | quint32(re->detail);
+
+    if (evtype == XI_RawTouchBegin || !m_ids.contains(key))
+        m_ids.insert(key, m_nextId++ & 0x7fffffff);
+    const int id = m_ids.value(key);
 
     if (evtype == XI_RawTouchEnd) {
         // End often carries no position; reuse the last one.
-        const QPointF last = m_lastByTouch.value(touchId, QPointF(-1, -1));
-        m_lastByTouch.remove(touchId);
+        const QPointF last = m_lastByTouch.value(key, QPointF(-1, -1));
+        m_lastByTouch.remove(key);
+        m_ids.remove(key);
         if (last.x() >= 0)
-            emit touch(touchId, Phase::End, last.x(), last.y());
+            emit touch(id, Phase::End, last.x(), last.y());
         return;
     }
 
-    QPointF norm = m_lastByTouch.value(touchId, QPointF(0.5, 0.5));
+    QPointF norm = m_lastByTouch.value(key, QPointF(0.5, 0.5));
     normalizeXY(re, dev, norm);
-    m_lastByTouch.insert(touchId, norm);
+    m_lastByTouch.insert(key, norm);
     const Phase phase = evtype == XI_RawTouchBegin ? Phase::Begin : Phase::Update;
-    emit touch(touchId, phase, norm.x(), norm.y());
+    emit touch(id, phase, norm.x(), norm.y());
 }
 
 void TouchEventSource::onReadable()
@@ -221,7 +241,7 @@ void TouchEventSource::onReadable()
 
         const int type = xe.xcookie.evtype;
         if (type == XI_HierarchyChanged)
-            queryDevices();
+            queryDevices();   // a round trip: events read meanwhile stay queued, and XPending sees them
         else if (type == XI_RawTouchBegin || type == XI_RawTouchUpdate || type == XI_RawTouchEnd)
             processRawTouch(xe.xcookie.data, type);
 

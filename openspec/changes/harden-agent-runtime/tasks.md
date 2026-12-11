@@ -19,9 +19,9 @@
 - [x] 3.3 Sensor interval = the minimum of the subscribers' requested intervals, clamped to 250..10000 ms
 
 ## 4. XI2 reader fixes (Tier 3 only)
-- [ ] 4.1 Drain `XEventsQueued(QueuedAlready)` after `start()` and after each `queryDevices()` (B6)
-- [ ] 4.2 Key contacts by (sourceid, touchid). Ignore events whose deviceid is a master device (B5)
-- [ ] 4.3 Remove the redundant lock-zone clause (B12)
+- [x] 4.1 Drain `XEventsQueued(QueuedAlready)` after `start()` and after each `queryDevices()` (B6) (`drainQueued()` after start; the read loop's XPending covers events queued during queryDevices)
+- [x] 4.2 Key contacts by (sourceid, touchid). Ignore events whose deviceid is a master device (B5) (masters from XIQueryDevice; published ids are per (sourceid, touchid); also fixed: the reader's signal was never connected, Qt refusing UniqueConnection for a lambda)
+- [x] 4.3 Remove the redundant lock-zone clause (B12) (already gone from `syncTouchStreaming`)
 
 ## 5. Edge identity
 - [x] 5.1 Agent `display.edge` RPC and event: on GNOME, call `org.gnome.Mutter.DisplayConfig.GetCurrentState` and match monitors whose vendor and product identify the Edge. Otherwise parse `/sys/class/drm/*/edid` (B10, AC-0.5)
