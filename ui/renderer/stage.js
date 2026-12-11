@@ -215,6 +215,7 @@
     board.classList.toggle('canvas', W.isCanvas(page));
     board.classList.toggle('portrait', !!(page && page._portrait));
     W.applyLook(board, page);
+    if (W.mountBackground) W.mountBackground(board, page);
     board.style.gridTemplateColumns = `repeat(${grid.cols}, minmax(0, 1fr))`;
     board.style.gridTemplateRows = `repeat(${grid.rows}, minmax(0, 1fr))`;
     // Tile elements are kept between renders (never moved in the DOM), so a
@@ -249,7 +250,7 @@
     for (const [id, el] of prev) {
       if (!els.has(id)) { if (el._unmount) el._unmount(); el.remove(); }
     }
-    for (const kid of [...board.children]) if (!els.has(kid.dataset.tile)) kid.remove();
+    for (const kid of [...board.children]) if (!els.has(kid.dataset.tile) && !kid.classList.contains('pbg')) kid.remove();
     board._tileEls = els;
     return els;
   };
@@ -687,7 +688,7 @@
       T('plugin:dev.edgeline.codenotch', 0, 4, 4, 2, { layout: 'single', provider: 'busiest', showWidgets: false }),
       T('cpu', 4, 4, 4, 2), T('github-repo', 8, 4, 4, 2, { repo: 'bogdancstrike/xenon-edge' }), T('clock', 12, 4, 4, 2, { uptime: false })] },
     // ------------------------------------------------------------ play
-    { id: 'gaming', name: 'Gaming', skin: 'neon', desc: 'GPU and CPU gauges, temperatures and Discord voice.', tiles: [
+    { id: 'gaming', name: 'Gaming', skin: 'neon', bg: { id: 'neon' }, desc: 'GPU and CPU gauges, temperatures and Discord voice.', tiles: [
       T('speedometer', 0, 0, 4, 3, { metric: 'gpu', label: 'GPU' }), T('speedometer', 4, 0, 4, 3, { metric: 'cpu', label: 'CPU' }),
       T('plugin:dev.edgeline.discord', 8, 0, 4, 6), T('flip-clock', 12, 0, 4, 2, { seconds: false }),
       T('gpu-temp', 0, 3, 2, 3), T('cpu-temp', 2, 3, 2, 3), T('vram', 4, 3, 2, 3), T('memory', 6, 3, 2, 3, { style: 'ring' }),
@@ -708,20 +709,20 @@
     { id: 'wellbeing', name: 'Wellbeing', skin: 'sage', desc: 'A breathing guide, habits, water and a goal.', tiles: [
       T('breathe', 0, 0, 5, 6), T('habits', 5, 0, 6, 4), T('water', 11, 0, 5, 4),
       T('goal', 5, 4, 6, 2, { label: 'Steps', current: 4200, target: 10000, step: 500 }), T('interval-timer', 11, 4, 5, 2)] },
-    { id: 'space', name: 'Space', skin: 'midnight', desc: 'The picture of the day, the moon and the sun.', tiles: [
+    { id: 'space', name: 'Space', skin: 'midnight', bg: { id: 'stars' }, look: { card: 'glass' }, desc: 'The picture of the day, the moon and the sun.', tiles: [
       T('nasa-apod', 0, 0, 10, 6), T('moon-phase', 10, 0, 6, 3), T('sun-times', 10, 3, 6, 3)] },
     { id: 'macro-deck', name: 'Macro Deck', skin: 'ocean', desc: 'Launch buttons, media and brightness.', tiles: [
       T('launcher', 0, 0, 12, 4), T('profiles', 12, 0, 4, 3), T('page-dots', 12, 3, 4, 1),
       T('media-controls', 0, 4, 4, 2), T('brightness-presets', 4, 4, 5, 2), T('night-mode', 9, 4, 3, 2), T('desktop-button', 12, 4, 4, 2)] },
-    { id: 'minimal-clock', name: 'Minimal Clock', skin: 'oled', desc: 'Just the time.', tiles: [
+    { id: 'minimal-clock', name: 'Minimal Clock', skin: 'oled', bg: { id: 'black' }, desc: 'Just the time.', tiles: [
       T('clock', 3, 1, 10, 4, { label: '', uptime: false })] },
-    { id: 'ambient', name: 'Ambient', skin: 'ember', desc: 'A new picture every day, the time and the weather.', tiles: [
+    { id: 'ambient', name: 'Ambient', skin: 'ember', bg: { id: 'aurora' }, look: { card: 'glass' }, desc: 'A new picture every day, the time and the weather.', tiles: [
       T('nasa-apod', 0, 0, 10, 6, { caption: false }), T('clock', 10, 0, 6, 3, { uptime: false, label: '' }), T('weather', 10, 3, 6, 3)] },
-    { id: 'night', name: 'Night', skin: 'midnight', desc: 'Dim, a large clock, the moon and a dimmer at hand.', tiles: [
+    { id: 'night', name: 'Night', skin: 'midnight', bg: { id: 'midnight' }, desc: 'Dim, a large clock, the moon and a dimmer at hand.', tiles: [
       T('clock', 0, 0, 8, 6, { seconds: false, uptime: false, label: '' }), T('moon-phase', 8, 0, 4, 3), T('date', 12, 0, 4, 3),
       T('brightness', 8, 3, 5, 3, { step: 5 }), T('night-mode', 13, 3, 3, 3)] },
     // ------------------------------------------------------------ canvas
-    { id: 'glass-cockpit', name: 'Glass Cockpit', skin: 'night', layout: 'canvas', desc: 'Canvas: big gauges and thermometers over a glow.', tiles: [
+    { id: 'glass-cockpit', name: 'Glass Cockpit', skin: 'night', bg: { id: 'ocean' }, look: { card: 'glass' }, layout: 'canvas', desc: 'Canvas: big gauges and thermometers over a glow.', tiles: [
       C('color-block', 0, 0, 320, 90, { kind: 'radial', a: '#2a1660', b: '#05060a', animate: true }),
       C('speedometer', 8, 6, 74, 78, glass({ metric: 'cpu', label: 'CPU' })), C('speedometer', 86, 6, 74, 78, glass({ metric: 'gpu', label: 'GPU' })),
       C('flip-clock', 166, 6, 90, 40, glass({ seconds: false })), C('multi-stat', 166, 50, 90, 34, glass({})),
@@ -747,20 +748,20 @@
   const P = (id) => `plugin:dev.edgeline.${id}`;
   W.TEMPLATES.push(
     // music
-    { id: 'music-lounge', name: 'Music Lounge', skin: 'forest', desc: 'Spotify, big, with its queue, a visualizer, the time and the weather.', tiles: [
+    { id: 'music-lounge', name: 'Music Lounge', skin: 'forest', bg: { id: 'forest' }, look: { card: 'glass' }, desc: 'Spotify, big, with its queue, a visualizer, the time and the weather.', tiles: [
       T(P('spotify'), 0, 0, 10, 4, { pane: 'both' }), T('clock', 10, 0, 6, 2, { uptime: false, label: '' }), T('weather', 10, 2, 6, 2),
       T('visualizer', 0, 4, 10, 2, { bars: 48 }), T('day-progress', 10, 4, 6, 2)] },
     { id: 'youtube-music', name: 'YouTube Music', skin: 'rose', desc: 'YouTube Music on a spinning record, a visualizer and a flip clock.', tiles: [
       T(P('ytmusic'), 0, 0, 9, 6, { artShape: 'vinyl' }), T('visualizer', 9, 0, 7, 3, { bars: 40 }),
       T('flip-clock', 9, 3, 4, 3, { seconds: false }), T('weather', 13, 3, 3, 3)] },
-    { id: 'listening-party', name: 'Listening Party', skin: 'midnight', desc: 'Spotify beside your Discord voice channel, with a visualizer and the time.', tiles: [
+    { id: 'listening-party', name: 'Listening Party', skin: 'midnight', bg: { id: 'nebula' }, look: { card: 'glass' }, desc: 'Spotify beside your Discord voice channel, with a visualizer and the time.', tiles: [
       T(P('spotify'), 0, 0, 6, 6, { pane: 'none' }), T(P('discord'), 6, 0, 6, 6, { priority: 'call' }),
       T('visualizer', 12, 0, 4, 3, { bars: 24, title: false }), T('flip-clock', 12, 3, 4, 3, { seconds: false })] },
     // work
     { id: 'slack-hq', name: 'Slack HQ', skin: 'porcelain', desc: 'Your Slack status, mentions and DMs next to tasks, the time and the month.', tiles: [
       T(P('slack'), 0, 0, 7, 6), T(P('notes'), 7, 0, 5, 6, { view: 'tasks', sort: 'priority', title: 'Today' }),
       T('clock', 12, 0, 4, 2, { uptime: false }), T('calendar', 12, 2, 4, 4)] },
-    { id: 'deep-work', name: 'Deep Work', skin: 'sage', desc: 'A focus timer, the day so far, tasks, your Slack status and quiet music.', tiles: [
+    { id: 'deep-work', name: 'Deep Work', skin: 'sage', bg: { id: 'paper' }, desc: 'A focus timer, the day so far, tasks, your Slack status and quiet music.', tiles: [
       T('pomodoro', 0, 0, 4, 4), T('day-progress', 0, 4, 4, 2), T(P('notes'), 4, 0, 6, 6, { view: 'tasks', sort: 'due' }),
       T(P('slack'), 10, 0, 6, 3, { showText: false }), T(P('spotify'), 10, 3, 6, 3, { pane: 'none', theme: 'panel' })] },
     { id: 'world-office', name: 'World Office', skin: 'sky', desc: 'Clocks for the team, the month, a release countdown and Slack.', tiles: [
@@ -768,24 +769,24 @@
     { id: 'team-hub', name: 'Team Hub', skin: 'slate', desc: 'Slack and Discord side by side, with every notification and the time.', tiles: [
       T(P('slack'), 0, 0, 6, 6), T(P('discord'), 6, 0, 6, 6, { priority: 'chat' }),
       T('notifications', 12, 0, 4, 4), T('clock', 12, 4, 4, 2, { uptime: false })] },
-    { id: 'ai-pair', name: 'AI Pair', skin: 'terminal', desc: 'Codenotch cards for every AI agent, a code to-do list, your repository and the machine.', tiles: [
+    { id: 'ai-pair', name: 'AI Pair', skin: 'terminal', bg: { id: 'matrix' }, look: { card: 'glass' }, desc: 'Codenotch cards for every AI agent, a code to-do list, your repository and the machine.', tiles: [
       T(P('codenotch'), 0, 0, 10, 3, { layout: 'cards' }), T(P('notes'), 0, 3, 5, 3, { view: 'tasks', notebook: 'Code', title: 'Code' }),
       T('github-repo', 5, 3, 5, 3, { repo: 'bogdancstrike/xenon-edge' }), T('sparklines', 10, 0, 6, 4), T('clock', 10, 4, 6, 2, { uptime: false })] },
     // everyday
     { id: 'launchpad', name: 'Launchpad', skin: 'slate', desc: 'A wall of launch buttons for apps, sites and scripts, with the time, weather and links.', tiles: [
       T('launcher', 0, 0, 10, 6, { layout: 'grid' }), T('clock', 10, 0, 6, 2, { uptime: false }), T('weather', 10, 2, 6, 2), T('quick-links', 10, 4, 6, 2)] },
-    { id: 'morning-coffee', name: 'Morning Coffee', skin: 'peach', desc: 'Weather, the month, music to wake up to, a thought and how the day is going.', tiles: [
+    { id: 'morning-coffee', name: 'Morning Coffee', skin: 'peach', bg: { id: 'sorbet' }, desc: 'Weather, the month, music to wake up to, a thought and how the day is going.', tiles: [
       T('weather', 0, 0, 5, 3, { days: 3 }), T('calendar', 0, 3, 5, 3), T(P('spotify'), 5, 0, 7, 4, { pane: 'none' }), T('quote', 5, 4, 7, 2),
       T('clock', 12, 0, 4, 3, { uptime: false }), T('day-progress', 12, 3, 4, 3)] },
     { id: 'kitchen', name: 'Kitchen', skin: 'linen', desc: 'Two timers, a sticky-note board for the shopping, the weather and music.', tiles: [
       T('timer', 0, 0, 4, 3), T('timer', 0, 3, 4, 3), T(P('notes'), 4, 0, 6, 6, { view: 'board', notebook: 'Kitchen' }),
       T('weather', 10, 0, 6, 3), T(P('spotify'), 10, 3, 6, 3, { pane: 'none' })] },
     // play
-    { id: 'game-night', name: 'Game Night', skin: 'cyber', desc: 'Discord voice, music, GPU and CPU speedometers and the network.', tiles: [
+    { id: 'game-night', name: 'Game Night', skin: 'cyber', bg: { id: 'haze' }, look: { card: 'glass' }, desc: 'Discord voice, music, GPU and CPU speedometers and the network.', tiles: [
       T(P('discord'), 0, 0, 7, 6, { priority: 'call' }), T(P('spotify'), 7, 0, 5, 3, { pane: 'none' }),
       T('speedometer', 7, 3, 3, 3, { metric: 'gpu', label: 'GPU' }), T('gpu-temp', 10, 3, 2, 3),
       T('flip-clock', 12, 0, 4, 2, { seconds: false }), T('net-graph', 12, 2, 4, 2), T('cpu-temp', 12, 4, 2, 2), T('vram', 14, 4, 2, 2)] },
-    { id: 'creator-studio', name: 'Creator Studio', skin: 'grape', desc: 'A stream timer, Discord, launch buttons for your scenes, music and the load.', tiles: [
+    { id: 'creator-studio', name: 'Creator Studio', skin: 'grape', bg: { id: 'sunset' }, look: { card: 'glass' }, desc: 'A stream timer, Discord, launch buttons for your scenes, music and the load.', tiles: [
       T('stopwatch', 0, 0, 6, 2), T(P('discord'), 0, 2, 6, 4, { style: 'compact' }),
       T('launcher', 6, 0, 6, 3, { layout: 'grid' }), T(P('spotify'), 6, 3, 6, 3, { pane: 'none' }),
       T('net-graph', 12, 0, 4, 3), T('cpu', 12, 3, 4, 3)] },
@@ -797,11 +798,11 @@
       T('gpu-detail', 0, 0, 8, 3), T('gpu', 0, 3, 8, 3), T('gpu-temp', 8, 0, 2, 3), T('vram', 10, 0, 2, 3),
       T('speedometer', 12, 0, 4, 3, { metric: 'gpu', label: 'GPU' }), T('power', 8, 3, 4, 3), T('fans', 12, 3, 4, 3)] },
     // canvas
-    { id: 'dj-booth', name: 'DJ Booth', skin: 'neon', layout: 'canvas', desc: 'Canvas: Spotify on a green glow, a visualizer and the time in glass.', tiles: [
+    { id: 'dj-booth', name: 'DJ Booth', skin: 'neon', bg: { id: 'synth' }, look: { card: 'glass' }, layout: 'canvas', desc: 'Canvas: Spotify on a green glow, a visualizer and the time in glass.', tiles: [
       C('color-block', 0, 0, 320, 90, { kind: 'linear', a: '#1db954', b: '#06120b', animate: true }),
       C(P('spotify'), 8, 6, 196, 78, glass({ pane: 'both', theme: 'art' })), C('visualizer', 210, 6, 102, 50, glass({ bars: 32, title: false })),
       C('flip-clock', 210, 60, 102, 24, glass({ seconds: false }))] },
-    { id: 'focus-flow', name: 'Focus Flow', skin: 'sage', layout: 'canvas', desc: 'Canvas: a focus timer, your tasks and quiet music on a calm green.', tiles: [
+    { id: 'focus-flow', name: 'Focus Flow', skin: 'sage', bg: { id: 'daylight' }, layout: 'canvas', desc: 'Canvas: a focus timer, your tasks and quiet music on a calm green.', tiles: [
       C('color-block', 0, 0, 320, 90, { kind: 'radial', a: '#24463a', b: '#0b1410', animate: true }),
       C('pomodoro', 8, 8, 68, 74, glass({ _text: '#e6f2ea' })), C(P('notes'), 82, 8, 110, 74, glass({ view: 'tasks' })),
       C(P('spotify'), 198, 8, 114, 74, glass({ pane: 'none', theme: 'panel' }))] },
@@ -867,6 +868,8 @@
     for (let n = 2; takenIds.includes(id); n++) id = `${tpl.id}-${n}`;
     return {
       id, name: tpl.name, skin: tpl.skin, orientation: 'landscape', inputLock: null,
+      ...(tpl.bg ? { bg: { speed: 1, dim: 0, ...tpl.bg } } : {}),
+      ...(tpl.look ? { look: { ...tpl.look } } : {}),
       ...(tpl.layout === 'canvas' ? { layout: 'canvas', grid: { cols: W.CANVAS.cols, rows: W.CANVAS.rows } } : { grid: { cols: 16, rows: 6 } }),
       tiles: tpl.tiles.map((t, i) => ({ id: `${t.plugin.replace(/^plugin:(?:[a-z0-9-]+\.)*/, '').slice(0, 26)}-${i + 1}`, plugin: t.plugin, x: t.x, y: t.y, w: t.w, h: t.h,
         props: JSON.parse(JSON.stringify(t.props || {})) })),

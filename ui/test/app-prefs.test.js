@@ -34,4 +34,7 @@ t('start mode policy', () => {
   assert.strictEqual(startsInDashboard(mergeAppPrefs({}, { startMode: 'last', lastDashboard: false })), false);
   assert.strictEqual(mergeAppPrefs({}, { startMode: 'sometimes' }).startMode, '');
 });
+assert.strictEqual(mergeAppPrefs({}, {}).bgMotion, 'battery'); n++;
+assert.strictEqual(mergeAppPrefs({}, { bgMotion: 'off' }).bgMotion, 'off'); n++;
+assert.strictEqual(mergeAppPrefs({ bgMotion: 'on' }, { bgMotion: 'sometimes' }).bgMotion, 'on'); n++;
 console.log(`app-prefs: ${n} checks passed`);

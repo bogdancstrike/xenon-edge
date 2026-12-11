@@ -9,6 +9,7 @@ const P = require('../renderer/palette');
 global.window = undefined;
 globalThis.EdgeWidgets = globalThis.EdgeWidgets || {};
 require('../renderer/widget-kit.js');
+require('../renderer/backgrounds.js');
 require('../renderer/stage.js');
 const W = globalThis.EdgeWidgets;
 
@@ -94,5 +95,25 @@ t('page accent: hue and lightness, clamped; skin own when unset', () => {
   assert.match(a.accent, /^#[0-9a-f]{6}$/);
   assert.strictEqual(a.on, '#111111');
   assert.strictEqual(W.lookAccent(W.lookOf({ look: { hue: 260, light: 32 } })).on, '#ffffff');
+});
+t('backgrounds: 20+ themes, unique ids, known groups, light and dark', () => {
+  assert.ok(W.BACKGROUNDS.length >= 20, `${W.BACKGROUNDS.length} backgrounds`);
+  assert.strictEqual(new Set(W.BACKGROUNDS.map((b) => b.id)).size, W.BACKGROUNDS.length);
+  for (const b of W.BACKGROUNDS) {
+    assert.ok(W.BG_GROUPS.includes(b.group), b.id);
+    assert.ok(b.kind === 'css' || b.kind === 'canvas', b.id);
+    if (b.kind === 'css') assert.ok(b.blobs >= 1 && b.blobs <= 4, b.id);
+  }
+  assert.ok(W.BACKGROUNDS.filter((b) => b.light).length >= 5);
+  assert.ok(W.BACKGROUNDS.some((b) => b.id === 'haze'), 'a purple one');
+  const css = fs.readFileSync(path.join(__dirname, '../renderer/backgrounds.css'), 'utf8');
+  for (const b of W.BACKGROUNDS) if (b.kind === 'css') assert.ok(css.includes(`.pbg-${b.id}`), `css for ${b.id}`);
+});
+t('page background: cleaned, clamped, none when unknown', () => {
+  assert.strictEqual(W.bgOf({}), null);
+  assert.strictEqual(W.bgOf({ bg: { id: 'nope' } }), null);
+  assert.deepStrictEqual(W.bgOf({ bg: { id: 'aurora' } }), { id: 'aurora', speed: 1, dim: 0 });
+  assert.deepStrictEqual(W.bgOf({ bg: { id: 'stars', speed: 2, dim: 99 } }), { id: 'stars', speed: 2, dim: 60 });
+  assert.strictEqual(W.bgOf({ bg: { id: 'stars', speed: 7 } }).speed, 1);
 });
 console.log(`palette: ${n} checks passed`);

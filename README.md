@@ -63,6 +63,7 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
   - [Portrait](#portrait)
   - [Desktop control](#desktop-control)
   - [Time Tracker](#time-tracker)
+  - [Animated backgrounds](#animated-backgrounds)
   - [Docker Monitor](#docker-monitor)
   - [Any monitor](#any-monitor)
   - [Settings and documentation](#settings-and-documentation)
@@ -302,6 +303,12 @@ Where does the day go? The **Time Tracker** widget counts how long each app has 
 <img src="docs/screenshots/panel-time-tracker.png" alt="Time Tracker tiles: today's donut, the week as stacked bars, top apps and a daily goal" width="100%">
 
 The *Screen Time* page template puts it together with a focus timer and your tasks.
+
+### Animated backgrounds
+
+26 backgrounds move quietly behind a page's tiles: minimal dark ones (Midnight, Black glow, Graphite, Carbon, Dots, Lines), colourful ones (Aurora, Nebula, Purple haze, Ocean, Sunset, Ember, Forest, Waves, Synthwave, Neon edge), light ones (Daylight, Paper, Clouds, Mint, Sorbet) and particles (Starfield, Snowfall, Fireflies, Bokeh, Code rain). Pick one per page in the editor, with a speed and a dim level; glass cards let it show through. They are cheap (compositor-only CSS, or a small canvas at 30 fps at most) and stop while the dashboard is hidden, with Reduce motion, and on battery unless you say otherwise. Sixteen page templates come with one.
+
+<img src="docs/screenshots/backgrounds-panel.png" alt="One page with four backgrounds: Purple haze, Synthwave, Aurora and Clouds" width="100%">
 
 ### Docker Monitor
 

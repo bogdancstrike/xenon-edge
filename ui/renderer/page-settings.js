@@ -297,6 +297,8 @@ function panelCard() {
       { note: orient === 'auto'
         ? 'Follows the screen: turn the Edge in Settings › Displays › Orientation and every page is laid out for portrait (touch turns with it).'
         : `Always ${orient}, whatever the screen's shape. Useful for a dashboard in a window or on another monitor.` }),
+    settingRow('Animated backgrounds', prefChips('bgMotion', [['on', 'Always move'], ['battery', 'Still on battery'], ['off', 'Always still']]),
+      { note: 'A page\'s background (page editor › Background). Moving ones stop anyway while the dashboard is hidden or Reduce motion is on.' }),
     settingRow('Cycle pages', prefSlider('rotateSec', 0, 600, 5, seconds),
       { note: 'Moves to the next page of the running profile on its own. A touch pauses it for a minute.' }),
     settingRow('Dim when idle', prefSlider('idleDimMin', 0, 120, 1, minutes),
@@ -356,7 +358,7 @@ function backupCard() {
       el('button', { class: 'btn btn-small', onclick: () => api.openConfigFolder() }, icon('fa-solid fa-folder-open', 'margin-right:7px'), 'Open the settings folder'),
       el('button', {
         class: 'btn btn-small',
-        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'desktop', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto' }); },
+        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'desktop', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery' }); },
       }, icon('fa-solid fa-rotate-left', 'margin-right:7px'), 'Reset to defaults')),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
     el('div', { class: 'set-msg' }, 'The export holds these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it.'),

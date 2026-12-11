@@ -9,7 +9,7 @@
 - [~] 2.1 `skin.schema.json`. 24 presets (8 or more light). Legacy theme migration (partial: 24 presets, 9 light; no `skin.schema.json` yet)
 - [~] 2.2 Appearance panel: accent hue and lightness sliders with live preview, card style, corner style, font, text size, density, spacing (AC-3.7) (partial: per page card style (6), corners (3), spacing (3), font (4), text size 85-130%, applied live to every tile; accent hue and lightness sliders per page with live preview, also for the app in Settings)
 - [ ] 2.3 `.edgeskin` import and export with validation and auto-correction report
-- [ ] 2.4 Background engine: shared WebGL2 shaders (mesh, aurora, particles), image, GIF, video. Pause rules (AC-3.6, AC-3.8)
+- [~] 2.4 Background engine: shared WebGL2 shaders (mesh, aurora, particles), image, GIF, video. Pause rules (AC-3.6, AC-3.8) (partial: 26 animated backgrounds per page (`renderer/backgrounds.js`, `backgrounds.css`): 21 compositor-only CSS (mesh blobs, aurora, waves, synthwave grid, patterns, 5 light) and 5 canvas particle ones capped at 30 fps and drawn at reduced resolution; speed and dim per page; paused while hidden, in thumbnails, with Reduce motion, and on battery or always per Settings; measured about +5% of one core on the reference machine. No WebGL, image, GIF or video yet)
 
 ## 3. UI kit v1
 - [ ] 3.1 Layout primitives: Card, Tile header, Stack, Grid (slot- and orientation-aware)

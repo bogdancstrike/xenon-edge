@@ -945,6 +945,9 @@ body.input-locked:not(.injecting) .pf-frame { pointer-events: none; }
   backdrop-filter: blur(16px) saturate(1.3);
   border-color: color-mix(in srgb, var(--text) 14%, transparent);
 }
+/* Over an animated background a backdrop blur would be redone every frame;
+   the backgrounds are soft already, so glass is a plain translucent fill. */
+#board.has-bg[data-card="glass"] .card { backdrop-filter: none; background: color-mix(in srgb, var(--card) 66%, transparent); }
 [data-card="outline"] .card { background: transparent; border: 1.5px solid var(--btn-line); }
 [data-card="elevated"] .card {
   border-color: transparent;

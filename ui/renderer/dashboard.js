@@ -460,8 +460,26 @@ const dashPrefs = (() => {
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.07);
     } catch { /* no audio */ }
   }
+  // Animated backgrounds stop while nobody can see them or when asked to.
+  let onBattery = false;
+  function bgTick() {
+    const motion = p.bgMotion || 'battery';
+    // Thumbnails (page strip, template gallery) are small previews: keep them still.
+    const thumb = PREVIEW && window.innerWidth < 600;
+    W.setBackgroundsPaused(document.hidden || thumb || !!p.reduceMotion || motion === 'off' || (motion === 'battery' && onBattery));
+  }
+  document.addEventListener('visibilitychange', bgTick);
+  window.addEventListener('resize', bgTick);
+  bgTick();
+  if (navigator.getBattery) {
+    navigator.getBattery().then((b) => {
+      const upd = () => { onBattery = !b.charging; bgTick(); };
+      b.addEventListener('chargingchange', upd); upd();
+    }).catch(() => {});
+  }
   function apply(next) {
     p = next || {};
+    bgTick();
     if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
     document.body.classList.toggle('hide-cursor', !!p.hideCursor);
     document.body.classList.toggle('reduce-motion', !!p.reduceMotion);

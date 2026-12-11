@@ -76,3 +76,5 @@ data, not a real account.
 | `docker-health.png` | Docker Monitor › Diagnostics: health and security checks with a score (sample data) |
 | `docker-history.png` | Docker Monitor › Diagnostics › History: CPU, memory, network, restarts (sample data) |
 | `docker-skins.png` | Docker Monitor in six skins: Black, Graphite, Abyss, Violet, Terminal, Light (sample data) |
+| `backgrounds-gallery.png` | The page editor's Background gallery: 26 animated backgrounds in four groups |
+| `backgrounds-panel.png` | One page with Purple haze, Synthwave, Aurora and Clouds (glass cards) |

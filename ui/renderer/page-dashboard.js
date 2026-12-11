@@ -866,6 +866,7 @@ function edPageSettings() {
               onchange: (e) => edMutPage((p) => { p.colors = { ...(p.colors || {}), [k]: e.target.value }; }),
             }), label))))
       : null,
+    edBackgroundField(page),
     turned ? el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
       el('span', { class: 'ed-dim' }, `${EW.isCanvas(page) ? 'Canvas' : 'Grid'}, turned. The layout type and grid size are set in the Landscape view.`)) : null,
     turned ? null : el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
@@ -914,6 +915,38 @@ function edOrientField(page) {
         onclick: () => edCommit((doc) => { const p = doc.pages.find((x) => x.id === stored.id); if (!p || !p.portrait) return false; delete p.portrait; }),
       }, icon('fa-solid fa-rotate-left', 'margin-right:6px'), 'Automatic') : null,
       hidden ? el('span', { class: 'ed-warn-chip' }, icon('fa-solid fa-eye-slash', 'margin-right:5px'), `${hidden} widget${hidden === 1 ? '' : 's'} did not fit`) : null));
+}
+
+// The page's animated background: a gallery (thumbnails move on hover), then
+// speed and dimming for the one chosen. Solid cards hide most of it, so a
+// tap makes them glass.
+function edBackgroundField(page) {
+  const bg = EW.bgOf(page);
+  const set = (patch) => edMutPage((p) => {
+    if (patch === null) { delete p.bg; return; }
+    p.bg = { ...(EW.bgOf(p) || { speed: 1, dim: 0 }), ...patch };
+  });
+  const opt = (id, name, thumb) => el('button', {
+    class: `bg-opt${(bg ? bg.id : '') === id ? ' on' : ''}`, title: name,
+    onclick: () => (id ? set({ id }) : set(null)),
+  }, thumb || el('span', { class: 'bg-none' }, icon('fa-solid fa-ban')), el('span', { class: 'bg-name' }, name));
+  const groups = EW.BG_GROUPS.map((g) => el('div', { class: 'bg-group' },
+    el('div', { class: 'bg-gname' }, g),
+    el('div', { class: 'bg-row' }, ...EW.BACKGROUNDS.filter((b) => b.group === g).map((b) => opt(b.id, b.name, EW.backgroundThumb(b.id))))));
+  const look = EW.lookOf(page);
+  return el('div', { class: 'ed-field bg-field' }, el('span', {}, 'Background'),
+    el('div', { class: 'bg-wrap' },
+      el('div', { class: 'bg-groups' }, el('div', { class: 'bg-group' }, el('div', { class: 'bg-gname' }, 'None'), el('div', { class: 'bg-row' }, opt('', 'Skin colour'))), ...groups),
+      bg ? el('div', { class: 'ed-inline bg-tune' },
+        el('span', { class: 'ed-dim' }, 'Speed'),
+        el('div', { class: 'seg' }, ...EW.BG_SPEEDS.map(([v, label]) => el('button', { class: `seg-btn${bg.speed === v ? ' on' : ''}`, onclick: () => set({ speed: v }) }, label))),
+        el('span', { class: 'ed-dim', style: 'margin-left:10px' }, 'Dim'),
+        el('input', { type: 'range', min: 0, max: 60, step: 5, value: bg.dim, 'data-default': 0, style: 'width:120px', onchange: (e) => set({ dim: Number(e.target.value) }) }),
+        el('span', { class: 'ed-dim' }, `${bg.dim}%`),
+        look.card === 'solid' || look.card === 'elevated'
+          ? el('button', { class: 'btn btn-small', style: 'margin-left:10px', title: 'Solid cards cover the background; glass lets it show through',
+              onclick: () => edMutPage((p) => { p.look = { ...EW.lookOf(p), card: 'glass' }; }) }, icon('fa-solid fa-wand-magic-sparkles', 'margin-right:6px'), 'Glass cards')
+          : null) : null));
 }
 
 // The page's accent: the skin's own, or a hue and lightness of your own. While a
