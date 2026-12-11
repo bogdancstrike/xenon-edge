@@ -60,6 +60,87 @@
       "default": true
     },
     {
+      "key": "unreadList",
+      "label": "Unreads widget: list below the count",
+      "type": "select",
+      "group": "Unreads",
+      "default": "both",
+      "options": [
+        [
+          "both",
+          "Messages and mentions"
+        ],
+        [
+          "dms",
+          "Direct messages"
+        ],
+        [
+          "mentions",
+          "Mentions"
+        ],
+        [
+          "none",
+          "Nothing, just the count"
+        ]
+      ]
+    },
+    {
+      "key": "latestCount",
+      "label": "Unreads widget: how many to list",
+      "type": "range",
+      "group": "Unreads",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "key": "mentionHours",
+      "label": "Mentions widget: show mentions from",
+      "type": "select",
+      "group": "Mentions",
+      "default": "0",
+      "options": [
+        [
+          "0",
+          "Any time"
+        ],
+        [
+          "4",
+          "The last 4 hours"
+        ],
+        [
+          "24",
+          "The last day"
+        ],
+        [
+          "168",
+          "The last week"
+        ]
+      ]
+    },
+    {
+      "key": "mentionChannels",
+      "label": "Mentions widget: only these channels (comma separated, empty for all)",
+      "type": "text",
+      "group": "Mentions",
+      "default": ""
+    },
+    {
+      "key": "focusStatus",
+      "label": "Focus widget: pausing also sets a status",
+      "type": "bool",
+      "group": "Focus",
+      "default": false
+    },
+    {
+      "key": "focusPreset",
+      "label": "Focus widget: that status (emoji code | text)",
+      "type": "text",
+      "group": "Focus",
+      "default": ":headphones: | Focus time"
+    },
+    {
       "key": "theme",
       "label": "Background",
       "type": "select",
@@ -116,6 +197,125 @@
       "type": "action",
       "name": "slack.control",
       "reason": "So the buttons can set your status, presence and pause notifications"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "unreads",
+      "name": "Slack · Unreads",
+      "icon": "fa-solid fa-inbox",
+      "description": "A big count of unread direct messages and today's mentions, with the latest few. Tap one to open it in Slack.",
+      "size": {
+        "min": [
+          2,
+          1
+        ],
+        "def": [
+          4,
+          2
+        ],
+        "max": [
+          8,
+          6
+        ]
+      },
+      "props": [
+        "unreadList",
+        "latestCount",
+        "showText",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ],
+      "defaults": {
+        "theme": "aubergine"
+      }
+    },
+    {
+      "id": "mentions",
+      "name": "Slack · Mentions",
+      "icon": "fa-solid fa-at",
+      "description": "Your latest mentions with the message text, filtered by channel with a tap. Tap one to open it in Slack.",
+      "size": {
+        "min": [
+          3,
+          1
+        ],
+        "def": [
+          5,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "mentionHours",
+        "mentionChannels",
+        "showText",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
+    },
+    {
+      "id": "status",
+      "name": "Slack · Status",
+      "icon": "fa-solid fa-face-smile",
+      "description": "Your status and big one-tap preset buttons (meeting, lunch, focus…), with a countdown until it clears.",
+      "size": {
+        "min": [
+          2,
+          1
+        ],
+        "def": [
+          6,
+          2
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "presets",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
+    },
+    {
+      "id": "focus",
+      "name": "Slack · Focus",
+      "icon": "fa-solid fa-bell-slash",
+      "description": "Pause Slack notifications with one tap, with a ring counting down, and switch between active and away.",
+      "size": {
+        "min": [
+          2,
+          1
+        ],
+        "def": [
+          4,
+          2
+        ],
+        "max": [
+          8,
+          6
+        ]
+      },
+      "props": [
+        "snoozes",
+        "focusStatus",
+        "focusPreset",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
     }
   ]
 }

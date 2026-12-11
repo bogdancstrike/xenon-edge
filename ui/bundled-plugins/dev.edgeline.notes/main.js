@@ -1,6 +1,9 @@
 // Notes & Tasks: to-do lists, notes and a sticky-note board on the panel.
 // One notebook (a storage key) can be shown by several tiles at once; every
 // change is written through storage and the other tiles redraw from it.
+// The same page draws the plugin's single widgets too: props.view names one
+// of WIDGETS (checklist, today, sticky, capture); anything else is the
+// original tile, whose own "view" setting picks tasks, notes or board.
 // SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 
@@ -17,6 +20,12 @@
   let listId = null;          // the task list shown
   let sheet = null;           // the open editor, if any
   let toastEl = null;
+  const WIDGETS = ['checklist', 'today', 'sticky', 'capture'];
+  const VIEW = () => (WIDGETS.includes(props.view) ? props.view : 'full');
+  // This tile's own choices (the list, the sticky note shown), kept in the
+  // shared store under a key of its own so they survive a restart.
+  let picks = {};
+  const pickKey = () => 'pick:' + String(E.tile || 'tile').slice(0, 60);
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const svg = (d, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
@@ -32,6 +41,9 @@
     kbd: 'M3 7h18v11H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10',
     minus: 'M5 12h14',
     edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+    left: 'M15 5l-7 7 7 7',
+    right: 'M9 5l7 7-7 7',
+    cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   };
 
   // ------------------------------------------------------------- storage
@@ -83,6 +95,9 @@
 
   function render() {
     applyLook();
+    const wv = VIEW();
+    document.documentElement.dataset.view = wv;
+    if (wv !== 'full') { renderWidget(wv); return; }
     const view = current();
     const scrollKeep = app.querySelector('.scroll');
     const top = scrollKeep ? scrollKeep.scrollTop : 0;
@@ -143,9 +158,13 @@
     return chips + progress + `<div class="scroll">${body}</div>`;
   }
 
-  function taskRow(t) {
-    const due = M.dueInfo(t.due);
+  function taskRow(t) { return rowHtml(t, {}); }
+
+  // o.list: show the task's list; o.noDue: leave the due day out (a heading says it).
+  function rowHtml(t, o) {
+    const due = o.noDue ? null : M.dueInfo(t.due);
     const meta = [];
+    if (o.list) { const l = doc.lists.find((x) => x.id === t.list); if (l) meta.push(`<span class="lst"><i class="dot" style="background:${l.color}"></i>${esc(l.name)}</span>`); }
     if (due) meta.push(`<span class="due ${due.cls}">${due.text}</span>`);
     if (t.pri) meta.push(`<span class="flag p${t.pri}">${svg(I.flag)}</span>`);
     return `<div class="task${t.done ? ' done' : ''}" data-task="${t.id}">
@@ -175,6 +194,212 @@
         ${n.body ? `<p>${esc(n.body)}</p>` : (!n.title ? '<p class="el-muted">Empty note</p>' : '')}
         <div class="when">${when(n.updated)}</div>
       </div>`).join('')}</div></div>`;
+  }
+
+
+  // ------------------------------------------------------------- single widgets
+
+  function renderWidget(v) {
+    const keep = app.querySelector('.scroll');
+    const top = keep ? keep.scrollTop : 0;
+    app.innerHTML = v === 'checklist' ? checklistView() : v === 'today' ? todayView() : v === 'sticky' ? stickyView() : captureView();
+    const sc = app.querySelector('.scroll');
+    if (sc) { sc.scrollTop = top; dragScroll(sc); }
+    if (v === 'sticky') fitSticky();
+  }
+
+  function savePicks() { E.storage.set(pickKey(), picks).catch(() => {}); }
+  async function loadPicks() {
+    try { const p = await E.storage.get(pickKey()); picks = p && typeof p === 'object' ? p : {}; } catch { picks = {}; }
+  }
+
+  // A ring of done / all; the label sits inside.
+  function ring(frac, label, cls = '') {
+    const C = 2 * Math.PI * 16;
+    const f = Math.max(0, Math.min(1, frac || 0));
+    return `<div class="ring${cls ? ' ' + cls : ''}"><svg viewBox="0 0 40 40"><circle class="rt" cx="20" cy="20" r="16"/>`
+      + (f > 0 ? `<circle class="ra" cx="20" cy="20" r="16" stroke-dasharray="${(C * f).toFixed(2)} ${C.toFixed(2)}"/>` : '') + `</svg><span>${label}</span></div>`;
+  }
+  const ago = (t) => {
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
+  };
+  const addRow = (label) => `<button class="task addrow" data-act="add">${svg(I.plus)}<span>${label}</span></button>`;
+
+  // The list a checklist shows: the one named in its settings, else the one
+  // picked on the widget, else the first.
+  function namedList() {
+    const n = String(props.listName || '').trim().toLowerCase();
+    return n ? doc.lists.find((l) => l.name.trim().toLowerCase() === n) : null;
+  }
+  const checklistList = () => namedList() || doc.lists.find((l) => l.id === picks.list) || doc.lists[0];
+
+  function checklistView() {
+    const list = checklistList();
+    listId = list.id;
+    const mine = doc.tasks.filter((t) => t.list === list.id);
+    const { open, done } = M.sortTasks(mine, props.sort);
+    const total = mine.length;
+    const canSwitch = !namedList() && doc.lists.length > 1;
+    const head = `<div class="whd">${ring(total ? done.length / total : 0, total ? `${done.length}/${total}` : '0', total && !open.length ? 'full' : '')}
+      <button class="wtitle" data-act="${canSwitch ? 'cl-next' : 'noop'}" ${canSwitch ? 'aria-label="Next list"' : ''}>
+        <b><i class="dot" style="background:${list.color}"></i><span>${esc(props.title || list.name)}</span>${canSwitch ? svg(I.right, 'i sm') : ''}</b>
+        <small>${open.length ? `${open.length} to do` : total ? 'All done' : 'No tasks yet'}${done.length ? ` · ${done.length} done` : ''}</small></button>
+      <button class="add" data-act="add" aria-label="Add a task">${svg(I.plus)}</button></div>`;
+    let body = open.map(taskRow).join('');
+    if (!open.length) body = total ? `<div class="empty small"><div class="big">🎉</div><div>All done!</div></div>` : `<div class="empty small"><div class="big">${svg(I.check)}</div><div>Nothing to do in ${esc(list.name)}.</div></div>`;
+    body += addRow('Add a task');
+    if (done.length && props.showDone !== false) body += `<div class="sect">Completed · ${done.length}<button data-act="clear-done">Clear</button></div>` + done.map(taskRow).join('');
+    return head + `<div class="scroll">${body}</div>`;
+  }
+
+  function todayView() {
+    const win = Math.max(0, Math.min(7, parseInt(props.dueWindow == null ? '1' : props.dueWindow, 10) || 0));
+    const now = new Date();
+    const tk = M.dayKey(now), lastK = M.dayKey(M.addDays(now, win));
+    const inScope = (t) => t.due && t.due <= lastK;
+    const open = doc.tasks.filter((t) => !t.done && inScope(t));
+    const doneToday = doc.tasks.filter((t) => t.done && inScope(t) && t.doneAt && M.dayKey(new Date(t.doneAt)) === tk);
+    const all = open.length + doneToday.length;
+    const byPri = (a, b) => b.pri - a.pri || a.order - b.order;
+    const groups = [];
+    const late = open.filter((t) => t.due < tk).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : byPri(a, b)));
+    if (late.length) groups.push({ h: 'Overdue', cls: 'late', items: late, due: true });
+    for (let d = 0; d <= win; d++) {
+      const k = M.dayKey(M.addDays(now, d));
+      const items = open.filter((t) => t.due === k).sort(byPri);
+      if (items.length) groups.push({ h: d === 0 ? 'Today' : M.dueInfo(k, now).text, cls: d === 0 ? 'today' : '', items });
+    }
+    const date = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const head = `<div class="whd">${ring(all ? doneToday.length / all : 0, all ? `${doneToday.length}/${all}` : svg(I.cal), all && !open.length ? 'full' : '')}
+      <div class="wtitle"><b><span>${win ? 'Due soon' : 'Today'}</span></b><small>${date} · ${open.length ? `${open.length} to do` : 'all clear'}</small></div>
+      <button class="add" data-act="add" aria-label="Add a task for today">${svg(I.plus)}</button></div>`;
+    let body = groups.map((g) => `<div class="sect ${g.cls}">${g.h} · ${g.items.length}</div>` + g.items.map((t) => rowHtml(t, { list: doc.lists.length > 1, noDue: !g.due })).join('')).join('');
+    if (!open.length) {
+      body = `<div class="empty small"><div class="big">${doneToday.length ? '🎉' : svg(I.cal)}</div><div>${doneToday.length ? 'All done for today!' : 'Nothing due.'}</div>`
+        + `${doneToday.length ? '' : '<div class="hint">Tasks with a due day show up here.</div>'}</div>`;
+    }
+    body += addRow('Add a task for today');
+    if (doneToday.length && props.showDone !== false) body += `<div class="sect">Done today · ${doneToday.length}</div>` + doneToday.map((t) => rowHtml(t, { list: doc.lists.length > 1 })).join('');
+    return head + `<div class="scroll">${body}</div>`;
+  }
+
+  // Sticky notes in the order they were made (their ids start with the time).
+  function stickyPicked() {
+    const list = [...doc.stickies].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    if (!list.length) return { list, s: null, i: -1 };
+    const mode = props.stickyShow || 'pick';
+    let s;
+    if (mode === 'top') s = list.reduce((m, x) => (x.z > m.z ? x : m));
+    else if (mode === 'newest') s = list[list.length - 1];
+    else s = list.find((x) => x.id === picks.sticky) || list.reduce((m, x) => (x.z > m.z ? x : m));
+    return { list, s, i: list.indexOf(s) };
+  }
+
+  function stickyView() {
+    const { list, s, i } = stickyPicked();
+    if (!s) {
+      return `<div class="one-wrap"><button class="one-sticky blank" data-act="st-add"><span class="big">${svg(I.plus)}</span><span>Add a sticky note</span></button></div>`;
+    }
+    const tilt = props.tilt !== false ? Math.max(-2.5, Math.min(2.5, s.rot)) : 0;
+    const nav = (props.stickyShow || 'pick') === 'pick' && list.length > 1;
+    const dots = list.length <= 12 ? list.map((x, j) => `<i class="${j === i ? 'on' : ''}" style="background:var(--sticky-${x.color})"></i>`).join('') : `<em>${i + 1}/${list.length}</em>`;
+    return `<div class="one-wrap"><div class="one-sticky" data-act="st-open" style="background:var(--sticky-${s.color});transform:rotate(${tilt}deg)">
+        <div class="ost${s.text ? '' : ' ph'}">${s.text ? esc(s.text) : 'Tap to write'}</div></div>
+      <div class="ost-bar">${nav ? `<button data-act="st-prev" aria-label="Previous sticky note">${svg(I.left)}</button><span class="dots">${dots}</span><button data-act="st-next" aria-label="Next sticky note">${svg(I.right)}</button>` : ''}
+        <button class="plus" data-act="st-add" aria-label="Add a sticky note">${svg(I.plus)}</button></div></div>`;
+  }
+
+  // The biggest text that fits the note.
+  function fitSticky() {
+    const el = app.querySelector('.ost');
+    if (!el || el.classList.contains('ph')) return;
+    const k = (+props.textSize || 100) / 100;
+    let lo = 12, hi = Math.round(Math.max(16, Math.min(110, H() * 0.24)) * k);
+    el.style.fontSize = hi + 'px';
+    if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) return;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      el.style.fontSize = mid + 'px';
+      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) lo = mid; else hi = mid;
+    }
+    el.style.fontSize = lo + 'px';
+  }
+
+  const captureListId = () => (namedList() || doc.lists[0]).id;
+  const CAP = {
+    task: { icon: I.tasks, label: 'Task', sub: () => `to ${esc((namedList() || doc.lists[0]).name)}` },
+    note: { icon: I.note, label: 'Note', sub: () => `${doc.notes.length} in notes` },
+    sticky: { icon: I.board, label: 'Sticky', sub: () => `${doc.stickies.length} on the board` },
+  };
+
+  function recentItems(n) {
+    const stamp = (id) => { const t = parseInt(String(id).slice(0, 8), 36); return t > 1.5e12 && t < 4e12 ? t : 0; };
+    return [
+      ...doc.tasks.map((t) => ({ kind: 'task', id: t.id, text: t.text, at: t.created || stamp(t.id), done: t.done })),
+      ...doc.notes.map((x) => ({ kind: 'note', id: x.id, text: x.title || x.body.split('\n')[0], at: x.updated || stamp(x.id) })),
+      ...doc.stickies.map((x) => ({ kind: 'sticky', id: x.id, text: x.text.split('\n')[0], at: stamp(x.id), color: x.color })),
+    ].filter((x) => x.at && x.text).sort((a, b) => b.at - a.at).slice(0, n);
+  }
+
+  function captureView() {
+    const to = ['task', 'note', 'sticky'].includes(props.captureTo) ? props.captureTo : 'ask';
+    const kinds = to === 'ask' ? ['task', 'note', 'sticky'] : [to];
+    const wide = W() > H() * 1.7;
+    const tight = H() < 200 || W() < 360;
+    const btns = `<div class="cap-btns n${kinds.length}">${kinds.map((k) => `<button class="cap cap-${k}" data-act="cap" data-to="${k}">
+        <span class="capi">${svg(I.plus)}</span><span class="capt"><b>${kinds.length === 1 ? `New ${CAP[k].label.toLowerCase()}` : CAP[k].label}</b>${tight ? '' : `<small>${CAP[k].sub()}</small>`}</span></button>`).join('')}</div>`;
+    const room = wide ? W() >= 560 : H() >= 330;
+    if (props.showRecent === false || !room) return `<div class="capw">${btns}</div>`;
+    const items = recentItems(wide ? Math.max(3, Math.floor((H() - 60) / 52)) : Math.max(2, Math.floor((H() - 220) / 52)));
+    const icon = { task: I.tasks, note: I.note, sticky: I.board };
+    const rows = items.length ? items.map((x) => `<button class="rec${x.done ? ' done' : ''}" data-act="rec" data-kind="${x.kind}" data-id="${x.id}">
+        <span class="reci"${x.color ? ` style="color:var(--sticky-${x.color})"` : ''}>${svg(icon[x.kind])}</span><span class="rect">${esc(x.text)}</span><span class="reca">${ago(x.at)}</span></button>`).join('')
+      : '<div class="hint">What you add shows up here.</div>';
+    return `<div class="capw ${wide ? 'row' : 'col'}">${btns}<div class="recent"><div class="sect">Added lately</div>${rows}</div></div>`;
+  }
+
+  function added(kind, item) {
+    if (!item) return;
+    const where = { tasks: 'Tasks', notes: 'Notes', stickies: 'the board' }[kind];
+    toast(`Added to ${where}`, () => mutate((d) => M.remove(d, kind, (x) => x.id === item.id)));
+  }
+
+  function widgetClick(t) {
+    switch (t.dataset.act) {
+      case 'add':
+        if (VIEW() === 'checklist') openTask(null, { list: checklistList().id });
+        else if (VIEW() === 'today') openTask(null, { due: M.dayKey(new Date()), list: activeList().id });
+        return true;
+      case 'cl-next': {
+        const i = doc.lists.findIndex((l) => l.id === checklistList().id);
+        picks.list = doc.lists[(i + 1) % doc.lists.length].id;
+        savePicks();
+        render();
+        return true;
+      }
+      case 'st-prev': case 'st-next': {
+        const { list, i } = stickyPicked();
+        if (list.length) { picks.sticky = list[(i + (t.dataset.act === 'st-next' ? 1 : -1) + list.length) % list.length].id; savePicks(); render(); }
+        return true;
+      }
+      case 'st-open': { const { s } = stickyPicked(); if (s) openSticky(s.id); return true; }
+      case 'st-add': openSticky(null, true, { onAdded: (s) => { if ((props.stickyShow || 'pick') === 'pick') { picks.sticky = s.id; savePicks(); render(); } } }); return true;
+      case 'cap': {
+        const k = t.dataset.to;
+        if (k === 'task') openTask(null, { list: captureListId(), onAdded: (x) => added('tasks', x) });
+        else if (k === 'note') openNote(null, { onAdded: (x) => added('notes', x) });
+        else openSticky(null, true, { onAdded: (x) => added('stickies', x) });
+        return true;
+      }
+      case 'rec': {
+        const id = t.dataset.id;
+        if (t.dataset.kind === 'task') openTask(id); else if (t.dataset.kind === 'note') openNote(id); else openSticky(id);
+        return true;
+      }
+      case 'noop': return true;
+      default: return false;
+    }
   }
 
   // ------------------------------------------------------------- board
@@ -276,6 +501,7 @@
       return;
     }
     if (t.dataset.note) { openNote(t.dataset.note); return; }
+    if (VIEW() !== 'full' && widgetClick(t)) return;
     const row = t.closest('[data-task]');
     switch (t.dataset.act) {
       case 'add': {
@@ -534,10 +760,11 @@
     return box;
   }
 
-  function openTask(id) {
+  // pre: for a new task, its list and due day, and onAdded(task) once saved.
+  function openTask(id, pre = {}) {
     const t = id ? doc.tasks.find((x) => x.id === id) : null;
     if (id && !t) return;
-    const st = { pri: t ? t.pri : 0, due: t ? t.due : null, list: t ? t.list : activeList().id };
+    const st = { pri: t ? t.pri : 0, due: t ? t.due : (pre.due || null), list: t ? t.list : (pre.list || activeList().id) };
     const text = makeField({ value: t ? t.text : '', placeholder: 'What needs doing?' });
     const today = new Date();
     const dk = (n) => M.dayKey(M.addDays(today, n));
@@ -555,7 +782,10 @@
         const v = text.text.trim();
         if (!v) { if (t) removeWithUndo('tasks', t.id, 'Task deleted'); return true; }
         if (t) mutate((d) => { const x = d.tasks.find((y) => y.id === t.id); if (x) Object.assign(x, { text: v.slice(0, 500), pri: st.pri, due: st.due, list: st.list }); });
-        else { listId = st.list; mutate((d) => { M.addTask(d, { list: st.list, text: v, pri: st.pri, due: st.due }); }); }
+        else {
+          listId = st.list;
+          mutate((d) => M.addTask(d, { list: st.list, text: v, pri: st.pri, due: st.due })).then((x) => { if (pre.onAdded) pre.onAdded(x); });
+        }
         return true;
       },
       onDelete: t ? () => removeWithUndo('tasks', t.id, 'Task deleted') : null,
@@ -589,7 +819,7 @@
 
   const noteSwatches = () => M.NOTE_COLORS.map((c) => ({ value: c, swatch: c === 'plain' ? 'var(--edgeline-card, #16181d)' : `var(--sticky-${c})`, label: c }));
 
-  function openNote(id) {
+  function openNote(id, pre = {}) {
     const n = id ? doc.notes.find((x) => x.id === id) : null;
     if (id && !n) return;
     const st = { color: n ? n.color : 'plain', pinned: n ? n.pinned : false };
@@ -609,15 +839,21 @@
         if (!tv && !bv) { if (n) removeWithUndo('notes', n.id, 'Note deleted'); return true; }
         const rec = { title: tv, body: bv, color: st.color, pinned: st.pinned, updated: Date.now() };
         if (n) mutate((d) => { const x = d.notes.find((y) => y.id === n.id); if (x) Object.assign(x, rec); });
-        else mutate((d) => { if (d.notes.length < 500) d.notes.push({ id: M.uid(), ...rec }); });
+        else {
+          mutate((d) => { if (d.notes.length >= 500) return null; const x = { id: M.uid(), ...rec }; d.notes.push(x); return x; })
+            .then((x) => { if (x && pre.onAdded) pre.onAdded(x); });
+        }
         return true;
       },
       onDelete: n ? () => removeWithUndo('notes', n.id, 'Note deleted') : null,
     });
   }
 
-  function openSticky(id, fresh) {
-    const s = doc.stickies.find((x) => x.id === id);
+  // With no id: a new sticky note, made only when saved with some text
+  // (the single widgets use this; the board makes its note first).
+  function openSticky(id, fresh, pre = {}) {
+    const fill = props.stickyColor && props.stickyColor !== 'cycle' ? props.stickyColor : M.COLORS[doc.stickies.length % M.COLORS.length];
+    const s = id ? doc.stickies.find((x) => x.id === id) : { text: '', color: fill, fs: 22 };
     if (!s) return;
     const st = { color: s.color, fs: s.fs };
     const text = makeField({ value: s.text, placeholder: 'Write on the sticky note…', multiline: true, max: 600 });
@@ -636,10 +872,15 @@
       title: fresh ? 'New sticky note' : 'Sticky note', fields: [text], options: box,
       onSave: () => {
         const v = text.text.replace(/\s+$/, '');
+        if (!id) {
+          if (v) mutate((d) => { if (d.stickies.length >= 120) return null; const x = M.addSticky(d, { color: st.color }); Object.assign(x, { text: v, fs: st.fs }); return x; })
+            .then((x) => { if (x && pre.onAdded) pre.onAdded(x); });
+          return true;
+        }
         mutate((d) => { const x = d.stickies.find((y) => y.id === id); if (x) Object.assign(x, { text: v, color: st.color, fs: st.fs }); });
         return true;
       },
-      onDelete: () => removeWithUndo('stickies', id, 'Sticky note deleted'),
+      onDelete: id ? () => removeWithUndo('stickies', id, 'Sticky note deleted') : null,
     });
   }
 
@@ -655,13 +896,17 @@
       if (k !== key) { key = k; lastJson = ''; load(); } else render();
     });
     E.onSlot(() => render());
-    E.storage.onChange((m) => { if (!m || m.key === null || m.key === key) load(); });
+    E.storage.onChange((m) => {
+      if (m && m.key === pickKey()) { loadPicks().then(render); return; }
+      if (!m || m.key === null || m.key === key) load();
+    });
     addEventListener('resize', () => render());
     // Due labels follow the day.
     let day = M.dayKey(new Date());
     setInterval(() => { const d = M.dayKey(new Date()); if (d !== day) { day = d; render(); } }, 60000);
     tab = views()[0];
     render();
+    await loadPicks();
     await load();
   });
 }());

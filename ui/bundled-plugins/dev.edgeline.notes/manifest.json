@@ -12,26 +12,32 @@
   "storage": { "scope": "plugin" },
   "size": { "min": [3, 2], "def": [6, 4], "max": [16, 6] },
   "props": [
-    { "key": "view", "label": "Show", "type": "select", "group": "Content", "default": "all",
-      "options": [["all", "Tasks, notes and board (tabs)"], ["tasks", "Tasks"], ["notes", "Notes"], ["board", "Sticky board"]] },
-    { "key": "notebook", "label": "Notebook", "type": "text", "group": "Content", "default": "Main",
-      "help": "Tiles with the same notebook name show the same tasks and notes." },
+    { "key": "view", "label": "Show", "type": "select", "group": "Content", "default": "all", "options": [["all", "Tasks, notes and board (tabs)"], ["tasks", "Tasks"], ["notes", "Notes"], ["board", "Sticky board"]] },
+    { "key": "notebook", "label": "Notebook", "type": "text", "group": "Content", "default": "Main", "help": "Tiles with the same notebook name show the same tasks and notes." },
     { "key": "title", "label": "Title", "type": "text", "group": "Content", "default": "" },
-    { "key": "sort", "label": "Sort tasks", "type": "select", "group": "Tasks", "default": "manual",
-      "options": [["manual", "As added"], ["priority", "Priority first"], ["due", "Due date first"]] },
+    { "key": "sort", "label": "Sort tasks", "type": "select", "group": "Tasks", "default": "manual", "options": [["manual", "As added"], ["priority", "Priority first"], ["due", "Due date first"]] },
     { "key": "showDone", "label": "Show completed tasks", "type": "bool", "group": "Tasks", "default": true },
     { "key": "rowDelete", "label": "Delete button on each task", "type": "bool", "group": "Tasks", "default": true },
     { "key": "confirmClear", "label": "Ask before clearing completed", "type": "bool", "group": "Tasks", "default": true },
-    { "key": "stickyColor", "label": "New sticky colour", "type": "select", "group": "Board", "default": "cycle",
-      "options": [["cycle", "Take turns"], ["yellow", "Yellow"], ["pink", "Pink"], ["blue", "Blue"], ["green", "Green"], ["orange", "Orange"], ["purple", "Purple"]] },
+    { "key": "listName", "label": "Checklist and Quick add: the list (empty for the first)", "type": "text", "group": "Tasks", "default": "", "help": "The name of a task list. Leave empty to use the first list, or the one picked on the widget." },
+    { "key": "dueWindow", "label": "Due today widget: show tasks due", "type": "select", "group": "Tasks", "default": "1", "options": [["0", "Today (and overdue)"], ["1", "Today and tomorrow"], ["7", "In the next 7 days"]] },
+    { "key": "stickyColor", "label": "New sticky colour", "type": "select", "group": "Board", "default": "cycle", "options": [["cycle", "Take turns"], ["yellow", "Yellow"], ["pink", "Pink"], ["blue", "Blue"], ["green", "Green"], ["orange", "Orange"], ["purple", "Purple"]] },
     { "key": "tilt", "label": "Tilt sticky notes", "type": "bool", "group": "Board", "default": true },
+    { "key": "stickyShow", "label": "Sticky note widget: show", "type": "select", "group": "Board", "default": "pick", "options": [["pick", "The one picked with the arrows"], ["top", "The one on top of the board"], ["newest", "The newest"]] },
+    { "key": "captureTo", "label": "Quick add widget: add", "type": "select", "group": "Quick add", "default": "ask", "options": [["ask", "Task, note or sticky (three buttons)"], ["task", "Tasks"], ["note", "Notes"], ["sticky", "Sticky notes"]] },
+    { "key": "showRecent", "label": "Quick add widget: list what was added last", "type": "bool", "group": "Quick add", "default": true },
     { "key": "textSize", "label": "Text size", "type": "range", "group": "Look", "min": 80, "max": 150, "step": 5, "unit": "%", "default": 100 },
     { "key": "accent", "label": "Accent", "type": "color", "group": "Look", "default": "" },
-    { "key": "keyboard", "label": "Touch keyboard layout", "type": "select", "group": "Keyboard", "default": "qwerty",
-      "options": [["qwerty", "QWERTY"], ["qwertz", "QWERTZ"], ["azerty", "AZERTY"]] },
+    { "key": "keyboard", "label": "Touch keyboard layout", "type": "select", "group": "Keyboard", "default": "qwerty", "options": [["qwerty", "QWERTY"], ["qwertz", "QWERTZ"], ["azerty", "AZERTY"]] },
     { "key": "keySound", "label": "Key click sound", "type": "bool", "group": "Keyboard", "default": false }
   ],
   "permissions": [
     { "type": "storage", "mb": 4, "reason": "To keep your tasks, notes and sticky notes" }
+  ],
+  "widgets": [
+    { "id": "checklist", "name": "Notes · Checklist", "icon": "fa-solid fa-list-check", "description": "One task list with a progress ring: tick with a tap, + to add, − to remove. Tap the list name to switch lists.", "size": {"min": [2, 2], "def": [4, 4], "max": [8, 6]}, "props": ["notebook", "listName", "title", "sort", "showDone", "rowDelete", "confirmClear", "textSize", "accent", "keyboard", "keySound"] },
+    { "id": "today", "name": "Notes · Due today", "icon": "fa-solid fa-calendar-day", "description": "Tasks due today, overdue and coming up, from every list, with how many are done today.", "size": {"min": [3, 2], "def": [4, 4], "max": [8, 6]}, "props": ["notebook", "dueWindow", "showDone", "textSize", "accent", "keyboard", "keySound"] },
+    { "id": "sticky", "name": "Notes · Sticky note", "icon": "fa-solid fa-note-sticky", "description": "One sticky note from the board, big. Flip between notes with the arrows; tap to edit.", "size": {"min": [2, 2], "def": [3, 3], "max": [8, 6]}, "props": ["notebook", "stickyShow", "stickyColor", "tilt", "textSize", "keyboard", "keySound"] },
+    { "id": "capture", "name": "Notes · Quick add", "icon": "fa-solid fa-pen-to-square", "description": "Big buttons to jot down a task, a note or a sticky note with the touch keyboard, and what you added last.", "size": {"min": [3, 2], "def": [4, 3], "max": [8, 6]}, "props": ["notebook", "captureTo", "listName", "stickyColor", "showRecent", "textSize", "accent", "keyboard", "keySound"] }
   ]
 }
