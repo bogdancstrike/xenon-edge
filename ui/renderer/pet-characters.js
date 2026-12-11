@@ -762,7 +762,8 @@
           <path d="M44 78 Q60 92 76 78" stroke="#2B2D38" stroke-width="1.6" fill="none" /></g>
         <g class="pet-armL"><ellipse cx="43" cy="94" rx="4.6" ry="7" class="c1" /><ellipse cx="43" cy="100" rx="4" ry="2.4" class="c2" /></g>
         <g class="pet-armR"><ellipse cx="77" cy="94" rx="4.6" ry="7" class="c1" /><ellipse cx="77" cy="100" rx="4" ry="2.4" class="c2" /></g>
-        <g class="pet-cam"><rect x="50" y="84" width="20" height="13" rx="2.6" fill="#2B2D38" /><rect x="54" y="81.5" width="7" height="3.6" rx="1.2" fill="#2B2D38" />
+        <g class="pet-laptop"><path d="M44 99 L76 99 L80 104 L40 104 Z" fill="#9AA3B2" /><rect x="47" y="84" width="26" height="15.5" rx="1.6" fill="#2B2F3A" /><rect x="49" y="86" width="22" height="11.5" rx=".8" fill="#0E1A12" /><g class="pet-code" stroke-width="1.1" stroke-linecap="round"><path d="M51 88.5 h8" stroke="#3DDC84" /><path d="M53 90.8 h11" stroke="#8AB4F8" /><path d="M53 93.1 h6" stroke="#F0B232" /><path d="M51 95.4 h9" stroke="#3DDC84" /></g></g>
+                <g class="pet-cam"><rect x="50" y="84" width="20" height="13" rx="2.6" fill="#2B2D38" /><rect x="54" y="81.5" width="7" height="3.6" rx="1.2" fill="#2B2D38" />
           <circle cx="60" cy="90.5" r="4.6" fill="#55607A" /><circle cx="60" cy="90.5" r="2.6" fill="#0E1624" /><circle cx="61" cy="89.4" r=".9" fill="#9FB4D6" /><rect x="65" y="85.6" width="3" height="2" rx=".6" fill="#FFD36E" /></g>
         <g class="pet-head">
           <g class="pet-earL"><path d="M40 42 L35 14 L56 31 Z" class="c1" /><path d="M42 37 L39 21 L52 32 Z" fill="#FFC2A8" /></g>
@@ -820,16 +821,98 @@
           <path d="M57.6 70.2 Q60 71.6 62.4 70.2" stroke="#D7263D" stroke-width=".9" fill="none" opacity=".55" />
         </g>`,
     },
+
+    dan: {
+      name: 'Bog', kind: 'Photographer & software engineer', gender: 'm', voice: 'hey', accessory: 'none', special: 'hotfix', anime: true,
+      traits: { playful: 60, lazy: 30, grumpy: 35, chatty: 65, speed: 105 },
+      blurb: 'Sharp navy shirt, linen trousers, a watch, a camera in one hand and a laptop in the other. Shoots portraits, ships to prod, breaks it, swears, fixes it, celebrates.',
+      palettes: [
+        { id: 'dark', label: 'Dark hair', c1: '#2B211C', c2: '#F4D7C4', c3: '#1F2A44' },
+        { id: 'black', label: 'Black hair', c1: '#15131A', c2: '#F1D2BE', c3: '#1F2A44' },
+        { id: 'brown', label: 'Brown hair', c1: '#5A3E2B', c2: '#F6DCCB', c3: '#22324F' },
+        { id: 'olive', label: 'Olive shirt', c1: '#2B211C', c2: '#F4D7C4', c3: '#3B4A2F' },
+        { id: 'white', label: 'White shirt', c1: '#2B211C', c2: '#F4D7C4', c3: '#E9E6E1' },
+      ],
+      anchor: { head: [60, 22], eyes: [60, 50, 8], neck: [60, 72, 12], headR: 20 },
+      svg: () => `
+        <g class="pet-tail"><circle cx="60" cy="100" r=".01" fill="none" /></g>
+        <g class="pet-legL"><rect x="49" y="96" width="9" height="13" rx="3" fill="#D9CFBE" /><path d="M53.5 97 v11" stroke="#BFB39F" stroke-width=".8" /><path d="M47.5 112 Q48 107.5 53.5 107.5 Q58.5 107.5 58.5 112 Z" fill="#3A3330" /></g>
+        <g class="pet-legR"><rect x="62" y="96" width="9" height="13" rx="3" fill="#D9CFBE" /><path d="M66.5 97 v11" stroke="#BFB39F" stroke-width=".8" /><path d="M61.5 112 Q61.5 107.5 66.5 107.5 Q72 107.5 72.5 112 Z" fill="#3A3330" /></g>
+        <g class="pet-body"><path d="M47 96 C 46 84, 48 75, 60 73 C 72 75, 74 84, 73 96 Z" class="c3" />
+          <path d="M55 73.4 Q60 76.6 65 73.4 L64.4 76.2 Q60 78.6 55.6 76.2 Z" class="c3" /><path d="M55 73.4 Q60 76.6 65 73.4" stroke="#000" stroke-opacity=".25" stroke-width=".8" fill="none" />
+          <path d="M60 77 V96" stroke="#000" stroke-opacity=".25" stroke-width=".9" /><g fill="#F2F2F2"><circle cx="61.4" cy="80.5" r=".85" /><circle cx="61.4" cy="85.3" r=".85" /><circle cx="61.4" cy="90.1" r=".85" /></g>
+          <path d="M47 95 Q60 98 73 95" stroke="#8C7F6C" stroke-width="1.6" fill="none" /></g>
+        <g class="pet-armL"><path d="M48 77 C 44 80, 43 84, 43.5 87" stroke="var(--c3)" stroke-width="6" fill="none" stroke-linecap="round" /><path d="M43.5 87 L44 95" stroke="var(--c2)" stroke-width="4" stroke-linecap="round" /><rect x="41.4" y="90" width="5.2" height="2.6" rx="1" fill="#111" /><circle cx="44" cy="96.5" r="2.3" class="c2" /></g>
+        <g class="pet-armR"><path d="M72 77 C 76 80, 77 84, 76.5 87" stroke="var(--c3)" stroke-width="6" fill="none" stroke-linecap="round" /><path d="M76.5 87 L76 95" stroke="var(--c2)" stroke-width="4" stroke-linecap="round" /><circle cx="76" cy="96.5" r="2.3" class="c2" /></g>
+        <g class="pet-laptop"><path d="M44 97 L76 97 L80 102 L40 102 Z" fill="#9AA3B2" /><rect x="47" y="82" width="26" height="15.5" rx="1.6" fill="#2B2F3A" /><rect x="49" y="84" width="22" height="11.5" rx=".8" fill="#0E1A12" /><g class="pet-code" stroke-width="1.1" stroke-linecap="round"><path d="M51 86.5 h8" stroke="#3DDC84" /><path d="M53 88.8 h11" stroke="#8AB4F8" /><path d="M53 91.1 h6" stroke="#F0B232" /><path d="M51 93.4 h9" stroke="#3DDC84" /></g></g>
+        <g class="pet-cam"><rect x="51" y="83" width="18" height="12" rx="2.4" fill="#22252D" /><rect x="54.5" y="80.8" width="6" height="3.2" rx="1" fill="#22252D" /><circle cx="60" cy="89" r="4.2" fill="#55607A" /><circle cx="60" cy="89" r="2.4" fill="#0E1624" /><circle cx="61" cy="88" r=".8" fill="#9FB4D6" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><ellipse cx="40.6" cy="52" rx="3" ry="4.4" class="c2" /></g>
+          <g class="pet-earR"><ellipse cx="79.4" cy="52" rx="3" ry="4.4" class="c2" /></g>
+          <path d="M42 50 C 42 62, 49 70, 60 70 C 71 70, 78 62, 78 50 C 78 38, 70 31, 60 31 C 50 31, 42 38, 42 50 Z" class="c2" />
+          <path d="M41.5 50 C 40 36, 48 25, 61 24 C 66 18, 75 21, 77 27 C 81 32, 80 42, 78.5 50 C 77 44, 76 40, 73 37 C 66 38, 58 36, 53 33 C 50 37, 46 40, 43.5 44 Z" class="c1" />
+          <path d="M55 28 C 60 23, 68 22, 74 26" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="1.4" fill="none" />
+          ${eyes(52.5, 67.5, 52, 3.7, 4.8, 'var(--c2)')}
+          ${brows(52.5, 67.5, 45)}
+          <path d="M48 44.6 L56 45.4 M72 44.6 L64 45.4" stroke="var(--c1)" stroke-width="1.8" stroke-linecap="round" />
+          ${cheeks(47, 73, 59, 3)}
+          <path d="M60 54 Q58.6 58 60.4 58.6" stroke="#C99A82" stroke-width="1" fill="none" stroke-linecap="round" />
+          <path d="M51 62 C 54 67.5, 66 67.5, 69 62 C 66 69.5, 54 69.5, 51 62 Z" fill="#3B2E27" opacity=".16" />
+          <g class="pet-mouth" transform="translate(60 63)">${MOUTHS}</g>
+        </g>`,
+    },
+
+    mia: {
+      name: 'Mia', kind: 'Model & dancer', gender: 'f', voice: 'hii', accessory: 'none', special: 'dancefloor', vain: true, anime: true,
+      traits: { playful: 75, lazy: 30, grumpy: 30, chatty: 80, speed: 105 },
+      blurb: 'Long caramel hair, a white tied top, denim shorts and a stack of bracelets. Poses like the camera loves her (it does) and turns any floor into a dance floor.',
+      palettes: [
+        { id: 'caramel', label: 'Caramel', c1: '#7A5236', c2: '#F6DCCB', c3: '#C79A6B' },
+        { id: 'brunette', label: 'Brunette', c1: '#3E2A20', c2: '#F4D6C4', c3: '#8A5E42' },
+        { id: 'honey', label: 'Honey', c1: '#A8753F', c2: '#F8E0CF', c3: '#E2B57C' },
+        { id: 'auburn', label: 'Auburn', c1: '#7B3A26', c2: '#F6DACA', c3: '#B9683F' },
+        { id: 'ash', label: 'Ash blonde', c1: '#B9A88F', c2: '#F8E3D5', c3: '#E6DACA' },
+      ],
+      anchor: { head: [60, 23], eyes: [60, 51, 8], neck: [60, 72, 11], headR: 20 },
+      svg: () => `
+        <g class="pet-tail"><path d="M45 52 C 38 66, 38 84, 44 96 C 50 92, 70 92, 76 96 C 82 84, 82 66, 75 52 Z" class="c1" /><path d="M44 90 C 46 94, 50 96, 52 95 M76 90 C 74 94, 70 96, 68 95" stroke="var(--c3)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8" /></g>
+        <g class="pet-legL"><path d="M53 92 L52 107" stroke="var(--c2)" stroke-width="5" stroke-linecap="round" /><path d="M48 111.5 Q49 108 52.5 108 Q56 108 56 111.5 Z" fill="#E8D5BE" /><path d="M49 109 l6 0" stroke="#A07A55" stroke-width=".9" /></g>
+        <g class="pet-legR"><path d="M67 92 L68 107" stroke="var(--c2)" stroke-width="5" stroke-linecap="round" /><path d="M64 111.5 Q64 108 67.5 108 Q71 108 72 111.5 Z" fill="#E8D5BE" /><path d="M65 109 l6 0" stroke="#A07A55" stroke-width=".9" /></g>
+        <g class="pet-body">
+          <path d="M50 86 L70 86 L72 95 Q66 97 60 96 Q54 97 48 95 Z" fill="#8FB3D9" />
+          <path d="M60 87 V96 M51 89 l2 1 M69 89 l-2 1" stroke="#6E93BC" stroke-width=".8" fill="none" />
+          <path d="M49.5 94.6 l2 1.6 l1.6 -1.2 M70.5 94.6 l-2 1.6 l-1.6 -1.2" stroke="#E6EEF6" stroke-width=".7" fill="none" />
+          <path d="M48 76 C 50 72, 70 72, 72 76 L73 84 Q66 87 60 86.6 Q54 87 47 84 Z" fill="#FAFAF7" />
+          <path d="M60 84 l-4 4 M60 84 l4 4" stroke="#FAFAF7" stroke-width="2.4" stroke-linecap="round" /><circle cx="60" cy="84" r="1.6" fill="#ECECE6" />
+          <path d="M55 73.6 Q60 77 65 73.6" stroke="#E2E2DA" stroke-width=".9" fill="none" /></g>
+        <g class="pet-armL"><path d="M49 76 C 45 80, 45 86, 46 93" stroke="var(--c2)" stroke-width="4" fill="none" stroke-linecap="round" /><path d="M47 75 C 44 77, 44 80, 45 82 L50 80 Z" fill="#FAFAF7" /><path d="M44 89 h4 M44.2 90.6 h4" stroke="#E8C56A" stroke-width=".9" /><path d="M44.3 92.1 h4" stroke="#D7263D" stroke-width=".9" /><circle cx="46" cy="94.5" r="2.2" class="c2" /></g>
+        <g class="pet-armR"><path d="M71 76 C 75 80, 75 86, 74 93" stroke="var(--c2)" stroke-width="4" fill="none" stroke-linecap="round" /><path d="M73 75 C 76 77, 76 80, 75 82 L70 80 Z" fill="#FAFAF7" /><circle cx="74" cy="94.5" r="2.2" class="c2" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M43 46 C 40 56, 40 66, 43 74 L47 60 Z" class="c1" /></g>
+          <g class="pet-earR"><path d="M77 46 C 80 56, 80 66, 77 74 L73 60 Z" class="c1" /></g>
+          <path d="M43 50 C 43 62, 50 70, 60 70 C 70 70, 77 62, 77 50 C 77 38, 70 31, 60 31 C 50 31, 43 38, 43 50 Z" class="c2" />
+          <path d="M42 54 C 39 36, 49 26, 61 26 C 73 26, 82 36, 78 56 C 76 46, 72 40, 66 37 C 60 42, 52 46, 44 50 Z" class="c1" />
+          <path d="M66 37 C 70 41, 73 46, 74 52" stroke="var(--c3)" stroke-width="2" fill="none" opacity=".6" />
+          <path d="M50 30 C 56 27, 66 27, 72 31" stroke="var(--c3)" stroke-width="1.6" fill="none" opacity=".55" />
+          ${eyes(52.5, 67.5, 53, 4.2, 5.6, 'var(--c2)')}
+          <path d="M48.2 50.8 l-3.2 -1.9 M71.8 50.8 l3.2 -1.9" stroke="#1E1B24" stroke-width="1.4" fill="none" stroke-linecap="round" />
+          ${brows(52.5, 67.5, 43.6)}
+          ${cheeks(47, 73, 60, 3.2)}
+          <path d="M60 55 Q58.8 58.6 60.4 59" stroke="#D1A08A" stroke-width=".9" fill="none" stroke-linecap="round" />
+          <circle cx="43.8" cy="58.5" r="1" fill="#E8C56A" /><circle cx="76.2" cy="58.5" r="1" fill="#E8C56A" />
+          <g class="pet-mouth" transform="translate(60 64)">${MOUTHS}</g>
+        </g>`,
+    },
   };
 
-  P.ORDER = ['mochi', 'kenta', 'momo', 'kage', 'yuki', 'ember', 'luna', 'pixel', 'boba', 'taro', 'mira', 'sora', 'nyx', 'chomp', 'bao', 'kero', 'coco', 'bella', 'sakura', 'hana', 'bruno', 'vivi'];
+  P.ORDER = ['mochi', 'kenta', 'momo', 'kage', 'yuki', 'ember', 'luna', 'pixel', 'boba', 'taro', 'mira', 'sora', 'nyx', 'chomp', 'bao', 'kero', 'coco', 'bella', 'sakura', 'hana', 'bruno', 'vivi', 'dan', 'mia'];
 
   // How each pet walks, and the signature moves it plays now and then on its
   // own (besides its one special). Gaits are CSS (pet.css, g-<gait>); moves
   // are actions in the engine (signature()).
   P.GAITS = ['trot', 'prance', 'march', 'hop', 'sneak', 'glide', 'fly', 'scurry', 'bounce', 'waddle', 'strut', 'sway', 'skip', 'stomp'];
-  P.MOVES = ['wink', 'kiss', 'hairflip', 'twirl', 'peace', 'bow', 'flex', 'moonwalk', 'shimmy', 'salute', 'kick', 'sniff', 'loaf', 'tailflick', 'pose', 'fly', 'shuriken', 'firebreath', 'leap', 'swordplay', 'magic', 'snap'];
-  P.SPECIALS = ['pounce', 'superhop', 'foxfire', 'slash', 'vanish', 'fire', 'spell', 'zoomies', 'concert', 'disguise', 'rainbow', 'slide', 'fly', 'chomp', 'roll', 'tongue', 'catwalk', 'kiss', 'blossom', 'transform', 'photo', 'runway'];
+  P.MOVES = ['wink', 'kiss', 'hairflip', 'twirl', 'peace', 'bow', 'flex', 'moonwalk', 'shimmy', 'salute', 'kick', 'sniff', 'loaf', 'tailflick', 'pose', 'fly', 'shuriken', 'firebreath', 'leap', 'swordplay', 'magic', 'snap', 'code', 'groove'];
+  P.SPECIALS = ['pounce', 'superhop', 'foxfire', 'slash', 'vanish', 'fire', 'spell', 'zoomies', 'concert', 'disguise', 'rainbow', 'slide', 'fly', 'chomp', 'roll', 'tongue', 'catwalk', 'kiss', 'blossom', 'transform', 'photo', 'runway', 'hotfix', 'dancefloor'];
   const STYLE = {
     mochi: ['prance', ['loaf', 'tailflick', 'wink']],
     kenta: ['march', ['swordplay', 'salute', 'kick', 'flex']],
@@ -851,8 +934,10 @@
     bella: ['sway', ['wink', 'kiss', 'tailflick', 'shimmy']],
     sakura: ['glide', ['twirl', 'bow', 'peace', 'wink']],
     hana: ['skip', ['magic', 'twirl', 'kiss', 'peace', 'wink']],
-    bruno: ['trot', ['snap', 'bow', 'peace', 'sniff']],
-    vivi: ['strut', ['pose', 'hairflip', 'kiss', 'wink', 'twirl', 'shimmy', 'peace']],
+    bruno: ['trot', ['snap', 'code', 'bow', 'peace', 'sniff']],
+    dan: ['trot', ['snap', 'code', 'flex', 'peace', 'salute']],
+    mia: ['sway', ['groove', 'pose', 'hairflip', 'twirl', 'kiss', 'wink', 'shimmy']],
+    vivi: ['strut', ['groove', 'pose', 'hairflip', 'kiss', 'wink', 'twirl', 'shimmy']],
   };
   for (const [id, [gait, moves]] of Object.entries(STYLE)) {
     if (!P.CHARACTERS[id]) continue;
@@ -925,11 +1010,14 @@
     leap: ['Boing!', 'Big jump!'],
     swordplay: ['Behold my blade!', 'Hai! Hai!', 'Sharp as ever.'],
     magic: ['Abracadabra!', 'Sparkle!', '✨ Magic! ✨'],
+    groove: ['Dance with me~', 'Feel the beat ♪', 'Watch these moves!'],
   };
   P.CHAR_LINES = {
     coco: { hello: ['Bonjour, darling~', 'Did you miss me? Of course you did.'], love: ['Mwah ♥', 'You have impeccable taste ♥'], special: ['Strike a pose!', 'Make way, runway coming through!', 'Flash those cameras!'], poke: ['Not the hair, darling!', 'Careful, this coat is couture.'], angry: ['Ugh. Talk to my agent.', 'How dare you!'], hairflip: ['*pompom flip*', 'Because I’m worth it.'], kiss: ['Mwah! ♥', 'Catch it, darling!'], pose: ['Paparazzi, this side!', 'Ma bonne side.'] },
     bella: { hello: ['Well, hello there…', 'Mrrrow~ hi.'], love: ['Purrr… ♥', 'You may stay.'], special: ['Catch this ♥', 'Mwah~', 'Try not to fall for me.'], poke: ['Paws off, handsome.', 'Hmm? Bold.'], angry: ['*hiss* Don’t push it.', 'I have claws, you know.'], wink: [';)', 'Mmm-hm.'], dance: ['*slow sway*', 'Smooth jazz only.'], kiss: ['Mwah ♥', 'Don’t blush.'] },
     sakura: { hello: ['Konnichiwa~!', 'Ah, you came! ♪'], love: ['Ehehe~ ♥', 'S-so kind…'], special: ['Sakura, dance!', 'Hanabira~!', 'Blossom storm!'], poke: ['Kyaa!', 'M-mou!'], angry: ['Baka!', 'Hmph! Not cute!'], bow: ['*bows* Yoroshiku~', 'Welcome to the shrine.'], peace: ['Peace peace~ ✌'] },
+    dan: { hello: ['Hey! Smile for the camera.', 'Coffee, code, camera.'], love: ['Haha, thanks ♥', 'Good vibes only.'], special: ['Hotfix incoming!', 'Deploying… pray for me.', 'Rollback? Never.'], poke: ['Hey, I’m compiling!', 'Careful, the lens!'], angry: ['Who merged this?!', 'Not again…'], code: ['Just one small change…'] },
+    mia: { hello: ['Hiii! ♥', 'Ready for the photos~'], love: ['Aww ♥', 'You’re the best ♥'], special: ['Dance floor is open!', 'Music, please~ ♪', 'Let’s dance!'], poke: ['Hey! My hair!', 'Hihi, stop~'], angry: ['Hmph.', 'Not cute.'], pose: ['Is this my good side?', 'Take it now!'], groove: ['Dance with me~ ♪'] },
     vivi: { hello: ['Ara~ hello, darling.', 'The star has arrived ♥'], love: ['Fufu~ ♥', 'You are sweet ♥'], special: ['Lights. Camera. Me.', 'Clear the runway!', 'Spotlight, please~'], poke: ['Not the hair!', 'Ara ara, careful~'], angry: ['Hmph. I don’t work like this.', 'Call my agent.'], hairflip: ['*hair flip*', 'Effortless.'], kiss: ['Mwah~ ♥', 'For you, darling.'], pose: ['Like this?', 'Cover shot.'], wink: ['*wink* ♥'] },
     bruno: { hello: ['Woof! Smile!', 'Say cheese!'], love: ['*happy wag*', 'Frame-worthy ♥'], special: ['Hold it… perfect!', 'Click click click!', 'That one is going on the wall!'], poke: ['Hey, you’ll blur the shot!', 'Woof?!'], angry: ['Ruined. The lighting is RUINED.', 'Grr… no photos for you.'] },
     hana: { hello: ['Hana is here! ☆', 'Nyan~ hello!'], love: ['Nya~ ♥', 'Love love beam! ♥'], special: ['Magical… transformation!', 'Kira kira, nyan nyan!', 'Idol mode: ON ☆'], poke: ['Nyaa!', 'Not the ears!'], angry: ['Nyaaa! Angry beam!', 'Hmph! No autographs!'], kiss: ['Muah~ ☆', 'Fan service!'], peace: ['✌ Peace & nya!'], sing: ['♪ Nyan nyan love ♪', '☆ Sparkle sparkle ☆'] },

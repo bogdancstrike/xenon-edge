@@ -96,13 +96,13 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
 
 // ------------------------------------------------------------ the cast
-test('twenty-two characters, each with five palettes, a personality, a special, a gait and signature moves', () => {
-  assert.strictEqual(P.ORDER.length, 22);
-  assert.strictEqual(new Set(P.ORDER).size, 22);
+test('twenty-four characters, each with five palettes, a personality, a special, a gait and signature moves', () => {
+  assert.strictEqual(P.ORDER.length, 24);
+  assert.strictEqual(new Set(P.ORDER).size, 24);
   const g = P.ORDER.map((id) => P.CHARACTERS[id].gender);
-  assert.strictEqual(g.filter((x) => x === 'f').length, 13);
-  assert.strictEqual(g.filter((x) => x === 'm').length, 9);
-  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 22, 'every pet has its own special');
+  assert.strictEqual(g.filter((x) => x === 'f').length, 14);
+  assert.strictEqual(g.filter((x) => x === 'm').length, 10);
+  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 24, 'every pet has its own special');
   for (const id of P.ORDER) {
     assert.ok(P.GAITS.includes(P.CHARACTERS[id].gait), `${id} has a gait`);
     assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.length <= 7 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);

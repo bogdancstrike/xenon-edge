@@ -431,6 +431,24 @@
         for (let i = 0; i < 4; i++) later(300 + i * 380, () => puff('flash', 1, { x: b.x + b.facing * b.size * 0.3, y: petTop() + b.size * 0.36, always: true }));
         return start('snap', 1900, () => start('happy', 900));
       }
+      if (kind === 'hotfix') {
+        // The whole dev routine, then a fireworks of sparks for a fix in prod.
+        say('special', { force: true });
+        signature('code');
+        later(6600, () => { puff('star', 6, { orbit: b.size * 0.6, gap: 80, always: true }); puff('spark', 6, { gap: 90, always: true }); });
+        return undefined;
+      }
+      if (kind === 'dancefloor') {
+        say('special', { force: true });
+        const spot = el('div', 'pfx-spot');
+        spot.style.left = `${b.x - b.size * 0.9}px`; spot.style.width = `${b.size * 1.8}px`; spot.style.height = `${ground}px`;
+        fx.append(spot); later(7000, () => spot.remove());
+        puff('note', 10, { gap: 380, always: true });
+        signature('groove');
+        later(3400, () => signature('twirl'));
+        later(5000, () => signature('groove'));
+        return undefined;
+      }
       if (kind === 'runway') {
         // A spotlight follows her down the runway, flashes on both sides,
         // then a pose, a hair flip and a kiss at the end.
@@ -482,6 +500,20 @@
       const talk = (kind, p = 55) => { if (chance(p)) say(kind, { force: true }); };
       const at = (fx, fy) => ({ x: b.x + b.facing * b.size * fx, y: petTop() + b.size * fy });
       switch (m) {
+        case 'code': {
+          // The dev-guru routine: code, ship to prod, an error, rage, a fix, joy.
+          const line = (t) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 1900; };
+          setFace({ mouth: 'flat', eyes: 'half' }, 2600); line(pick(['git commit -m "fix"', 'Just one small change…', 'npm run ship']));
+          later(1500, () => line(pick(['Tests? In prod. 😎', 'git push --force', 'Deploying on a Friday…'])));
+          later(2900, () => { puff('bang', 1, { ...at(0.2, 0.1), always: true }); setFace({ mouth: 'open', brow: 'angry' }, 2200); line(pick(['500?! WHO DID THIS', 'NullPointerException?!', 'It worked on my machine!'])); bubble.classList.add('angry'); puff('steam', 3, { gap: 140, always: true }); });
+          later(5000, () => { setFace({ mouth: 'flat', brow: 'angry' }, 1400); line('*furious typing*'); });
+          later(6400, () => { setFace({ mouth: 'grin', eyes: 'happy' }, 1800); line(pick(['Fixed it. I am a genius.', 'All green ✅', 'Ship it! 🚀'])); puff('spark', 5, { orbit: b.size * 0.5, gap: 70, always: true }); });
+          return start('code', 6200, () => start('happy', 1600));
+        }
+        case 'groove':
+          setFace({ mouth: 'grin', eyes: 'happy' }, 3200); talk('groove', 60);
+          puff('note', 4, { gap: 420, always: true });
+          return start('groove', 3200, () => start('pose', 1000));
         case 'wink':
           setFace({ mouth: 'smile', blush: 'love' }, 1400); talk('wink');
           later(350, () => puff('spark', 1, { ...at(0.12, 0.28), always: true }));

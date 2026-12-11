@@ -487,3 +487,23 @@
   background: conic-gradient(#C9D3E0 0 12.5%, transparent 0 25%, #C9D3E0 0 37.5%, transparent 0 50%, #C9D3E0 0 62.5%, transparent 0 75%, #C9D3E0 0 87.5%, transparent 0);
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: pfx-shuriken .9s linear forwards; }
 @keyframes pfx-shuriken { 0% { opacity: 1; transform: translateX(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--dx, 200px)) rotate(1440deg); } }
+
+/* ---- Bruno codes, Vivi grooves ---- */
+.pet-laptop { opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.pet.a-code .pet-laptop { opacity: 1; transform: none; }
+.pet.a-code .pet-cam { opacity: 0; }
+.pet.a-code .pet-armL, .pet.a-code .pet-armR { animation: pet-type .16s ease-in-out infinite alternate; }
+.pet.a-code .pet-armR { animation-delay: .08s; }
+.pet.a-code .pet-code path { animation: pet-codeline 1.2s steps(6) infinite; }
+.pet.a-code .pet-code path:nth-child(2) { animation-delay: .3s; } .pet.a-code .pet-code path:nth-child(3) { animation-delay: .6s; } .pet.a-code .pet-code path:nth-child(4) { animation-delay: .9s; }
+@keyframes pet-type { from { transform: rotate(-12deg) translateY(-2px); } to { transform: rotate(-4deg) translateY(1px); } }
+@keyframes pet-codeline { 0% { stroke-dasharray: 0 20; } 100% { stroke-dasharray: 20 0; } }
+.pet.a-groove .pet-all { animation: pet-groove .62s ease-in-out infinite; }
+.pet.a-groove .pet-armL { animation: pet-groovearm .62s ease-in-out infinite; }
+.pet.a-groove .pet-armR { animation: pet-groovearm .62s ease-in-out infinite reverse; }
+.pet.a-groove .pet-head { animation: pet-groovehead .62s ease-in-out infinite; }
+.pet.a-groove .pet-tail { animation: pet-groovetail .31s ease-in-out infinite alternate; }
+@keyframes pet-groove { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-4%) rotate(-6deg) translateY(1px); } 50% { transform: translateY(-3%) scale(1.02, .98); } 75% { transform: translateX(4%) rotate(6deg) translateY(1px); } }
+@keyframes pet-groovearm { 0%, 100% { transform: rotate(-150deg); } 50% { transform: rotate(-30deg); } }
+@keyframes pet-groovehead { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-4deg); } }
+@keyframes pet-groovetail { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }

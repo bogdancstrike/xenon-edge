@@ -15,17 +15,34 @@
   P.COMBOS = [
     {
       id: 'photoshoot', name: 'Photo shoot', icon: 'fa-solid fa-camera',
-      cast: ['bruno', 'vivi'],
-      blurb: 'Bruno chases the perfect shot, Vivi, the fox-girl supermodel, gives him every angle. He directs, she poses, they argue about lighting.',
-      scenes: { photo: 5, closeup: 3, chase: 2, talk: 3, dance: 2, highfive: 1, showoff: 2, selfie: 2, rest: 1, bow: 1 },
+      cast: ['dan', 'mia'],
+      blurb: 'Bog is a photographer and a software engineer; Mia is a model and a dancer. He shoots, she poses; she dances while he ships to prod, breaks it and fixes it. He directs, she poses, they argue about lighting.',
+      scenes: { photo: 5, closeup: 3, devday: 3, talk: 3, dance: 3, highfive: 1, showoff: 2, selfie: 2, chase: 1, bow: 1 },
       lines: {
         photo: [[['A', 'Give me fierce!'], ['B', 'Darling, I AM fierce.']], [['A', 'Chin up… perfect!'], ['B', 'My good side, please.']], [['A', 'Work it, work it!'], ['B', 'Like this?'], ['A', 'Magnifique!']]],
         closeup: [[['A', 'Closer… closer…'], ['B', 'Not the nose!']], [['A', 'Hold that smile!'], ['B', 'Cheeeese~']]],
         talk: [[['B', 'Did you get my good side?'], ['A', 'You only have good sides.']], [['A', 'The light is perfect today.'], ['B', 'Because I am here.']], [['B', 'I want the cover. Again.'], ['A', 'I’ll call Vogue. Woof.']]],
         chase: [[['B', 'No more photos!'], ['A', 'Just one more!']]],
         selfie: [[['B', 'Selfie time!'], ['A', 'Squeeze in!']]],
+        devday: [[['B', 'Still coding?'], ['A', 'One small fix, then photos.']], [['B', 'Is it Friday deploy day?'], ['A', 'Every day is deploy day.']]],
+        devfix: [[['B', 'My hero ♥'], ['A', 'Senior engineer things.']], [['B', 'Told you you’d fix it~'], ['A', 'Photos now. Promise.']]],
+        dance: [[['B', 'Watch this, darling~'], ['A', 'Hold that… *click*']]],
         showoff: [[['B', 'Watch this pose.'], ['A', 'Hold it, hold it!']]],
         end: [[['B', 'Mwah~ ♥'], ['A', 'That’s a wrap!']], [['A', 'Gorgeous. Next look!'], ['B', 'Coffee first.']]],
+      },
+    },
+    {
+      id: 'runway', name: 'Runway', icon: 'fa-solid fa-star',
+      cast: ['bruno', 'vivi'],
+      blurb: 'Bruno the corgi photographer and Vivi the fox-girl supermodel: a runway, flashes, poses and a lot of directing.',
+      scenes: { photo: 5, closeup: 3, showoff: 3, talk: 3, dance: 2, highfive: 1, selfie: 2, chase: 1, bow: 1, twirl: 2 },
+      lines: {
+        photo: [[['A', 'Give me fierce!'], ['B', 'Darling, I AM fierce.']], [['A', 'Chin up… perfect!'], ['B', 'Only my good side.']]],
+        closeup: [[['A', 'Closer… closer…'], ['B', 'Not the nose!']]],
+        talk: [[['B', 'I want the cover.'], ['A', 'You’ll get the cover.']], [['A', 'Woof. The light is perfect.'], ['B', 'Because I am here.']]],
+        showoff: [[['B', 'Runway walk, watch.'], ['A', 'Click click click!']]],
+        selfie: [[['B', 'Selfie, puppy!'], ['A', 'Woof! Squeeze in!']]],
+        end: [[['B', 'Mwah~ ♥'], ['A', 'That’s a wrap!']]],
       },
     },
     {
@@ -202,7 +219,19 @@
         a.command('emote', 'happy'); b.command('emote', 'happy'); await sleep(1300);
       },
       async talk() { await meet(1.5); await dialog('talk', 1500); a.command('emote', 'happy'); await sleep(900); },
-      async dance() { await meet(1.3); await dialog('dance', 900); a.command('emote', 'dance'); b.command('emote', 'dance'); await sleep(5200); },
+      async dance() {
+        await meet(1.6); await dialog('dance', 900);
+        const groove = (e) => ((P.CHARACTERS[e === a ? combo.cast[0] : combo.cast[1]] || {}).moves || []).includes('groove');
+        if (groove(b)) { move(b, 'groove'); if (combo.cast[0] === 'bruno') { await sleep(1200); move(a, 'snap'); } await sleep(3200); }
+        else { a.command('emote', 'dance'); b.command('emote', 'dance'); await sleep(5200); }
+      },
+      async devday() {
+        await meet(2.6); await dialog('devday', 1300);
+        move(a, 'code'); await sleep(2600);
+        move(b, own(b, ['groove', 'shimmy', 'twirl'])); await sleep(3400);
+        b.command('walk', a.where().x + (b.where().x > a.where().x ? 1 : -1) * a.where().size * 0.9); await arrive(4000); face();
+        b.command('emote', 'love'); await sleep(900); await dialog('devfix', 1300);
+      },
       async highfive() {
         await meet(0.9); await dialog('highfive', 800);
         move(a, 'peace'); move(b, 'peace'); await sleep(500);
