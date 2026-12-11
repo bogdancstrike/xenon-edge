@@ -106,6 +106,20 @@ add_library(edgeline_core STATIC
     src/x11/XiTopology.cpp
     src/linux/UdevMonitor.cpp
     src/input/EvdevTouch.cpp
+    # Linux desktop integrations over D-Bus (SystemHub): see src/integrations/
+    src/integrations/Integrations.h
+    src/integrations/DBusUtil.cpp
+    src/integrations/Integration.cpp
+    src/integrations/SystemHub.cpp
+    src/integrations/NetworkIntegration.cpp
+    src/integrations/PowerIntegration.cpp
+    src/integrations/BluetoothIntegration.cpp
+    src/integrations/AudioIntegration.cpp
+    src/integrations/ServicesIntegration.cpp
+    src/integrations/StorageIntegration.cpp
+    src/integrations/SessionIntegration.cpp
+    src/integrations/DesktopIntegration.cpp
+    src/integrations/PrintersIntegration.cpp
 )
 target_link_libraries(edgeline_core
     PUBLIC edgeline_transport edgeline_logic Qt6::Core Qt6::Network Qt6::DBus
@@ -285,6 +299,11 @@ add_executable(edgeline_notifications_tests tests/test_notifications.cpp)
 target_link_libraries(edgeline_notifications_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_notifications_tests PRIVATE tests)
 add_test(NAME notifications COMMAND edgeline_notifications_tests)
+
+add_executable(edgeline_integrations_tests tests/test_integrations.cpp)
+target_link_libraries(edgeline_integrations_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_integrations_tests PRIVATE tests)
+add_test(NAME integrations COMMAND edgeline_integrations_tests)
 
 add_executable(edgeline_extras_tests tests/test_system_extras.cpp)
 target_link_libraries(edgeline_extras_tests PRIVATE edgeline_core)
