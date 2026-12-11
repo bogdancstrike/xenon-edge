@@ -130,4 +130,13 @@ t('wallpaper: wallOf keeps only safe names and clamps settings', () => {
   assert.ok(W.isVideoName('clip.WEBM') && !W.isVideoName('pic.gif'));
 });
 
+t('tile picture: only plain library pictures', () => {
+  assert.strictEqual(W.tileImage({}), '');
+  assert.strictEqual(W.tileImage({ _img: '../x.jpg' }), '');
+  assert.strictEqual(W.tileImage({ _img: 'a\\b.jpg' }), '');
+  assert.strictEqual(W.tileImage({ _img: 'clip.mp4' }), '', 'videos are for page wallpapers, not tiles');
+  assert.strictEqual(W.tileImage({ _img: 'x'.repeat(141) }), '');
+  assert.strictEqual(W.tileImage({ _img: 'sun set.jpg' }), 'edgeline-plugin://kit/media/sun%20set.jpg');
+});
+
 console.log(`palette: ${n} checks passed`);

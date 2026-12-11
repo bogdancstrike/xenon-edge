@@ -1464,8 +1464,18 @@ function edLooks(tile) {
     color('_accent', 'Accent'), color('_text', 'Text'),
     slider('_radius', 'Corners', 0, 40, 18, 'px'),
     el('div', { class: 'ed-row' }, el('span', {}, 'Border'),
-      el('button', { class: `toggle${p._border === false ? '' : ' on'}`, onclick: () => set('_border', p._border === false ? undefined : false) }, el('div', { class: 'knob' }))),
-  ];
+      el('button', { class: `toggle${p._border === false ? '' : ' on'}`, role: 'switch', 'aria-checked': String(p._border !== false), 'aria-label': 'Border', onclick: () => set('_border', p._border === false ? undefined : false) }, el('div', { class: 'knob' }))),
+    el('div', { class: 'ed-row' }, el('span', {}, 'Frosted glass'),
+      el('button', { class: `toggle${p._glass === true ? ' on' : ''}`, role: 'switch', 'aria-checked': String(p._glass === true), 'aria-label': 'Frosted glass', onclick: () => set('_glass', p._glass === true ? undefined : true) }, el('div', { class: 'knob' }))),
+    el('div', { class: 'ed-row' }, el('span', {}, 'Depth'),
+      el('div', { class: 'seg' }, ...[[0, 'Flat'], [1, 'Soft'], [2, 'Raised'], [3, 'Floating']].map(([v, lab]) =>
+        el('button', { class: `seg-btn${(p._depth || 0) === v ? ' on' : ''}`, 'aria-pressed': String((p._depth || 0) === v), onclick: () => set('_depth', v || undefined) }, lab)))),
+    // A plugin paints its own page over the whole tile, so a picture would never show.
+    String(tile.plugin || '').startsWith('plugin:') ? null : el('div', { class: 'ed-row ed-row-col' }, el('span', {}, 'Picture'),
+      EW.mediaPicker ? EW.mediaPicker({ selected: p._img ? [p._img] : [], kind: 'image', note: 'A photo or GIF behind this tile; it is darkened so the text stays readable.',
+        onChange: (names) => set('_img', names[0] || undefined) }) : el('span', { class: 'ed-dim' }, 'Media library not available')),
+    p._img && !String(tile.plugin || '').startsWith('plugin:') ? slider('_imgDim', 'Picture darkness', 0, 85, 45, '%') : null,
+  ].filter(Boolean);
 }
 
 function edSizePresets(tile, def) {

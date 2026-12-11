@@ -202,7 +202,29 @@
     }
     if (typeof p._radius === 'number') card.style.borderRadius = `${Math.max(0, Math.min(60, p._radius))}px`;
     if (p._border === false) card.style.borderColor = 'transparent';
+    // Frosted glass for this tile alone (the page's Glass look does every tile).
+    card.classList.toggle('tile-glass', p._glass === true);
+    // Depth: 1 soft, 2 raised, 3 floating.
+    const depth = [1, 2, 3].includes(p._depth) ? p._depth : 0;
+    if (depth) card.dataset.depth = String(depth); else delete card.dataset.depth;
+    // A picture from the media library behind this tile, darkened so its
+    // text stays readable.
+    const img = W.tileImage(p);
+    card.classList.toggle('tile-img', !!img);
+    if (img) {
+      const dim = (typeof p._imgDim === 'number' ? Math.max(0, Math.min(85, p._imgDim)) : 45) / 100;
+      card.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), url("${img}")`;
+      card.style.backgroundSize = 'cover';
+      card.style.backgroundPosition = 'center';
+    }
   }
+  // The tile's picture as a URL, or '' (only plain library names, pictures).
+  W.tileImage = function tileImage(p) {
+    const n = p && p._img;
+    if (typeof n !== 'string' || !n || n.length > 140 || /[\\/]/.test(n) || !W.mediaUrl) return '';
+    if (W.isVideoName && W.isVideoName(n)) return '';
+    return W.mediaUrl(n);
+  };
 
   // Lays the page out on the board and renders every tile. Returns the tile
   // elements by id so the caller can re-render live ones between ticks.
