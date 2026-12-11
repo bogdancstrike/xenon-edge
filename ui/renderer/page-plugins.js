@@ -9,7 +9,7 @@
 'use strict';
 
 const pv = { list: [], loaded: false, v: 0, drawn: -1, sheet: null, grants: new Set(), busy: false,
-  open: '', logs: {}, msg: '', msgBad: false, drag: false };
+  open: '', logs: {}, msg: '', msgBad: false, drag: false, q: '', filter: 'all', details: null };
 
 function pvBump() { pv.v++; }
 function pvSay(msg, bad) { pv.msg = msg; pv.msgBad = !!bad; pvBump(); render(); }
@@ -113,48 +113,103 @@ function pvLog(m) {
       : el('div', { class: 'pv-muted' }, 'Nothing logged since Xenon-Edge started.'));
 }
 
+function pvRemove(m) {
+  if (confirm(`Remove ${m.name}? Its tiles stay on your pages as placeholders, and its saved data and secrets are deleted.`)) pvDo(api.pluginUninstall(m.id), `${m.name} was removed.`);
+}
+
+function pvOpenDetails(m, tab) {
+  pv.details = { id: m.id, tab };
+  if (tab === 'log') api.pluginLogs(m.id).then((l) => { pv.logs[m.id] = l; pvBump(); render(); });
+  pvBump(); render();
+}
+
+// Every card has the same parts in the same places, so the grid stays even:
+// head, a two-line description, one status line, the actions at the bottom.
+// Anything longer (accounts, permissions, log) opens in the details window.
 function pvCard(m) {
-  const open = pv.open === m.id;
-  return el('div', { class: `card pv-card${m.enabled === false ? ' disabled' : ''}` },
+  const on = m.enabled !== false;
+  const nPerm = m.permissions.length;
+  const svc = window.ServiceSetup && window.ServiceSetup.statusFor(m.id);
+  const granted = m.permissions.filter((p) => m.grants && m.grants[p.key]).length;
+  const status = svc || (nPerm
+    ? { text: granted === nPerm ? `${nPerm} permission${nPerm === 1 ? '' : 's'} allowed` : `${granted} of ${nPerm} permissions allowed`, state: granted === nPerm ? 'ok' : 'warn', tab: 'perms' }
+    : { text: 'No setup needed', state: 'ok', tab: 'about' });
+  const statusTab = svc ? 'account' : status.tab;
+  const ic = { ok: 'fa-solid fa-circle-check', warn: 'fa-solid fa-circle-exclamation', off: 'fa-regular fa-circle' }[status.state];
+  return el('div', { class: `card pv-card${on ? '' : ' disabled'}`, role: 'listitem', 'aria-label': m.name },
     el('div', { class: 'pv-head' },
       pvIcon(m),
       el('div', { class: 'pv-meta' },
         el('div', { class: 'pv-name' }, m.name, el('span', { class: 'pv-ver' }, ` ${m.version}`)),
-        el('div', { class: 'pv-by' }, m.author ? `by ${m.author}` : m.id),
-        pvBadges(m)),
+        el('div', { class: 'pv-by' }, m.author ? `by ${m.author}` : m.id, m.kind === 'icue' ? el('span', { class: 'pv-badge icue' }, 'iCUE') : null)),
       el('div', { class: 'ed-spacer' }),
       el('button', {
-        class: `toggle${m.enabled !== false ? ' on' : ''}`, title: m.enabled !== false ? 'Turn off' : 'Turn on',
-        onclick: () => pvDo(api.pluginEnable(m.id, m.enabled === false)),
+        class: `toggle${on ? ' on' : ''}`, role: 'switch', 'aria-checked': on ? 'true' : 'false',
+        'aria-label': `${m.name}: ${on ? 'on' : 'off'}`, title: on ? 'Turn off' : 'Turn on',
+        onclick: () => pvDo(api.pluginEnable(m.id, !on)),
       }, el('div', { class: 'knob' }))),
-    m.description ? el('p', { class: 'pv-desc' }, m.description) : null,
-    window.ServiceSetup ? window.ServiceSetup.cardFor(m.id) : null,
+    el('p', { class: 'pv-desc clamp', title: m.description || '' }, m.description || ''),
+    el('button', { class: `pv-status ${status.state}`, title: 'Details', onclick: () => pvOpenDetails(m, statusTab) },
+      icon(ic), el('span', {}, on ? status.text : 'Turned off'), icon('fa-solid fa-chevron-right', 'margin-left:auto;font-size:10px;opacity:.6')),
     el('div', { class: 'pv-actions' },
-      el('button', { class: 'btn btn-small btn-accent', disabled: m.enabled === false || null, onclick: () => pvAddToPage(m.id) },
+      el('button', { class: 'btn btn-small btn-accent', disabled: !on || null, onclick: () => pvAddToPage(m.id) },
         icon('fa-solid fa-plus', 'margin-right:6px'), 'Add to page'),
-      el('button', { class: 'btn btn-small', onclick: () => { pv.open = open ? '' : m.id; pvBump(); render(); } },
-        icon('fa-solid fa-shield-halved', 'margin-right:6px'), open ? 'Hide details' : `Permissions (${m.permissions.length})`),
-      el('button', {
-        class: 'btn btn-small',
-        onclick: () => api.pluginLogs(m.id).then((l) => { pv.logs[m.id] = pv.logs[m.id] ? null : l; pv.open = m.id; pvBump(); render(); }),
-      }, icon('fa-solid fa-list', 'margin-right:6px'), 'Log'),
-      m.homepage ? el('button', { class: 'btn btn-small', onclick: () => api.openExternal(m.homepage) }, icon('fa-solid fa-arrow-up-right-from-square', 'margin-right:6px'), 'Website') : null,
-      m.bundled ? null : el('button', {
-        class: 'btn btn-small danger',
-        onclick: () => { if (confirm(`Remove ${m.name}? Its tiles stay on your pages as placeholders, and its saved data and secrets are deleted.`)) pvDo(api.pluginUninstall(m.id), `${m.name} was removed.`); },
-      }, icon('fa-regular fa-trash-can', 'margin-right:6px'), 'Remove')),
-    open ? el('div', { class: 'pv-details' },
-      el('div', { class: 'pv-sub' },
-        el('div', { class: 'pv-sub-title' }, 'Permissions'),
-        ...(m.permissions.length ? m.permissions.map((p) => pvPermRow(m, p)) : [el('div', { class: 'pv-muted' }, 'Asks for nothing: it only draws with its own settings.')])),
-      pvProviders(m),
+      svc ? el('button', { class: 'btn btn-small', onclick: () => pvOpenDetails(m, 'account') },
+        icon(m.id === DISCORD_PLUGIN ? 'fa-solid fa-plug' : 'fa-solid fa-user', 'margin-right:6px'), m.id === DISCORD_PLUGIN ? 'Connection' : 'Account') : null,
+      el('div', { class: 'ed-spacer' }),
+      moreMenu(() => [
+        svc ? { label: m.id === DISCORD_PLUGIN ? 'Discord connection…' : 'Account and sign-in…', icon: 'fa-solid fa-user', onclick: () => pvOpenDetails(m, 'account') } : null,
+        { label: `Permissions (${nPerm})…`, icon: 'fa-solid fa-shield-halved', onclick: () => pvOpenDetails(m, 'perms') },
+        { label: 'Log…', icon: 'fa-solid fa-list', onclick: () => pvOpenDetails(m, 'log') },
+        { label: 'About…', icon: 'fa-solid fa-circle-info', onclick: () => pvOpenDetails(m, 'about') },
+        m.homepage ? { label: 'Website', icon: 'fa-solid fa-arrow-up-right-from-square', onclick: () => api.openExternal(m.homepage) } : null,
+        m.bundled ? null : 'sep',
+        m.bundled ? null : { label: 'Remove…', icon: 'fa-regular fa-trash-can', danger: true, onclick: () => pvRemove(m) },
+      ], { label: `More actions for ${m.name}`, small: true })));
+}
+
+// The details window: account, permissions, log and facts for one plugin.
+function pvDetails() {
+  const d = pv.details;
+  const m = d && pv.list.find((x) => x.id === d.id);
+  if (!m) return null;
+  const close = () => { pv.details = null; pvBump(); render(); };
+  const svcCard = window.ServiceSetup ? window.ServiceSetup.cardFor(m.id) : null;
+  const tabs = [svcCard ? ['account', m.id === DISCORD_PLUGIN ? 'Connection' : 'Account'] : null, ['perms', `Permissions (${m.permissions.length})`], ['log', 'Log'], ['about', 'About']].filter(Boolean);
+  const tab = tabs.some(([id]) => id === d.tab) ? d.tab : tabs[0][0];
+  const pick = (id) => { pv.details = { id: m.id, tab: id }; if (id === 'log') api.pluginLogs(m.id).then((l) => { pv.logs[m.id] = l; pvBump(); render(); }); pvBump(); render(); };
+  let body;
+  if (tab === 'account') body = svcCard;
+  else if (tab === 'perms') {
+    body = el('div', {},
+      el('div', { class: 'pv-sub' }, ...(m.permissions.length ? m.permissions.map((p) => pvPermRow(m, p)) : [el('div', { class: 'pv-muted' }, 'Asks for nothing: it only draws with its own settings.')])),
+      pvProviders(m));
+  } else if (tab === 'log') {
+    if (!pv.logs[m.id]) pv.logs[m.id] = [];
+    body = pvLog(m);
+  } else {
+    body = el('div', {},
+      m.description ? el('p', { class: 'pv-desc' }, m.description) : null,
+      pvBadges(m),
       el('div', { class: 'pv-facts' },
         el('span', {}, `Id ${m.id}`),
         el('span', {}, `Sizes ${m.size.min.join('×')} to ${m.size.max.join('×')} cells`),
         el('span', {}, `${m.props.length} setting${m.props.length === 1 ? '' : 's'}`),
         m.source ? el('span', {}, `From ${m.source}`) : null,
-        m.installedAt ? el('span', {}, `Installed ${new Date(m.installedAt).toLocaleString()}`) : null),
-      pvLog(m)) : null);
+        m.installedAt ? el('span', {}, `Installed ${new Date(m.installedAt).toLocaleString()}`) : null));
+  }
+  return el('div', { class: 'ed-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); }, onkeydown: (e) => { if (e.key === 'Escape') close(); } },
+    el('div', { class: 'ed-modal-box pv-sheet pv-detail', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${m.name} details` },
+      el('div', { class: 'pv-head' }, pvIcon(m),
+        el('div', { class: 'pv-meta' },
+          el('div', { class: 'pv-name' }, m.name, el('span', { class: 'pv-ver' }, ` ${m.version}`)),
+          el('div', { class: 'pv-by' }, m.author ? `by ${m.author}` : m.id)),
+        el('div', { class: 'ed-spacer' }),
+        el('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close', onclick: close }, icon('fa-solid fa-xmark'))),
+      el('div', { class: 'ed-tabs pv-dtabs', role: 'tablist' }, ...tabs.map(([id, label]) => el('button', {
+        class: `ed-tab${tab === id ? ' on' : ''}`, role: 'tab', 'aria-selected': tab === id ? 'true' : 'false', onclick: () => pick(id),
+      }, label))),
+      el('div', { class: 'pv-dbody', role: 'tabpanel' }, body)));
 }
 
 function pvSheet() {
@@ -203,41 +258,69 @@ function pvSheet() {
           icon('fa-solid fa-download', 'margin-right:6px'), s.existing ? 'Update' : 'Install'))));
 }
 
-function pvDropZone() {
+// Files dropped anywhere on the page are imported.
+function pvDropHandlers() {
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
-  return el('div', {
-    class: `pv-drop${pv.drag ? ' over' : ''}`,
-    ondragover: (e) => { stop(e); e.dataTransfer.dropEffect = 'copy'; if (!pv.drag) { pv.drag = true; e.currentTarget.classList.add('over'); } },
-    ondragleave: (e) => { stop(e); pv.drag = false; e.currentTarget.classList.remove('over'); },
+  const hasFiles = (e) => [...(e.dataTransfer && e.dataTransfer.types) || []].includes('Files');
+  return {
+    ondragover: (e) => { if (!hasFiles(e)) return; stop(e); e.dataTransfer.dropEffect = 'copy'; if (!pv.drag) { pv.drag = true; e.currentTarget.classList.add('pv-dragging'); } },
+    ondragleave: (e) => { if (e.currentTarget.contains(e.relatedTarget)) return; pv.drag = false; e.currentTarget.classList.remove('pv-dragging'); },
     ondrop: (e) => {
+      if (!hasFiles(e)) return;
       stop(e);
-      pv.drag = false;
+      pv.drag = false; e.currentTarget.classList.remove('pv-dragging');
       const f = e.dataTransfer.files && e.dataTransfer.files[0];
       const p = f ? api.pathForFile(f) : '';
       if (p) pvImport(p); else pvSay('Drop a plugin file or folder from the Files app.', true);
     },
-  },
-  icon('fa-solid fa-file-import'),
-  el('div', {},
-    el('b', {}, 'Drop a plugin here'),
-    el('div', { class: 'pv-muted' }, '.edgeplugin, iCUE .icuewidget, a .zip, or a plugin folder')),
-  el('div', { class: 'pv-drop-btns' },
-    el('button', { class: 'btn btn-accent', disabled: pv.busy || null, onclick: () => pvPick('file') }, icon('fa-regular fa-file', 'margin-right:6px'), 'Choose a file…'),
-    el('button', { class: 'btn', disabled: pv.busy || null, onclick: () => pvPick('folder') }, icon('fa-regular fa-folder-open', 'margin-right:6px'), 'Choose a folder…')));
+  };
 }
 
-function pvWriteYourOwn() {
-  return el('div', { class: 'card pv-own' },
-    el('div', { class: 'card-kicker' }, 'MAKE YOUR OWN'),
-    el('p', { class: 'pv-desc' }, 'A plugin is a folder with a manifest.json and an index.html. It draws whatever it likes in its tile and gets live data through window.edgeline. No build step, no SDK to install.'),
-    el('pre', { class: 'pv-code' }, `{
-  "id": "com.example.hello", "name": "Hello", "version": "1.0.0",
-  "permissions": [{ "type": "topic", "name": "sensors" }]
-}`),
-    el('div', { class: 'pv-actions' },
-      el('button', { class: 'btn btn-small btn-accent', onclick: () => docsGo('plugin-dev') }, icon('fa-solid fa-book', 'margin-right:6px'), 'How to write a plugin'),
-      el('button', { class: 'btn btn-small', onclick: () => api.pluginOpenFolder() }, icon('fa-regular fa-folder', 'margin-right:6px'), 'Open plugins folder'),
-      el('button', { class: 'btn btn-small', onclick: () => pvDo(api.pluginRescan(), 'Plugins folder read again.') }, icon('fa-solid fa-rotate', 'margin-right:6px'), 'Reload plugins')));
+function pvFiltered() {
+  const q = pv.q.trim().toLowerCase();
+  return pv.list.filter((m) => {
+    if (pv.filter === 'on' && m.enabled === false) return false;
+    if (pv.filter === 'off' && m.enabled !== false) return false;
+    if (pv.filter === 'icue' && m.kind !== 'icue') return false;
+    return !q || `${m.name} ${m.author || ''} ${m.description || ''} ${m.id}`.toLowerCase().includes(q);
+  });
+}
+
+function pvToolbar() {
+  const n = (f) => pv.list.filter(f).length;
+  const filters = [
+    ['all', 'All', pv.list.length],
+    ['on', 'On', n((m) => m.enabled !== false)],
+    ['off', 'Off', n((m) => m.enabled === false)],
+    ['icue', 'iCUE widgets', n((m) => m.kind === 'icue')],
+  ].filter(([id, , c]) => id === 'all' || c > 0 || pv.filter === id);
+  return el('div', { class: 'pv-toolbar' },
+    el('div', { class: 'pv-search' }, icon('fa-solid fa-magnifying-glass'),
+      el('input', {
+        class: 'input', type: 'search', placeholder: 'Search plugins', value: pv.q, 'aria-label': 'Search plugins',
+        oninput: (e) => { pv.q = e.target.value; pvBump(); render(); },
+      })),
+    el('div', { class: 'pv-filters', role: 'group', 'aria-label': 'Show' }, ...filters.map(([id, label, c]) => el('button', {
+      class: `chip${pv.filter === id ? ' on' : ''}`, 'aria-pressed': pv.filter === id ? 'true' : 'false',
+      onclick: () => { pv.filter = id; pvBump(); render(); },
+    }, `${label} (${c})`))),
+    el('div', { class: 'ed-spacer' }),
+    el('button', { class: 'btn btn-accent', disabled: pv.busy || null, title: 'Install an .edgeplugin, an iCUE .icuewidget or a .zip (or drop it on this page)', onclick: () => pvPick('file') },
+      icon('fa-solid fa-file-import', 'margin-right:8px'), 'Import plugin…'),
+    moreMenu([
+      { label: 'Import a plugin folder…', icon: 'fa-regular fa-folder-open', onclick: () => pvPick('folder') },
+      { label: 'Open plugins folder', icon: 'fa-regular fa-folder', onclick: () => api.pluginOpenFolder() },
+      { label: 'Reload plugins', icon: 'fa-solid fa-rotate', onclick: () => pvDo(api.pluginRescan(), 'Plugins folder read again.') },
+      'sep',
+      { label: 'How to write a plugin', icon: 'fa-solid fa-book', onclick: () => docsGo('plugin-dev') },
+    ], { label: 'More plugin actions' }));
+}
+
+function pvMakeYourOwn() {
+  return el('div', { class: 'pv-own-line' },
+    icon('fa-solid fa-code'),
+    el('span', {}, 'Make your own: a plugin is a folder with a manifest.json and an index.html, with live data from window.edgeline. No build step.'),
+    el('button', { class: 'pv-link', onclick: () => docsGo('plugin-dev') }, 'How to write a plugin', icon('fa-solid fa-arrow-right', 'margin-left:6px')));
 }
 
 PAGES.plugins = (host) => {
@@ -246,21 +329,24 @@ PAGES.plugins = (host) => {
   const on = pv.list.filter((m) => m.enabled !== false).length;
   const icue = pv.list.filter((m) => m.kind === 'icue').length;
   const scroll = host.scrollTop;
+  const shown = pvFiltered();
+  // Typing in the search rebuilds the page: keep the caret where it was.
+  const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.pv-search');
+  const caret = typing ? document.activeElement.selectionStart : -1;
   fill(host,
-    pageHead('Plugins', 'EXTEND THE PANEL'),
-    el('div', { class: 'pv-top' },
-      el('div', { class: 'card pv-intro' },
-        el('div', { class: 'card-kicker' }, 'IMPORT'),
-        pvDropZone(),
-        el('div', { class: 'pv-stats' },
-          el('span', {}, el('b', {}, String(pv.list.length)), ' installed'),
-          el('span', {}, el('b', {}, String(on)), ' on'),
-          el('span', {}, el('b', {}, String(icue)), ' iCUE widgets')),
-        pv.msg ? el('div', { class: `pv-msg${pv.msgBad ? ' bad' : ''}` }, pv.msg) : null),
-      pvWriteYourOwn()),
-    el('div', { class: 'pv-list' },
-      ...(pv.list.length ? pv.list.map(pvCard) : [el('div', { class: 'card pv-empty' }, pv.loaded ? 'No plugins yet. Import one above.' : 'Loading…')])),
-    pvSheet());
+    el('div', { class: 'pv-page', ...pvDropHandlers() },
+      pageHead('Plugins', `${pv.list.length} INSTALLED · ${on} ON${icue ? ` · ${icue} iCUE` : ''}`),
+      pvToolbar(),
+      pv.msg ? el('div', { class: `pv-msg${pv.msgBad ? ' bad' : ''}`, role: 'status' }, pv.msg,
+        el('button', { class: 'pv-msg-x', 'aria-label': 'Dismiss', onclick: () => { pv.msg = ''; pvBump(); render(); } }, icon('fa-solid fa-xmark'))) : null,
+      el('div', { class: 'pv-list', role: 'list', 'aria-label': 'Installed plugins' },
+        ...(shown.length ? shown.map(pvCard)
+          : [el('div', { class: 'card pv-empty' }, !pv.loaded ? 'Loading…' : pv.list.length ? 'No plugin matches. Clear the search or pick All.' : 'No plugins yet. Import one with the button above, or drop it on this page.')])),
+      pvMakeYourOwn(),
+      el('div', { class: 'pv-drop-hint', 'aria-hidden': 'true' }, icon('fa-solid fa-file-import'), 'Drop to import the plugin')),
+    pvSheet(),
+    pvDetails());
   host.scrollTop = scroll;
+  if (typing) { const i = host.querySelector('.pv-search input'); if (i) { i.focus(); i.setSelectionRange(caret, caret); } }
 };
 PAGES.plugins.selfGuarded = true;

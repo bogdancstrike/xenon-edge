@@ -97,8 +97,14 @@
         el('div', { class: 'ed-spacer' }),
         el('button', { class: 'btn btn-small', onclick: () => act(name, `${name}.cancelLogin`) }, 'Cancel'));
     }
+    if (!cfg.ready) {
+      return el('div', { class: 'svc-account' },
+        el('button', { class: 'btn btn-small', 'aria-expanded': s.own ? 'true' : 'false', onclick: () => { s.own = !s.own; refresh(); } },
+          el('i', { class: s.own ? 'fa-solid fa-chevron-up' : 'fa-solid fa-gear', style: 'margin-right:6px' }), s.own ? 'Hide setup' : 'Set up sign-in'),
+        el('div', { class: 'svc-who' }, el('span', {}, `Sign-in needs your own ${b.name} app: a few minutes, once.`)));
+    }
     return el('div', { class: 'svc-account' },
-      el('button', { class: 'svc-signin', style: `--b:${b.color};--i:${b.ink}`, disabled: !cfg.ready || s.busy || null,
+      el('button', { class: 'svc-signin', style: `--b:${b.color};--i:${b.ink}`, disabled: s.busy || null,
         title: cfg.ready ? `Opens ${b.name}'s sign-in page in your browser` : 'Add your own app below first',
         onclick: () => act(name, `${name}.login`, `Signed in to ${b.name}.`) },
       el('i', { class: b.icon }), `Sign in with ${b.name}`),
@@ -111,7 +117,6 @@
     const s = svc[name];
     const cfg = s.cfg || {};
     const st = s.st || {};
-    if (cfg && !cfg.ready && !cfg.builtIn) s.own = true;
     return el('div', { class: 'pv-discord svc-card' },
       el('div', { class: 'dc-row' }, el('div', { class: 'pv-sub-title' }, title), el('div', { class: 'dc-status' }, ...chips)),
       accountRow(name, body.signedIn),
@@ -119,7 +124,7 @@
       s.msg ? el('div', { class: `pv-msg${s.bad ? ' bad' : ''}` }, s.msg) : null,
       body.note ? el('div', { class: 'pv-muted' }, body.note) : null,
       ...(body.extra || []),
-      el('details', { class: 'svc-own', open: s.own || null, ontoggle: (e) => { s.own = e.target.open; } },
+      !cfg.ready && !s.own ? null : el('details', { class: 'svc-own', open: s.own || null, ontoggle: (e) => { s.own = e.target.open; } },
         el('summary', {}, cfg.clientId ? `Using your own ${BRAND[name].name} app` : `Use your own ${BRAND[name].name} app${cfg.builtIn ? ' (optional)' : ''}`),
         own));
   }
@@ -220,7 +225,27 @@
     }, own);
   }
 
+  // One line for the plugin's card: { text, state: 'ok' | 'warn' | 'off' }.
+  function statusOf(name, optional) {
+    const st = svc[name].st || {};
+    const cfg = svc[name].cfg || {};
+    const b = BRAND[name];
+    if (st.authenticated) return { text: `Signed in${st.user && st.user.name ? ` as ${st.user.name}` : ''}`, state: 'ok' };
+    if (st.authorizing) return { text: 'Signing in…', state: 'warn' };
+    if (cfg.ready) return { text: `Not signed in to ${b.name}${optional ? ' (optional)' : ''}`, state: optional ? 'off' : 'warn' };
+    return { text: optional ? 'Works without an account; sign-in not set up' : 'Sign-in not set up yet', state: optional ? 'off' : 'warn' };
+  }
+
   window.ServiceSetup = {
+    statusFor(pluginId) {
+      switch (String(pluginId || '').replace(/^plugin:/, '')) {
+        case 'dev.edgeline.spotify': return statusOf('spotify', true);
+        case 'dev.edgeline.slack': return statusOf('slack', false);
+        case 'dev.edgeline.ytmusic': return statusOf('youtube', true);
+        case 'dev.edgeline.discord': return typeof dcStatus === 'function' ? dcStatus() : null;
+        default: return null;
+      }
+    },
     cardFor(pluginId) {
       switch (String(pluginId || '').replace(/^plugin:/, '')) {
         case 'dev.edgeline.spotify': return spotifyCard();

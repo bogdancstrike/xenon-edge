@@ -27,6 +27,33 @@
     'PROFILES': 'PROFILURI', 'Manage': 'Gestionează', 'HELP': 'AJUTOR', 'every feature, how to set it up': 'fiecare funcție, cum o configurezi',
     'Project on GitHub': 'Proiectul pe GitHub', 'Report a problem': 'Raportează o problemă', 'open an issue': 'deschide un issue',
 
+    // ---- editor tabs, page menu, right-click menu, widget picker
+    'Widgets': 'Widgeturi', 'Page': 'Pagină', 'Look': 'Aspect', 'Background': 'Fundal', 'Data sources': 'Surse de date',
+    'Rename…': 'Redenumește…', 'Duplicate': 'Duplică', 'Move left': 'Mută la stânga', 'Move right': 'Mută la dreapta',
+    'Export skin…': 'Exportă tema…', 'Import skin…': 'Importă tema…', 'Delete page…': 'Șterge pagina…', 'Delete (the last page stays)': 'Șterge (ultima pagină rămâne)',
+    'Click to edit · double-click to show on the panel · PgUp / PgDn to flip': 'Clic pentru editare · dublu-clic pentru a o arăta pe panou · PgUp / PgDn pentru a răsfoi',
+    'Replace with…': 'Înlocuiește cu…', 'Default size': 'Mărime implicită', 'Smallest size': 'Cea mai mică mărime', 'Bring to front': 'Adu în față',
+    'Send to back': 'Trimite în spate', 'Centre on the panel': 'Centrează pe panou', 'Centre across': 'Centrează pe orizontală',
+    'To the left edge': 'La marginea din stânga', 'To the right edge': 'La marginea din dreapta', 'Tidy the page': 'Aranjează pagina', 'Delete': 'Șterge',
+    'Add widget here…': 'Adaugă un widget aici…', 'Page settings': 'Setările paginii', 'Look and skin': 'Aspect și temă',
+    'ADD A WIDGET': 'ADAUGĂ UN WIDGET', 'Search widgets': 'Caută widgeturi', 'No widget matches.': 'Niciun widget nu se potrivește.', 'current': 'actual',
+    'Tidied: widgets packed in reading order. Undo puts them back.': 'Aranjat: widgeturile sunt așezate în ordinea citirii. Anulează le pune la loc.',
+    'No room for that widget here: make space first.': 'Nu e loc pentru acest widget aici: fă mai întâi loc.',
+    'Not enough free space around it for that size.': 'Nu e destul spațiu liber în jur pentru această mărime.',
+    'Not everything fits when packed: remove a widget or use a finer grid.': 'Nu încape totul la aranjare: elimină un widget sau folosește o grilă mai fină.',
+
+    // ---- Plugins page
+    'Search plugins': 'Caută pluginuri', 'Import plugin…': 'Importă plugin…', 'Import a plugin folder…': 'Importă un dosar de plugin…',
+    'Open plugins folder': 'Deschide dosarul de pluginuri', 'Reload plugins': 'Reîncarcă pluginurile', 'How to write a plugin': 'Cum scrii un plugin',
+    'Account': 'Cont', 'Connection': 'Conexiune', 'Account and sign-in…': 'Cont și autentificare…', 'Discord connection…': 'Conexiunea Discord…',
+    'Log…': 'Jurnal…', 'About…': 'Despre…', 'About': 'Despre', 'Website': 'Site web', 'Remove…': 'Elimină…', 'Turned off': 'Oprit',
+    'No setup needed': 'Nu necesită configurare', 'Details': 'Detalii', 'Sign-in not set up yet': 'Autentificarea nu e configurată încă',
+    'Works without an account; sign-in not set up': 'Merge fără cont; autentificarea nu e configurată', 'Signing in…': 'Se autentifică…',
+    'Not set up yet: needs your Discord app': 'Neconfigurat încă: are nevoie de aplicația ta Discord', 'Discord is not running': 'Discord nu rulează',
+    'Asks for nothing: it only draws with its own settings.': 'Nu cere nimic: desenează doar cu setările proprii.',
+    'Drop a plugin folder or .zip anywhere to install it': 'Trage oriunde un dosar sau un .zip de plugin pentru a-l instala',
+    'Drop to import the plugin': 'Lasă aici pentru a importa pluginul',
+
     // ---- Dashboard editor
     'off · Alt+` shows it': 'oprit · Alt+` îl arată', 'on · Alt+` hides it': 'pornit · Alt+` îl ascunde', 'Undo': 'Anulează', 'Redo': 'Refă',
     'Click to edit · double-click or Show on panel to deploy · PgUp / PgDn to flip': 'Clic pentru editare · dublu-clic sau Arată pe panou pentru a o afișa · PgUp / PgDn pentru a răsfoi',
@@ -554,6 +581,10 @@
     [/^Signature \((.+)\)$/, 'Semnătură ($1)'],
     [/^show bridges, containers and tunnels \((\d+)\)$/, 'arată punți, containere și tuneluri ($1)'],
     [/^(\d+) pets · (\d+) treats · (\d+) balls · (\d+) naps · (\d+) throws · found (\d+)× · together (\d+) days?$/, '$1 mângâieri · $2 recompense · $3 mingi · $4 somnuri · $5 aruncări · găsit de $6× · împreună de $7 zile'],
+    [/^REPLACE (.+) WITH$/, 'ÎNLOCUIEȘTE $1 CU'], [/^(\d+) permissions? allowed$/, '$1 permisiuni permise'], [/^(\d+) of (\d+) permissions allowed$/, '$1 din $2 permisiuni permise'],
+    [/^Signed in as (.+)$/, 'Autentificat ca $1'], [/^Not signed in to (.+) \(optional\)$/, 'Neautentificat la $1 (opțional)'], [/^Not signed in to (.+)$/, 'Neautentificat la $1'],
+    [/^(\d+) INSTALLED · (\d+) ON · (\d+) iCUE$/, '$1 INSTALATE · $2 PORNITE · $3 iCUE'], [/^On \((\d+)\)$/, 'Pornite ($1)'], [/^Off \((\d+)\)$/, 'Oprite ($1)'],
+    [/^iCUE widgets \((\d+)\)$/, 'Widgeturi iCUE ($1)'], [/^More actions for (.+)$/, 'Mai multe acțiuni pentru $1'],
     [/^up (.+)$/, 'pornit de $1'], [/^UP (.+)$/, 'PORNIT DE $1'],
   ];
 

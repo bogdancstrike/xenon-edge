@@ -13,6 +13,15 @@ function dcSummary(st) {
   if (!st) return '';
   return JSON.stringify([st.running, st.authenticated, st.authorizing, st.error, st.user && st.user.name, (st.scopes || []).join(' '), st.configured]);
 }
+// One line for the Discord plugin's card.
+function dcStatus() {
+  const st = dc.st || {};
+  const cfg = dc.cfg || {};
+  if (st.authenticated) return { text: `Connected${st.user && st.user.name ? ` as ${st.user.name}` : ''}`, state: 'ok' };
+  if (!(cfg.clientId && cfg.secretSet)) return { text: 'Not set up yet: needs your Discord app', state: 'warn' };
+  if (st.running === false) return { text: 'Discord is not running', state: 'warn' };
+  return { text: 'Not connected', state: 'warn' };
+}
 function dcRefresh() {
   // Typing in a field must not be interrupted by a redraw.
   const a = document.activeElement;

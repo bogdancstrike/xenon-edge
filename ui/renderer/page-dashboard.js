@@ -23,7 +23,7 @@ const pickUi = { gpus: [], gpuIds: [], gpusLoaded: false, ifaces: [], iface: '',
 const ed = {
   root: null, frame: null, overlay: null, frameReady: false,
   doc: null, rev: 0, loading: false,
-  sel: '', undo: [], redo: [],
+  sel: '', undo: [], redo: [], tab: 'widgets', lastSel: '',
   q: '', cat: 'all',
   drag: null, ghost: null,
   open: false, error: '', note: '',
@@ -696,6 +696,7 @@ function edHeader() {
     el('div', { class: 'page-title' }, 'Dashboard'),
     el('button', {
       class: `toggle lg${ed.open ? ' on' : ''}`, disabled: !panel || !state.connected,
+      role: 'switch', 'aria-checked': ed.open ? 'true' : 'false', 'aria-label': 'Dashboard on the panel',
       title: 'Show the dashboard (Alt+`)', onclick: toggleDashboard,
     }, el('div', { class: 'knob' })),
     el('div', { class: 'ed-sub' },
@@ -703,10 +704,10 @@ function edHeader() {
       el('button', { class: 'ed-screen-link', title: 'Choose the screen for the dashboard', onclick: () => setTab('settings') },
         icon('fa-solid fa-display', 'margin-right:5px'), panel ? (panel.isEdge ? 'XENEON EDGE' : panel.label) + (panel.area === 'window' ? ' · window' : panel.area !== 'full' ? ` · ${panel.area} strip` : '') : 'choose screen')),
     el('div', { class: 'ed-spacer' }),
-    el('button', { class: 'btn btn-small', disabled: !ed.undo.length, title: 'Undo (Ctrl+Z)', onclick: edUndo },
-      icon('fa-solid fa-rotate-left', 'margin-right:6px'), 'Undo'),
-    el('button', { class: 'btn btn-small', disabled: !ed.redo.length, title: 'Redo (Ctrl+Shift+Z)', onclick: edRedo },
-      icon('fa-solid fa-rotate-right', 'margin-right:6px'), 'Redo'));
+    el('button', { class: 'icon-btn ed-hist', disabled: !ed.undo.length, title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: edUndo },
+      icon('fa-solid fa-rotate-left')),
+    el('button', { class: 'icon-btn ed-hist', disabled: !ed.redo.length, title: 'Redo (Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: edRedo },
+      icon('fa-solid fa-rotate-right')));
 }
 
 // Live thumbnails of every page, kept across rebuilds (one small preview
@@ -764,13 +765,35 @@ function edPagesBar() {
     if (j < 0 || j >= x.pages.length) return false;
     [x.pages[i], x.pages[j]] = [x.pages[j], x.pages[i]];
   });
-  const strip = el('div', { class: 'ed-strip' },
+  const duplicate = () => {
+    let newId = '';
+    edCommit((x) => {
+      const src = x.pages.find((p) => p.id === page.id);
+      const ids = x.pages.map((p) => p.id);
+      newId = `${src.id}-copy`.slice(0, 28);
+      for (let n = 2; ids.includes(newId); n++) newId = `${src.id.slice(0, 24)}-${n}`;
+      x.pages.splice(x.pages.indexOf(src) + 1, 0, { ...edClone(src), id: newId, name: `${src.name} copy`.slice(0, 32) });
+    }).then((ok) => { if (ok) edSelectPage(newId); });
+  };
+  const remove = () => {
+    if (!confirm(`Delete the page "${page.name}" and its ${page.tiles.length} widget${page.tiles.length === 1 ? '' : 's'}? Undo brings it back.`)) return;
+    const next = doc.pages[idx + 1] || doc.pages[idx - 1];
+    edCommit((x) => {
+      const i = x.pages.findIndex((p) => p.id === page.id);
+      x.pages.splice(i, 1);
+      if (x.active === page.id) x.active = next.id;
+    }).then(() => edSelectPage(next.id));
+  };
+  const strip = el('div', { class: 'ed-strip', role: 'listbox', 'aria-label': 'Pages' },
     ...doc.pages.map((p, i) => {
       const t = edThumb(p);
       const skin = EW.SKINS.find((s) => s.id === p.skin) || EW.SKINS[0];
       return el('div', {
         class: `ed-pcard${p.id === page.id ? ' editing' : ''}${p.id === doc.active ? ' live' : ''}`,
         'data-page': p.id, title: p.id === page.id ? 'Editing this page' : 'Edit this page',
+        role: 'option', tabindex: '0', 'aria-selected': p.id === page.id ? 'true' : 'false',
+        'aria-label': `${p.name}, page ${i + 1}${p.id === doc.active ? ', on the panel' : ''}`,
+        onkeydown: (e) => { if (e.key === 'Enter') edSelectPage(p.id); else if (e.key === ' ') { e.preventDefault(); edDeploy(p.id); } },
         onclick: () => edSelectPage(p.id),
         ondblclick: () => edDeploy(p.id),
       },
@@ -788,47 +811,29 @@ function edPagesBar() {
   return el('div', { class: 'ed-pages-wrap' },
     el('div', { class: 'ed-pages-head' },
       el('div', { class: 'card-kicker' }, `PAGES · ${doc.pages.length}`),
-      el('div', { class: 'ed-dim' }, 'Click to edit · double-click or Show on panel to deploy · PgUp / PgDn to flip'),
+      el('div', { class: 'ed-dim' }, 'Click to edit · double-click to show on the panel · PgUp / PgDn to flip'),
       el('div', { class: 'ed-spacer' }),
       el('button', {
         class: `btn btn-small${live ? '' : ' btn-accent'}`, disabled: live || null,
         title: live ? 'This page is on the panel' : 'Make this the page the panel shows',
         onclick: () => edDeploy(page.id),
       }, icon(live ? 'fa-solid fa-circle-check' : 'fa-solid fa-upload', 'margin-right:6px'), live ? 'Live on panel' : 'Show on panel'),
-      el('button', { class: 'icon-btn', title: 'Move left', disabled: idx <= 0, onclick: () => move(-1) }, icon('fa-solid fa-arrow-left')),
-      el('button', { class: 'icon-btn', title: 'Move right', disabled: idx >= doc.pages.length - 1, onclick: () => move(1) }, icon('fa-solid fa-arrow-right')),
-      el('button', {
-        class: 'icon-btn', title: 'Duplicate this page',
-        onclick: () => {
-          let newId = '';
-          edCommit((x) => {
-            const src = x.pages.find((p) => p.id === page.id);
-            const ids = x.pages.map((p) => p.id);
-            newId = `${src.id}-copy`.slice(0, 28);
-            for (let n = 2; ids.includes(newId); n++) newId = `${src.id.slice(0, 24)}-${n}`;
-            x.pages.splice(x.pages.indexOf(src) + 1, 0, { ...edClone(src), id: newId, name: `${src.name} copy`.slice(0, 32) });
-          }).then((ok) => { if (ok) edSelectPage(newId); });
-        },
-      }, icon('fa-regular fa-copy')),
-      el('button', {
-        class: `icon-btn${ed.confirmDelete ? ' danger' : ''}`,
-        title: doc.pages.length < 2 ? 'The last page cannot be deleted' : ed.confirmDelete ? 'Click again to delete' : 'Delete this page',
-        disabled: doc.pages.length < 2,
-        onclick: () => {
-          if (!ed.confirmDelete) { ed.confirmDelete = true; edBump(); render(); setTimeout(() => { ed.confirmDelete = false; edBump(); render(); }, 3000); return; }
-          ed.confirmDelete = false;
-          const next = doc.pages[idx + 1] || doc.pages[idx - 1];
-          edCommit((x) => {
-            const i = x.pages.findIndex((p) => p.id === page.id);
-            x.pages.splice(i, 1);
-            if (x.active === page.id) x.active = next.id;
-          }).then(() => edSelectPage(next.id));
-        },
-      }, icon('fa-regular fa-trash-can'), ed.confirmDelete ? el('span', { style: 'margin-left:6px' }, 'Delete?') : null)),
+      moreMenu(() => [
+        { label: 'Rename…', icon: 'fa-solid fa-pen', onclick: () => { ed.tab = 'page'; edBump(); render(); setTimeout(() => { const i = document.querySelector('.ed-name-input'); if (i) { i.focus(); i.select(); } }, 60); } },
+        { label: 'Duplicate', icon: 'fa-regular fa-copy', onclick: duplicate },
+        'sep',
+        { label: 'Move left', icon: 'fa-solid fa-arrow-left', disabled: idx <= 0, onclick: () => move(-1) },
+        { label: 'Move right', icon: 'fa-solid fa-arrow-right', disabled: idx >= doc.pages.length - 1, onclick: () => move(1) },
+        'sep',
+        { label: 'Export skin…', icon: 'fa-solid fa-file-export', onclick: () => edSkinExport(page) },
+        { label: 'Import skin…', icon: 'fa-solid fa-file-import', onclick: () => edSkinImport() },
+        'sep',
+        { label: doc.pages.length < 2 ? 'Delete (the last page stays)' : 'Delete page…', icon: 'fa-regular fa-trash-can', danger: true, disabled: doc.pages.length < 2, onclick: remove },
+      ], { label: `More actions for page ${page.name}` })),
     el('div', { class: 'ed-strip-wrap' },
-      el('button', { class: 'ed-strip-nav l', title: 'Scroll left', onclick: () => scrollBy(-1) }, icon('fa-solid fa-chevron-left')),
+      el('button', { class: 'ed-strip-nav l', title: 'Scroll left', 'aria-label': 'Scroll pages left', onclick: () => scrollBy(-1) }, icon('fa-solid fa-chevron-left')),
       strip,
-      el('button', { class: 'ed-strip-nav r', title: 'Scroll right', onclick: () => scrollBy(1) }, icon('fa-solid fa-chevron-right'))));
+      el('button', { class: 'ed-strip-nav r', title: 'Scroll right', 'aria-label': 'Scroll pages right', onclick: () => scrollBy(1) }, icon('fa-solid fa-chevron-right'))));
 }
 
 function edPageSettings() {
@@ -845,28 +850,19 @@ function edPageSettings() {
   };
   const colors = page.colors || {};
   const turned = !!ed.portrait;
+  if (ed.tab === 'look') {
+    return el('div', { class: 'ed-settings' },
+      edSkinField(page, colors),
+      edLookFields(page));
+  }
+  if (ed.tab === 'background') return el('div', { class: 'ed-settings' }, edBackgroundField(page));
   return el('div', { class: 'ed-settings' },
     edOrientField(page),
     el('label', { class: 'ed-field' }, el('span', {}, 'Name'),
       el('input', {
-        class: 'input', value: page.name, maxlength: 32,
+        class: 'input ed-name-input', value: page.name, maxlength: 32,
         onchange: (e) => { const v = e.target.value.trim(); if (v) edMutPage((p) => { p.name = v; }); },
       })),
-    el('div', { class: 'ed-field' }, el('span', {}, 'Skin'),
-      el('div', { class: 'ed-skins' }, ...[...EW.SKINS].sort((a, b) => (a.id === 'custom') - (b.id === 'custom') || !!a.light - !!b.light).map((s) => el('button', {
-        class: `ed-skin${page.skin === s.id ? ' on' : ''}`, title: s.label,
-        style: `background:${s.bg};border-color:${page.skin === s.id ? s.accent : 'transparent'}`,
-        onclick: () => edMutPage((p) => { p.skin = s.id; if (s.id === 'custom' && !p.colors) p.colors = { bg: '#0B0D12', card: '#151922', text: '#E8EAED', accent: '#FF5B1E' }; }),
-      }, el('span', { style: `background:${s.card}` }), el('i', { style: `background:${s.accent}` }))))),
-    page.skin === 'custom'
-      ? el('div', { class: 'ed-field' }, el('span', {}, 'Colours'),
-          el('div', { class: 'ed-colors' }, ...[['bg', 'Ground'], ['card', 'Cards'], ['text', 'Text'], ['accent', 'Accent']].map(([k, label]) =>
-            el('label', { class: 'ed-color' }, el('input', {
-              type: 'color', value: colors[k] || '#000000',
-              onchange: (e) => edMutPage((p) => { p.colors = { ...(p.colors || {}), [k]: e.target.value }; }),
-            }), label))))
-      : null,
-    edBackgroundField(page),
     turned ? el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
       el('span', { class: 'ed-dim' }, `${EW.isCanvas(page) ? 'Canvas' : 'Grid'}, turned. The layout type and grid size are set in the Landscape view.`)) : null,
     turned ? null : el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
@@ -890,8 +886,26 @@ function edPageSettings() {
           ...range(4, 16).map((n) => el('option', { value: n, selected: n === page.grid.cols || null }, `${n} columns`))),
         el('select', { class: 'input', onchange: (e) => setGrid('rows', Number(e.target.value)) },
           ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))))),
-    edInputLockField(page),
-    edLookFields(page));
+    edInputLockField(page));
+}
+
+// Skin swatches, and the four colours for a custom skin (Look tab).
+function edSkinField(page, colors) {
+  return el('div', { class: 'ed-skinwrap' },
+    el('div', { class: 'ed-field' }, el('span', {}, 'Skin'),
+      el('div', { class: 'ed-skins' }, ...[...EW.SKINS].sort((a, b) => (a.id === 'custom') - (b.id === 'custom') || !!a.light - !!b.light).map((s) => el('button', {
+        class: `ed-skin${page.skin === s.id ? ' on' : ''}`, title: s.label, 'aria-label': `Skin: ${s.label}`, 'aria-pressed': page.skin === s.id ? 'true' : 'false',
+        style: `background:${s.bg};border-color:${page.skin === s.id ? s.accent : 'transparent'}`,
+        onclick: () => edMutPage((p) => { p.skin = s.id; if (s.id === 'custom' && !p.colors) p.colors = { bg: '#0B0D12', card: '#151922', text: '#E8EAED', accent: '#FF5B1E' }; }),
+      }, el('span', { style: `background:${s.card}` }), el('i', { style: `background:${s.accent}` }))))),
+    page.skin === 'custom'
+      ? el('div', { class: 'ed-field' }, el('span', {}, 'Colours'),
+          el('div', { class: 'ed-colors' }, ...[['bg', 'Ground'], ['card', 'Cards'], ['text', 'Text'], ['accent', 'Accent']].map(([k, label]) =>
+            el('label', { class: 'ed-color' }, el('input', {
+              type: 'color', value: colors[k] || '#000000',
+              onchange: (e) => edMutPage((p) => { p.colors = { ...(p.colors || {}), [k]: e.target.value }; }),
+            }), label))))
+      : null);
 }
 
 // Landscape or Portrait view of the page. Portrait is how the page looks with
@@ -1008,6 +1022,17 @@ function edLookFields(page) {
     edSkinFileField(page));
 }
 
+async function edSkinExport(page) {
+  const r = await api.skinExport(window.EdgeSkinFile.exportSkin(page), page.name);
+  if (r && r.ok) edFlash(`Skin saved to ${r.path}`);
+}
+async function edSkinImport() {
+  const r = await api.skinImport();
+  if (!r || !r.ok) { if (r && r.error) edFlash(`Skin not loaded: ${r.error}`, true); return; }
+  ed.tab = 'look';
+  edApplySkinDoc(r.doc);
+}
+
 // Loads a parsed .edgeskin onto the selected page and keeps the report.
 function edApplySkinDoc(doc) {
   const got = window.EdgeSkinFile.importSkin(doc);
@@ -1020,17 +1045,8 @@ function edApplySkinDoc(doc) {
 // .edgeskin: save this page's look (colours, cards, font, accent, background)
 // to a file, or load one onto it. Import says what it had to correct.
 function edSkinFileField(page) {
-  const SF = window.EdgeSkinFile;
-  const doExport = async () => {
-    const doc = SF.exportSkin(page);
-    const r = await api.skinExport(doc, page.name);
-    if (r && r.ok) edFlash(`Skin saved to ${r.path}`);
-  };
-  const doImport = async () => {
-    const r = await api.skinImport();
-    if (!r || !r.ok) { if (r && r.error) edFlash(`Skin not loaded: ${r.error}`, true); return; }
-    edApplySkinDoc(r.doc);
-  };
+  const doExport = () => edSkinExport(page);
+  const doImport = () => edSkinImport();
   const rep = ed.skinReport;
   return el('div', { class: 'ed-field' }, el('span', {}, 'Skin file'),
     el('div', { class: 'ed-skinfile' },
@@ -1543,6 +1559,7 @@ function edBuild() {
   overlay.addEventListener('dragover', edDragOver);
   overlay.addEventListener('dragleave', () => edClearGhost());
   overlay.addEventListener('drop', edDrop);
+  overlay.addEventListener('contextmenu', (e) => edContextMenu(e));
   ed.frame = frame;
   ed.overlay = overlay;
   // A committed change is done with its control: let go of it so the next
@@ -1553,14 +1570,71 @@ function edBuild() {
   };
   new ResizeObserver(() => edDrawOverlay()).observe(overlay);
   const part = (name) => (ed.parts[name] = el('div', { class: `ed-part-${name}` }));
+  ed.cols = el('div', { class: 'ed-cols', role: 'tabpanel', id: 'ed-panel-widgets', 'aria-labelledby': 'ed-tab-widgets' }, part('palette'), part('inspector'));
+  ed.sourcesBox = el('div', { class: 'ed-sources', role: 'tabpanel', id: 'ed-panel-sources', 'aria-labelledby': 'ed-tab-sources' }, part('sources'));
   ed.root = el('div', { class: 'ed' },
     part('header'), part('banner'), part('pages'),
     el('div', { class: 'ed-stage' }, frame, overlay),
+    part('tabs'),
     part('settings'),
-    el('div', { class: 'ed-cols' }, part('palette'), part('inspector')),
-    el('div', { class: 'ed-sources' }, part('sources')),
+    ed.cols,
+    ed.sourcesBox,
     part('gallery'));
+  ed.parts.settings.setAttribute('role', 'tabpanel');
   ed.root.addEventListener('change', letGo);
+  edDragScroll(ed.root);
+}
+
+// The editor's sections, one at a time under the panel preview.
+const ED_TABS = [
+  ['widgets', 'Widgets', 'fa-solid fa-shapes'],
+  ['page', 'Page', 'fa-regular fa-file'],
+  ['look', 'Look', 'fa-solid fa-palette'],
+  ['background', 'Background', 'fa-solid fa-mountain-sun'],
+  ['sources', 'Data sources', 'fa-solid fa-sliders'],
+];
+function edSetTab(id) { ed.tab = id; edBump(); render(); }
+function edTabs() {
+  const go = (e, d) => {
+    const i = ED_TABS.findIndex(([id]) => id === ed.tab);
+    const next = ED_TABS[(i + d + ED_TABS.length) % ED_TABS.length][0];
+    e.preventDefault(); edSetTab(next);
+    setTimeout(() => { const b = document.getElementById(`ed-tab-${next}`); if (b) b.focus(); }, 30);
+  };
+  return el('div', { class: 'ed-tabs', role: 'tablist', 'aria-label': 'Editor sections' },
+    ...ED_TABS.map(([id, label, ic]) => el('button', {
+      class: `ed-tab${ed.tab === id ? ' on' : ''}`, role: 'tab', id: `ed-tab-${id}`,
+      'aria-selected': ed.tab === id ? 'true' : 'false', 'aria-controls': id === 'widgets' || id === 'sources' ? `ed-panel-${id}` : 'ed-panel-settings',
+      tabindex: ed.tab === id ? '0' : '-1',
+      onclick: () => edSetTab(id),
+      onkeydown: (e) => { if (e.key === 'ArrowRight') go(e, 1); else if (e.key === 'ArrowLeft') go(e, -1); },
+    }, icon(ic, 'margin-right:8px'), label)));
+}
+function edShowTab() {
+  const t = ed.tab;
+  ed.parts.settings.hidden = !(t === 'page' || t === 'look' || t === 'background');
+  ed.parts.settings.id = 'ed-panel-settings';
+  if (ed.cols) ed.cols.hidden = t !== 'widgets';
+  if (ed.sourcesBox) ed.sourcesBox.hidden = t !== 'sources';
+}
+
+// Chromium does not scroll while something is dragged. Near the top or bottom
+// of the window the page scrolls by itself, so a widget picked lower down can
+// still reach the panel preview (which also stays pinned while there is room).
+function edDragScroll(root) {
+  let raf = 0, dy = 0;
+  const scroller = () => root.closest('main') || document.scrollingElement;
+  const tick = () => { if (!dy) { raf = 0; return; } scroller().scrollBy(0, dy); raf = requestAnimationFrame(tick); };
+  root.addEventListener('dragover', (e) => {
+    const box = scroller().getBoundingClientRect();
+    const top = e.clientY - box.top, bottom = box.bottom - e.clientY, zone = 90;
+    dy = top < zone ? -Math.ceil((zone - top) / 4) : bottom < zone ? Math.ceil((zone - bottom) / 4) : 0;
+    if (dy && !raf) raf = requestAnimationFrame(tick);
+  });
+  const stop = () => { dy = 0; };
+  root.addEventListener('dragend', stop);
+  root.addEventListener('drop', stop);
+  root.addEventListener('dragleave', (e) => { if (!root.contains(e.relatedTarget)) stop(); });
 }
 
 // A text field or dropdown being used: rebuilding would take it away mid-edit.
@@ -1577,6 +1651,10 @@ function edRebuild(only) {
   const p = ed.parts;
   const page = edPage();
   const want = (n) => !only || only === n;
+  // Picking a tile on the preview shows its settings.
+  if (ed.sel && ed.sel !== ed.lastSel) ed.tab = 'widgets';
+  ed.lastSel = ed.sel;
+  if (p.tabs) { fill(p.tabs, edTabs()); edShowTab(); }
   if (want('header')) fill(p.header, edHeader());
   if (want('banner')) fill(p.banner,
     ed.error ? el('div', { class: 'banner warn' }, icon('fa-solid fa-triangle-exclamation'), el('span', {}, ed.error),
