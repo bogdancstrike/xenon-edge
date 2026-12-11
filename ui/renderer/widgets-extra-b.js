@@ -19,12 +19,9 @@
 
   // A tap that changes a tile's saved settings; ignored in the editor's preview.
   const saver = (preview, act) => (patch) => { if (!preview) act('props', patch); };
-  function withFeed(c, extra, name, params, draw) {
-    const f = extra && extra.feed ? extra.feed(name, params) : null;
-    if (!f) return none(c, 'loading…');
-    if (!f.ok) return none(c, 'not available', f.error);
-    return draw(f);
-  }
+  // The kit's: a skeleton while waiting, Try again on failure, a stale chip
+  // when the last refresh failed but older data is still shown.
+  const withFeed = (c, extra, name, params, draw) => K.withFeed(c, extra, name, params, draw);
   // Rows a list can show at this tile height without cutting one in half.
   const fit = (tile) => Math.max(1, Math.floor(((tile && tile.h) || 3) * 1.6 - 0.2));
   // A list row; a tap opens its link in the desktop browser when allowed.
@@ -504,7 +501,7 @@
     render(c, { props: p, act, extra, tile }) {
       c.classList.add('w-ds', 'w-xb', 'w-desktop-scenes');
       const d = sys(extra, 'desktop'), pw = sys(extra, 'power');
-      if (d === undefined && pw === undefined) { add(c, h('div', 'why ds-wait', 'Reading desktop settings…')); return; }
+      if (d === undefined && pw === undefined) { K.skeleton(c, 2); return; }
       if (!(d && d.available) && !(pw && pw.profile && pw.profile.available))
         return none(c, 'Scenes unavailable', (d && d.reason) || 'GNOME settings and power profiles were not found');
       const st = state(`xbds:${tile.id}`);

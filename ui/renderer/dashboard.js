@@ -55,14 +55,25 @@ function weather(city, units) {
     if (!(key in previewWeather)) parent.postMessage({ type: 'need-weather', city, units }, '*');
     return previewWeather[key] || null;
   }
-  const hit = weatherCache.get(key);
-  if (hit && (hit.pending || Date.now() - hit.at < 15 * 60 * 1000)) return hit.value;
-  weatherCache.set(key, { pending: true, at: Date.now(), value: hit ? hit.value : null });
-  api.weather({ city, units }).then((value) => {
-    weatherCache.set(key, { at: Date.now(), value });
-    render();
-  }).catch((err) => weatherCache.set(key, { at: Date.now(), value: { ok: false, error: err.message } }));
-  return hit ? hit.value : null;
+  // Like feeds: a failed refresh keeps the last forecast and tries again in a minute.
+  const e = weatherCache.get(key) || { value: null, good: 0, tried: 0, ok: false, pending: false };
+  if (!e.pending && Date.now() - e.tried >= (e.ok ? 15 * 60 * 1000 : 60000)) {
+    e.pending = true;
+    weatherCache.set(key, e);
+    Promise.resolve(api.weather({ city, units })).catch((err) => ({ ok: false, error: (err && err.message) || String(err) })).then((value) => {
+      const now = Date.now();
+      const ok = !!(value && value.ok);
+      weatherCache.set(key, { value: ok || !e.good ? value : e.value, good: ok ? now : e.good, tried: now, ok, pending: false });
+      render();
+    });
+  }
+  return e.value;
+}
+function weatherRetry(city, units) {
+  const key = `${(city || '').trim().toLowerCase()}|${units}`;
+  if (PREVIEW) { delete previewWeather[key]; render(); return; }
+  const e = weatherCache.get(key);
+  if (e && !e.pending) { e.tried = 0; render(); }
 }
 
 // ------------------------------------------------------------ web feeds
@@ -72,19 +83,42 @@ function weather(city, units) {
 const FEED_TTL = { currency: 60, crypto: 5, air: 30, sun: 180, github: 30, hn: 15, onthisday: 360, joke: 30, apod: 360, ping: 1, ai_status: 5, dev_status: 5, ai_hf_models: 60, ai_papers: 60, ai_hn: 20, ai_gh_trending: 120, ai_releases: 60, dev_packages: 180, dev_ci: 5, dev_pulls: 15, dev_eol: 720, b_wiki: 60, b_rss: 15, b_lobsters: 15, b_epic: 180, b_steam: 60, b_feargreed: 120, b_hourly: 30, b_quakes: 10, b_fxtrend: 360, b_holidays: 720, b_launches: 60 };
 let previewFeeds = {};
 const feedCache = new Map();
+// Each entry: { value: what tiles show, good: when the last good answer came,
+// tried: when the last request ended, ok: whether it worked, pending }.
+// A failed refresh keeps the last good answer (tiles mark it stale) and is
+// tried again after a minute; a failure with nothing to show is shown.
+const feedKey = (name, params) => `${name}|${JSON.stringify(params || {})}`;
 function feed(name, params) {
-  const key = `${name}|${JSON.stringify(params || {})}`;
+  const key = feedKey(name, params);
   if (PREVIEW) {
     if (!(key in previewFeeds)) { previewFeeds[key] = null; parent.postMessage({ type: 'need-feed', name, params, key }, '*'); }
     return previewFeeds[key];
   }
-  const hit = feedCache.get(key);
+  const e = feedCache.get(key) || { value: null, good: 0, tried: 0, ok: false, pending: false };
   const ttl = (FEED_TTL[name] || 30) * 60 * 1000;
-  if (hit && (hit.pending || Date.now() - hit.at < (hit.value && hit.value.ok ? ttl : 60000))) return hit.value;
-  feedCache.set(key, { pending: true, at: Date.now(), value: hit ? hit.value : null });
-  api.feed(name, params).then((value) => { feedCache.set(key, { at: Date.now(), value }); render(); })
-    .catch((err) => feedCache.set(key, { at: Date.now(), value: { ok: false, error: err.message } }));
-  return hit ? hit.value : null;
+  if (!e.pending && Date.now() - e.tried >= (e.ok ? ttl : 60000)) {
+    e.pending = true;
+    feedCache.set(key, e);
+    Promise.resolve(api.feed(name, params)).catch((err) => ({ ok: false, error: (err && err.message) || String(err) })).then((value) => {
+      const now = Date.now();
+      const ok = !!(value && value.ok);
+      feedCache.set(key, { value: ok || !e.good ? value : e.value, good: ok ? now : e.good, tried: now, ok, pending: false });
+      render();
+    });
+  }
+  return e.value;
+}
+function feedMeta(name, params) {
+  const e = feedCache.get(feedKey(name, params));
+  if (!e || !e.good) return null;
+  const ttl = (FEED_TTL[name] || 30) * 60 * 1000;
+  return { at: e.good, offline: !e.ok && e.tried > e.good, stale: Date.now() - e.good > ttl * 2 + 60000 };
+}
+function feedRetry(name, params) {
+  const key = feedKey(name, params);
+  if (PREVIEW) { delete previewFeeds[key]; render(); return; }
+  const e = feedCache.get(key);
+  if (e && !e.pending) { e.tried = 0; render(); }
 }
 
 // ----------------------------------------------------------- launcher icons
@@ -243,7 +277,7 @@ function activePage() {
 }
 
 function ctx() {
-  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon, feed, system, notes, activity } };
+  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, weatherRetry, icon, feed, feedMeta, feedRetry, system, notes, activity } };
 }
 
 // ------------------------------------------------------- desktop integrations
@@ -277,6 +311,10 @@ function systemAction(p) {
 }
 
 let lastNeeds = '';
+// When the page changes (not on every tick), its tiles come in with a short
+// stagger, so a new page reads as arriving rather than blinking into place.
+let shownPageId = '';
+let enterTimer = 0;
 function render() {
   // A slider under a finger or the mouse: redraw when it is let go.
   if (W.kit.sliding) { renderHeld = true; return; }
@@ -284,7 +322,16 @@ function render() {
   const page = activePage();
   fit();
   W.applySkin(document.documentElement, page);
+  const entering = !!page && page.id !== shownPageId && shownPageId !== '';
+  shownPageId = page ? page.id : '';
   tileEls = W.renderPage(board, page, ctx());
+  if (entering && !document.body.classList.contains('reduce-motion')) {
+    board.classList.remove('tiles-enter');
+    void board.offsetWidth;
+    board.classList.add('tiles-enter');
+    clearTimeout(enterTimer);
+    enterTimer = setTimeout(() => board.classList.remove('tiles-enter'), 1400);
+  }
   const live = W.liveInterval(page);
   clearInterval(liveTimer);
   liveTimer = live ? setInterval(renderLive, live) : 0;

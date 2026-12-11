@@ -144,6 +144,63 @@
     return card;
   }
 
+  // ------------------------------------------------------------ data states
+  // Every tile fed from the network looks and behaves the same way:
+  //   waiting  → a skeleton in the tile's colours (never a bare "loading…"),
+  //   failed   → what failed, why, and Try again,
+  //   stale    → the last good data stays, with a small chip saying how old
+  //              it is (and that the last refresh failed), so a blip in the
+  //              network never blanks a tile.
+  function skeleton(card, rows = 3) {
+    card.classList.add('is-waiting');
+    const s = h('div', 'skel');
+    s.setAttribute('aria-label', 'Loading');
+    add(s, h('div', 'skel-line skel-head'));
+    for (let i = 0; i < rows; i++) add(s, h('div', `skel-line${i === rows - 1 ? ' short' : ''}`));
+    return add(card, s);
+  }
+  // Source errors in words a person can act on; the raw reason stays in the title.
+  function plainReason(why) {
+    const w = String(why || '');
+    if (/\b404\b|not found/i.test(w)) return 'Not found. Check the name in this widget\'s settings.';
+    if (/\b(401|403)\b|unauthori[sz]ed|forbidden|token/i.test(w)) return 'The source refused the request. Check the account or key in the settings.';
+    if (/\b429\b|rate.?limit|too many/i.test(w)) return 'The source is busy (rate limit). Trying again in a minute.';
+    if (/\b5\d\d\b/.test(w)) return 'The source is having trouble. Trying again in a minute.';
+    if (/timed? ?out|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNRE|network|offline|fetch failed/i.test(w)) return 'No connection to the source. Trying again in a minute.';
+    return w ? w.charAt(0).toUpperCase() + w.slice(1) : 'No answer from the source.';
+  }
+  function failed(card, what, why, retry) {
+    card.classList.add('is-failed');
+    card.title = String(why || '');
+    why = plainReason(why);
+    const box = add(h('div', 'fail'), add(h('div', 'fail-what'), h('i', 'fa-solid fa-circle-exclamation'), h('span', null, what)),
+      why ? h('div', 'fail-why', String(why).slice(0, 160)) : null);
+    if (retry) {
+      const b = add(button('fail-retry', null, (e) => { b.classList.add('busy'); retry(e); }), h('i', 'fa-solid fa-rotate-right'), h('span', null, 'Try again'));
+      add(box, b);
+    }
+    return add(card, box);
+  }
+  function staleChip(card, at, offline) {
+    const mins = at > 0 ? Math.max(1, Math.round((Date.now() - at) / 60000)) : 0;
+    const t = mins >= 120 ? `${Math.round(mins / 60)} h` : `${mins} min`;
+    const chip = add(h('div', `stale-chip${offline ? ' offline' : ''}`), h('i', offline ? 'fa-solid fa-cloud-bolt' : 'fa-regular fa-clock'), h('span', null, mins ? t : 'old'));
+    chip.title = offline ? `Could not refresh; showing data from ${t} ago` : `Data from ${t} ago`;
+    card.classList.add('is-stale');
+    return add(card, chip);
+  }
+  // The one way a widget reads a named feed. draw(f) gets the answer.
+  function withFeed(card, extra, name, params, draw, opts = {}) {
+    const f = extra && extra.feed ? extra.feed(name, params) : null;
+    if (!f) return skeleton(card, opts.rows || 3);
+    const retry = extra && extra.feedRetry ? () => extra.feedRetry(name, params) : null;
+    if (!f.ok) return failed(card, opts.failText || 'Not available', f.error || 'No answer from the source', retry);
+    const out = draw(f);
+    const meta = extra && extra.feedMeta ? extra.feedMeta(name, params) : null;
+    if (meta && (meta.stale || meta.offline)) staleChip(card, meta.at, meta.offline);
+    return out;
+  }
+
   // A level set by tap or drag (mouse, or a finger on the panel through
   // stage-touch's 'slide' events). onSet(frac, final) is throttled while
   // dragging; final is true on release. While one is held the panel skips
@@ -373,6 +430,7 @@
 
   W.kit = {
     h, add, pad, fixed, button, svg, spark, ring, bar, none, head, slider, toggle, confirmButton, icon,
+    skeleton, failed, staleChip, withFeed, plainReason,
     whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
     history, sample, METRICS, metricOptions, metricValueText, state,
   };

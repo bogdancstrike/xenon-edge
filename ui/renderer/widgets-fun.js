@@ -457,12 +457,9 @@
 
   // ================================================================= web feeds
 
-  function withFeed(c, extra, name, params, draw) {
-    const f = extra.feed ? extra.feed(name, params) : null;
-    if (!f) return none(c, 'loading…');
-    if (!f.ok) return none(c, 'not available', f.error);
-    return draw(f);
-  }
+  // The kit's: a skeleton while waiting, Try again on failure, a stale chip
+  // when the last refresh failed but older data is still shown.
+  const withFeed = (c, extra, name, params, draw) => K.withFeed(c, extra, name, params, draw);
   const money = (v, cur) => {
     try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur.toUpperCase(), maximumFractionDigits: v < 1 ? 4 : v < 100 ? 2 : 0 }).format(v); } catch { return `${v} ${cur}`; }
   };

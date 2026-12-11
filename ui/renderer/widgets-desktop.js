@@ -822,7 +822,7 @@
         add(grid, quick(v.active, 'fa-solid fa-shield-halved', 'VPN', v.active ? v.name : 'off', () => run(act, tile, 'network.setVpn', { uuid: v.uuid, active: !v.active })));
       }
       if (!grid.childElementCount) {
-        if ([n, b, d, a, pw].every((x) => x === undefined)) add(c, h('div', 'why ds-wait', 'Reading desktop settings…'));
+        if ([n, b, d, a, pw].every((x) => x === undefined)) K.skeleton(c, 3);
         else none(c, 'No quick settings', 'NetworkManager, BlueZ and GNOME were not found');
       } else add(c, grid);
       if (p.volume && a && a.available && a.output && a.output.id)

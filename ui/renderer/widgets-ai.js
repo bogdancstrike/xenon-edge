@@ -47,12 +47,9 @@
     c.append(e);
     return e;
   }
-  function withFeed(c, extra, name, params, draw) {
-    const f = extra && extra.feed ? extra.feed(name, params) : null;
-    if (!f) return none(c, 'loading…');
-    if (!f.ok) return none(c, 'not available', f.error || 'no answer');
-    return draw(f);
-  }
+  // The kit's: a skeleton while waiting, Try again on failure, a stale chip
+  // when the last refresh failed but older data is still shown.
+  const withFeed = (c, extra, name, params, draw) => K.withFeed(c, extra, name, params, draw);
   // Opens a link in the default browser, the way the Launcher does.
   function opener(act, preview) {
     return (url) => { if (!preview && /^https:\/\//.test(url || '')) act('launch', { kind: 'url', target: url, browser: '' }); };

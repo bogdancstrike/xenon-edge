@@ -240,8 +240,8 @@
       c.classList.add('w-weather');
       const wx = extra.weather ? extra.weather(p.city, p.units) : null;
       add(c, head((p.city || 'WEATHER').toUpperCase(), wx && wx.ok ? wx.place : ''));
-      if (!wx) return none(c, 'loading…');
-      if (!wx.ok) return none(c, 'no weather', wx.error);
+      if (!wx) return K.skeleton(c, 2);
+      if (!wx.ok) return K.failed(c, 'No weather', wx.error, extra.weatherRetry ? () => extra.weatherRetry(p.city, p.units) : null);
       const [label, glyph] = WMO[wx.code] || ['—', '·'];
       add(c, add(h('div', 'now'), h('span', 'glyph', glyph),
         add(h('span', 'temp'), h('span', null, Math.round(wx.temp)), h('span', 'unit', `°${p.units === 'f' ? 'F' : 'C'}`)),

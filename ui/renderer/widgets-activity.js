@@ -237,7 +237,7 @@
       const overrides = parseOverrides(p.rules);
       if (activity === null || activity === undefined) {
         add(c, head('TIME TRACKER'));
-        add(c, h('div', 'why tt-wait', 'Reading…'));
+        W.kit.skeleton(c, 3);
         return;
       }
       if (activity.error) return none(add(c, head('TIME TRACKER')), 'not counting', activity.error);

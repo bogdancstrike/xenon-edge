@@ -125,7 +125,65 @@
       }
     }
     personalise(card, tile.props || {});
+    const old = tileEl.firstElementChild;
+    if (old && tileEl._plugin === tile.plugin) carryMotion(old, card);
+    tileEl._plugin = tile.plugin;
     tileEl.replaceChildren(card);
+  }
+
+  // Values glide from one reading to the next. Every tick builds a new card,
+  // so CSS transitions on the new elements never had a "before": here the new
+  // card starts from the old one's numbers, bar widths and ring arcs and
+  // eases to its own. Only matching shapes are carried (same count, same
+  // number format); anything else simply appears. Off with Reduce motion.
+  const EASE_MS = 520;
+  const NUM_SEL = '.big > span:not(.unit):not(.arrow), .ring-value, .num, .val, div.value';
+  const NUM_RX = /^(-?)(\d{1,9})(?:\.(\d{1,2}))?(\s?%?)$/;
+  function motionOff() {
+    const d = root.document;
+    return !d || (d.body && d.body.classList.contains('reduce-motion')) ||
+      (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function carryMotion(oldCard, card) {
+    if (motionOff()) return;
+    const later = [];
+    const pair = (sel, fn) => {
+      const a = oldCard.querySelectorAll(sel), b = card.querySelectorAll(sel);
+      if (a.length && a.length === b.length && a.length <= 64) b.forEach((el, i) => fn(a[i], el));
+    };
+    pair('.bar > .fill', (a, b) => {
+      const from = a.style.width, to = b.style.width;
+      if (!from || !to || from === to) return;
+      b.style.transition = 'none'; b.style.width = from;
+      later.push(() => { b.style.transition = `width ${EASE_MS}ms cubic-bezier(.2,.8,.2,1)`; b.style.width = to; });
+    });
+    pair('.ring circle.value', (a, b) => {
+      const from = a.getAttribute('stroke-dasharray'), to = b.getAttribute('stroke-dasharray');
+      if (!from || !to || from === to) return;
+      b.style.transition = 'none'; b.setAttribute('stroke-dasharray', from);
+      later.push(() => { b.style.transition = `stroke-dasharray ${EASE_MS}ms cubic-bezier(.2,.8,.2,1)`; b.setAttribute('stroke-dasharray', to); });
+    });
+    pair(NUM_SEL, (a, b) => {
+      if (a.children.length || b.children.length) return;
+      const ma = NUM_RX.exec(a.textContent.trim()), mb = NUM_RX.exec(b.textContent.trim());
+      if (!ma || !mb || ma[4] !== mb[4]) return;
+      const dec = (mb[3] || '').length;
+      if ((ma[3] || '').length !== dec) return;
+      const from = Number(a.textContent.trim().replace('%', '')), to = Number(b.textContent.trim().replace('%', ''));
+      if (!(Number.isFinite(from) && Number.isFinite(to)) || from === to) return;
+      const suffix = mb[4];
+      const t0 = performance.now();
+      const step = (now) => {
+        if (!b.isConnected) return;
+        const k = Math.min(1, (now - t0) / EASE_MS);
+        const e = 1 - Math.pow(1 - k, 3);
+        b.textContent = `${(from + (to - from) * e).toFixed(dec)}${suffix}`;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      b.textContent = `${from.toFixed(dec)}${suffix}`;
+      requestAnimationFrame(step);
+    });
+    if (later.length) requestAnimationFrame(() => requestAnimationFrame(() => later.forEach((f) => f())));
   }
 
   // Per-tile looks (the editor's Personalization section): colours, opacity,
@@ -233,6 +291,7 @@
       el.style.gridColumn = `${t.x + 1} / span ${t.w}`;
       el.style.gridRow = `${t.y + 1} / span ${t.h}`;
       el.style.zIndex = String(i + 1);
+      el.style.setProperty('--i', String(Math.min(i, 24)));
       const def = W.registry[t.plugin];
       const c = { ...ctx, page };
       // One tile failing must not take the page down with it.
