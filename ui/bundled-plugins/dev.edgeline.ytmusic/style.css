@@ -1,0 +1,5 @@
+/* YouTube Music tile: the kit player plus a connect chip for the app's API. */
+.ym-chip { position: fixed; top: 10px; right: 12px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 7px 13px;
+  border-radius: 99px; background: rgba(0,0,0,.4); color: #fff; font: 700 13px var(--edgeline-font, system-ui); border: 1px solid rgba(255,255,255,.14); }
+.ym-chip[hidden] { display: none; }
+.ym-chip b { width: 8px; height: 8px; border-radius: 50%; background: #ff0033; box-shadow: 0 0 8px #ff0033; }

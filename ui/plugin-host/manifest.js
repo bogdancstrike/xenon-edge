@@ -24,6 +24,8 @@ const TOPICS = {
   display: 'Read the panel picture settings',
   discord: 'See your Discord call, servers and notifications (from the Discord app on this computer)',
   codenotch: 'See your AI allowances, sessions, weather and system meters (from the Codenotch worker)',
+  spotify: 'See your Spotify extras: liked songs, queue, playlists and devices (through your Spotify login)',
+  slack: 'See your Slack status, presence, Do Not Disturb, mentions and unread messages (through your Slack token)',
 };
 const ACTIONS = {
   'media.control': 'Control playback (play, pause, next, previous)',
@@ -34,6 +36,8 @@ const ACTIONS = {
   'mode.toggle': 'Switch between Desktop and Dashboard mode',
   'discord.control': 'Control Discord: mute, deafen, volumes, join and leave voice, open channels',
   'codenotch.control': 'Change Codenotch: refresh, auto-continue a session, providers, widgets and weather place',
+  'spotify.control': 'Change Spotify: like songs, play playlists, skip in the queue, move playback to a device',
+  'slack.control': 'Change Slack: set your status, away or active, pause notifications, open conversations',
 };
 // Permission types that exist in the spec but have no implementation yet are
 // reported as unavailable rather than silently granted.

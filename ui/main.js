@@ -8,7 +8,7 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, Tray, ipcMain, screen, shell, nativeTheme,
-        Notification, dialog, protocol, safeStorage } = require('electron');
+        Notification, dialog, protocol, safeStorage, net: electronNet } = require('electron');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const net = require('net');
@@ -889,9 +889,40 @@ function createTray() {
 }
 
 // The tray menu shows live state, so it follows the same events the UI does.
+// Cover art the media players publish right now: the only images the
+// kit/media-art route will hand to a plugin page, so a tile can show a
+// Spotify cover or a browser's file:// thumbnail without reaching anything else.
+const mediaArt = new Set();
+function noteMediaArt(players) {
+  mediaArt.clear();
+  for (const p of players || []) if (p && typeof p.art === 'string' && p.art) mediaArt.add(p.art);
+}
+async function serveMediaArt(reqUrl) {
+  const u = new URL(reqUrl).searchParams.get('u') || '';
+  if (!mediaArt.has(u)) return new Response('not a current cover', { status: 404 });
+  const type = (n) => ({ '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }[path.extname(n).toLowerCase()] || 'image/jpeg');
+  try {
+    if (u.startsWith('file://')) {
+      const file = decodeURIComponent(new URL(u).pathname);
+      const st = fs.statSync(file);
+      if (!st.isFile() || st.size > 8 * 1024 * 1024) return new Response('not found', { status: 404 });
+      return new Response(fs.readFileSync(file), { status: 200, headers: { 'Content-Type': type(file), 'Cache-Control': 'max-age=3600' } });
+    }
+    if (/^https:\/\//.test(u)) {
+      const r = await electronNet.fetch(u);
+      if (!r.ok) return new Response('not found', { status: 404 });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 8 * 1024 * 1024) return new Response('too big', { status: 404 });
+      return new Response(buf, { status: 200, headers: { 'Content-Type': r.headers.get('content-type') || 'image/jpeg', 'Cache-Control': 'max-age=3600' } });
+    }
+  } catch { /* fall through */ }
+  return new Response('not found', { status: 404 });
+}
+
 function noteAgentEvent(msg) {
   const d = msg.data || {};
   let dirty = false;
+  if (msg.event === 'sensors' && Array.isArray(d.players)) noteMediaArt(d.players);
   // `edgeline mode toggle` (the Alt+` shortcut) asks the UI to switch,
   // because the dashboard window is the UI's to open or close.
   if (msg.event === 'ui.action' && d.action === 'page-menu') {
@@ -1133,6 +1164,8 @@ ipcMain.handle('bookmarks-read', (_e, id) => {
 const { createRegistry } = require('./plugin-host/registry');
 const { DiscordProvider } = require('./providers/discord');
 const { CodenotchProvider } = require('./providers/codenotch');
+const { SpotifyProvider } = require('./providers/spotify');
+const { SlackProvider } = require('./providers/slack');
 let plugins = null;
 
 // ---- Discord: local RPC to the Discord app, shared by every Discord tile
@@ -1170,12 +1203,43 @@ function codenotchProvider() {
 }
 const CODENOTCH_READS = ['codenotch.state', 'codenotch.search', 'codenotch.info'];
 
+// ---- Spotify (Web API extras) and Slack: each made on first use, polled only
+// while started. Their logins are set up from the Plugins page; a tile can use
+// them but never log in or out.
+const services = {};
+const serviceState = {};
+const SERVICE_MAKERS = {
+  spotify: () => new SpotifyProvider({ dataDir: path.join(app.getPath('userData'), 'spotify'), safeStorage,
+    log: (m) => console.log(`[spotify] ${m}`), openExternal: (u) => shell.openExternal(u) }),
+  slack: () => new SlackProvider({ dataDir: path.join(app.getPath('userData'), 'slack'), safeStorage,
+    log: (m) => console.log(`[slack] ${m}`), openExternal: (u) => shell.openExternal(u) }),
+};
+const SERVICE_READS = { spotify: ['spotify.state'], slack: ['slack.state'] };
+const SERVICE_SETUP_ONLY = /^(spotify\.(login|logout))$/;
+function service(name) {
+  if (!services[name]) {
+    const s = SERVICE_MAKERS[name]();
+    s.on('state', (st) => { serviceState[name] = st; notify('provider-topic', { topic: name, data: st }); });
+    serviceState[name] = s.snapshot();
+    services[name] = s;
+  }
+  return services[name];
+}
+
 function pluginRegistry() {
   if (!plugins) {
     plugins = createRegistry({
       providers: {
         discord: { reads: DISCORD_READS, act: (a, p) => { discordProvider().start(); return discordProvider().act(a, p); } },
         codenotch: { reads: CODENOTCH_READS, act: (a, p) => { codenotchProvider().start(); return codenotchProvider().act(a, p); } },
+        ...Object.fromEntries(Object.keys(SERVICE_MAKERS).map((n) => [n, {
+          reads: SERVICE_READS[n],
+          act: (a, p) => {
+            if (SERVICE_SETUP_ONLY.test(a)) throw new Error('set this up on the Plugins page');
+            service(n).start();
+            return service(n).act(a, p);
+          },
+        }])),
       },
       userData: app.getPath('userData'),
       kitDir: path.join(__dirname, 'plugin-kit'),
@@ -1235,6 +1299,11 @@ ipcMain.handle('plugin-open-folder', (e) => { if (fromControl(e)) shell.openPath
 ipcMain.handle('provider-state', (_e, topic) => {
   if (String(topic) === 'discord') return discordState || discordProvider().snapshot();
   if (String(topic) === 'codenotch') return codenotch ? codenotchState : null;
+  if (Object.prototype.hasOwnProperty.call(SERVICE_MAKERS, String(topic))) {
+    // A tile that follows the topic is what starts the polling.
+    service(String(topic)).start();
+    return serviceState[String(topic)];
+  }
   return null;
 });
 // The Plugins page's Codenotch card: the same actions a tile has, from the
@@ -1252,6 +1321,23 @@ ipcMain.handle('codenotch-prefs', (e) => {
   if (!fromControl(e)) return false;
   execFile('gnome-extensions', ['prefs', 'codenotch@ubuntu.local'], () => {});
   return true;
+});
+// Setup for Spotify and Slack, from the control window only.
+const knownService = (n) => Object.prototype.hasOwnProperty.call(SERVICE_MAKERS, String(n));
+ipcMain.handle('service-config', (e, name) => (fromControl(e) && knownService(name) ? service(String(name)).publicConfig() : null));
+ipcMain.handle('service-state', (e, name) => (fromControl(e) && knownService(name) ? service(String(name)).snapshot() : null));
+ipcMain.handle('service-setup', async (e, name, cfg) => {
+  if (!fromControl(e) || !knownService(name)) return { ok: false, error: 'not allowed' };
+  try { return { ok: true, value: await service(String(name)).setConfig(cfg || {}) }; } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('service-act', async (e, name, action, params) => {
+  if (!fromControl(e) || !knownService(name)) return { ok: false, error: 'not allowed' };
+  try {
+    const s = service(String(name));
+    const value = await s.act(String(action || ''), params || {});
+    if (/\.login$/.test(String(action))) s.start();
+    return { ok: true, value };
+  } catch (err) { return { ok: false, error: err.message }; }
 });
 ipcMain.handle('discord-config', (e) => (fromControl(e) ? discordProvider().publicConfig() : null));
 ipcMain.handle('discord-setup', (e, cfg) => {
@@ -1558,6 +1644,12 @@ if (!app.requestSingleInstanceLock()) {
       if (dm) {
         const buf = await discordProvider().image(dm[1], dm[2], dm[3]);
         return buf ? new Response(buf, { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' } })
+          : new Response('not found', { status: 404 });
+      }
+      if (/^edgeline-plugin:\/\/kit\/media-art\b/.test(req.url)) return serveMediaArt(req.url);
+      if (/^edgeline-plugin:\/\/kit\/spotify-img\b/.test(req.url)) {
+        const img = await service('spotify').image(new URL(req.url).searchParams.get('u') || '').catch(() => null);
+        return img ? new Response(img.buf, { status: 200, headers: { 'Content-Type': img.type, 'Cache-Control': 'max-age=86400' } })
           : new Response('not found', { status: 404 });
       }
       const r = pluginRegistry().serve(req.url);

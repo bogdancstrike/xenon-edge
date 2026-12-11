@@ -150,7 +150,9 @@ public:
     void clearNotifications() { m_notify.clear(); }
 
     // Previous, play/pause or next on the player the now playing tile shows.
-    bool mediaControl(const QString& action, QString* error) { return m_mpris.control(action, error); }
+    bool mediaControl(const QString& action, QString* error, const QString& target = {}, double value = 0, const QString& text = {})
+    { return m_mpris.control(action, error, target, value, text); }
+    [[nodiscard]] QVector<NowPlaying> mediaPlayers() const { return m_mpris.players(); }
 
 signals:
     void updated(const xen::SensorSnapshot& snap);

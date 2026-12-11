@@ -172,7 +172,7 @@ function act(kind, payload, tile) {
   if (PREVIEW) return Promise.resolve({ ok: true, preview: true });
   const call = (m, p) => api.call(m, p).catch(() => {});
   switch (kind) {
-    case 'media': call('media.control', { action: payload }); break;
+    case 'media': call('media.control', typeof payload === 'object' ? payload : { action: payload }); break;
     case 'notifications-clear': call('notifications.clear'); break;
     case 'ddc': call('ddc.set', payload); break;
     case 'page': call('pages.activate', { id: payload }); break;

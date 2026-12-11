@@ -929,6 +929,13 @@ function edWidgetIcon(d) {
   return el('div', { class: 'ed-w-icon' }, icon(d.icon));
 }
 
+// A login or key the plugin needs (Spotify, Slack, Discord, ...), set up right
+// where the widget is configured.
+function edAccount(t) {
+  const card = window.ServiceSetup ? window.ServiceSetup.cardFor(t.plugin) : null;
+  return card ? [el('div', { class: 'ed-sec' }, 'Account'), card] : [];
+}
+
 // Settings, with a sub-heading wherever a plugin groups them.
 function edFields(def, t) {
   const out = [];
@@ -1136,6 +1143,7 @@ function edInspector() {
       el('button', { class: 'btn btn-small', title: 'Forward', onclick: () => edLayer(t.id, 'up') }, icon('fa-solid fa-angle-up')),
       el('button', { class: 'btn btn-small', title: 'Backward', onclick: () => edLayer(t.id, 'down') }, icon('fa-solid fa-angle-down')),
       el('button', { class: 'btn btn-small', title: 'Send to back ([)', onclick: () => edLayer(t.id, 'back') }, icon('fa-solid fa-angles-down', 'margin-right:6px'), 'Back')) : null,
+    ...edAccount(t),
     def && def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
     ...(def ? edFields(def, t) : []),
     el('div', { class: 'ed-sec' }, 'Personalization'),

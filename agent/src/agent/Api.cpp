@@ -525,6 +525,22 @@ QJsonObject Api::interfacesJson() const
                         { QStringLiteral("active"), m_sensors->latest().netInterface } };
 }
 
+QJsonArray Api::playersJson() const
+{
+    QJsonArray out;
+    for (const NowPlaying& p : m_sensors->mediaPlayers())
+        out.append(QJsonObject{
+            { QStringLiteral("player"), p.player }, { QStringLiteral("service"), p.service },
+            { QStringLiteral("valid"), p.valid }, { QStringLiteral("status"), p.status },
+            { QStringLiteral("title"), p.title }, { QStringLiteral("artist"), p.artist },
+            { QStringLiteral("album"), p.album }, { QStringLiteral("art"), p.artUrl },
+            { QStringLiteral("url"), p.url },
+            { QStringLiteral("positionUs"), double(p.positionUs) }, { QStringLiteral("lengthUs"), double(p.lengthUs) },
+            { QStringLiteral("volume"), p.volume }, { QStringLiteral("shuffle"), p.shuffle },
+            { QStringLiteral("loop"), p.loop }, { QStringLiteral("canSeek"), p.canSeek } });
+    return out;
+}
+
 QJsonObject Api::sensorSnapshot() const
 {
     // Every GPU found, plus the subset the dashboard is drawing. The flat gpu*
@@ -560,6 +576,7 @@ QJsonObject Api::sensorSnapshot() const
                         { QStringLiteral("notifyActive"), m_snap.notifyActive },
                         { QStringLiteral("notifyError"), m_snap.notifyError },
                         { QStringLiteral("nowPlaying"), playing },
+                        { QStringLiteral("players"), playersJson() },
                         { QStringLiteral("sessionBusOk"), m_snap.sessionBusOk },
                         { QStringLiteral("gpus"), gpus },
                         { QStringLiteral("gpuIdsShown"),
@@ -1864,9 +1881,18 @@ void Api::registerMethods()
 
     m_rpc->addMethod(QStringLiteral("media.control"),
                      [this](const QJsonObject& p, QJsonObject& r, QString& e) {
-        if (!m_sensors->mediaControl(p.value(QStringLiteral("action")).toString(), &e))
+        if (!m_sensors->mediaControl(p.value(QStringLiteral("action")).toString(), &e,
+                                     p.value(QStringLiteral("player")).toString(),
+                                     p.value(QStringLiteral("value")).toDouble(),
+                                     p.value(QStringLiteral("text")).toString()))
             return false;
         r.insert(QStringLiteral("ok"), true);
+        return true;
+    });
+
+    // Every MPRIS player, for tiles that follow one (Spotify, YouTube Music).
+    m_rpc->addMethod(QStringLiteral("media.players"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        r.insert(QStringLiteral("players"), playersJson());
         return true;
     });
 

@@ -1,0 +1,30 @@
+{
+  "id": "dev.edgeline.slack",
+  "name": "Slack",
+  "version": "1.0.0",
+  "api": "1",
+  "author": "EdgeLine",
+  "license": "GPL-3.0-or-later",
+  "description": "Slack at a touch: set your status from one-tap presets (meeting, lunch, focus…), switch between away and active, pause notifications for a while, and see your latest mentions and unread direct messages. A tap opens the conversation in Slack. Needs a token from your own small Slack app; the widget's settings walk you through it. Not affiliated with Slack.",
+  "category": "social",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "size": { "min": [2, 1], "def": [8, 3], "max": [16, 6] },
+  "props": [
+    { "key": "presets", "label": "Status presets (emoji code | text | minutes, one per line)", "type": "textarea", "group": "Status",
+      "default": ":spiral_calendar_pad: | In a meeting | 60\n:headphones: | Focus time | 120\n:knife_fork_plate: | Lunch | 60\n:house_with_garden: | Working from home | 0\n:bus: | Commuting | 30\n:palm_tree: | On holiday | 0\n:face_with_thermometer: | Out sick | 0" },
+    { "key": "snoozes", "label": "Pause notifications for (minutes, comma separated)", "type": "text", "group": "Status", "default": "30, 60, 120" },
+    { "key": "showMentions", "label": "Mentions", "type": "bool", "group": "Show", "default": true },
+    { "key": "showDms", "label": "Unread direct messages", "type": "bool", "group": "Show", "default": true },
+    { "key": "showText", "label": "Message text", "type": "bool", "group": "Show", "default": true },
+    { "key": "theme", "label": "Background", "type": "select", "group": "Look", "default": "aubergine",
+      "options": [["aubergine", "Aubergine"], ["night", "Night"], ["panel", "Follow the panel skin"]] },
+    { "key": "accent", "label": "Accent", "type": "color", "group": "Look", "default": "#36c5f0" },
+    { "key": "textSize", "label": "Text size", "type": "range", "group": "Look", "min": 80, "max": 140, "step": 5, "unit": "%", "default": 100 },
+    { "key": "demo", "label": "Sample data (for trying looks)", "type": "bool", "group": "Look", "default": false }
+  ],
+  "permissions": [
+    { "type": "topic", "name": "slack", "reason": "To show your status, mentions and unread messages" },
+    { "type": "action", "name": "slack.control", "reason": "So the buttons can set your status, presence and pause notifications" }
+  ]
+}

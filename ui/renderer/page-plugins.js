@@ -128,7 +128,7 @@ function pvCard(m) {
         onclick: () => pvDo(api.pluginEnable(m.id, m.enabled === false)),
       }, el('div', { class: 'knob' }))),
     m.description ? el('p', { class: 'pv-desc' }, m.description) : null,
-    m.id === DISCORD_PLUGIN && typeof pvDiscord === 'function' ? pvDiscord() : null,
+    window.ServiceSetup ? window.ServiceSetup.cardFor(m.id) : null,
     el('div', { class: 'pv-actions' },
       el('button', { class: 'btn btn-small btn-accent', disabled: m.enabled === false || null, onclick: () => pvAddToPage(m.id) },
         icon('fa-solid fa-plus', 'margin-right:6px'), 'Add to page'),

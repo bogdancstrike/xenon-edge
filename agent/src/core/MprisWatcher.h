@@ -33,6 +33,14 @@ struct NowPlaying {
     QString artUrl;      // file:// or https://, whatever the player published
     qint64 positionUs = -1;
     qint64 lengthUs = -1;
+    // Per-player detail, for tiles that follow one player (Spotify, YouTube Music).
+    QString service;     // the full bus name, the target for control()
+    QString url;         // xesam:url: tells a YouTube Music tab from other browser media
+    QString trackId;     // mpris:trackid, needed by SetPosition
+    double volume = -1;  // 0..1, -1 when the player does not say
+    int shuffle = -1;    // 0 / 1, -1 when unsupported
+    QString loop;        // "None", "Track", "Playlist" or empty
+    bool canSeek = false;
 };
 
 class MprisWatcher : public QObject {
@@ -45,15 +53,28 @@ public:
     // on the bus, which is the normal state on a machine with nothing open.
     [[nodiscard]] NowPlaying read();
 
+    // Every player on the bus as of the last completed query, in bus order.
+    [[nodiscard]] QVector<NowPlaying> players() const { return m_players; }
+
     // False when there is no session bus at all, which is the difference
     // between "nothing is playing" and "this cannot work here". The panel
     // needs to tell those apart to stay honest.
     [[nodiscard]] bool busAvailable() const { return m_busOk; }
 
-    // Transport control on the player read() last chose: "previous",
-    // "playpause" or "next". These are ordinary method calls on the player's
-    // own interface, sent on the normal session connection.
-    bool control(const QString& action, QString* error);
+    // Control a player: "previous", "playpause", "play", "pause", "next",
+    // "stop", "seek" (value: offset in µs), "position" (value: µs from the
+    // start), "volume" (0..1), "shuffle" (0/1) or "loop" (text: None, Track,
+    // Playlist). `target` picks the player by bus name, short name ("spotify")
+    // or a substring of its track URL ("music.youtube.com"); empty means the
+    // player read() chose. Sent without waiting for an answer.
+    bool control(const QString& action, QString* error, const QString& target = {},
+                 double value = 0, const QString& text = {});
+
+    // Pure: the player that `target` names among `players`, or -1. Exposed for tests.
+    static int match(const QVector<NowPlaying>& players, const QString& target);
+
+    // Pure: one player's state from its GetAll properties. Exposed for tests.
+    static NowPlaying fromProps(const QString& service, const QVariantMap& props);
 
     // Pure: picks the player to show from (service, GetAll properties) pairs
     // in bus order. Exposed for tests.
@@ -66,6 +87,7 @@ private:
     bool m_busOk = false;
     QString m_lastService;   // the player last chosen, for control()
     NowPlaying m_cached;
+    QVector<NowPlaying> m_players;
     bool m_inFlight = false;
     int m_pending = 0;
     QStringList m_order;

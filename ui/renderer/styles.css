@@ -780,3 +780,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .set-chips .chip { white-space: nowrap; }
 .ed-tpl-badge { margin-left: 8px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-hi, var(--accent)); vertical-align: 2px; }
 .ed-look { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; flex-basis: 100%; padding-top: 12px; border-top: 1px solid var(--sunken, rgba(255,255,255,.06)); }
+.svc-manifest summary { cursor: pointer; color: var(--text2); font-size: 13px; }
+.svc-manifest pre { max-height: 220px; overflow: auto; font-size: 12px; background: var(--item, rgba(255,255,255,.04)); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px; margin: 8px 0 0; user-select: text; }
+.ed-inspector .svc-card, #edInspector .svc-card { margin: 4px 0 6px; }
+.ed-inspector .svc-card .dc-row { flex-wrap: wrap; }

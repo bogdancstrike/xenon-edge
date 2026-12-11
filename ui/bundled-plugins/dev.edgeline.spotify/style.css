@@ -1,0 +1,16 @@
+/* Spotify tile: the kit player does the work; this adds the device sheet. */
+#sheet { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); }
+#sheet[hidden] { display: none; }
+.sp-sheet { width: min(92vw, 520px); max-height: 88vh; overflow: auto; background: #181818; color: #fff; border-radius: 18px; padding: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.6); font-family: var(--edgeline-font, system-ui); }
+.sp-sheet h3 { margin: 4px 6px 12px; font-size: 18px; }
+.sp-dev { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; font: inherit; font-size: 16px;
+  color: inherit; background: none; border: 0; text-align: left; min-height: 56px; }
+.sp-dev:active, .sp-dev:hover { background: rgba(255,255,255,.08); }
+.sp-dev.on { color: #1db954; font-weight: 700; }
+.sp-dev svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.sp-close { margin-top: 8px; width: 100%; padding: 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); background: none; color: #fff; font: inherit; }
+.sp-devbtn { position: fixed; top: 10px; right: 12px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 99px; background: rgba(0,0,0,.35); color: #1db954; font-size: 13px; font-weight: 700; border: 1px solid rgba(255,255,255,.1); }
+.sp-devbtn svg { width: 16px; height: 16px; fill: currentColor; }
+.sp-devbtn[hidden] { display: none; }

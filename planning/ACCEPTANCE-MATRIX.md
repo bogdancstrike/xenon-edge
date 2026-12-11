@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 133
+Total acceptance criteria: 142
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -139,6 +139,15 @@ Total acceptance criteria: 133
 | AC-3.4.3 | M3.4 | `add-settings-page` | settings | Dashboard comfort settings | Dim when idle | Auto | Not started |
 | AC-3.4.4 | M3.4 | `add-settings-page` | settings | Dashboard comfort settings | Page cycling | Auto | Not started |
 | AC-3.4.5 | M3.4 | `add-settings-page` | settings | Settings backup | Export and import | Auto | Not started |
+| AC-5.12.1 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Per-player media control | Aimed control | Auto | Not started |
+| AC-5.12.2 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Per-player media control | Seek by touch | Auto | Not started |
+| AC-5.12.3 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Music players without setup | Follows the player | HW | Not started |
+| AC-5.12.4 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Music players without setup | Covers only from current players | Auto | Not started |
+| AC-5.12.5 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Accounts set up where the widget is configured | Spotify PKCE login | Auto | Not started |
+| AC-5.12.6 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Accounts set up where the widget is configured | Slack token checked before it is kept | Auto | Not started |
+| AC-5.12.7 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Accounts set up where the widget is configured | A tile cannot log in or out | Auto | Not started |
+| AC-5.12.8 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Slack at a touch | Status preset | Auto | Not started |
+| AC-5.12.9 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Slack at a touch | Only Slack deep links open | Auto | Not started |
 | AC-6.1 | M6 | `update-packaging-ubuntu` | packaging | One-step install on Ubuntu 26.04 | Clean VM | HW | Not started |
 | AC-6.2 | M6 | `update-packaging-ubuntu` | packaging | Agent lifecycle under systemd | UI closed, panel still driven | Auto | Not started |
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |

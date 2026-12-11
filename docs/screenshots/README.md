@@ -53,3 +53,7 @@ data, not a real account.
 | `skins-light.png` | Six of the light skins on the System page: Paper, Linen, Mint, Sky, Lavender, Peach |
 | `skins-dark.png` | Eight of the dark skins: Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal |
 | `page-looks.png` | Page looks: Neon cards with soft corners; Outline, sharp, tight and mono; Raised, airy and serif on Linen |
+| `panel-music-players.png` | Spotify and YouTube Music tiles (fake test players) with a Slack card in sample data |
+| `panel-spotify-slack.png` | A wide Spotify tile with the spinning vinyl cover and Up next, and a Slack tile (sample data) |
+| `panel-slack-ytmusic-tall.png` | A big Slack tile and a tall, portrait-style YouTube Music tile |
+| `editor-account-setup.png` | Spotify account setup inside the widget's settings in the Dashboard editor |

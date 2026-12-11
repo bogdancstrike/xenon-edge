@@ -15,7 +15,7 @@
     W.CATEGORIES.push({ id: 'plugins', label: 'Plugins', icon: 'fa-solid fa-puzzle-piece' });
   }
   PF.list = [];
-  PF.providerTopics = ['discord', 'codenotch'];
+  PF.providerTopics = ['discord', 'codenotch', 'spotify', 'slack'];
   PF.records = new Set();
   // Set by the page that hosts the stage: (id, tile, op, args) => Promise.
   PF.hostRpc = null;
@@ -23,7 +23,12 @@
   let data = { sensors: {}, pages: null, ddc: null };
 
   const ACTIONS = {
-    'media.control': (act, p) => act('media', String(p.action || 'playpause')),
+    // A plain action string for the panel's own buttons; an object when a
+    // plugin aims at one player (player: short name, bus name or a site such
+    // as "music.youtube.com") or sends a value (seek, position, volume, ...).
+    'media.control': (act, p) => act('media', (p.player || p.value !== undefined || p.text)
+      ? { action: String(p.action || 'playpause'), player: String(p.player || ''), value: Number(p.value) || 0, text: String(p.text || '') }
+      : String(p.action || 'playpause')),
     'pages.activate': (act, p) => (p.step ? act('page-step', Math.sign(Number(p.step)) || 1) : act('page', String(p.id || ''))),
     'ddc.set': (act, p) => act('ddc', { code: Number(p.code), value: Number(p.value) }),
     'notifications.clear': (act) => act('notifications-clear'),
@@ -35,10 +40,10 @@
     const s = data.sensors || {};
     switch (topic) {
       case 'sensors': {
-        const { topProcs, notifications, nowPlaying, ...rest } = s;
+        const { topProcs, notifications, nowPlaying, players, ...rest } = s;
         return rest;
       }
-      case 'media': return { ...(s.nowPlaying || {}) };
+      case 'media': return { ...(s.nowPlaying || {}), players: s.players || [] };
       case 'notifications': return s.notifications || [];
       case 'processes': return s.topProcs || [];
       case 'pages': {

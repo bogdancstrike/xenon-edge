@@ -177,6 +177,42 @@ const DOCS = [
     ],
   },
   {
+    id: 'music', icon: 'fa-solid fa-music', title: 'Spotify and YouTube Music',
+    blocks: [
+      ['p', 'Two music players for the panel: cover art, a seek bar you can tap or drag, play, skip, shuffle, repeat and volume. They follow the player on this computer through MPRIS, so there is nothing to set up for playback: start Spotify (the app or open.spotify.com) or YouTube Music (music.youtube.com or the desktop app) and the tile follows it. Each tile controls its own player, even when several play at once.'],
+      ['h', 'Spotify extras (optional)'],
+      ['ol', [
+        'In the Dashboard editor select the Spotify tile; under Account press Connect account (the same card is on Plugins › Spotify).',
+        'Create an app in the Spotify Developer Dashboard, add the Redirect URI http://127.0.0.1:43821/callback and tick Web API.',
+        'Paste the app\'s Client ID (no secret needed), press Save, then Connect, and allow access in the browser.',
+      ]],
+      ['p', 'Then the tile adds a heart to like the song, and a big tile shows Up next and your playlists (tap to play) and a chip with the device that plays (tap to move playback). Spotify allows starting playlists, skipping in the queue and moving playback only for Premium accounts; liking works on Free. The login is kept encrypted in your keyring.'],
+      ['h', 'YouTube Music extras (optional)'],
+      ['p', 'With the YouTube Music desktop app (Pear Desktop), turn on its API Server plugin, then tap Connect to the app on the tile and choose Allow in the app. The tile adds like and dislike, and the queue (tap a song to play it). Choose in the settings whether to follow the app, a browser tab, or both.'],
+      ['h', 'Making them yours'],
+      ['p', 'Background (blurred cover art, the brand colour, or the panel skin), cover shape (rounded, square, circle, or a spinning vinyl), accent, text size, dancing bars, and which buttons show. The layout follows the tile: a strip, a square, a card, a tall column, or a wide card with the extras pane.'],
+    ],
+  },
+  {
+    id: 'slack', icon: 'fa-brands fa-slack', title: 'Slack',
+    blocks: [
+      ['p', 'Your Slack status and messages at a touch: one-tap status presets, away or active, pause notifications for a while, your latest mentions and unread direct messages. Tapping one opens it in Slack.'],
+      ['h', 'Setting it up (once, about two minutes)'],
+      ['ol', [
+        'Select the Slack tile in the Dashboard editor; under Account press Set up (or use Plugins › Slack).',
+        'At api.slack.com/apps choose Create New App › From a manifest, pick your workspace and paste the manifest (the Copy button has it).',
+        'Install the app to your workspace, copy the User OAuth Token (xoxp-…) from OAuth & Permissions, paste it and press Save and connect.',
+      ]],
+      ['p', 'The token is checked with Slack before it is kept, and stays encrypted in your keyring. Some workspaces need an admin to approve new apps.'],
+      ['h', 'Using it'],
+      ['dl', [
+        ['Status', 'Tap a preset, or your status line for the full list with "clear after". Edit the presets in the settings, one per line: :emoji_code: | text | minutes.'],
+        ['Away and pause', 'Active/Away switches your presence. Pause stops notifications for the times you choose (30 min, 1 h, 2 h by default) and shows what is left.'],
+        ['Mentions and messages', 'The latest mentions with channel and text, and direct messages with unread counts. At strip size, tap the counts to see them.'],
+      ]],
+    ],
+  },
+  {
     id: 'codenotch', icon: 'fa-solid fa-robot', title: 'Codenotch: AI usage on the panel',
     blocks: [
       ['p', 'The Codenotch plugin is the Codenotch GNOME extension on the Edge: a ring per AI tool showing how much of its allowance is used, your live coding sessions with auto-continue, and the clock, weather and system widgets. It is drawn by Codenotch\'s own renderer, so the panel and the notch on your main screen look the same.'],

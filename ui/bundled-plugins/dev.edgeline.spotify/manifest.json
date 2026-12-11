@@ -1,0 +1,38 @@
+{
+  "id": "dev.edgeline.spotify",
+  "name": "Spotify",
+  "version": "1.0.0",
+  "api": "1",
+  "author": "EdgeLine",
+  "license": "GPL-3.0-or-later",
+  "description": "Spotify on the panel: cover art, a live seek bar, play, skip, shuffle, repeat and volume, for the Spotify app or open.spotify.com in a browser, with no setup. Connect your Spotify account on the Plugins page to add liking songs, your queue, your playlists and moving playback between devices. Not affiliated with Spotify.",
+  "category": "media",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "size": { "min": [2, 1], "def": [8, 3], "max": [16, 6] },
+  "props": [
+    { "key": "theme", "label": "Background", "type": "select", "group": "Look", "default": "art",
+      "options": [["art", "Blurred cover art"], ["brand", "Spotify green"], ["panel", "Follow the panel skin"]] },
+    { "key": "artShape", "label": "Cover", "type": "select", "group": "Look", "default": "rounded",
+      "options": [["rounded", "Rounded"], ["square", "Square"], ["circle", "Circle"], ["vinyl", "Spinning vinyl"]] },
+    { "key": "accent", "label": "Accent", "type": "color", "group": "Look", "default": "#1db954" },
+    { "key": "textSize", "label": "Text size", "type": "range", "group": "Look", "min": 80, "max": 140, "step": 5, "unit": "%", "default": 100 },
+    { "key": "eq", "label": "Dancing bars while playing", "type": "bool", "group": "Look", "default": true },
+    { "key": "showBrand", "label": "Spotify label", "type": "bool", "group": "Look", "default": true },
+    { "key": "showAlbum", "label": "Album name", "type": "bool", "group": "Show", "default": true },
+    { "key": "showVolume", "label": "Volume", "type": "bool", "group": "Show", "default": true },
+    { "key": "showShuffle", "label": "Shuffle", "type": "bool", "group": "Show", "default": true },
+    { "key": "showRepeat", "label": "Repeat", "type": "bool", "group": "Show", "default": true },
+    { "key": "remaining", "label": "Time left instead of length", "type": "bool", "group": "Show", "default": false },
+    { "key": "webApi", "label": "Use my Spotify account for like, queue and playlists", "type": "bool", "group": "Account", "default": true },
+    { "key": "pane", "label": "Big tile shows", "type": "select", "group": "Account", "default": "both",
+      "options": [["both", "Up next and playlists"], ["queue", "Up next"], ["lists", "Playlists"], ["none", "Nothing"]] },
+    { "key": "demo", "label": "Sample track (for trying looks)", "type": "bool", "group": "Account", "default": false }
+  ],
+  "permissions": [
+    { "type": "topic", "name": "media", "reason": "To show what Spotify is playing" },
+    { "type": "action", "name": "media.control", "reason": "So the buttons can play, skip, seek and change the volume" },
+    { "type": "topic", "name": "spotify", "reason": "To show likes, your queue and playlists when your account is connected" },
+    { "type": "action", "name": "spotify.control", "reason": "To like songs, start playlists and skip ahead in the queue" }
+  ]
+}
