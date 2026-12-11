@@ -136,13 +136,14 @@ work stands.
 
 | Milestone | State |
 |---|---|
-| M1 add-evdev-touch-ownership | doing: software done and tested on a uinput twin (see openspec tasks.md); open: doctor/record CLI, replay fixtures, hardware ACs |
+| M0 harden-agent-runtime | done (CI green) |
+| M1 add-evdev-touch-ownership | doing: software done and tested on a uinput twin, doctor/record/replay CLI done; open: replay fixtures and hardware ACs with real fingers |
 | M1b add-gnome-shell-companion | pending |
-| M2 add-display-modes-and-pages | pending |
-| M3 add-design-system | pending |
-| M4 add-plugin-platform | pending |
-| M4b add-icue-widget-compat | pending |
-| M5.1 to M5.8 plugins | pending |
+| M2 add-display-modes-and-pages | doing: modes, pages, templates, profiles, swipe, input lock, start policy done; open: portal hotkey back end, single stage window |
+| M3 add-design-system | doing: palette engine, 24 skins, contrast gate, page looks, editor done; open: kit, keyboard overlay, backgrounds, portrait, i18n |
+| M4 add-plugin-platform | doing: plugin host, import, bundled plugins done; open: providers/bus in the agent |
+| M4b add-icue-widget-compat | doing: iCUE widgets run; open: Linux data side for the owner's widgets |
+| M5.1 to M5.8 plugins | doing: Discord, Launcher, Notes and To-do, Pet, Codenotch shipped |
 | M5.9 add-plugin-codenotch (new, owner request) | done (3.4 pixel diff vs the extension harness pending) |
 | M6 update-packaging-ubuntu | pending |
 
