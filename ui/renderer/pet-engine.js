@@ -219,6 +219,9 @@
       return x;
     }
     // A new look: a spin in a puff of sparkles, then the new outfit.
+    // What this pet is doing, for whoever listens (a duo partner reacts).
+    function tell(kind, what) { if (opts.onAct) { try { opts.onAct(kind, what, outfit); } catch (e) { /* a listener must never break the pet */ } } }
+
     function changeOutfit(to) {
       const ward = (P.WARDROBES && P.WARDROBES[charId()]) || [];
       if (!ward.length) return start('happy', 600);
@@ -237,13 +240,13 @@
         stage.append(scr);
         later(500, () => { wrap.style.visibility = 'hidden'; scr.classList.add('busy'); });
         for (let i = 0; i < 3; i++) later(800 + i * 380, () => puff('spark', 1, { x: b.x + rand(-b.size * 0.3, b.size * 0.3), y: ground - b.size * 0.95, always: true }));
-        later(2300, () => { outfit = next; rebuild(); wrap.style.visibility = ''; scr.classList.remove('busy'); scr.classList.add('gone'); announce(); status(); });
+        later(2300, () => { outfit = next; rebuild(); tell('outfit', next); wrap.style.visibility = ''; scr.classList.remove('busy'); scr.classList.add('gone'); announce(); status(); });
         later(2900, () => scr.remove());
         return start('idle', 2600, () => start('pose', 1300));
       }
       puff('spark', 6, { orbit: b.size * 0.5, gap: 50, always: true });
       puff('smoke', 4, { gap: 40, always: true });
-      later(420, () => { outfit = next; rebuild(); announce(); status(); });
+      later(420, () => { outfit = next; rebuild(); announce(); status(); tell('outfit', next); });
       return start('twirl', 1300, () => start('pose', 1300));
     }
 
@@ -321,6 +324,7 @@
     }
     function start(name, ms, then, data) {
       act = { name, until: ms ? now() + ms : 0, then: then || null, data: data || {}, began: now() };
+      tell('act', name);
       if (name === 'sleep') { stats.naps++; setFace({ eyes: 'closed', mouth: 'flat' }); }
       else if (name === 'angry') setFace({ mouth: 'angry', brow: 'angry', blush: 'red' }, ms);
       else if (name === 'sulk') setFace({ mouth: 'frown', brow: 'angry', eyes: 'half' });
@@ -352,6 +356,7 @@
       stats.specials++;
       const id = realId();
       const kind = P.CHARACTERS[id].special;
+      tell('special', kind);
       if (chance(60)) say('special', { force: true });
       // Scripted specials (the people): a list of acts and timed effects and lines.
       const sc = P.SCRIPTED && P.SCRIPTED[kind];
@@ -544,6 +549,7 @@
       const id = realId();
       const moves = P.CHARACTERS[id].moves || [];
       const m = name || pick(moves);
+      tell('move', m);
       if (!m) return start('happy', 900);
       const talk = (kind, p = 55) => { if (chance(p)) say(kind, { force: true }); };
       const at = (fx, fy) => ({ x: b.x + b.facing * b.size * fx, y: petTop() + b.size * fy });
@@ -805,9 +811,16 @@
 
     // ------------------------------------------------------------- physics
     function petTop() { return ground - b.y - b.size; }
+    let shownFacing = 0, turnTimer = null;
     function place() {
       wrap.style.transform = `translate(${(b.x - b.size / 2).toFixed(1)}px, ${petTop().toFixed(1)}px)`;
       flip.classList.toggle('left', b.facing < 0);
+      // A turn: the head leads, the hair and tail lag, the shadow narrows.
+      if (shownFacing && shownFacing !== b.facing && svg) {
+        svg.classList.remove('turning'); if (svg.getBoundingClientRect) svg.getBoundingClientRect(); svg.classList.add('turning');
+        clearTimeout(turnTimer); turnTimer = setTimeout(() => svg && svg.classList.remove('turning'), 520);
+      }
+      shownFacing = b.facing;
     }
     function moveToward(target, speed, dt) {
       const dx = target - b.x;
@@ -994,11 +1007,18 @@
       start('eat', 2400, () => { say('treat', { force: true }); puff('heart', 2); start('happy', 1200); });
     }
 
+    let nudge = { dx: 0, dy: 0 };   // set by a duo so two bubbles never overlap
+    function bubbleBox() {
+      const bw = bubble.offsetWidth || 80, bh = bubble.offsetHeight || 30;
+      return { x: clamp(b.x - bw / 2, 4, W - bw - 4), y: Math.max(4, petTop() - bh - 6), w: bw, h: bh, shown: bubble.classList.contains('show'), W };
+    }
     function positionBubble() {
       const bw = bubble.offsetWidth || 80, bh = bubble.offsetHeight || 30;
-      const bx = clamp(b.x - bw / 2, 4, W - bw - 4);
-      const by = Math.max(4, petTop() - bh - 6);
+      const bx = clamp(b.x - bw / 2 + nudge.dx, 4, W - bw - 4);
+      const by = Math.max(4, petTop() - bh - 6 + nudge.dy);
       const tr = `translate(${bx.toFixed(0)}px, ${by.toFixed(0)}px)`;
+      // The tail keeps pointing at the pet when the bubble is pushed aside.
+      bubble.style.setProperty('--tail-x', `${clamp(b.x - bx, 12, bw - 12).toFixed(0)}px`);
       bubble.style.setProperty('--bt', tr);
       bubble.style.transform = tr;
     }
@@ -1200,7 +1220,9 @@
         if (kind === 'notify' && act.name !== 'sleep') { say('notify'); start('surprised', 700, () => start('look', 1400)); }
       },
       state() { return { mood: { ...mood }, stats: { ...stats } }; },
-      where() { return { x: b.x, size: b.size, facing: b.facing, act: act.name, asleep: act.name === 'sleep', hidden: !!b.hidden, airborne: !!b.airborne, held: act.name === 'dangle', W }; },
+      bubbleBox,
+      setBubbleNudge(dx, dy) { nudge = { dx: dx || 0, dy: dy || 0 }; },
+      where() { return { x: b.x, size: b.size, facing: b.facing, act: act.name, asleep: act.name === 'sleep', hidden: !!b.hidden, airborne: !!b.airborne, held: act.name === 'dangle', directed, outfit, W }; },
       resize,
       destroy() { destroyed = true; timers.forEach(clearTimeout); cancelAnimationFrame(raf); ro.disconnect(); stage.replaceChildren(); },
     };

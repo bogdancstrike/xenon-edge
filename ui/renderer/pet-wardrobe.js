@@ -128,7 +128,7 @@
     O('winter', 'Winter coat', 'winter', ['coat', '#C0392B'], '#C0392B', 'jeans', 'boots', [['beanie', '#FFFFFF']]),
     O('ski', 'Ski lodge', 'winter', ['sweater', '#3FB5FF'], '#3FB5FF', 'navy', 'boots', [['earmuffs']]),
     O('scrubs', 'Dentist scrubs', 'serious', ['scrubs', '#4FB6B0'], '#4FB6B0', 'teal', 'sneakers', [['mask']]),
-    O('labcoat', 'Dentist coat', 'serious', ['labcoat'], '#FAFAF7', 'navy', 'sneakers', [['loupe']]),
+    O('labcoat', 'Dentist coat', 'serious', ['labcoat'], '#FAFAF7', 'navy', 'sneakers'),
     O('chef', 'Chef', 'funny', ['chef'], '#FAFAF7', 'black', 'sneakers', [['chefhat']]),
     O('witch', 'Witch', 'funny', ['dress', '#4B2A6B', '#F2C14E'], '#4B2A6B', null, 'boots', [['witch']], ['cape', '#2B1F3A']),
     O('bunny', 'Bunny onesie', 'funny', ['hoodie', '#F8C8D8'], '#F8C8D8', 'pink', 'slippers', [['bunny']]),
@@ -208,6 +208,12 @@
       head: o.head.map(([k, c]) => (MHEAD[k] || HEADS[k])(c)).join(''),
     };
   };
+  // His look -> her version of it, for matching outfits.
+  P.MATCH = {
+    'm-hoodie-grey': 'cozy-hoodie', 'm-hoodie-black': 'cozy-hoodie', 'm-hoodie-dev': 'cozy-hoodie', 'm-tee': 'jeans-tee', 'm-band-tee': 'festival',
+    'm-flannel': 'sweater', 'm-denim': 'jeans-tee', 'm-suit': 'navy-suit', 'm-office': 'office', 'm-leather': 'moto', 'm-puffer': 'winter',
+    'm-gym': 'gym', 'm-beach': 'surf', 'm-chef': 'chef', 'm-skate': 'festival', signature: 'navy-suit',
+  };
   // How often each character changes on its own (percent per choice).
   P.WARDROBE_RATE = { mia: 7, vivi: 4, hana: 4, bog: 2 };
 
@@ -230,7 +236,7 @@
   P.OUTFIT_CATS = [['casual', 'Casual'], ['serious', 'Serious'], ['glamour', 'Glamour'], ['beach', 'Beach'], ['spa', 'Spa'], ['moto', 'Moto'], ['sport', 'Sport'], ['winter', 'Winter'], ['funny', 'Funny'], ['party', 'Party']];
 
   // The drawing pieces for an outfit, by layer.
-  P.dressUp = function dressUp(id) {
+  P.dressUp = function dressUp(id, opt = {}) {
     const o = (P.OUTFIT_BY_ID[id] && P.OUTFIT_BY_ID[id].top) ? P.OUTFIT_BY_ID[id] : P.OUTFIT_BY_ID.balcony;
     const [tk, tc, td] = o.top;
     const longTop = tk === 'gown' || tk === 'dress' || tk === 'robe' || tk === 'coat';
@@ -247,7 +253,7 @@
       legR: leg(67, 68) + shoe(68, 'R'),
       body: (longTop ? '' : bottom) + TOPS[tk](tc, td),
       sleeveL: sleeve('L'), sleeveR: sleeve('R'),
-      head: o.head.map(([k, c]) => HEADS[k](c)).join(''),
+      head: o.head.filter(([k]) => !(opt.noGlasses && (k === 'shades' || k === 'loupe'))).map(([k, c]) => HEADS[k](c)).join(''),
       bracelets: o.cat === 'casual' || o.cat === 'beach' || o.cat === 'party',
     };
   };

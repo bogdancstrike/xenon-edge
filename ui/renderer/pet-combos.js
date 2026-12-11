@@ -140,6 +140,24 @@
         end: [[['A', 'That’s the night, folks.'], ['B', 'Same time tomorrow, darling.']]],
       },
     },
+    {
+      id: 'studio', name: 'Studio session', icon: 'fa-solid fa-guitar',
+      cast: ['noah', 'isabella'],
+      blurb: 'Noah plays, Isabella sings. They write songs on napkins, argue about key changes and end every take with a bow.',
+      scenes: { concert: 4, dance: 3, talk: 4, bow: 2, highfive: 1, showoff: 2, selfie: 2, twirl: 2, rest: 1, snack: 1 },
+      lines: {
+        talk: [[['A', 'From the top?'], ['B', 'From the heart.']]],
+        selfie: [[['B', 'Album cover selfie!'], ['A', 'Glasses on or off?']]],
+        dance: [[['A', 'Play you something?'], ['B', 'Something I can twirl to.']]],
+        showoff: [[['A', 'Listen to this riff.'], ['B', 'Now listen to this note.']]],
+        bow: [[['A', 'Thank you, goodnight!'], ['B', 'Thank you ♥']]],
+        highfive: [[['B', 'That take!'], ['A', 'Gold record!']]],
+        concert: [[['B', 'One, two, one two three…'], ['A', '*strums*']], [['A', 'Ballad or banger?'], ['B', 'Banger. Then a ballad.']]],
+        twirl: [[['B', 'Spin me!'], ['A', 'Mind the cable!']]],
+        snack: [[['A', 'Honey for your throat?'], ['B', 'And the croissant.']]],
+        end: [[['A', 'Save that take.'], ['B', 'Save us all.']]],
+      },
+    },
   ];
   P.COMBO_BY_ID = Object.fromEntries(P.COMBOS.map((c) => [c.id, c]));
 
@@ -174,8 +192,17 @@
     }
     function face() { a.command('face', b.where().x); b.command('face', a.where().x); }
     const say = (who, text) => cast[who].command('line', text);
+    let chatBag = [];
     async function dialog(kind, gap = 1300) {
-      const set = (combo.lines || {})[kind];
+      let set = (combo.lines || {})[kind];
+      // Chats: the duo's long list (pet-chats.js), a new one each time until all are used.
+      if (kind === 'talk' && P.chatLines) {
+        const all = P.chatLines(combo.id);
+        if (all.length) {
+          if (!chatBag.length) chatBag = all.map((_, i) => i).sort(() => Math.random() - 0.5);
+          set = [all[chatBag.pop()]];
+        }
+      }
       if (!set || !set.length) return;
       for (const [who, text] of pick(set)) { say(who, text); await sleep(gap); }
     }
@@ -302,23 +329,98 @@
     };
   };
 
+  // ---- Reactions: in a duo, what one does, the other notices. ----
+  // A camera comes out: the other turns to it and poses. The dentist gets
+  // to work (or puts the coat on): the other gets nervous and edges away.
+  // A dance: the other joins in or films it. A kiss: a blush. A tantrum:
+  // the other comes over to calm it. Sleep: "shh". A new outfit: a
+  // compliment. Thrown in the air: "careful!". Each reaction waits a beat,
+  // so it reads as noticing, and has its own cooldown.
+  const DENTAL = new Set(['scrubs', 'labcoat']);
+  const pickOf = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.reactions = function reactions(pets, ids, isBusy) {
+    const last = {}; let lastAny = 0;
+    const movesOf = (i) => (P.CHARACTERS[ids[i]] || {}).moves || [];
+    const gender = (i) => (P.CHARACTERS[ids[i]] || {}).gender;
+    const camera = (i) => movesOf(i).includes('snap') || movesOf(i).includes('photo');
+    return function react(i, kind, what) {
+      if (pets.length < 2) return;
+      const a = pets[i], o = pets[1 - i];
+      const wa = a.where(), wo = o.where();
+      if (wa.directed || wo.directed || wo.held || wo.hidden || (isBusy && isBusy())) return;
+      const key = `${i}:${kind}:${what}`, t = Date.now();
+      if (t - (last[key] || 0) < 14000 || t - lastAny < 3000) return;
+      const go = (fn, delay = 450) => { last[key] = t; lastAny = t; setTimeout(() => { try { fn(); } catch (e) { /* the pet may be gone */ } }, delay); };
+      const face = () => o.command('face', a.where().x);
+      const say = (lines) => o.command('line', pickOf(lines));
+      const near = (k = 1.1) => { const x = a.where().x, side = wo.x < x ? -1 : 1; o.command('walk', x + side * wa.size * k); };
+      const awake = !wo.asleep;
+      const mv = (list) => { const own = list.filter((m) => movesOf(1 - i).includes(m)); o.command('move', own.length ? pickOf(own) : 'peace'); };
+      const m = kind === 'move' ? what : kind === 'special' ? `special:${what}` : kind === 'act' ? `act:${what}` : kind;
+
+      if (!awake && m !== 'act:tantrum') return;
+      if (m === 'snap' || m === 'photo' || m === 'act:snap') {
+        return go(() => { face(); setTimeout(() => mv(gender(1 - i) === 'f' ? ['pose', 'hairflip', 'wink', 'peace', 'kiss'] : ['flex', 'peace', 'salute', 'wink']), 350); if (Math.random() < 0.5) say(['Cheese!', 'My good side!', 'Did you get it?', 'Again!']); }, 250);
+      }
+      if (m === 'dentist' || (kind === 'outfit' && DENTAL.has(what))) {
+        if (gender(1 - i) === 'm') return go(() => { face(); o.command('emote', 'surprised'); say(['Not the drill!', 'I flossed! …this morning. Ish.', 'Is that… a drill?', 'I have a meeting. Bye!']);
+          setTimeout(() => { const x = a.where().x, w2 = o.where(); o.command('run', x + (w2.x < x ? -1 : 1) * Math.max(w2.size * 2.4, Math.abs(w2.x - x) + w2.size)); }, 900);
+          setTimeout(() => o.command('line', pickOf(['…okay. It didn’t hurt.', 'Can I have a sticker?', 'Fine. Check them.'])), 5200); });
+        return go(() => { face(); o.command('emote', 'happy'); say(['Dr. Mia is in!', 'Love the coat!', 'Do I need a cleaning?']); });
+      }
+      if (['groove', 'shimmy', 'act:dance', 'special:dancefloor', 'special:kpop', 'special:concert', 'special:guitarsolo', 'special:serenade'].includes(m)) {
+        if (camera(1 - i) && Math.random() < 0.6) return go(() => { face(); o.command('move', 'snap'); say(['Keep going! *click*', 'This is going online.', 'Content!']); }, 700);
+        return go(() => { face(); o.command('emote', 'dance'); say(['Ayy! 💃', 'My song!', 'Wait for me!']); }, 800);
+      }
+      if (m === 'kiss') return go(() => { face(); o.command('emote', 'love'); if (Math.random() < 0.6) say(['♥', 'Aww ♥', '*blushes*']); }, 700);
+      if (['hairflip', 'catwalk', 'pose'].includes(m)) {
+        if (camera(1 - i)) return go(() => { face(); o.command('move', 'snap'); say(['Hold it… *click*', 'Perfect!', 'Work it!']); }, 400);
+        return go(() => { face(); o.command('emote', 'happy'); say(['Slay!', 'Iconic.', 'Okay, model!']); });
+      }
+      if (m === 'act:tantrum' || m === 'act:angry') {
+        return go(() => { near(0.9); setTimeout(() => { face(); o.command('emote', 'love'); say(['Hey… it’s okay.', 'Deep breath with me.', 'Want a hug?']); }, 1600); }, 900);
+      }
+      if (m === 'act:sleep') return go(() => { face(); say(['Shh… 💤', '*whispers* sweet dreams', 'Asleep again…']); }, 1200);
+      // Matching: when he changes, she may change into her version of his look.
+      const twin = P.MATCH && P.MATCH[what];
+      const oWard = (P.WARDROBES || {})[ids[1 - i]] || [];
+      if (kind === 'outfit' && twin && oWard.includes(twin) && wo.outfit !== twin && Math.random() < 0.45) {
+        return go(() => { face(); say(['Ooh… wait right there.', 'Hold on, I have an idea!', 'Give me one minute!']);
+          setTimeout(() => o.command('outfit', twin), 1400);
+          setTimeout(() => { o.command('face', a.where().x); o.command('line', pickOf(['Look, we match! 👫', 'Twinning! ♥', 'Same outfit, same vibe!'])); o.command('emote', 'love'); }, 5200);
+          setTimeout(() => { a.command('face', o.where().x); a.command('line', pickOf(['Twins! 📸', 'Okay, that’s adorable.', 'Couple goals ♥'])); a.command('emote', 'happy'); }, 6700); }, 1000);
+      }
+      if (kind === 'outfit' && P.MATCH && (P.MATCH[wo.outfit] === what || P.MATCH[what] === wo.outfit)) {
+        return go(() => { face(); o.command('emote', 'love'); say(['We match! 👫', 'Twinning!', 'Matching outfits ♥']); }, 900);
+      }
+      if (kind === 'outfit') return go(() => { face(); o.command('emote', Math.random() < 0.5 ? 'love' : 'happy'); say(['Ooh, new look!', 'Wow 😍', 'That’s the one!', 'Stunning.']); }, 900);
+      if (m === 'act:fall' || m === 'act:dangle') return go(() => { face(); o.command('emote', 'surprised'); say(['Careful!!', 'Whoa!', 'Put them down!']); }, 200);
+      if (m === 'code') return go(() => { face(); o.command('line', pickOf(['You got this!', 'Ship it! 🚀', 'Is it Friday? 👀'])); }, 4200);
+      if (m === 'coffee') return go(() => { face(); say(['Make me one too ☕', 'Third today?', 'Smells good!']); }, 900);
+      if (kind === 'special') return go(() => { face(); o.command('emote', 'happy'); say(['Wooo!', 'Show-off ♥', 'Again!']); }, 600);
+      return undefined;
+    };
+  };
+
   // One pet or a combo on a stage, behind the same face as one engine.
   // opts: contained, state, onShape(rects), onStatus(st), director (default true).
   P.createCast = function createCast(stage, cfg, opts = {}) {
-    let pets = [], director = null, comboId = '', nearTimer = null, wasNear = true, nearAt = 0;
+    let pets = [], director = null, comboId = '', bubbleTimer = null, nearTimer = null, wasNear = true, nearAt = 0;
     const shapes = [];
     const layer = () => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0'; stage.append(d); return d; };
     const castConfig = (c, id, i) => ({ ...c, character: id, palette: '', colors: null, accessory: 'auto', name: '', outfit: '', ...((P.CHARACTERS[id] || {}).traits || {}), _seat: i });
     function build(c) {
       if (director) { director.stop(); director = null; }
-      clearInterval(nearTimer); nearTimer = null;
+      clearInterval(nearTimer); nearTimer = null; clearInterval(bubbleTimer); bubbleTimer = null;
       pets.forEach((e) => e.destroy());
       stage.replaceChildren(); pets = []; shapes.length = 0;
       const combo = c.combo && P.COMBO_BY_ID[c.combo];
       comboId = combo ? combo.id : '';
       const configs = combo ? combo.cast.map((id, i) => castConfig(c, id, i)) : [c];
+      const react = combo ? P.reactions(pets, combo.cast, () => !!(director && director.busy())) : null;
       configs.forEach((pc, i) => {
         pets.push(root.EdgePetEngine.create({
+          onAct: react ? (kind, what) => react(i, kind, what) : null,
           stage: layer(), contained: !!opts.contained, config: pc,
           state: i === 0 ? opts.state : null,
           onShape: opts.onShape ? (rects) => { shapes[i] = rects; opts.onShape([].concat(...shapes.filter(Boolean))); } : null,
@@ -344,6 +446,22 @@
           }
           wasNear = near;
         }, 400);
+        // Two speech bubbles never sit on top of each other: side by side if
+        // there is room, else the later one goes above the first.
+        bubbleTimer = setInterval(() => {
+          const [a, b] = pets; if (!a || !b || !a.bubbleBox) return;
+          const A = a.bubbleBox(), B = b.bubbleBox();
+          if (!A.shown || !B.shown) { a.setBubbleNudge(0, 0); b.setBubbleNudge(0, 0); return; }
+          const [L, R, eL, eR] = A.x <= B.x ? [A, B, a, b] : [B, A, b, a];
+          const overlapX = L.x + L.w + 8 - R.x;
+          const overlapY = Math.min(L.y + L.h, R.y + R.h) - Math.max(L.y, R.y);
+          if (overlapX <= 0 || overlapY <= 0) { a.setBubbleNudge(0, 0); b.setBubbleNudge(0, 0); return; }
+          const roomL = L.x - 4, roomR = R.W - 4 - (R.x + R.w);
+          let dl = Math.min(roomL, overlapX / 2), dr = Math.min(roomR, overlapX - dl);
+          dl = Math.min(roomL, overlapX - dr);
+          if (dl + dr >= overlapX - 0.5) { eL.setBubbleNudge(-dl, 0); eR.setBubbleNudge(dr, 0); }
+          else { eL.setBubbleNudge(0, 0); eR.setBubbleNudge(0, -(L.h + 6)); }
+        }, 90);
       }
     }
     build(cfg);
@@ -363,7 +481,7 @@
       state() { return pets[0].state(); },
       engines: () => pets,
       director: () => director,
-      destroy() { if (director) director.stop(); clearInterval(nearTimer); pets.forEach((e) => e.destroy()); stage.replaceChildren(); },
+      destroy() { if (director) director.stop(); clearInterval(nearTimer); clearInterval(bubbleTimer); pets.forEach((e) => e.destroy()); stage.replaceChildren(); },
     };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

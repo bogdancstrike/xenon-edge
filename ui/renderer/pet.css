@@ -271,8 +271,8 @@
 @keyframes pet-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
 
 /* ---- speech bubble ---- */
-.pet-bubble { position: absolute; left: 0; top: 0; max-width: 260px; padding: .42em .8em; border-radius: 1em; background: #fff; color: #1E1B24; font: 650 var(--pet-font, 15px)/1.25 'IBM Plex Sans', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .18s ease; z-index: 3; }
-.pet-bubble::after { content: ''; position: absolute; left: 50%; bottom: -.42em; margin-left: -.45em; border: .45em solid transparent; border-bottom: 0; border-top-color: #fff; }
+.pet-bubble { position: absolute; left: 0; top: 0; width: max-content; max-width: min(240px, 46vw); text-align: center; padding: .42em .8em; border-radius: 1em; background: #fff; color: #1E1B24; font: 650 var(--pet-font, 15px)/1.25 'IBM Plex Sans', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); white-space: normal; overflow-wrap: anywhere; opacity: 0; pointer-events: none; transition: opacity .18s ease; z-index: 3; }
+.pet-bubble::after { content: ''; position: absolute; left: var(--tail-x, 50%); bottom: -.42em; margin-left: -.45em; border: .45em solid transparent; border-bottom: 0; border-top-color: #fff; }
 .pet-bubble.show { opacity: 1; animation: pet-pop .28s cubic-bezier(.2, .9, .3, 1.4); }
 .pet-bubble.angry { background: #FFE3E3; color: #B3122B; }
 .pet-bubble.angry::after { border-top-color: #FFE3E3; }
@@ -589,3 +589,19 @@
 .pet.human.a-idle .pet-all, .pet.human.a-pose .pet-all { animation: pet-weight 4.8s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes pet-weight { 0%, 100% { transform: rotate(0) scaleY(1); } 25% { transform: rotate(-1.2deg) scaleY(1.008); } 50% { transform: rotate(0) scaleY(.995); } 75% { transform: rotate(1.2deg) scaleY(1.008); } }
 @media (prefers-reduced-motion: reduce) { .pet.human, .pet.human * { animation: none !important; } }
+
+/* ---- turning around in depth ----
+   The sprite rotates on Y (pet-flip); on top of that the head leads the turn,
+   the hair, tail and arms lag behind and settle, the body squashes a touch
+   at the edge-on moment and the ground shadow narrows with it. */
+.pet.turning .pet-head { animation: pet-turnhead .5s cubic-bezier(.3,.6,.3,1); }
+.pet.turning .pet-tail { animation: pet-turnlag .62s cubic-bezier(.3,.6,.3,1); }
+.pet.turning .pet-armL, .pet.turning .pet-armR { animation: pet-turnarm .5s ease-out; }
+.pet.turning .pet-all { animation: pet-turnbody .36s ease-in-out; transform-origin: 50% 100%; }
+.pet.turning .pet-shadow { animation: pet-turnshadow .36s ease-in-out; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes pet-turnhead { 0% { transform: translateX(-5%) rotate(-3deg); } 45% { transform: translateX(4%) rotate(2deg); } 100% { transform: none; } }
+@keyframes pet-turnlag { 0% { transform: skewX(16deg) translateX(-4%); } 40% { transform: skewX(-12deg) translateX(3%); } 70% { transform: skewX(5deg); } 100% { transform: none; } }
+@keyframes pet-turnarm { 0% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } 100% { transform: none; } }
+@keyframes pet-turnbody { 0%, 100% { transform: none; } 50% { transform: scaleY(.97) translateY(1%); } }
+@keyframes pet-turnshadow { 0%, 100% { transform: none; } 50% { transform: scaleX(.55); } }
+@media (prefers-reduced-motion: reduce) { .pet.turning * { animation: none !important; } }

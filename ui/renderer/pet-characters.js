@@ -881,7 +881,7 @@
       ],
       anchor: { head: [60, 23], eyes: [60, 51, 8], neck: [60, 72, 11], headR: 20 },
       svg: (outfit) => {
-        const w = P.dressUp(outfit);
+        const w = P.dressUp(outfit, { noGlasses: true });
         return `
         <g class="pet-tail"><path d="M45 52 C 38 66, 38 84, 44 98 C 50 94, 70 94, 76 98 C 82 84, 82 66, 75 52 Z" class="c1" />
           <path d="M40.6 78 C 40 86, 41.6 93, 44 98 C 50 94, 70 94, 76 98 C 78.4 93, 80 86, 79.4 78 C 72 82, 48 82, 40.6 78 Z" class="c3" />
