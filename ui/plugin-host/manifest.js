@@ -28,6 +28,16 @@ const TOPICS = {
   slack: 'See your Slack status, presence, Do Not Disturb, mentions and unread messages (through your Slack sign-in)',
   youtube: 'See your YouTube playlists and whether you liked the song playing (through your Google sign-in)',
   docker: 'See your Docker containers, images, volumes, networks, events, logs and their live usage (from the local Docker daemon)',
+  // The desktop integrations (the agent's <domain>.getStatus; docs/DBUS.md).
+  'system.network': 'See the network: connection, Wi-Fi name and signal, IP addresses, nearby Wi-Fi and VPNs',
+  'system.power': 'See the battery, the power profile and wireless devices\' batteries',
+  'system.bluetooth': 'See Bluetooth: on or off, and your paired devices',
+  'system.audio': 'See the speakers, microphones and the volume of each app',
+  'system.services': 'See this computer\'s services (systemd), failed ones included',
+  'system.storage': 'See disks and USB drives and where they are mounted',
+  'system.session': 'See who is logged in, the computer\'s name, the system and uptime',
+  'system.desktop': 'See Do Not Disturb, Night Light and the dark style',
+  'system.printers': 'See your printers and their queues',
 };
 const ACTIONS = {
   'media.control': 'Control playback (play, pause, next, previous)',
@@ -42,6 +52,14 @@ const ACTIONS = {
   'slack.control': 'Change Slack: set your status, away or active, pause notifications, open conversations',
   'youtube.control': 'Like or dislike songs on YouTube and open your playlists in YouTube Music',
   'docker.control': 'Control Docker: start, stop, restart, pause and resume containers and Compose projects, pull images, remove unused images, save logs',
+  'system.network.control': 'Change the network: Wi-Fi on or off, join or leave networks, switch VPNs',
+  'system.power.control': 'Change the power profile',
+  'system.bluetooth.control': 'Turn Bluetooth on or off and connect or disconnect devices',
+  'system.audio.control': 'Change volumes, mute, and pick the speakers and microphone',
+  'system.services.control': 'Start, stop and restart services (system ones ask for your password)',
+  'system.storage.control': 'Mount, unmount and eject drives',
+  'system.session.control': 'Lock the screen, suspend, log out, restart or power off this computer',
+  'system.desktop.control': 'Change Do Not Disturb, Night Light and the dark style',
 };
 // Permission types that exist in the spec but have no implementation yet are
 // reported as unavailable rather than silently granted.

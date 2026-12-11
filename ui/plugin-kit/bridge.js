@@ -128,6 +128,36 @@
     openExternal: function (url) { return request({ t: 'rpc', op: 'open', args: { url: String(url) } }); },
     log: function (level, msg) { send({ t: 'log', level: level, msg: String(msg) }); },
   };
+  // The desktop integrations: edgeline.system.<domain>.status(),
+  // .watch(cb) (returns an unsubscribe function) and any action of the
+  // domain by name, e.g. edgeline.system.network.setWifiEnabled({ enabled: false }).
+  // Needs the topic:system.<domain> permission to read and
+  // action:system.<domain>.control to change anything.
+  var SYSTEM = ['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop', 'printers'];
+  function systemDomain(domain) {
+    var run = function (action, params) {
+      return request({ t: 'rpc', op: 'system', args: { domain: domain, action: action, params: params || {} } });
+    };
+    var base = {
+      status: function () { return run('getStatus'); },
+      watch: function (cb) {
+        var stop = api.subscribe('system.' + domain, cb);
+        // The editor's previews get no live feed: one read fills them in.
+        if (!last.has('system.' + domain)) run('getStatus').then(function (v) { if (!last.has('system.' + domain)) cb(v); }, function () {});
+        return stop;
+      },
+      call: run,
+    };
+    return typeof Proxy === 'function' ? new Proxy(base, {
+      get: function (t, k) {
+        if (k in t || typeof k !== 'string') return t[k];
+        return function (params) { return run(k, params); };
+      },
+    }) : base;
+  }
+  api.system = {};
+  SYSTEM.forEach(function (d) { api.system[d] = systemDomain(d); });
+  Object.freeze(api.system);
   window.edgeline = Object.freeze(api);
 
   // Errors and blocked requests go to the plugin's log in the Plugins page.

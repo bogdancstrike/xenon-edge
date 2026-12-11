@@ -261,7 +261,7 @@ function watchSystem(page) {
   const agentDomains = domains.filter((d) => W.SYSTEM_DOMAINS.includes(d));
   if (api.systemWatch) api.systemWatch(agentDomains).catch(() => {});
   for (const d of agentDomains) {
-    api.call(`${d}.getStatus`).then((st) => { system = { ...system, [d]: st }; render(); }).catch(() => {});
+    api.call(`${d}.getStatus`).then((st) => { system = { ...system, [d]: st }; PF.push({ system: { [d]: st } }); render(); }).catch(() => {});
   }
   if (domains.includes('notifications')) api.call('notifications.list').then((n) => { notes = n; render(); }).catch(() => {});
   if (domains.includes('activity')) api.call('activity.get', { days: 7 }).then((a) => { activity = a; render(); }).catch((e) => { activity = { error: String((e && e.message) || e) }; render(); });
@@ -406,6 +406,7 @@ if (PREVIEW) {
       const d = msg.event.slice(0, -8);
       if (W.SYSTEM_DOMAINS.includes(d)) {
         system = { ...system, [d]: msg.data };
+        PF.push({ system: { [d]: msg.data } });
         if (lastSystem.split(',').includes(d)) render();
       }
     }

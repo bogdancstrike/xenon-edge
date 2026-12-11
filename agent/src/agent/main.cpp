@@ -92,9 +92,20 @@ static void closeInheritedFds()
         ::close(fd);
 }
 
+// Electron rewrites its own XDG_CURRENT_DESKTOP to "Unity" (for its tray) and
+// keeps the real one in ORIGINAL_XDG_CURRENT_DESKTOP. Started by the UI, the
+// agent would inherit "Unity" and turn its GNOME integrations off.
+static void restoreDesktopName()
+{
+    const QByteArray orig = qgetenv("ORIGINAL_XDG_CURRENT_DESKTOP");
+    if (!orig.isEmpty() && qgetenv("XDG_CURRENT_DESKTOP") == "Unity")
+        qputenv("XDG_CURRENT_DESKTOP", orig);
+}
+
 int main(int argc, char** argv)
 {
     closeInheritedFds();
+    restoreDesktopName();
     QString socketPath;
     const int early = handleEarlyArgs(argc, argv, socketPath);
     if (early >= 0)

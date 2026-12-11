@@ -26,7 +26,7 @@ const MIME = {
   '.webm': 'video/webm', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8',
 };
 const MANIFEST_CACHE = '.edgeline-manifest.json';
-const CACHE_V = 2; // bump when manifest normalisation changes
+const CACHE_V = 3; // bump when manifest normalisation changes
 const FETCH_CAP = 2 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 15000;
 const LOG_LINES = 300;
@@ -107,7 +107,10 @@ function analyse(files, srcName = '') {
 // providers: { <topic>: { act(action, params), reads: [actions that only read] } }.
 // A plugin calls "<topic>.<verb>"; reads need the topic grant, the rest the
 // "<topic>.control" action grant.
-function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = () => {}, confirmOpen, openExternal, providers = {} }) {
+// The agent's desktop-integration domains a plugin can be granted (docs/DBUS.md).
+const SYSTEM_DOMAINS = ['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop', 'printers'];
+
+function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = () => {}, confirmOpen, openExternal, providers = {}, agent = null, confirmAction = null }) {
   const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
   const userDir = process.env.EDGELINE_PLUGINS_DIR || path.join(dataHome, 'edgeline', 'plugins');
   const stateFile = path.join(userData, 'plugins.json');
@@ -538,6 +541,25 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
         if (!granted(id, key)) { log(id, 'violation', `${action} refused (not allowed)`); throw new Error(`not allowed to run ${action}`); }
         return prov.act(action, args.params || {});
       }
+      case 'system': {
+        // The desktop integrations through the agent (docs/DBUS.md): reading
+        // a domain needs topic:system.<domain>, changing it
+        // action:system.<domain>.control.
+        const domain = String(args.domain || '');
+        const action = String(args.action || 'getStatus');
+        if (!SYSTEM_DOMAINS.includes(domain) || !/^[A-Za-z]{2,40}$/.test(action)) throw new Error(`unknown system request ${domain}.${action}`);
+        const key = action === 'getStatus' ? `topic:system.${domain}` : `action:system.${domain}.control`;
+        if (!granted(id, key)) { log(id, 'violation', `system.${domain}.${action} refused (not allowed)`); throw new Error(`not allowed to run system.${domain}.${action}`); }
+        if (!agent) throw new Error('the agent is not reachable');
+        // Ending the session or powering down asks the user first, every time.
+        if (domain === 'session' && action !== 'lock') {
+          const yes = confirmAction ? await confirmAction(p.manifest.name, action) : false;
+          if (!yes) { log(id, 'info', `system.session.${action} cancelled by the user`); throw new Error('cancelled'); }
+        }
+        const out = await agent(`${domain}.${action}`, args.params && typeof args.params === 'object' ? args.params : {});
+        if (action !== 'getStatus') log(id, 'info', `system.${domain}.${action}`);
+        return out;
+      }
       case 'fetch': return doFetch(id, String(args.url || ''), args.init || {});
       case 'secret': {
         const name = String(args.name || '');
@@ -628,6 +650,8 @@ function scanUsage(files, manifest) {
     [/edgeline\.call\(\s*['"]([\w.-]+)['"]/g, (m) => `action:${m[1]}`, (m) => `calls "${m[1]}" without an action permission`],
     [/edgeline\.fetch\(\s*['"`](https?):\/\/([^/'"`:]+)/g, (m) => `url:${m[2]}`, (m) => `fetches from ${m[2]} without a url permission`],
     [/edgeline\.secrets\.(?:set|has|clear)\(\s*['"]([\w.-]+)['"]/g, (m) => `secrets:${m[1]}`, (m) => `uses secret "${m[1]}" without a secrets permission`],
+    [/edgeline\.system\.(\w+)\.(?:status|watch)\(/g, (m) => `topic:system.${m[1]}`, (m) => `reads system.${m[1]} without a topic permission`],
+    [/edgeline\.system\.(\w+)\.(?!status\b|watch\b)(\w+)\(/g, (m) => `action:system.${m[1]}.control`, (m) => `changes system.${m[1]} (${m[2]}) without an action permission`],
   ];
   for (const f of files) {
     if (!/\.(m?js|html?)$/.test(f.name)) continue;

@@ -191,7 +191,7 @@ Plugins add tiles to the dashboard. They run sandboxed and can do only what you 
 | **Notes & Tasks** | To-do lists with priority, due days, tick and delete right on the tile, undo; notes in colours; a sticky-note board you drag around. Built-in touch keyboard (QWERTY/QWERTZ/AZERTY, accents by holding a key). Local, no account; tiles on the same notebook stay in sync. |
 | **Launcher** | Apps with their real icons, websites (and your Chrome/Firefox bookmarks), scripts, multi-launch buttons, folders and Xenon-Edge actions. |
 | **iCUE widgets** | Corsair's `.icuewidget` files from the Xeneon Edge widget store run unchanged; their settings become editor settings. |
-| **Your own** | A small HTML/JS API (`edgeline.*`), with a complete example to copy. See *Documentation › Plugins*. |
+| **Your own** | A small HTML/JS API (`edgeline.*`), with a complete example to copy. See *Documentation › Plugins*. With permission, a plugin can also read and drive the desktop through `edgeline.system.<domain>` (network, power, Bluetooth, audio, services, storage, session, GNOME settings, printers): `status()`, `watch(cb)` and the domain's actions, each checked against what you granted; powering down asks you first. See [docs/DBUS.md](docs/DBUS.md). |
 
 Signing in to Spotify, Slack and Google happens in your browser (OAuth 2.0 with PKCE and a loopback redirect); Xenon-Edge never sees your password and keeps the sign-in encrypted in your keyring. How it works, and how to register the apps a build signs in with: [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 

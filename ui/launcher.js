@@ -242,10 +242,20 @@ function terminal() {
   return null;
 }
 
+// What a launched app sees: Electron sets XDG_CURRENT_DESKTOP to "Unity" for
+// itself (keeping the real one in ORIGINAL_XDG_CURRENT_DESKTOP); apps opened
+// from the panel should see the real desktop.
+function childEnv() {
+  const env = { ...process.env };
+  if (env.ORIGINAL_XDG_CURRENT_DESKTOP && env.XDG_CURRENT_DESKTOP === 'Unity') env.XDG_CURRENT_DESKTOP = env.ORIGINAL_XDG_CURRENT_DESKTOP;
+  delete env.ORIGINAL_XDG_CURRENT_DESKTOP;
+  return env;
+}
+
 function detached(cmd, args, opts = {}) {
   return new Promise((resolve) => {
     let child;
-    try { child = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: opts.cwd || HOME, env: process.env }); }
+    try { child = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: opts.cwd || HOME, env: childEnv() }); }
     catch (err) { resolve({ ok: false, error: err.message }); return; }
     let done = false;
     child.on('error', (err) => { if (!done) { done = true; resolve({ ok: false, error: err.message }); } });
@@ -384,6 +394,7 @@ function readBookmarks(sourceId) {
 }
 
 module.exports = {
+  childEnv,
   listApps, findDesktop, appIcon, siteIcon, resolveIcon, launch, approvals, approvalKey, parseArgs, terminal,
   bookmarkSources, readBookmarks, parseDesktop,
 };

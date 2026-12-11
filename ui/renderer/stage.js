@@ -273,7 +273,14 @@
   W.pageSystem = function pageSystem(page) {
     const out = new Set();
     for (const t of (page && page.tiles) || []) {
-      for (const d of (W.registry[W.resolveTile(t).plugin] || {}).system || []) out.add(d);
+      const def = W.registry[W.resolveTile(t).plugin] || {};
+      for (const d of def.system || []) out.add(d);
+      // A plugin tile: the system domains it may read.
+      const grants = (def.plugin && def.plugin.grants) || {};
+      for (const k of Object.keys(grants)) {
+        const m = /^topic:system\.(\w+)$/.exec(k);
+        if (m && grants[k] && W.SYSTEM_DOMAINS.includes(m[1])) out.add(m[1]);
+      }
     }
     return [...out].sort();
   };

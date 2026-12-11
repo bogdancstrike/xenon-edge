@@ -198,6 +198,44 @@ ok('serving: CSP, injection, translation, traversal', () => {
     assert.strictEqual(!!after.grants['topic:sensors'], false, 'one the user turned off stays off');
     n++;
   }
+  // The desktop integrations: topic:system.<domain> reads, action:system.<domain>.control changes.
+  {
+    const bdir = path.join(tmp, 'bundled3');
+    const pdir = path.join(bdir, 'dev.test.system');
+    fs.mkdirSync(pdir, { recursive: true });
+    fs.writeFileSync(path.join(pdir, 'index.html'), '<!doctype html><p>x</p>');
+    fs.writeFileSync(path.join(pdir, 'manifest.json'), JSON.stringify({
+      id: 'dev.test.system', name: 'System test', version: '1.0.0', entry: 'index.html',
+      permissions: [{ type: 'topic', name: 'system.network' }, { type: 'action', name: 'system.network.control' }, { type: 'topic', name: 'system.power' }, { type: 'action', name: 'system.session.control' }],
+    }));
+    const calls = [];
+    const r = createRegistry({ userData: path.join(tmp, 'user3'), kitDir: path.join(__dirname, '..', 'plugin-kit'), bundledDir: bdir, safeStorage,
+      agent: async (method, params) => { calls.push([method, params]); return { method }; }, confirmAction: async (_n, action) => action === 'suspend' });
+    const id = 'dev.test.system';
+    assert.ok(r.list().find((p) => p.id === id).grants['action:system.network.control'], 'bundled: granted');
+    assert.deepStrictEqual(await r.rpc(id, 't', 'system', { domain: 'network' }), { method: 'network.getStatus' });
+    await r.rpc(id, 't', 'system', { domain: 'network', action: 'setWifiEnabled', params: { enabled: false } });
+    assert.deepStrictEqual(calls[1], ['network.setWifiEnabled', { enabled: false }]);
+    await r.rpc(id, 't', 'system', { domain: 'power' });
+    await assert.rejects(r.rpc(id, 't', 'system', { domain: 'power', action: 'setProfile' }), /not allowed/, 'power read only');
+    await assert.rejects(r.rpc(id, 't', 'system', { domain: 'session', action: 'powerOff' }), /cancelled/, 'power off asks first; declined');
+    await r.rpc(id, 't', 'system', { domain: 'session', action: 'suspend' });
+    await r.rpc(id, 't', 'system', { domain: 'session', action: 'lock' });
+    await assert.rejects(r.rpc(id, 't', 'system', { domain: 'desktop', action: 'setDnd' }), /not allowed/, 'desktop not declared');
+    await assert.rejects(r.rpc(id, 't', 'system', { domain: 'shell', action: 'run' }), /unknown system request/);
+    await assert.rejects(r.rpc(id, 't', 'system', { domain: 'network', action: 'a.b' }), /unknown system request/);
+    r.setGrant(id, 'action:system.network.control', false);
+    await assert.rejects(r.rpc(id, 't', 'system', { domain: 'network', action: 'disconnect' }), /not allowed/, 'revoked');
+    assert.strictEqual(calls.length, 5, 'refused or cancelled requests never reach the agent');
+    assert.ok(M.validate({ id: 'com.e.s', name: 'S', version: '1.0.0', permissions: [{ type: 'topic', name: 'system.bluetooth' }] }).errors.length === 0);
+    assert.ok(M.validate({ id: 'com.e.s', name: 'S', version: '1.0.0', permissions: [{ type: 'topic', name: 'system.kernel' }] }).errors.length === 1);
+    const { scanUsage } = require('../plugin-host/registry');
+    const man = M.validate({ id: 'com.e.s', name: 'S', version: '1.0.0', permissions: [{ type: 'topic', name: 'system.network' }] }).manifest;
+    const src = [{ name: 'main.js', data: Buffer.from('edgeline.system.network.watch(f);\nedgeline.system.network.setWifiEnabled({});\nedgeline.system.audio.status();') }];
+    const found = scanUsage(src, man).map((x) => x.line).sort();
+    assert.deepStrictEqual(found, [2, 3], 'validate flags the undeclared control and read');
+    n++;
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`plugin-host: ${n} checks passed`);
 })().catch((e) => { console.error(e); process.exit(1); });

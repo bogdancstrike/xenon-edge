@@ -51,7 +51,9 @@
         return { active: d.active || '', pages: (d.pages || []).map((p) => ({ id: p.id, name: p.name })) };
       }
       case 'display': return (data.ddc && data.ddc.values) || {};
-      default: return (data.providers || {})[topic];
+      default:
+        if (topic.startsWith('system.')) return (data.system || {})[topic.slice(7)];
+        return (data.providers || {})[topic];
     }
   }
 
@@ -116,6 +118,7 @@
   // New sensor readings (and the rest of the stage's data).
   PF.push = function push(next) {
     if (next.providers) next = { ...next, providers: { ...(data.providers || {}), ...next.providers } };
+    if (next.system) next = { ...next, system: { ...(data.system || {}), ...next.system } };
     data = { ...data, ...next };
     // Only the topics this update touches are re-sent.
     const touched = new Set();
@@ -123,6 +126,7 @@
     if (next.pages) touched.add('pages');
     if (next.ddc) touched.add('display');
     if (next.providers) Object.keys(next.providers).forEach((t) => touched.add(t));
+    if (next.system) Object.keys(next.system).forEach((d) => touched.add(`system.${d}`));
     for (const rec of PF.records) {
       for (const topic of rec.subs) {
         if (!touched.has(topic)) continue;
@@ -240,7 +244,16 @@
       }
       case 'rpc': {
         const op = String(m.op || '');
-        if (!['storage', 'fetch', 'secret', 'open'].includes(op)) { reply(m.id, false, null, 'unknown request'); return; }
+        if (!['storage', 'fetch', 'secret', 'open', 'system'].includes(op)) { reply(m.id, false, null, 'unknown request'); return; }
+        if (op === 'system') {
+          const a = m.args || {};
+          const key = (a.action || 'getStatus') === 'getStatus' ? `topic:system.${a.domain}` : `action:system.${a.domain}.control`;
+          if (!granted(manifest, key)) {
+            rpc(rec, 'violation', { msg: `system.${a.domain}.${a.action || 'getStatus'} refused (not allowed)` }).catch(() => {});
+            reply(m.id, false, null, `not allowed to run system.${a.domain}.${a.action || 'getStatus'}`);
+            return;
+          }
+        }
         rpc(rec, op, m.args || {}).then((v) => reply(m.id, true, v), (e) => reply(m.id, false, null, e.message));
         return;
       }

@@ -82,7 +82,7 @@ function startAgent() {
   try {
     // detached:false so the agent dies with the UI when run from a checkout;
     // a packaged install uses the systemd user unit instead.
-    const child = spawn(bin, [], { stdio: 'ignore' });
+    const child = spawn(bin, [], { stdio: 'ignore', env: require('./launcher').childEnv() });
     child.unref();
     agentChild = child;
     child.on('exit', () => { if (agentChild === child) agentChild = null; });
@@ -1285,6 +1285,16 @@ function pluginRegistry() {
             return service(n).act(a, p);
           },
         }])),
+      },
+      agent: (method, params) => rpc(method, params),
+      confirmAction: async (name, action) => {
+        const what = { suspend: 'suspend', hibernate: 'hibernate', reboot: 'restart', powerOff: 'power off', logout: 'log out' }[action] || action;
+        const parent = BrowserWindow.getFocusedWindow() || mainWindow || undefined;
+        const r = await dialog.showMessageBox(parent, {
+          type: 'warning', buttons: [what.charAt(0).toUpperCase() + what.slice(1), 'Cancel'], defaultId: 1, cancelId: 1,
+          message: `${name} wants to ${what} this computer`, detail: 'Unsaved work in other apps may be lost.',
+        });
+        return r.response === 0;
       },
       userData: app.getPath('userData'),
       kitDir: path.join(__dirname, 'plugin-kit'),

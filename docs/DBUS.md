@@ -85,7 +85,19 @@ WirePlumber has no D-Bus API for volumes, so audio goes through PipeWire's own t
 - Actions that need privileges (system services, mounting, power) go through polkit, which asks for a password when the system's policy says so. Xenon-Edge never runs anything as root.
 - Unit names are checked (`*.service` only, no paths); system volumes cannot be unmounted from the panel; only removable drives can be ejected.
 - On the panel, suspend, log out, restart, power off, and stopping or restarting a service each need a second tap within four seconds.
-- Plugins cannot call these actions. Only the panel's own widgets can.
+- Plugins reach a domain only with a permission the user granted on the Plugins page: `topic:system.<domain>` to read it, `action:system.<domain>.control` to change it (see below). Each call is checked in the main process before it reaches the agent; refused calls go to the plugin's log.
+
+### From a plugin
+
+```js
+// manifest.json: "permissions": [{ "type": "topic", "name": "system.network" },
+//                                 { "type": "action", "name": "system.network.control" }]
+edgeline.system.network.watch((net) => draw(net));            // live while the tile is shown
+const power = await edgeline.system.power.status();           // one read
+await edgeline.system.network.setWifiEnabled({ enabled: false }); // any action of the domain
+```
+
+Domains: `network`, `power`, `bluetooth`, `audio`, `services`, `storage`, `session`, `desktop` (read and control) and `printers` (read only). Log out, suspend, hibernate, restart and power off from a plugin ask you in a dialog every time. `edgeline-plugin validate` flags calls the manifest does not cover.
 
 ### From the command line
 
