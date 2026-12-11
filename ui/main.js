@@ -346,12 +346,17 @@ function createMainWindow() {
   });
   noWebRtcLeaks(mainWindow);
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  const startHidden = process.argv.includes('--hidden');
+  const prefs = appPrefs();
+  const startHidden = process.argv.includes('--hidden') || prefs.startHidden;
+  mainWindow.webContents.on('did-finish-load', () => applyAppPrefs());
   mainWindow.once('ready-to-show', () => {
-    // Started by the login entry: come up in the tray rather than throwing a
-    // window at someone who just logged in.
+    // Started by the login entry (or asked to in Settings): come up in the
+    // tray rather than throwing a window at someone who just logged in.
     if (!startHidden) mainWindow.show();
+    // No tray to come back from: show it after all.
+    else setTimeout(() => { if (!tray && mainWindow && !mainWindow.isVisible()) mainWindow.show(); }, 2500);
     refreshTray();
+    if (prefs.openDashboardAtStart) setTimeout(() => { if (!dashWindow) openDashboardWindow(); }, 2500);
   });
   mainWindow.on('show', refreshTray);
   mainWindow.on('hide', refreshTray);
@@ -360,6 +365,7 @@ function createMainWindow() {
     // With a tray present, closing hides. Quitting outright would stop the
     // dashboard on the panel too, which is rarely what closing a window means.
     if (quitting || !tray) return;
+    if (appPrefs().closeAction === 'quit') { quitting = true; app.quit(); return; }
     e.preventDefault();
     mainWindow.hide();
     refreshTray();
@@ -638,6 +644,23 @@ function writeJson(file, value) {
   catch (e) { console.log(`[pet] could not save ${path.basename(file)}: ${e.message}`); }
 }
 function petConfig() { return { ...PET_DEFAULTS, ...readJson(petFile('pet.json'), {}) }; }
+
+// ------------------------------------------------------------ app settings
+// Interface-wide settings from the Settings page (app-prefs.json). The main
+// process applies the window ones; the control window and the dashboard get
+// the whole object and apply their own parts.
+const { APP_PREFS_DEFAULTS, mergeAppPrefs } = require('./app-prefs');
+function appPrefs() { return { ...APP_PREFS_DEFAULTS, ...readJson(petFile('app-prefs.json'), {}) }; }
+function setAppPrefs(patch) {
+  const next = mergeAppPrefs(appPrefs(), patch);
+  writeJson(petFile('app-prefs.json'), next);
+  applyAppPrefs(next);
+  notify('app-prefs', next);
+  return next;
+}
+function applyAppPrefs(p = appPrefs()) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setZoomFactor((p.zoom || 100) / 100);
+}
 function dashboardShown() { return !!(dashWindow && !dashWindow.isDestroyed() && dashWindow.isVisible()); }
 // The dashboard's own screen (the Edge, or the monitor chosen for the panel).
 function petDisplay() { return dashboardShown() ? screen.getDisplayMatching(dashWindow.getBounds()) : null; }
@@ -1414,8 +1437,45 @@ ipcMain.handle('edge-display', () => {
   return d ? { bounds: d.bounds, scale: d.scaleFactor, workArea: d.workArea } : null;
 });
 
+ipcMain.handle('app-prefs-get', () => appPrefs());
+ipcMain.handle('app-prefs-set', (e, patch) => (fromControl(e) ? setAppPrefs(patch) : null));
+// Settings backup: interface settings, the pet and every page (with profiles)
+// in one JSON file. Plugin data and sign-ins stay out.
+ipcMain.handle('settings-export', async (e) => {
+  if (!fromControl(e)) return null;
+  const r = await dialog.showSaveDialog(mainWindow, { title: 'Export Xenon-Edge settings', defaultPath: `xenon-edge-settings-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return { ok: false };
+  let pages = null;
+  try { pages = await rpc('pages.get'); delete pages.rev; } catch { /* agent down: no pages */ }
+  const doc = { kind: 'xenon-edge-settings', version: 1, app: appPrefs(), pet: petConfig(), panel: readPanelPrefs(), pages };
+  fs.writeFileSync(r.filePath, JSON.stringify(doc, null, 1));
+  return { ok: true, path: r.filePath, pages: !!pages };
+});
+ipcMain.handle('settings-import', async (e) => {
+  if (!fromControl(e)) return null;
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Import Xenon-Edge settings', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch { return { ok: false, error: 'not a JSON file' }; }
+  if (!doc || doc.kind !== 'xenon-edge-settings') return { ok: false, error: 'not a Xenon-Edge settings file' };
+  const done = [];
+  if (doc.app && typeof doc.app === 'object') { setAppPrefs(doc.app); done.push('interface'); }
+  if (doc.pet && typeof doc.pet === 'object') {
+    const cfg = { ...petConfig(), ...doc.pet };
+    writeJson(petFile('pet.json'), cfg);
+    if (petWindow && !petWindow.isDestroyed()) petWindow.webContents.send('pet-config', cfg);
+    syncPetWindow(); done.push('pet');
+  }
+  if (doc.pages && Array.isArray(doc.pages.pages)) {
+    try { const cur = await rpc('pages.get'); await rpc('pages.set', { doc: doc.pages, baseRev: cur.rev }); done.push('pages'); }
+    catch (err) { return { ok: false, error: `pages: ${err.message || err}`, done }; }
+  }
+  return { ok: true, done };
+});
+ipcMain.handle('open-config-folder', (e) => (fromControl(e) ? shell.openPath(app.getPath('userData')) : null));
+
 ipcMain.handle('app-info', () => ({
-  startTab: devSwitch('tab'),
+  startTab: devSwitch('tab') || appPrefs().startPage,
   startTheme: devSwitch('theme'),
   // Shows the panel in a given theme without saving it, so a screenshot run
   // can capture all three without touching anyone's chosen theme.

@@ -1,0 +1,47 @@
+// Xenon-Edge: interface-wide settings (the Settings page), and their checks.
+// SPDX-License-Identifier: GPL-3.0-or-later
+'use strict';
+
+const APP_PREFS_DEFAULTS = Object.freeze({
+  accent: '', zoom: 100, compactSidebar: false, reduceMotion: false,
+  startHidden: false, openDashboardAtStart: false, closeAction: 'tray', startPage: 'home',
+  rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55,
+  pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40,
+});
+
+function clampNum(v, lo, hi) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : undefined;
+}
+const hhmm = (v) => {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(v));
+  return m && +m[1] < 24 && +m[2] < 60 ? String(v) : undefined;
+};
+// A rule returns the cleaned value, or undefined to keep the old one.
+const RULES = {
+  accent: (v) => (v === '' || /^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : undefined),
+  zoom: (v) => clampNum(v, 70, 160),
+  idleDimLevel: (v) => clampNum(v, 5, 90),
+  nightLevel: (v) => clampNum(v, 5, 90),
+  rotateSec: (v) => clampNum(v, 0, 3600),
+  idleDimMin: (v) => clampNum(v, 0, 240),
+  tapVolume: (v) => clampNum(v, 0, 100),
+  closeAction: (v) => (v === 'quit' || v === 'tray' ? v : undefined),
+  startPage: (v) => (/^[a-z]{2,20}$/.test(String(v)) ? String(v) : undefined),
+  nightFrom: hhmm,
+  nightTo: hhmm,
+};
+
+/** `current` with the valid keys of `patch` applied; unknown keys and bad values are dropped. */
+function mergeAppPrefs(current, patch) {
+  const next = { ...APP_PREFS_DEFAULTS, ...(current || {}) };
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (!Object.prototype.hasOwnProperty.call(APP_PREFS_DEFAULTS, k)) continue;
+    const rule = RULES[k];
+    const val = rule ? rule(v) : typeof APP_PREFS_DEFAULTS[k] === 'boolean' ? !!v : undefined;
+    if (val !== undefined) next[k] = val;
+  }
+  return next;
+}
+
+module.exports = { APP_PREFS_DEFAULTS, mergeAppPrefs };

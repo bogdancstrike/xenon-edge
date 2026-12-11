@@ -281,3 +281,72 @@ if (PREVIEW) {
 
 window.addEventListener('resize', () => { fit(); render(); });
 fit();
+
+// ---------------------------------------------------------------- settings
+// What the Settings page changes on the panel: page cycling, dimming when
+// idle and at night, burn-in shift, the mouse pointer, tap sounds, motion.
+const dashPrefs = (() => {
+  let p = {};
+  let lastActive = Date.now(), rotateAt = 0, shiftAt = 0, audio = null;
+  const dim = document.createElement('div');
+  dim.id = 'dash-dim';
+  const minutesOf = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  function nightNow() {
+    const d = new Date(), t = d.getHours() * 60 + d.getMinutes();
+    const a = minutesOf(p.nightFrom), z = minutesOf(p.nightTo);
+    return a <= z ? t >= a && t < z : t >= a || t < z;
+  }
+  function dimTick() {
+    let o = 0;
+    if (p.idleDimMin && Date.now() - lastActive > p.idleDimMin * 60000) o = 1 - (p.idleDimLevel || 35) / 100;
+    if (p.nightDim && nightNow()) o = Math.max(o, 1 - (p.nightLevel || 55) / 100);
+    dim.style.opacity = o.toFixed(2);
+  }
+  function activity() {
+    lastActive = Date.now();
+    if (p.rotateSec) rotateAt = Math.max(rotateAt, Date.now() + 60000);
+    dimTick();
+  }
+  function click() {
+    if (!p.tapSound) return;
+    try {
+      audio = audio || new AudioContext();
+      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(1800, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.04);
+      g.gain.setValueAtTime(0.25 * ((p.tapVolume == null ? 40 : p.tapVolume) / 100), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.07);
+    } catch { /* no audio */ }
+  }
+  function apply(next) {
+    p = next || {};
+    document.body.classList.toggle('hide-cursor', !!p.hideCursor);
+    document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
+    if (!p.pixelShift) document.body.style.transform = '';
+    rotateAt = Date.now() + (p.rotateSec || 0) * 1000;
+    dimTick();
+  }
+  return {
+    init() {
+      document.body.append(dim);
+      api.appPrefsGet().then(apply).catch(() => {});
+      api.onAppPrefs(apply);
+      api.onEvent((msg) => {
+        if (msg.event !== 'touch.point') return;
+        activity();
+        if (msg.data && msg.data.phase === 'begin') click();
+      });
+      for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) window.addEventListener(ev, activity, { passive: true, capture: true });
+      setInterval(() => {
+        dimTick();
+        if (p.rotateSec && Date.now() >= rotateAt) { rotateAt = Date.now() + p.rotateSec * 1000; act('page-step', 1); }
+        if (p.pixelShift && Date.now() >= shiftAt) {
+          shiftAt = Date.now() + 180000;
+          const r = () => Math.round(Math.random() * 4 - 2);
+          document.body.style.transform = `translate(${r()}px, ${r()}px)`;
+        }
+      }, 1000);
+    },
+  };
+})();
+
+if (!PREVIEW) dashPrefs.init();

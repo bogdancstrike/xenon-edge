@@ -49,6 +49,13 @@ contextBridge.exposeInMainWorld('edgeline', {
   ripple: (on) => ipcRenderer.invoke('ripple', on),
   edgeDisplay: () => ipcRenderer.invoke('edge-display'),
   appInfo: () => ipcRenderer.invoke('app-info'),
+  // Interface-wide settings (Settings page); every window gets changes.
+  appPrefsGet: () => ipcRenderer.invoke('app-prefs-get'),
+  appPrefsSet: (patch) => ipcRenderer.invoke('app-prefs-set', patch),
+  onAppPrefs: (cb) => ipcRenderer.on('app-prefs', (_e, v) => cb(v)),
+  settingsExport: () => ipcRenderer.invoke('settings-export'),
+  settingsImport: () => ipcRenderer.invoke('settings-import'),
+  openConfigFolder: () => ipcRenderer.invoke('open-config-folder'),
   // The desktop switched between light and dark.
   onSystemTheme: (cb) => ipcRenderer.on('system-theme', (_e, v) => cb(v)),
   // Displays added, removed or resized.

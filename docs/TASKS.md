@@ -6,8 +6,8 @@ work stands.
 
 ## Where things stand
 
-- **Now:** a rich Settings page.
-- **Last done:** new app logo. Before that: pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
+- **Now:** widgets towards ~100.
+- **Last done:** rich Settings page (M3.4): accent colour, interface size, compact sidebar, reduce motion; dashboard page cycling, idle and night dimming, burn-in shift, hidden pointer, tap sound; start in tray, dashboard at start, first page, close action; export/import of settings, pet, pages and profiles. Before that: new app logo. Before that: pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
   (build the .deb + install with apt; replaces install-dev.sh); the .deb is built locally into `build/` (not committed); repo made public;
   any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
   old-template tiles become the plugins that replaced them (Discord, Codenotch). Before that: Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
@@ -17,7 +17,7 @@ work stands.
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+- **Next, in order:** widgets towards ~100; remake and extend page templates (incl. canvas ones); a
   Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
@@ -64,7 +64,7 @@ work stands.
 | Remake the predefined pages and add more (after all plugins/widgets are in) | pending | include canvas templates |
 | Pages easy to create, edit, flip through and deploy | done | page strip with live thumbnails, LIVE badge; editing a page no longer puts it on the panel; "Show on panel" / double-click deploys; PgUp/PgDn flips; New page card opens the gallery |
 | Sidebar: Dashboard second, after Home | done | |
-| Settings page: very rich (many settings, toggles, sliders) | pending | |
+| Settings page: very rich (many settings, toggles, sliders) | done | spec `add-settings-page` (M3.4). `ui/app-prefs.js` (checked values, test 6), six cards: Appearance (theme, accent presets/custom, size, compact sidebar, reduce motion), Dashboard on the panel (cycle pages, idle dim, night dim, burn-in shift, hide pointer, tap sound; applied live in `dashboard.js`), Startup and window, Keyboard and monitor, Updates, Backup (export/import JSON, reset, open folder). Verified live: accent, compact sidebar, zoom, night dim 40 %, idle dim after 1 min + wake, cycling every 5 s, hidden pointer, first page. Open: export/import round trip through the real file dialogs |
 | Discord plugin like "My Discord Widget" (Elgato marketplace) + Sidekick look | pending | high priority; M5.8 |
 | Implement every feature in the specs (docs/, openspec/) | doing | roadmap order, interleaved with the requests above |
 | Implement all the specs | doing | in roadmap order: M1 touch, M2 pages, M3 design system + layout editor, M4 plugins ... |

@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 128
+Total acceptance criteria: 133
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -134,6 +134,11 @@ Total acceptance criteria: 128
 | AC-5.10.8 | M5.10 | `add-pet` | pet | Pet stays out of the way | Its own personality | Auto | Not started |
 | AC-5.10.9 | M5.10 | `add-pet` | pet | Pet games and friendship | Hide and seek | Auto | Not started |
 | AC-5.10.10 | M5.10 | `add-pet` | pet | Pet games and friendship | Living on its own | Auto | Not started |
+| AC-3.4.1 | M3.4 | `add-settings-page` | settings | Interface settings | Accent colour | Auto | Not started |
+| AC-3.4.2 | M3.4 | `add-settings-page` | settings | Interface settings | Bad values | Auto | Not started |
+| AC-3.4.3 | M3.4 | `add-settings-page` | settings | Dashboard comfort settings | Dim when idle | Auto | Not started |
+| AC-3.4.4 | M3.4 | `add-settings-page` | settings | Dashboard comfort settings | Page cycling | Auto | Not started |
+| AC-3.4.5 | M3.4 | `add-settings-page` | settings | Settings backup | Export and import | Auto | Not started |
 | AC-6.1 | M6 | `update-packaging-ubuntu` | packaging | One-step install on Ubuntu 26.04 | Clean VM | HW | Not started |
 | AC-6.2 | M6 | `update-packaging-ubuntu` | packaging | Agent lifecycle under systemd | UI closed, panel still driven | Auto | Not started |
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |

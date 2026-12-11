@@ -9,7 +9,7 @@ function settingRow(label, control, opts = {}) {
          + 'padding:9px 16px;font-size:13.5px;color:var(--text2);'
          + (opts.last ? '' : 'border-bottom:1px solid var(--sunken);'),
   },
-    el('div', { style: 'display:flex;flex-direction:column;gap:2px;min-width:0' },
+    el('div', { style: 'display:flex;flex-direction:column;gap:2px;min-width:150px;flex:1 1 auto' },
       el('div', {}, label),
       opts.note ? el('div', { style: 'font-size:11.5px;color:var(--text5);line-height:1.35' }, opts.note) : null),
     control);
@@ -29,51 +29,6 @@ function toggle(on, onclick, opts = {}) {
 }
 
 const shortcutUi = { status: null, error: '', loading: false };
-
-function settingsListCard() {
-  if (!shortcutUi.status && !shortcutUi.loading) {
-    shortcutUi.loading = true;
-    api.shortcutGet().then((st) => { shortcutUi.status = st; shortcutUi.loading = false; render(); })
-      .catch(() => { shortcutUi.loading = false; });
-  }
-  const sys = state.system;
-  const bus = sys.i2cBus >= 0 ? `auto (i2c-${sys.i2cBus})` : 'auto (not found)';
-  const active = (typeof profileState !== 'undefined' && profileState.active) || '';
-
-  return el('div', { class: 'card', style: 'overflow:hidden' },
-    settingRow('Start on login',
-      toggle(!!state.autostart, async () => {
-        const r = await api.autostartSet(!state.autostart);
-        if (r && r.ok) state.autostart = r.enabled;
-        render();
-      }),
-      { note: 'Opens Xenon-Edge in the tray and starts the agent with it.' }),
-
-    settingRow('Apply profile at startup',
-      valueText(active || 'none'),
-      { note: active
-          ? 'The agent restores the saved touch mode. Picture values are held by the panel itself.'
-          : 'Save a profile to use this.' }),
-
-    settingRow('ddcutil path', valueMono(state.system.ddcutilPath || 'not found'),
-      { note: state.system.ddcutilPath ? null : 'Picture control needs ddcutil on PATH.' }),
-
-    settingRow('I2C bus', valueText(bus),
-      { note: 'Found by matching the panel’s model string, because the bus number moves between reboots.' }),
-
-    settingRow('Alt + ` switches desktop / dashboard',
-      shortcutUi.status && shortcutUi.status.supported
-        ? toggle(!!shortcutUi.status.enabled, async () => {
-            const r = await api.shortcutSet(!shortcutUi.status.enabled);
-            if (r && r.ok) shortcutUi.status = r;
-            else shortcutUi.error = (r && r.error) || 'could not change the shortcut';
-            render();
-          })
-        : valueText(shortcutUi.status ? 'GNOME only' : '…', 'var(--text5)'),
-      { note: shortcutUi.error
-          || 'A GNOME keyboard shortcut. GNOME’s own Alt+` (switch windows of an app) is moved out of the way and put back if you turn this off; Super+` still does that.',
-        last: true }));
-}
 
 function updatesCard() {
   const u = state.update || { state: 'idle' };
@@ -136,8 +91,8 @@ function updatesCard() {
             'Install it the way you installed this one.'))
       : null,
 
-    el('div', { style: 'border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:16px' },
-      el('div', { style: 'font-size:14px;color:var(--text2)' }, 'Check automatically on launch'),
+    el('div', { style: 'border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap' },
+      el('div', { style: 'font-size:14px;color:var(--text2);flex:1' }, 'Check automatically on launch'),
       el('div', { style: 'margin-left:auto' },
         toggle(state.system.updatesEnabled !== false, async () => {
           try {
@@ -147,19 +102,6 @@ function updatesCard() {
         }, { lg: true, disabled: !state.connected })),
       el('div', { style: 'font-size:11.5px;color:var(--text5);flex-basis:100%' },
         'One request to github.com a day. Nothing is downloaded or installed.')));
-}
-
-function configCard() {
-  const sys = state.system;
-  return el('div', {
-    class: 'card',
-    style: 'border-style:dashed;border-color:var(--border2);padding:var(--card-pad);display:flex;flex-direction:column;gap:6px',
-  },
-    el('div', { class: 'card-kicker' }, 'CONFIG'),
-    el('div', { class: 'mono', style: 'font-size:12.5px;line-height:1.6;color:var(--text3);word-break:break-all' },
-      el('div', {}, sys.configPath || '—'),
-      el('div', {}, sys.profilesPath || '—'),
-      el('div', {}, sys.hidLog || '—')));
 }
 
 // Where the dashboard goes: the Edge, any other monitor (whole, or a 32:9
@@ -211,16 +153,164 @@ function panelScreenCard() {
       el('span', { class: `home-dot ${panel ? 'ok' : 'bad'}` }), where));
 }
 
+// ------------------------------------------------------- interface settings
+const ACCENTS = [['#e95420', 'Ubuntu orange'], ['#E0322E', 'Red'], ['#E8508A', 'Pink'], ['#8B5CFF', 'Violet'], ['#3C8DFF', 'Blue'],
+  ['#18B3A8', 'Teal'], ['#3DAA5C', 'Green'], ['#F2A33A', 'Amber']];
+const setUi = { msg: '' };
+function prefs() { return state.appPrefs || {}; }
+function setPref(patch) {
+  state.appPrefs = { ...prefs(), ...patch };
+  api.appPrefsSet(patch).then((p) => { if (p) state.appPrefs = p; render(); }).catch(() => {});
+}
+function prefToggle(key) { return toggle(!!prefs()[key], () => setPref({ [key]: !prefs()[key] })); }
+function prefSlider(key, min, max, step, fmt) {
+  const v = Number(prefs()[key]) || 0;
+  const out = el('span', { class: 'v' }, fmt(v));
+  return el('div', { class: 'set-slider' },
+    el('input', {
+      type: 'range', min, max, step, value: v,
+      oninput: (e) => { out.textContent = fmt(Number(e.target.value)); },
+      onchange: (e) => setPref({ [key]: Number(e.target.value) }),
+    }), out);
+}
+function prefChips(key, options) {
+  return el('div', { class: 'set-chips', style: options.length <= 2 ? 'flex-wrap:nowrap' : null }, options.map(([v, label]) =>
+    el('button', { class: `chip${prefs()[key] === v ? ' on' : ''}`, onclick: () => setPref({ [key]: v }) }, label)));
+}
+function prefTime(key) {
+  return el('input', {
+    class: 'set-time', type: 'text', maxlength: 5, value: prefs()[key] || '', placeholder: 'hh:mm',
+    onchange: (e) => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(e.target.value.trim());
+      if (m && +m[1] < 24 && +m[2] < 60) setPref({ [key]: `${m[1].padStart(2, '0')}:${m[2]}` });
+      else e.target.value = prefs()[key];
+    },
+  });
+}
+function setCard(iconCls, title, note, ...rows) {
+  const list = rows.flat().filter(Boolean);
+  return el('div', { class: 'card set-card' },
+    el('div', { class: 'set-card-head' }, el('i', { class: iconCls }), el('b', {}, title), note ? el('span', {}, note) : null),
+    list);
+}
+const minutes = (v) => (v ? `${v} min` : 'Off');
+const seconds = (v) => (!v ? 'Off' : v < 60 ? `${v} s` : `${Math.floor(v / 60)} min${v % 60 ? ` ${v % 60} s` : ''}`);
+const pctTxt = (v) => `${v}%`;
+
+function appearanceCard() {
+  const p = prefs();
+  const custom = p.accent && !ACCENTS.some(([c]) => c.toLowerCase() === p.accent.toLowerCase());
+  return setCard('fa-solid fa-palette', 'Appearance', null,
+    settingRow('Theme',
+      el('div', { class: 'set-chips' },
+        el('button', { class: `chip${state.themeAuto ? ' on' : ''}`, onclick: () => { setTheme('auto'); render(); } }, 'Match system'),
+        THEMES.map((t) => el('button', { class: `chip${!state.themeAuto && state.theme === t.id ? ' on' : ''}`, onclick: () => { setTheme(t.id); render(); } }, t.label)))),
+    settingRow('Accent colour',
+      el('div', { class: 'set-swatches' },
+        el('button', { class: `set-swatch auto${!p.accent ? ' on' : ''}`, title: 'The theme’s own', onclick: () => setPref({ accent: '' }) }),
+        ACCENTS.map(([c, label]) => el('button', { class: `set-swatch${p.accent && p.accent.toLowerCase() === c.toLowerCase() ? ' on' : ''}`, title: label, style: `background:${c}`, onclick: () => setPref({ accent: c }) })),
+        el('input', { class: `set-swatch-pick${custom ? ' on' : ''}`, type: 'color', title: 'Your own colour', value: p.accent || '#e95420', onchange: (e) => setPref({ accent: e.target.value }) })),
+      { note: 'Buttons, switches, the active page and highlights.' }),
+    settingRow('Interface size', prefSlider('zoom', 70, 160, 5, pctTxt), { note: 'Zoom for this window. Ctrl+scroll works too.' }),
+    settingRow('Compact sidebar', prefToggle('compactSidebar'), { note: 'Icons only; names show on hover.' }),
+    settingRow('Reduce motion', prefToggle('reduceMotion'), { note: 'Turns off animations here and on the dashboard. The pet still walks.', last: true }));
+}
+
+function startupCard() {
+  const tabs = [['home', 'Home'], ['dashboard', 'Dashboard'], ['plugins', 'Plugins'], ['picture', 'Picture'], ['touch', 'Touch'], ['profiles', 'Profiles'], ['pet', 'Pet'], ['settings', 'Settings']];
+  return setCard('fa-solid fa-power-off', 'Startup and window', null,
+    settingRow('Start on login',
+      toggle(!!state.autostart, async () => {
+        const r = await api.autostartSet(!state.autostart);
+        if (r && r.ok) state.autostart = r.enabled;
+        render();
+      }),
+      { note: 'Opens Xenon-Edge in the tray and starts the agent with it.' }),
+    settingRow('Start in the tray', prefToggle('startHidden'), { note: 'Even when you open it yourself: no window until you click the tray icon.' }),
+    settingRow('Open the dashboard at start', prefToggle('openDashboardAtStart'), { note: 'Puts the dashboard on the panel as soon as Xenon-Edge starts.' }),
+    settingRow('First page', el('select', { class: 'set-select', onchange: (e) => setPref({ startPage: e.target.value }) },
+      tabs.map(([v, label]) => el('option', { value: v, selected: prefs().startPage === v || null }, label))),
+      { note: 'The page this window opens on.' }),
+    settingRow('Close button', prefChips('closeAction', [['tray', 'Hide to tray'], ['quit', 'Quit']]),
+      { note: prefs().closeAction === 'quit' ? 'Closing the window quits Xenon-Edge and takes the dashboard off the panel.' : 'Closing hides the window; the dashboard and the agent keep running.', last: true }));
+}
+
+function panelCard() {
+  const p = prefs();
+  return setCard('fa-solid fa-display', 'Dashboard on the panel', 'applies live',
+    settingRow('Cycle pages', prefSlider('rotateSec', 0, 600, 5, seconds),
+      { note: 'Moves to the next page of the running profile on its own. A touch pauses it for a minute.' }),
+    settingRow('Dim when idle', prefSlider('idleDimMin', 0, 120, 1, minutes),
+      { note: 'Darkens the dashboard after this long without a touch or a mouse move over it. A touch wakes it.' }),
+    p.idleDimMin ? settingRow('Dim to', prefSlider('idleDimLevel', 5, 90, 5, pctTxt)) : null,
+    settingRow('Night dimming', prefToggle('nightDim'), { note: 'Darker at night, between the hours below.' }),
+    p.nightDim ? settingRow('Night hours', el('div', { style: 'display:flex;align-items:center;gap:8px' }, prefTime('nightFrom'), 'to', prefTime('nightTo'))) : null,
+    p.nightDim ? settingRow('Night brightness', prefSlider('nightLevel', 5, 90, 5, pctTxt)) : null,
+    settingRow('Burn-in protection', prefToggle('pixelShift'), { note: 'Shifts the whole dashboard by a pixel or two every few minutes.' }),
+    settingRow('Hide the mouse pointer', prefToggle('hideCursor'), { note: 'Over the dashboard only.' }),
+    settingRow('Tap sound', prefToggle('tapSound'), { note: 'A soft click on every tap on the panel.', last: !p.tapSound }),
+    p.tapSound ? settingRow('Tap volume', prefSlider('tapVolume', 0, 100, 5, pctTxt), { last: true }) : null);
+}
+
+function systemCard() {
+  if (!shortcutUi.status && !shortcutUi.loading) {
+    shortcutUi.loading = true;
+    api.shortcutGet().then((st) => { shortcutUi.status = st; shortcutUi.loading = false; render(); })
+      .catch(() => { shortcutUi.loading = false; });
+  }
+  const sys = state.system;
+  const bus = sys.i2cBus >= 0 ? `auto (i2c-${sys.i2cBus})` : 'auto (not found)';
+  const active = (typeof profileState !== 'undefined' && profileState.active) || '';
+  return setCard('fa-solid fa-keyboard', 'Keyboard and monitor', null,
+    settingRow('Alt + ` switches desktop / dashboard',
+      shortcutUi.status && shortcutUi.status.supported
+        ? toggle(!!shortcutUi.status.enabled, async () => {
+            const r = await api.shortcutSet(!shortcutUi.status.enabled);
+            if (r && r.ok) shortcutUi.status = r;
+            else shortcutUi.error = (r && r.error) || 'could not change the shortcut';
+            render();
+          })
+        : valueText(shortcutUi.status ? 'GNOME only' : '…', 'var(--text5)'),
+      { note: shortcutUi.error || 'Press to switch; hold for the page menu on the panel. GNOME’s own Alt+` is moved out of the way and put back if you turn this off.' }),
+    settingRow('Apply profile at startup', valueText(active || 'none'),
+      { note: active ? 'The agent restores the saved touch mode. Picture values are held by the panel itself.' : 'Save a profile to use this.' }),
+    settingRow('ddcutil path', valueMono(sys.ddcutilPath || 'not found'), { note: sys.ddcutilPath ? null : 'Picture control needs ddcutil on PATH.' }),
+    settingRow('I2C bus', valueText(bus), { note: 'Found by matching the panel’s model string, because the bus number moves between reboots.', last: true }));
+}
+
+function backupCard() {
+  const sys = state.system;
+  const run = (fn, ok) => fn().then((r) => {
+    setUi.msg = !r ? '' : r.ok ? ok(r) : r.error ? `Not done: ${r.error}` : '';
+    render();
+  }).catch((e) => { setUi.msg = `Not done: ${e.message || e}`; render(); });
+  return setCard('fa-solid fa-box-archive', 'Backup and files', null,
+    el('div', { class: 'set-btns' },
+      el('button', { class: 'btn btn-small', onclick: () => run(api.settingsExport, (r) => `Saved to ${r.path}${r.pages ? '' : ' (without pages: the agent is not running)'}`) },
+        icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export settings…'),
+      el('button', { class: 'btn btn-small', onclick: () => run(api.settingsImport, (r) => `Imported: ${r.done.join(', ') || 'nothing'}`) },
+        icon('fa-solid fa-file-import', 'margin-right:7px'), 'Import settings…'),
+      el('button', { class: 'btn btn-small', onclick: () => api.openConfigFolder() }, icon('fa-solid fa-folder-open', 'margin-right:7px'), 'Open the settings folder'),
+      el('button', {
+        class: 'btn btn-small',
+        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40 }); },
+      }, icon('fa-solid fa-rotate-left', 'margin-right:7px'), 'Reset to defaults')),
+    setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
+    el('div', { class: 'set-msg' }, 'The export holds these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it.'),
+    el('div', { class: 'mono', style: 'font-size:12px;line-height:1.6;color:var(--text4);word-break:break-all;padding:0 16px 14px' },
+      el('div', {}, sys.configPath || '—'), el('div', {}, sys.profilesPath || '—'), el('div', {}, sys.hidLog || '—')));
+}
+
 PAGES.settings = (host) => {
   fill(host,
     pageHead('Settings'),
     panelScreenCard(),
     el('div', { style: 'height:var(--gap-section)' }),
-    settingsListCard(),
-    el('div', { style: 'height:var(--gap-section)' }),
-    updatesCard(),
-    el('div', { style: 'height:var(--gap-section)' }),
-    themeCard(),
-    el('div', { style: 'height:var(--gap-section)' }),
-    configCard());
+    el('div', { class: 'set-grid' },
+      appearanceCard(),
+      panelCard(),
+      startupCard(),
+      systemCard(),
+      updatesCard(),
+      backupCard()));
 };

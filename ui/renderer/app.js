@@ -361,10 +361,31 @@ async function boot() {
     });
   }
   if (state.app.startTab) state.tab = state.app.startTab;
+  try { applyAppPrefsUi(state.appPrefs = await api.appPrefsGet()); } catch { /* older main */ }
+  if (api.onAppPrefs) api.onAppPrefs((p) => { state.appPrefs = p; applyAppPrefsUi(p); if (state.tab === 'settings') render(); });
   const st = await api.connected();
   state.connected = st.connected;
   if (st.connected) await refreshAll();
   setTab(state.tab);
+}
+
+// Settings that change the control window itself.
+function applyAppPrefsUi(p) {
+  if (!p) return;
+  // On body: the theme's variables live on body[data-theme], which would win over <html>.
+  const root = document.body.style;
+  if (p.accent) {
+    const hex = p.accent.slice(1);
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    const mix = (k) => `#${[r, g, b].map((c) => Math.round(c + (255 - c) * k).toString(16).padStart(2, '0')).join('')}`;
+    root.setProperty('--accent', p.accent);
+    root.setProperty('--accent-hi', mix(0.25));
+    root.setProperty('--on-accent', lum > 0.6 ? '#1a1512' : '#ffffff');
+  } else { root.removeProperty('--accent'); root.removeProperty('--accent-hi'); root.removeProperty('--on-accent'); }
+  document.body.classList.toggle('compact-sidebar', !!p.compactSidebar);
+  document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
+  for (const b of document.querySelectorAll('#sidebar .nav-item')) if (!b.title) b.title = b.textContent.trim();
 }
 
 document.addEventListener('DOMContentLoaded', boot);
