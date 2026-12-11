@@ -79,12 +79,15 @@ OLD_VER="$(dpkg-query -W -f='${Status} ${Version}' edgeline 2>/dev/null | awk '$
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/edgeline"
 if [ -d "$CONF" ]; then
   BK="${XDG_DATA_HOME:-$HOME/.local/share}/edgeline/backups"
-  mkdir -p "$BK"
+  # Private: it holds sign-ins (encrypted) such as the Discord token.
+  (umask 077; mkdir -p "$BK")
+  chmod 700 "$BK"
   STAMP="$(date +%Y%m%d-%H%M%S)"
-  tar -C "$CONF" -czf "$BK/config-$STAMP.tar.gz" \
+  (umask 077; tar -C "$CONF" -czf "$BK/config-$STAMP.tar.gz" \
+    --exclude='icon-cache' --exclude='./discord/cache' --exclude='Shared Dictionary' \
     --exclude='Cache' --exclude='Code Cache' --exclude='GPUCache' --exclude='Dawn*' \
     --exclude='Crashpad' --exclude='Singleton*' --exclude='DevToolsActivePort' \
-    --exclude='*Storage*' --exclude='Network*' --exclude='Trust Tokens*' --exclude='Dictionaries' . 2>/dev/null \
+    --exclude='*Storage*' --exclude='Network*' --exclude='Trust Tokens*' --exclude='Dictionaries' . 2>/dev/null) \
     && bold "==> your settings are backed up to $BK/config-$STAMP.tar.gz"
   ls -1t "$BK"/config-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
 fi
