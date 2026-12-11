@@ -1,0 +1,288 @@
+/* widgets-health: the Health & wellbeing widgets.
+   SPDX-License-Identifier: GPL-3.0-or-later
+
+   Every rule is scoped to the health widgets' card classes (w-hl-*); inner
+   classes carry an hl- prefix. Sizes of the big pieces (rings, numbers,
+   titles) are set inline from the tile's pixels by widgets-health.js, so
+   they fit at every size; the rules here give type, colour and rhythm.
+   Each widget has its own calm hue in --hl. */
+
+/* ----------------------------------------------------------------- shared */
+
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) { --hl: var(--accent); --hl-on: #0B0C0E; font-variant-numeric: tabular-nums; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hr { display: flex; align-items: center; gap: .5em; min-width: 0; overflow: hidden; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-example {
+  flex: none; font-family: var(--mono); font-size: clamp(12px, .48em, 13px); letter-spacing: .16em; line-height: 1;
+  padding: .3em .65em; border-radius: 999px; border: 1px solid var(--btn-line); color: var(--kicker);
+}
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .meta.hl-ok { color: var(--ok); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hint { color: var(--kicker); font-size: clamp(12px, .62em, 18px); line-height: 1.35; }
+
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-body { flex: none; display: flex; align-items: center; gap: calc(2 * clamp(4px, 3cqmin, 14px)); min-width: 0; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-body.hl-stacked { flex-direction: column; justify-content: center; gap: clamp(4px, 3cqmin, 14px); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-ring { position: relative; flex: none; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-rtrack { fill: none; stroke: var(--track); stroke-width: 7; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-rval { fill: none; stroke: var(--hl); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-ring.hl-paused .hl-rval { opacity: .45; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-rtick { stroke: var(--text2); stroke-width: 2.2; stroke-linecap: round; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-rmid {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; pointer-events: none;
+}
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-rbig { font-family: var(--mono); font-weight: 500; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-rsmall { font-family: var(--mono); line-height: 1; letter-spacing: .14em; color: var(--kicker); white-space: nowrap; margin-top: .5em; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-ricon { color: var(--hl); line-height: 1; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-tap { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-tap:active { transform: scale(.98); }
+
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-info {
+  flex: none; height: 100%; min-width: 0; display: flex; flex-direction: column; justify-content: center;
+  gap: calc(.5 * clamp(4px, 3cqmin, 14px));
+}
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-stacked .hl-info { height: auto; align-items: center; text-align: center; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-title {
+  flex: none; font-weight: 500; line-height: 1.25; letter-spacing: -.005em; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; overflow-wrap: anywhere;
+}
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-sub { flex: none; color: var(--text2); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-chips { flex: none; display: flex; gap: .45em; min-width: 0; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-stacked .hl-chips { justify-content: center; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-chip {
+  flex: none; box-sizing: border-box; height: 2.3em; padding: 0 .85em; display: inline-flex; align-items: center; justify-content: center; gap: .45em;
+  border-radius: 999px; border: 1px solid var(--btn-line); background: var(--item); color: var(--text);
+  font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-chip i { color: var(--hl); font-size: .92em; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-chip.accent { background: var(--hl); border-color: var(--hl); color: var(--hl-on); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-chip.accent i { color: inherit; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-chip.hl-sel { border-color: var(--hl); color: var(--hl); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-chip:active { transform: scale(.96); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down).hl-due { border-color: color-mix(in srgb, var(--hl) 55%, var(--line)); background: color-mix(in srgb, var(--hl) 7%, var(--card)); }
+
+/* A week of bars, today last. */
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-week { flex: none; display: flex; flex-direction: column; gap: .35em; min-height: 0; min-width: 0; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wplot { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: clamp(3px, 1.1cqw, 12px); border-bottom: 1px solid var(--line); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wcol { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wbar { width: 100%; border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--hl) 42%, var(--track)); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wcol.hl-met .hl-wbar { background: color-mix(in srgb, var(--hl) 70%, var(--track)); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wcol.hl-today .hl-wbar { background: var(--hl); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wgoal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed color-mix(in srgb, var(--text2) 55%, transparent); z-index: 1; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wdays { flex: none; display: flex; gap: clamp(3px, 1.1cqw, 12px); font-family: var(--mono); font-size: max(12px, .8em); line-height: 1; color: var(--kicker); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wdays span { flex: 1; min-width: 0; text-align: center; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wdays .hl-today { color: var(--text); }
+
+/* The hours of the working day. */
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hours { flex: none; display: flex; flex-direction: column; gap: .35em; min-height: 0; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hrow { flex: 1; min-height: 0; display: flex; gap: clamp(3px, .6cqw, 8px); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hcell { flex: 1; min-width: 0; border-radius: 6px; background: var(--track); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hcell.hl-on { background: var(--hl); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hcell.hl-later { opacity: .45; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hcell.hl-now { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 70%, transparent); opacity: 1; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-hlab { flex: none; display: flex; justify-content: space-between; font-family: var(--mono); font-size: max(12px, .8em); line-height: 1; color: var(--kicker); }
+
+/* ------------------------------------------------------------ per widget */
+
+.w-hl-eye-rest { --hl: #6FC3FF; }
+.w-hl-eye-rest .hl-ring.hl-rest .hl-rval { stroke: var(--ok); }
+
+.w-hl-move { --hl: #7BD389; }
+
+.w-hl-breath { --hl: #66D1C1; }
+.w-hl-breath .hl-bshape { position: relative; flex: none; }
+.w-hl-breath .hl-bshape svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.w-hl-breath .hl-btrack { fill: none; stroke: var(--track); stroke-width: 2.4; }
+.w-hl-breath .hl-bfill { fill: color-mix(in srgb, var(--hl) 24%, transparent); stroke: var(--hl); stroke-width: 1.6; }
+.w-hl-breath .hl-bhalo { fill: color-mix(in srgb, var(--hl) 9%, transparent); }
+.w-hl-breath .hl-bdot { fill: var(--text); }
+.w-hl-breath .hl-bword { font-family: var(--mono); letter-spacing: .22em; color: var(--text2); line-height: 1; margin-bottom: .35em; }
+
+.w-hl-posture { --hl: #F2B880; }
+
+.w-hl-meditate { --hl: #A78BFA; }
+.w-hl-meditate .hl-ring.hl-paused .hl-rval { opacity: .45; }
+
+/* Segments of the stretch routine. */
+.w-hl-stretch { --hl: #FF9F7A; }
+.w-hl-stretch .hl-segs { flex: none; display: flex; gap: clamp(3px, .6cqw, 8px); align-items: center; }
+.w-hl-stretch .hl-seg { position: relative; flex: 1; height: 100%; min-height: 6px; max-height: 12px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.w-hl-stretch .hl-seg.hl-on { background: var(--hl); }
+.w-hl-stretch .hl-segf { position: absolute; left: 0; top: 0; bottom: 0; background: var(--hl); border-radius: inherit; }
+
+.w-hl-water { --hl: #4FB3FF; }
+.w-hl-water .hl-glass { position: relative; flex: none; }
+.w-hl-water .hl-glass svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.w-hl-water .hl-gline { fill: color-mix(in srgb, var(--text) 4%, transparent); stroke: color-mix(in srgb, var(--text) 38%, transparent); stroke-width: 1.6; stroke-linejoin: round; }
+.w-hl-water .hl-g0 { stop-color: #7CCBFF; }
+.w-hl-water .hl-g1 { stop-color: #2F7FD8; }
+.w-hl-water .hl-wave { animation: hl-wave 4s linear infinite; }
+@keyframes hl-wave { from { transform: translateX(0); } to { transform: translateX(50px); } }
+.w-hl-water .hl-pace { stroke: var(--text2); stroke-width: 2; stroke-linecap: round; }
+.w-hl-water .hl-gmid .hl-rbig { color: var(--text); text-shadow: 0 1px 6px rgba(0, 0, 0, .45); }
+
+.w-hl-steps { --hl: #A3E06B; }
+.w-hl-sleep { --hl: #8C9EFF; }
+.w-hl-sleep .hl-dimmed { color: var(--text2); }
+.w-hl-food { --hl: #FFB547; }
+.w-hl-screen { --hl: #74D3E8; }
+
+/* Mood: five faces and a strip of days. */
+.w-hl-mood { --hl: #FFC857; }
+.w-hl-mood .hl-mbody { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(4px, 3cqmin, 14px); min-width: 0; }
+.w-hl-mood .hl-mbody.hl-wide { flex-direction: row; align-items: center; gap: calc(2 * clamp(4px, 3cqmin, 14px)); }
+.w-hl-mood .hl-mleft { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 3cqmin, 14px); }
+.w-hl-mood .hl-faces { flex: none; display: flex; justify-content: space-between; }
+.w-hl-mood .hl-face {
+  flex: none; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em;
+  border-radius: 22%; border: 1px solid var(--btn-line); background: var(--item); color: var(--text2); cursor: pointer; user-select: none;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.w-hl-mood .hl-face:active { transform: scale(.96); }
+.w-hl-mood .hl-face.hl-sel { background: color-mix(in srgb, var(--mc) 22%, var(--item)); border-color: var(--mc); color: var(--mc); }
+.w-hl-mood .hl-flab { font-weight: 500; line-height: 1; }
+.w-hl-mood .hl-say { flex: none; color: var(--text2); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-hl-mood .hl-mstrip { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.w-hl-mood .hl-mrow { display: flex; justify-content: space-between; align-items: flex-end; }
+.w-hl-mood .hl-mday { display: flex; flex-direction: column; align-items: center; gap: .35em; flex: 1; min-width: 0; }
+.w-hl-mood .hl-mdot {
+  display: flex; align-items: center; justify-content: center; border-radius: 30%;
+  background: color-mix(in srgb, var(--mc) 28%, var(--item)); color: var(--mc); box-sizing: border-box;
+}
+.w-hl-mood .hl-mdot.hl-empty { background: transparent; border: 1px dashed var(--btn-line); }
+.w-hl-mood .hl-mday.hl-today .hl-mdot { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 60%, transparent); }
+.w-hl-mood .hl-mlet { font-family: var(--mono); color: var(--kicker); line-height: 1; }
+.w-hl-mood .hl-mday.hl-today .hl-mlet { color: var(--text); }
+
+/* Caffeine: the numbers, the curve, the drinks. */
+.w-hl-caffeine { --hl: #D9A066; }
+.w-hl-caffeine .meta.hl-warn { color: var(--warn); }
+.w-hl-caffeine .hl-cmid { flex: none; display: flex; flex-direction: column; gap: clamp(4px, 3cqmin, 14px); min-width: 0; }
+.w-hl-caffeine .hl-cmid.hl-wide { flex-direction: row; align-items: stretch; gap: calc(2 * clamp(4px, 3cqmin, 14px)); }
+.w-hl-caffeine .hl-cstat { flex: none; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .2em; overflow: hidden; }
+.w-hl-caffeine .hl-cbig { font-family: var(--mono); font-weight: 500; line-height: 1.05; letter-spacing: -.02em; white-space: nowrap; }
+.w-hl-caffeine .hl-csub { color: var(--text2); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-hl-caffeine .hl-cline { font-family: var(--mono); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-hl-caffeine .hl-cline.hl-ok { color: var(--ok); }
+.w-hl-caffeine .hl-cchart { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .3em; }
+.w-hl-caffeine .hl-cplot { position: relative; flex: 1; min-height: 0; border-bottom: 1px solid var(--line); }
+.w-hl-caffeine .hl-cplot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.w-hl-caffeine .hl-carea { fill: color-mix(in srgb, var(--hl) 10%, transparent); }
+.w-hl-caffeine .hl-carea2 { fill: color-mix(in srgb, var(--hl) 26%, transparent); }
+.w-hl-caffeine .hl-cline2 { fill: none; stroke: var(--hl); stroke-width: 2; stroke-linejoin: round; }
+.w-hl-caffeine .hl-cref { stroke: var(--kicker); stroke-width: 1; stroke-dasharray: 3 4; opacity: .6; }
+.w-hl-caffeine .hl-cnow, .w-hl-caffeine .hl-cbed { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--text2); }
+.w-hl-caffeine .hl-cbed { border-left: 1.5px dashed #8C9EFF; }
+.w-hl-caffeine .hl-cdose { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--hl); box-shadow: 0 0 0 2px var(--card); }
+.w-hl-caffeine .hl-caxis { position: relative; flex: none; height: 1.1em; }
+.w-hl-caffeine .hl-calab { position: absolute; top: 0; font-family: var(--mono); color: var(--kicker); line-height: 1; white-space: nowrap; }
+.w-hl-caffeine .hl-chips { margin-top: auto; }
+
+/* Vitamins and medicines: a list of rows to tick. */
+.w-hl-meds { --hl: #FF8FB1; }
+.w-hl-meds .hl-mlist { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.w-hl-meds .hl-mrow {
+  flex: none; box-sizing: border-box; display: flex; align-items: center; gap: .8em; padding: 0 .4em 0 .8em; min-width: 0;
+  border-radius: 12px; background: var(--item); border: 1px solid transparent; cursor: pointer; user-select: none;
+}
+.w-hl-meds .hl-mrow:active { transform: scale(.99); }
+.w-hl-meds .hl-mrow.hl-next { border-color: color-mix(in srgb, var(--hl) 60%, transparent); }
+.w-hl-meds .hl-mtime { flex: none; width: 4.6ch; font-family: var(--mono); color: var(--text2); }
+.w-hl-meds .hl-mrow.hl-late .hl-mtime { color: var(--warn); }
+.w-hl-meds .hl-mname { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-hl-meds .hl-mrow.hl-on .hl-mname { color: var(--text2); }
+.w-hl-meds .hl-mweek { flex: none; display: flex; gap: .35em; }
+.w-hl-meds .hl-mweek i { width: .5em; height: .5em; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--btn-line); }
+.w-hl-meds .hl-mweek i.hl-on { border-color: transparent; background: color-mix(in srgb, var(--hl) 70%, var(--track)); }
+.w-hl-meds .hl-mchk {
+  flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  border: 2px solid var(--btn-line); color: var(--hl-on); font-size: .8em;
+}
+.w-hl-meds .hl-mrow.hl-on .hl-mchk { background: var(--hl); border-color: var(--hl); }
+
+/* Weight: the number and steppers, and the trend chart. */
+.w-hl-weight { --hl: #9FB8D0; }
+.w-hl-weight .hl-wbody { flex: none; display: flex; flex-direction: column; gap: clamp(4px, 3cqmin, 14px); min-width: 0; }
+.w-hl-weight .hl-wbody.hl-wide { flex-direction: row; align-items: center; gap: calc(2 * clamp(4px, 3cqmin, 14px)); }
+.w-hl-weight .hl-wcolm { flex: none; display: flex; flex-direction: column; justify-content: center; gap: calc(.5 * clamp(4px, 3cqmin, 14px)); min-width: 0; }
+.w-hl-weight .hl-wnum { display: flex; align-items: baseline; gap: .25em; white-space: nowrap; }
+.w-hl-weight .hl-wbig { font-family: var(--mono); font-weight: 500; line-height: 1; letter-spacing: -.02em; }
+.w-hl-weight .hl-wunit { font-family: var(--mono); color: var(--kicker); }
+.w-hl-weight .hl-wsub { color: var(--text2); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-hl-weight .hl-wchart { position: relative; flex: none; border-bottom: 1px solid var(--line); }
+.w-hl-weight .hl-wchart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.w-hl-weight .hl-wtrend { fill: none; stroke: var(--hl); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.w-hl-weight .hl-wgoalline { stroke: var(--ok); stroke-width: 1; stroke-dasharray: 4 4; opacity: .7; }
+.w-hl-weight .hl-wdot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: color-mix(in srgb, var(--text) 45%, transparent); }
+.w-hl-weight .hl-wlab { position: absolute; right: 0; font-family: var(--mono); color: var(--kicker); line-height: 1; background: var(--card); padding-left: .3em; }
+.w-hl-weight .hl-wlab.hl-top { top: 0; }
+.w-hl-weight .hl-wlab.hl-bot { bottom: 4px; }
+.w-hl-weight .hl-wempty { display: flex; align-items: center; justify-content: center; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+
+/* Gratitude: the prompt and your notes. */
+.w-hl-gratitude { --hl: #FFB3C1; }
+.w-hl-gratitude .hl-gbody { flex: none; display: flex; flex-direction: column; gap: clamp(4px, 3cqmin, 14px); min-width: 0; }
+.w-hl-gratitude .hl-gbody.hl-wide { flex-direction: row; align-items: center; gap: calc(2 * clamp(4px, 3cqmin, 14px)); }
+.w-hl-gratitude .hl-gq { flex: none; display: flex; flex-direction: column; gap: clamp(4px, 3cqmin, 14px); }
+.w-hl-gratitude .hl-gtext { font-family: Georgia, 'Iowan Old Style', serif; font-style: italic; line-height: 1.3; color: var(--text); }
+.w-hl-gratitude .hl-glist { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .35em; overflow: hidden; }
+.w-hl-gratitude .hl-gbody.hl-wide .hl-glist { border-left: 1px solid var(--line); padding-left: calc(2 * clamp(4px, 3cqmin, 14px)); box-sizing: border-box; height: 100%; }
+.w-hl-gratitude .hl-gnote { display: flex; align-items: baseline; gap: .6em; min-width: 0; }
+.w-hl-gratitude .hl-gnote i { color: var(--hl); font-size: .7em; flex: none; }
+.w-hl-gratitude .hl-gn { min-width: 0; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Wind-down: the countdown, and the evening as a line. */
+.w-hl-wind-down { --hl: #9D8CFF; }
+.w-hl-wind-down .hl-dtop { flex: none; display: flex; align-items: center; gap: calc(2 * clamp(4px, 3cqmin, 14px)); min-width: 0; }
+.w-hl-wind-down .hl-dnum { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .35em; min-width: 0; }
+.w-hl-wind-down .hl-dbig { font-family: var(--mono); font-weight: 500; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+.w-hl-wind-down .hl-dlab { font-family: var(--mono); letter-spacing: .16em; color: var(--kicker); line-height: 1; white-space: nowrap; }
+.w-hl-wind-down .hl-dtext { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .35em; min-width: 0; }
+.w-hl-wind-down.hl-wind .hl-dbig, .w-hl-wind-down.hl-night .hl-dbig { color: var(--hl); }
+.w-hl-wind-down .hl-dline { flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: .45em; }
+.w-hl-wind-down .hl-dtrack { position: relative; flex: 1; min-height: 10px; max-height: 40px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.w-hl-wind-down .hl-dseg { position: absolute; top: 0; bottom: 0; }
+.w-hl-wind-down .hl-dcaf { background: color-mix(in srgb, #D9A066 35%, transparent); }
+.w-hl-wind-down .hl-dwind { background: color-mix(in srgb, var(--hl) 55%, transparent); }
+.w-hl-wind-down .hl-dsleep { background: color-mix(in srgb, #3C4A9E 85%, transparent); }
+.w-hl-wind-down .hl-dnow { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--text); border-radius: 2px; }
+.w-hl-wind-down .hl-dlabs { position: relative; flex: none; height: 1.2em; }
+.w-hl-wind-down .hl-dlab2 { position: absolute; top: 0; font-family: var(--mono); color: var(--text2); line-height: 1; white-space: nowrap; }
+
+/* Side and under panels: figures, the check-in list, the breathing pattern. */
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-stats { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .4em; min-width: 0; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-srow { display: flex; gap: 12px; justify-content: space-around; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-stat { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .35em; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-stat + .hl-stat { border-left: 1px solid var(--line); }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-sv { font-family: var(--mono); font-weight: 500; line-height: 1; white-space: nowrap; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-sl { font-family: var(--mono); letter-spacing: .14em; color: var(--kicker); line-height: 1; white-space: nowrap; }
+.w-hl-posture .hl-check { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .45em; min-width: 0; }
+.w-hl-posture .hl-crow { display: flex; align-items: center; gap: .6em; min-width: 0; color: var(--kicker); line-height: 1.3; }
+.w-hl-posture .hl-crow span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-hl-posture .hl-crow i { flex: none; font-size: .75em; }
+.w-hl-posture .hl-crow.hl-cur { color: var(--text); font-weight: 500; }
+.w-hl-posture .hl-crow.hl-cur i { color: var(--hl); }
+.w-hl-breath .hl-pat { flex: none; display: flex; flex-direction: column; gap: .4em; min-width: 0; }
+.w-hl-breath .hl-pplot { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 10px; }
+.w-hl-breath .hl-pcol { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 0; }
+.w-hl-breath .hl-pbar {
+  width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: .35em; box-sizing: border-box; min-height: 1.8em;
+  border-radius: 8px 8px 3px 3px; background: color-mix(in srgb, var(--hl) 30%, var(--track));
+}
+.w-hl-breath .hl-pcol.hl-hold .hl-pbar { background: var(--track); }
+.w-hl-breath .hl-pcol.hl-cur .hl-pbar { background: var(--hl); color: var(--hl-on); }
+.w-hl-breath .hl-psec { font-family: var(--mono); line-height: 1; }
+.w-hl-breath .hl-plabs { flex: none; display: flex; gap: 10px; }
+.w-hl-breath .hl-plabs span { flex: 1; text-align: center; font-family: var(--mono); letter-spacing: .14em; color: var(--kicker); line-height: 1; }
+.w-hl-breath .hl-plabs .hl-cur { color: var(--text); }
+.w-hl-breath .hl-psess { flex: none; color: var(--text2); text-align: center; line-height: 1.2; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-title, :is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-sub { text-wrap: pretty; }
+:is(.w-hl-eye-rest, .w-hl-move, .w-hl-breath, .w-hl-posture, .w-hl-meditate, .w-hl-water, .w-hl-stretch, .w-hl-steps, .w-hl-sleep, .w-hl-mood, .w-hl-caffeine, .w-hl-meds, .w-hl-food, .w-hl-weight, .w-hl-gratitude, .w-hl-screen, .w-hl-wind-down) .hl-wbar.hl-none { background: var(--track); }
+.w-hl-stretch .hl-next { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .5em; min-width: 0; }
+.w-hl-stretch .hl-nhead { font-family: var(--mono); letter-spacing: .18em; color: var(--kicker); line-height: 1; }
+.w-hl-stretch .hl-nrow { display: flex; align-items: center; gap: .6em; min-width: 0; line-height: 1.3; color: var(--text2); }
+.w-hl-stretch .hl-nrow i { flex: none; width: 1.2em; text-align: center; color: var(--hl); font-size: .85em; }
+.w-hl-stretch .hl-nn { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-hl-stretch .hl-ns { flex: none; font-family: var(--mono); color: var(--kicker); }
+.w-hl-wind-down .hl-dtips { display: flex; flex-direction: column; gap: .35em; margin-top: .4em; }
+.w-hl-wind-down .hl-dtip { display: flex; align-items: center; gap: .6em; color: var(--text2); line-height: 1.3; white-space: nowrap; overflow: hidden; }
+.w-hl-wind-down .hl-dtip i { color: var(--hl); font-size: .7em; flex: none; }
