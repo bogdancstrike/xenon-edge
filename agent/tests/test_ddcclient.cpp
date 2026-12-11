@@ -153,5 +153,43 @@ int main(int argc, char** argv)
     CHECK(sharpness && sharpness->value == 3);
     CHECK(sharpness && sharpness->max == 4);
 
+    // ------------------------------------------------- several monitors
+    // Captured on the owner's desk: the Edge plus a 49 inch AORUS, and an
+    // laptop panel ddcutil cannot talk to.
+    const QString detect = QStringLiteral(
+        "Display 1\n   I2C bus:          /dev/i2c-7\n   DRM connector:    card2-DP-2\n"
+        "   drm_connector_id: 400\n   Monitor:          CRX:XENEON EDGE:274926345656\n\n"
+        "Display 2\n   I2C bus:          /dev/i2c-10\n   DRM connector:    card1-DP-3\n"
+        "   drm_connector_id: 0\n   Monitor:          GBT:AORUS CO49DQ:1010101\n\n"
+        "Invalid display\n   I2C bus:          /dev/i2c-3\n   DRM connector:    card1-eDP-1\n"
+        "   Monitor:          BOE:NE160QDM:\n\n");
+    const QList<DdcMonitor> mons = parseDdcDetect(detect);
+    CHECK(mons.size() == 2);   // the invalid display is not drivable
+    CHECK(mons.value(0).bus == 7 && mons.value(0).isEdge() && mons.value(0).connector == QStringLiteral("card2-DP-2"));
+    CHECK(mons.value(1).bus == 10 && !mons.value(1).isEdge());
+    CHECK(mons.value(1).model == QStringLiteral("AORUS CO49DQ") && mons.value(1).mfg == QStringLiteral("GBT"));
+    CHECK(mons.value(1).key() == QStringLiteral("GBT:AORUS CO49DQ:1010101"));
+
+    // Automatic: the Edge wherever it is in the list.
+    CHECK(pickDdcMonitor(mons, QString()) == 0);
+    CHECK(pickDdcMonitor({ mons.value(1), mons.value(0) }, QString()) == 1);
+    // Chosen: by key, so a changed bus number does not matter.
+    CHECK(pickDdcMonitor(mons, QStringLiteral("GBT:AORUS CO49DQ:1010101")) == 1);
+    // Chosen but unplugged: back to automatic.
+    CHECK(pickDdcMonitor(mons, QStringLiteral("DEL:U2720Q:XYZ")) == 0);
+    // No Edge at all (ordinary monitors only): the first one.
+    CHECK(pickDdcMonitor({ mons.value(1) }, QString()) == 0);
+    CHECK(pickDdcMonitor({}, QString()) == -1);
+    // An empty serial keeps the key well formed.
+    CHECK(parseDdcDetect(QStringLiteral("Display 1\n   I2C bus: /dev/i2c-4\n   Monitor: DEL:DELL U2720Q:\n")).value(0).key()
+          == QStringLiteral("DEL:DELL U2720Q:"));
+
+    // Switching the target drops what was known about the previous monitor.
+    bool switched = false;
+    QObject::connect(&ddc, &DdcClient::targetChanged, [&] { switched = true; });
+    ddc.setTarget(QStringLiteral("CRX:XENEON EDGE:000000000000"));
+    CHECK(!switched);           // already the one being driven
+    CHECK(ddc.current().isEdge());
+
     return xen::test::report("test_ddcclient");
 }

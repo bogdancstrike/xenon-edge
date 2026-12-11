@@ -46,6 +46,45 @@ quint16 toWriteScale(quint8 code, quint16 value, quint16 max)
 
 } // namespace
 
+QList<DdcMonitor> parseDdcDetect(const QString& out)
+{
+    QList<DdcMonitor> list;
+    static const QRegularExpression busRe(QStringLiteral("/dev/i2c-(\\d+)"));
+    static const QRegularExpression conRe(QStringLiteral("DRM connector:\\s*(\\S+)"));
+    static const QRegularExpression monRe(QStringLiteral("Monitor:\\s*([^\\n]*)"));
+    // "Invalid display" blocks (no DDC/CI, laptop panels) are not drivable.
+    const QStringList blocks = out.split(QRegularExpression(QStringLiteral("(?m)^(?=Display \\d+|Invalid display)")));
+    for (const QString& b : blocks) {
+        if (!b.startsWith(QStringLiteral("Display ")))
+            continue;
+        DdcMonitor m;
+        if (auto x = busRe.match(b); x.hasMatch()) m.bus = x.captured(1).toInt();
+        if (auto x = conRe.match(b); x.hasMatch()) m.connector = x.captured(1);
+        if (auto x = monRe.match(b); x.hasMatch()) {
+            // mfg:model:serial; the model may itself hold no colon, the serial may be empty
+            const QStringList parts = x.captured(1).trimmed().split(QLatin1Char(':'));
+            m.mfg = parts.value(0).trimmed();
+            m.model = parts.value(1).trimmed();
+            m.serial = parts.mid(2).join(QLatin1Char(':')).trimmed();
+        }
+        if (m.bus >= 0)
+            list.append(m);
+    }
+    return list;
+}
+
+int pickDdcMonitor(const QList<DdcMonitor>& monitors, const QString& wanted)
+{
+    if (!wanted.isEmpty())
+        for (int i = 0; i < monitors.size(); ++i)
+            if (monitors[i].key() == wanted)
+                return i;
+    for (int i = 0; i < monitors.size(); ++i)
+        if (monitors[i].isEdge())
+            return i;
+    return monitors.isEmpty() ? -1 : 0;
+}
+
 DdcClient::DdcClient(QObject* parent)
     : QObject(parent)
 {
@@ -57,6 +96,45 @@ DdcClient::DdcClient(QObject* parent)
 void DdcClient::start()
 {
     enqueue({ Job::Detect, 0, 0 });
+}
+
+void DdcClient::redetect()
+{
+    enqueue({ Job::Detect, 0, 0 });
+}
+
+void DdcClient::setTarget(const QString& key)
+{
+    m_target = key;
+    if (!m_monitors.isEmpty())
+        choose();
+}
+
+// Point at the wanted monitor and tell everyone when it is a different one.
+void DdcClient::choose()
+{
+    m_index = pickDdcMonitor(m_monitors, m_target);
+    const DdcMonitor cur = current();
+    m_bus = cur.bus;
+    const QString key = m_index >= 0 ? cur.key() : QString();
+    const bool changed = key != m_lastKey;
+    if (changed) {
+        m_lastKey = key;
+        m_max.clear();
+        // Queued reads and writes were meant for the previous monitor.
+        m_queue.erase(std::remove_if(m_queue.begin(), m_queue.end(),
+                                     [](const Job& j) { return j.kind != Job::Detect; }),
+                      m_queue.end());
+    }
+    if (changed)
+        emit targetChanged();   // first, so caches are dropped before the new monitor is read
+    const QString name = cur.model.isEmpty() ? cur.connector : cur.model;
+    emit readyChanged(m_bus >= 0,
+                      m_bus < 0 ? (m_monitors.isEmpty()
+                                       ? tr("No monitor answered on DDC/CI (is DDC/CI on in its menu, and i2c-dev loaded?)")
+                                       : tr("No monitor to drive"))
+                      : cur.isEdge() ? tr("Edge found on i2c bus %1").arg(m_bus)
+                                     : tr("%1 on i2c bus %2").arg(name).arg(m_bus));
 }
 
 void DdcClient::fetchCapabilities()
@@ -122,8 +200,9 @@ void DdcClient::startNext()
                  QStringLiteral("--sleep-multiplier"), QStringLiteral(".4"),
                  QStringLiteral("setvcp"),
                  QString::number(m_current.code, 16),
-                 QString::number(toWriteScale(m_current.code, m_current.value,
-                                              m_max.value(m_current.code, 255))) };
+                 QString::number(current().isEdge()
+                                     ? toWriteScale(m_current.code, m_current.value, m_max.value(m_current.code, 255))
+                                     : m_current.value) };
         break;
     case Job::Capabilities:
         args = { QStringLiteral("--bus"), QString::number(m_bus),
@@ -141,22 +220,10 @@ void DdcClient::finishJob(int exitCode)
 
     switch (job.kind) {
     case Job::Detect: {
-        // Find the display block naming the Edge and grab its /dev/i2c-N.
-        int newBus = -1;
-        const QStringList blocks = out.split(QStringLiteral("Display "));
-        for (const QString& b : blocks) {
-            if (b.contains(QStringLiteral("XENEON EDGE"))) {
-                static const QRegularExpression re(QStringLiteral("/dev/i2c-(\\d+)"));
-                const auto m = re.match(b);
-                if (m.hasMatch())
-                    newBus = m.captured(1).toInt();
-            }
-        }
-        m_bus = newBus;
-        emit readyChanged(m_bus >= 0,
-                          m_bus >= 0
-                              ? tr("Edge found on i2c bus %1").arg(m_bus)
-                              : tr("Edge not found by ddcutil (is it connected via DisplayPort/HDMI?)"));
+        // Every DDC monitor, then the one to drive (the chosen one, else the
+        // Edge, else the first: setups with ordinary monitors work too).
+        m_monitors = parseDdcDetect(out);
+        choose();
         break;
     }
     case Job::Get: {

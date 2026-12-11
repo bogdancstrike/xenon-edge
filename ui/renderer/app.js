@@ -127,7 +127,9 @@ function renderChrome() {
   if (state.connected && state.ddc.ready) {
     st.classList.remove('down');
     const bus = (state.ddc.message || '').match(/bus (\d+)/);
-    txt.textContent = `Xeneon Edge · i2c-${bus ? bus[1] : '?'}`;
+    const m = state.ddc.monitor;
+    const name = !m || m.edge ? 'Xeneon Edge' : (m.model || 'Monitor');
+    txt.textContent = `${name} · i2c-${m ? m.bus : bus ? bus[1] : '?'}`;
   } else if (state.connected) {
     st.classList.add('down');
     txt.textContent = state.device.present ? 'panel found, no DDC yet' : 'no panel';

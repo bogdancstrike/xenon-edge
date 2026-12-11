@@ -711,3 +711,32 @@ select.input { padding-right: 6px; }
 .pf-menu-item.on { background: var(--sel); font-weight: 600; }
 .pf-menu-item.manage { border-top: 1px solid var(--border2); border-radius: 0 0 8px 8px; color: var(--text3); }
 .pf-menu-n { color: var(--text4); font-size: 12px; }
+
+/* Picture page: which monitor the controls drive */
+.mon-list { display: flex; flex-direction: column; gap: 6px; }
+.mon-row { display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--sunken); color: var(--text2); cursor: pointer; text-align: left; font-family: inherit; }
+.mon-row > i:first-child { width: 18px; text-align: center; color: var(--text4); }
+.mon-row:hover:not(.on) { border-color: var(--line); }
+.mon-row.on { border-color: var(--accent); }
+.mon-row.on > i:first-child, .mon-check { color: var(--accent); }
+.mon-text { flex: 1; min-width: 0; }
+.mon-title { font-size: 13px; color: var(--text); }
+.mon-sub { font-size: 11.5px; color: var(--text4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mon-hero { height: 110px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 54px; color: var(--text4); background: radial-gradient(120% 100% at 50% 40%, var(--sel) 0%, var(--card) 70%); }
+
+/* panel screen chooser (Settings, Home) */
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.ps-screen { display: flex; flex-direction: column; gap: 4px; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--sunken); cursor: pointer; text-align: left; font-family: inherit; color: var(--text2); }
+.ps-screen.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.ps-screen:hover:not(.on) { border-color: var(--line); }
+.ps-screen b { font-size: 13px; color: var(--text); font-weight: 600; }
+.ps-screen span { font-size: 11.5px; color: var(--text4); }
+.ps-shape { height: 38px; display: flex; align-items: center; margin-bottom: 4px; }
+.ps-shape div { border: 2px solid var(--line); border-radius: 3px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ps-screen.on .ps-shape div { border-color: var(--accent); }
+.ps-areas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ps-area { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 6px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--sunken); cursor: pointer; font: 500 12px/1.2 inherit; font-family: inherit; color: var(--text2); }
+.ps-area.on { border-color: var(--accent); }
+.ps-area:disabled { opacity: .45; cursor: not-allowed; }
+.ps-mini { position: relative; width: 64px; height: 36px; border: 2px solid var(--line); border-radius: 3px; }
+.ps-mini i { position: absolute; background: var(--accent); border-radius: 2px; opacity: .85; }

@@ -189,7 +189,8 @@ function gainCard() {
       const v = vcp(code);
       const max = v && v.max > 0 ? v.max : 255;
       const value = v ? v.value : 0;
-      const pct = max ? Math.round((value / max) * 100) : 0;
+      // Some monitors report a current value above their own maximum.
+      const pct = max ? Math.min(100, Math.round((value / max) * 100)) : 0;
       const out = el('div', { class: 'mono', style: 'font-size:13px;color:var(--text3);text-align:right' },
         v ? String(value) : '—');
       return el('div', { style: 'display:grid;grid-template-columns:18px 1fr 40px;align-items:center;gap:14px' },
@@ -236,7 +237,13 @@ function inputSourceRow() {
     onclick: () => writeVcp(VCP.INPUT, code),
   }, label);
   let extra = null;
-  if (f && f.values.length) {
+  // Another monitor: its own list as it reports it (the Edge's socket names
+  // and its phantom codes are the Edge's).
+  const onEdge = !state.ddc.monitor || state.ddc.monitor.edge;
+  if (f && f.values.length && !onEdge) {
+    body.push(el('div', { style: 'margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center' },
+      ...f.values.map((v) => chip(v.code, v.label, `Input code 0x${v.code.toString(16).padStart(2, '0')}`))));
+  } else if (f && f.values.length) {
     const offered = new Set(f.values.map((v) => v.code));
     const physical = EDGE_INPUTS.filter((i) => offered.has(i.code));
     const phantom = f.values.filter((v) => !EDGE_INPUTS.some((i) => i.code === v.code));
@@ -298,7 +305,50 @@ function actionRow() {
 // so this is typed rather than detected.
 const deviceUi = { label: '', loaded: false };
 
+// Which monitor the controls drive: setups with ordinary monitors, or with
+// the Edge and others. Automatic is the Edge, else the first one found.
+const monitorUi = { list: null, loading: false, key: null };
+function loadMonitors() {
+  if (monitorUi.loading || !state.connected) return;
+  monitorUi.loading = true;
+  api.call('ddc.monitors').then((r) => { monitorUi.list = r; monitorUi.loading = false; render(); })
+    .catch(() => { monitorUi.loading = false; });
+}
+function monitorCard() {
+  const curKey = state.ddc.monitor ? state.ddc.monitor.key : '';
+  if (!monitorUi.list || monitorUi.key !== curKey) { monitorUi.key = curKey; loadMonitors(); }
+  const r = monitorUi.list || { monitors: [], target: '' };
+  if (r.monitors.length < 2 && !(r.monitors.length === 1 && !r.monitors[0].edge)) return null;
+  const pick = (key) => {
+    api.call('ddc.target', { key }).then((d) => { state.ddc = d; monitorUi.list = null; render(); }).catch(() => {});
+  };
+  const row = (key, title, sub, on, ic) => el('button', {
+    class: `mon-row${on ? ' on' : ''}`, onclick: () => pick(key),
+  }, icon(ic), el('div', { class: 'mon-text' }, el('div', { class: 'mon-title' }, title), el('div', { class: 'mon-sub' }, sub)),
+    on ? icon('fa-solid fa-check mon-check') : null);
+  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:8px' },
+    el('div', { class: 'card-kicker' }, 'MONITOR'),
+    el('div', { class: 'mon-list' },
+      row('', 'Automatic', 'the XENEON EDGE when connected, else the first monitor', !r.target, 'fa-solid fa-wand-magic-sparkles'),
+      r.monitors.map((m) => row(m.key, m.edge ? 'XENEON EDGE' : (m.model || m.connector),
+        [m.mfg, m.connector, `i2c-${m.bus}`].filter(Boolean).join(' · '), r.target === m.key,
+        m.edge ? 'fa-solid fa-ruler-horizontal' : 'fa-solid fa-desktop'))),
+    el('div', { style: 'font-size:11.5px;color:var(--text5);line-height:1.45' },
+      'Brightness, contrast, colour, input, auto brightness and profiles all act on the monitor in use: ',
+      el('b', {}, state.ddc.monitor ? (state.ddc.monitor.edge ? 'XENEON EDGE' : state.ddc.monitor.model) : 'none'), '.'));
+}
+
+function genericMonitorCard(m) {
+  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:8px' },
+    el('div', { class: 'card-kicker' }, 'DEVICE'),
+    el('div', { class: 'mon-hero' }, icon('fa-solid fa-desktop')),
+    el('div', { class: 'card-title' }, m.model || 'Monitor'),
+    el('div', { style: 'font-size:12px;color:var(--text4)' },
+      [m.mfg, m.connector, state.ddc.model ? `MCCS ${state.ddc.mccs || '?'}` : ''].filter(Boolean).join(' · ')));
+}
+
 function deviceCard() {
+  if (state.ddc.monitor && !state.ddc.monitor.edge) return genericMonitorCard(state.ddc.monitor);
   const edge = state.app.edgePresent;
   if (!deviceUi.loaded) {
     deviceUi.loaded = true;
@@ -402,6 +452,7 @@ PAGES.picture = (host) => {
     actionRow());
 
   const right = el('div', { style: 'display:flex;flex-direction:column;gap:var(--gap-section)' },
+    monitorCard(),
     deviceCard(),
     ddcLogCard(),
     autoBrightnessCard());

@@ -47,6 +47,7 @@ private:
 
     // Snapshots, shared by the *.state methods and by the events that follow.
     [[nodiscard]] QJsonObject ddcSnapshot() const;
+    static QJsonObject ddcMonitorJson(const DdcMonitor& m);
     [[nodiscard]] QJsonObject touchSnapshot() const;
     [[nodiscard]] QJsonObject deviceSnapshot() const;
     [[nodiscard]] QJsonObject sensorSnapshot() const;

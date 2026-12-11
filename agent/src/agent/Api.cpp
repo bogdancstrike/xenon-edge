@@ -137,6 +137,7 @@ void Api::start()
     m_evdev->start();
     connect(m_edge, &EdgeLocator::changed, this, [this] { ensureGnomeTouchMapping(); });
 
+    m_ddc->setTarget(QSettings().value(QStringLiteral("ddc/target")).toString());
     m_ddc->start();
 
     m_auto = new AutoBrightness(this);
@@ -189,6 +190,14 @@ void Api::wireSignals()
                 m_ddc->getVcp(quint8(code));
         }
         m_rpc->broadcast(QStringLiteral("ddc"), ddcSnapshot());
+    });
+
+    // Another monitor (the user's choice, or a different one plugged in):
+    // its capabilities and values are read afresh.
+    connect(m_ddc, &DdcClient::targetChanged, this, [this] {
+        m_caps = {};
+        m_capsFetched = false;
+        m_vcp.clear();
     });
 
     connect(m_ddc, &DdcClient::capabilitiesRead, this, [this](const QString& raw) {
@@ -335,6 +344,17 @@ QJsonObject Api::screenSnapshot() const
     return o;
 }
 
+QJsonObject Api::ddcMonitorJson(const DdcMonitor& m)
+{
+    return QJsonObject{ { QStringLiteral("key"), m.key() },
+                        { QStringLiteral("bus"), m.bus },
+                        { QStringLiteral("connector"), m.connector },
+                        { QStringLiteral("mfg"), m.mfg },
+                        { QStringLiteral("model"), m.model },
+                        { QStringLiteral("serial"), m.serial },
+                        { QStringLiteral("edge"), m.isEdge() } };
+}
+
 QJsonObject Api::ddcSnapshot() const
 {
     QJsonObject values;
@@ -361,8 +381,11 @@ QJsonObject Api::ddcSnapshot() const
     for (const QString& l : m_ddcLog)
         log.append(l);
 
+    const DdcMonitor cur = m_ddc->current();
     return QJsonObject{ { QStringLiteral("ready"), m_ddcReady },
                         { QStringLiteral("message"), m_ddcMessage },
+                        { QStringLiteral("monitor"), cur.bus < 0 ? QJsonValue() : QJsonValue(ddcMonitorJson(cur)) },
+                        { QStringLiteral("target"), m_ddc->target() },
                         { QStringLiteral("model"), QString::fromStdString(m_caps.model) },
                         { QStringLiteral("mccs"), QString::fromStdString(m_caps.mccs) },
                         { QStringLiteral("values"), values },
@@ -1222,6 +1245,31 @@ void Api::registerMethods()
     });
 
     m_rpc->addMethod(QStringLiteral("ddc.state"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        r = ddcSnapshot();
+        return true;
+    });
+
+    // Every monitor that answers DDC/CI, so setups without an Edge (or with
+    // more than one monitor) can choose which one the Picture controls drive.
+    m_rpc->addMethod(QStringLiteral("ddc.monitors"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        QJsonArray list;
+        for (const DdcMonitor& m : m_ddc->monitors())
+            list.append(ddcMonitorJson(m));
+        r = QJsonObject{ { QStringLiteral("monitors"), list },
+                         { QStringLiteral("target"), m_ddc->target() },
+                         { QStringLiteral("current"), m_ddc->current().bus < 0 ? QString() : m_ddc->current().key() } };
+        return true;
+    });
+
+    // {key: "mfg:model:serial"} or {key: ""} for automatic (the Edge, else
+    // the first monitor). {redetect: true} scans again first.
+    m_rpc->addMethod(QStringLiteral("ddc.target"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        const QString key = p.value(QStringLiteral("key")).toString();
+        if (key.size() > 200) { e = QStringLiteral("key too long"); return false; }
+        QSettings().setValue(QStringLiteral("ddc/target"), key);
+        m_ddc->setTarget(key);
+        if (p.value(QStringLiteral("redetect")).toBool())
+            m_ddc->redetect();
         r = ddcSnapshot();
         return true;
     });
