@@ -1209,9 +1209,37 @@ ipcMain.handle('discord-act', async (e, action, params) => {
     return { ok: true, value: await d.act(String(action || ''), params || {}) };
   } catch (err) { return { ok: false, error: err.message }; }
 });
-ipcMain.handle('plugin-rpc', async (_e, id, tile, op, args) => {
-  try { return { ok: true, value: await pluginRegistry().rpc(String(id || ''), String(tile || ''), String(op || ''), args || {}) }; }
-  catch (err) { return { ok: false, error: err.message }; }
+// Touch on a plugin tile (a sandboxed frame) is replayed as real mouse input
+// in the dashboard window; only that window may ask, and only for itself.
+// Through the DevTools protocol on the window's own debugger channel:
+// sendInputEvent delivers press and release but Chromium makes no click of
+// them in a window that never takes focus, and the dashboard never does.
+ipcMain.on('dash-pointer', (e, p) => {
+  if (!dashWindow || dashWindow.isDestroyed() || e.sender !== dashWindow.webContents || !p) return;
+  const x = Math.round(Number(p.x)), y = Math.round(Number(p.y));
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  const dbg = dashWindow.webContents.debugger;
+  try { if (!dbg.isAttached()) dbg.attach('1.3'); } catch { return; }
+  const mouse = (params) => dbg.sendCommand('Input.dispatchMouseEvent', { x, y, ...params }).catch(() => {});
+  if (p.type === 'down') {
+    mouse({ type: 'mouseMoved', button: 'none', buttons: 0 });
+    mouse({ type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1 });
+  } else if (p.type === 'move') {
+    mouse({ type: 'mouseMoved', button: 'left', buttons: 1 });
+  } else if (p.type === 'up') {
+    mouse({ type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 });
+  }
+});
+ipcMain.handle('plugin-rpc', async (e, id, tile, op, args) => {
+  try {
+    const value = await pluginRegistry().rpc(String(id || ''), String(tile || ''), String(op || ''), args || {});
+    // A write is announced to every window, so the same tile in the editor's
+    // preview and on the panel stay in step.
+    if (op === 'storage' && args && ['set', 'del', 'replace'].includes(args.op)) {
+      notify('plugin-storage', { id: String(id), tile: String(tile), key: args.op === 'replace' ? null : String(args.key), from: e.sender.id });
+    }
+    return { ok: true, value };
+  } catch (err) { return { ok: false, error: err.message }; }
 });
 
 // ---- Alt+` : switch the panel between desktop and dashboard (GNOME keybinding)

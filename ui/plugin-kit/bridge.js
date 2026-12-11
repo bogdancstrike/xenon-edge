@@ -15,7 +15,7 @@
   var subs = new Map();
   var last = new Map();
   var state = { props: {}, theme: {}, slot: { w: 0, h: 0, cols: 0, rows: 0, size: 'M', orientation: 'landscape' }, visible: true, preview: false, ready: false };
-  var listeners = { props: [], theme: [], slot: [], visible: [], ready: [] };
+  var listeners = { props: [], theme: [], slot: [], visible: [], ready: [], storage: [] };
 
   function send(m) { if (port) port.postMessage(m); else if (queue.length < 500) queue.push(m); }
   function request(m) {
@@ -50,6 +50,7 @@
       case 'theme': state.theme = m.theme || {}; applyTheme(state.theme); fire('theme', state.theme); break;
       case 'slot': state.slot = m.slot || state.slot; fire('slot', state.slot); break;
       case 'visible': state.visible = !!m.visible; fire('visible', state.visible); break;
+      case 'storage': fire('storage', { key: m.key === undefined ? null : m.key }); break;
       case 'topic': {
         last.set(m.topic, m.data);
         (subs.get(m.topic) || []).forEach(function (cb) { try { cb(m.data); } catch (err) { console.error(err); } });
@@ -112,6 +113,9 @@
       set: function (k, v) { return request({ t: 'rpc', op: 'storage', args: { op: 'set', key: k, value: v } }); },
       del: function (k) { return request({ t: 'rpc', op: 'storage', args: { op: 'del', key: k } }); },
       keys: function () { return request({ t: 'rpc', op: 'storage', args: { op: 'keys' } }); },
+      // Fires when this tile's data changed in another window (the editor's
+      // preview and the panel share it), with the key that changed.
+      onChange: function (cb) { listeners.storage.push(cb); },
     },
     fetch: function (url, init) { return request({ t: 'rpc', op: 'fetch', args: { url: String(url), init: init || {} } }); },
     secrets: {

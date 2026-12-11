@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld('edgeline', {
   pluginOpenFolder: () => ipcRenderer.invoke('plugin-open-folder'),
   providerState: (topic) => ipcRenderer.invoke('provider-state', topic),
   onProviderTopic: (cb) => ipcRenderer.on('provider-topic', (_e, m) => cb(m)),
+  onPluginStorage: (cb) => ipcRenderer.on('plugin-storage', (_e, m) => cb(m)),
   discordConfig: () => ipcRenderer.invoke('discord-config'),
   discordSetup: (cfg) => ipcRenderer.invoke('discord-setup', cfg),
   discordAct: (action, params) => ipcRenderer.invoke('discord-act', action, params),
@@ -93,6 +94,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   onPetCommand: (cb) => ipcRenderer.on('pet-command', (_e, v) => cb(v)),
   onPetPointer: (cb) => ipcRenderer.on('pet-pointer', (_e, v) => cb(v)),
   onPetRect: (cb) => ipcRenderer.on('pet-rect', (_e, v) => cb(v)),
+  // Dashboard window only: replay a touch contact as real pointer input.
+  injectPointer: (p) => ipcRenderer.send('dash-pointer', p),
   // Which screen (and which part of it) shows the dashboard.
   panelScreenGet: () => ipcRenderer.invoke('panel-screen-get'),
   panelScreenSet: (v) => ipcRenderer.invoke('panel-screen-set', v),

@@ -37,6 +37,18 @@ if (typeof document !== 'undefined' && window.edgeline) {
   // Exactly what a finger on a touchscreen does: a click on the element under
   // it, which bubbles to whatever listens (the dashboard's controls are divs
   // with listeners, not buttons).
+  // A plugin tile is a sandboxed frame: a synthetic click on the frame
+  // element never reaches inside it. A contact that starts on one is replayed
+  // as real pointer input by the main process instead, so buttons, drags and
+  // long presses inside plugins work by touch. One such contact at a time
+  // (it drives the window's single mouse pointer).
+  let injecting = null;
+  const inject = (type, x, y) => { if (window.edgeline.injectPointer) window.edgeline.injectPointer({ type, x, y }); };
+  const overFrame = (x, y) => {
+    const t = document.elementFromPoint(x, y);
+    return !!(t && t.tagName === 'IFRAME' && t.classList.contains('pf-frame'));
+  };
+
   const clickAt = (x, y) => {
     const target = document.elementFromPoint(x, y);
     if (target && target !== document.documentElement && !target.closest('[disabled]')) target.click();
@@ -53,8 +65,17 @@ if (typeof document !== 'undefined' && window.edgeline) {
     const now = performance.now();
     if (d.phase === 'begin') {
       if (onPet(x, y)) return;   // the pet's contact; it never becomes a click here
+      if (injecting === null && overFrame(x, y)) {
+        injecting = d.id;
+        ripple(x, y);
+        inject('down', x, y);
+        return;
+      }
       contacts.set(d.id, { nx: d.nx, ny: d.ny, t: now });
       ripple(x, y);
+    } else if (d.id === injecting) {
+      inject(d.phase === 'end' ? 'up' : 'move', x, y);
+      if (d.phase === 'end') injecting = null;
     } else if (d.phase === 'end') {
       const start = contacts.get(d.id);
       contacts.delete(d.id);
