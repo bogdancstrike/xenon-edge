@@ -29,7 +29,6 @@ function petLoad() {
     petUi.loading = false;
     if (!r) return;
     petUi.cfg = { ...window.EdgePetEngine.DEFAULTS, ...r.config };
-    if (api.panelScreenGet) api.panelScreenGet().then((d) => { petUi.displays = (d && d.displays) || []; if (petUi.root) petControls(); }).catch(() => {});
     petUi.running = !!r.running;
     if (r.status) petUi.status = r.status;
     petBuild();
@@ -168,12 +167,8 @@ function petStatusLine() {
   if (!petUi.whereEl) return;
   const c = petUi.cfg;
   const txt = !c.enabled ? 'Off: only here on this page'
-    : petUi.running ? `Living on ${c.display === 'primary' ? 'your main screen'
-      : c.display === 'edge' ? (state.app.panel && !state.app.panel.isEdge ? state.app.panel.label : 'the Edge')
-      : ((petUi.displays || []).find((d) => d.id === c.display) || {}).label || 'its screen'}`
-    : c.show === 'dashboard' ? 'Waiting for the dashboard to open'
-    : c.show === 'desktop' ? 'Waiting for desktop mode'
-    : c.display === 'primary' ? 'Starting…' : 'The Edge is not connected';
+    : petUi.running ? `Living on the dashboard${state.app.panel && !state.app.panel.isEdge ? ` (${state.app.panel.label})` : ''}`
+    : 'Asleep in its house: it comes out when the dashboard opens';
   fill(petUi.whereEl, el('span', { class: `home-dot ${petUi.running ? 'ok' : c.enabled ? 'warn' : ''}` }), txt);
 }
 
@@ -286,13 +281,7 @@ function petControls() {
   // Where
   const whereCard = el('div', { class: 'card petp-card' },
     el('div', { class: 'petp-card-title' }, 'Where it lives'),
-    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Screen'),
-      petChips([['edge', 'Dashboard screen'], ['primary', 'Main screen'],
-        ...(petUi.displays || []).filter((d) => !d.primary).map((d) => [d.id, d.edge ? 'XENEON EDGE' : d.label])],
-      cfg.display, (v) => petSet({ display: v }, true))),
-    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Show it'),
-      petChips([['always', 'Always'], ['dashboard', 'With the dashboard'], ['desktop', 'In desktop mode']], cfg.show, (v) => petSet({ show: v }, true))),
-    el('div', { class: 'petp-note' }, 'It walks along the bottom of the screen and only takes clicks on itself; everything else on that screen works as usual. In dashboard mode, a tap on the pet goes to the pet, not to the tile underneath.'),
+    el('div', { class: 'petp-note' }, 'On the dashboard only. It comes out when the dashboard opens (Alt+` or the Dashboard page) and goes home when the panel goes back to Desktop mode, so it never gets in the way of your desktop. It walks along the bottom of the panel; a tap on the pet goes to the pet, not to the tile underneath.'),
     el('div', { class: 'petp-howto' },
       ['Tap: poke (too many pokes and it gets cross)', 'Double tap: special move', 'Rub back and forth: pet it', 'Drag: pick it up · fling: throw it', 'Treat and Ball: feed it and play'].map((t) => el('div', {}, t))));
 

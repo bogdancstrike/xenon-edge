@@ -37,5 +37,5 @@ The pet window SHALL take input only inside the pet's box (the whole screen only
 - **THEN** the click reaches the window or tile underneath as if the pet window were not there
 
 #### Scenario: AC-5.10.7 Where it lives
-- **WHEN** the user sets the pet to live on the main screen, or to show only with the dashboard
-- **THEN** the pet window moves to that screen, or appears and leaves with the dashboard, and its mood and counters are kept across restarts
+- **WHEN** the dashboard opens, or the panel goes back to Desktop mode
+- **THEN** the pet appears on the dashboard's screen with it, and leaves with it: it is never shown over the desktop or on the main screen, and its mood and counters are kept across restarts

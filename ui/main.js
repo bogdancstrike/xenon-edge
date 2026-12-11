@@ -628,7 +628,9 @@ function openRippleWindow() {
 let petWindow = null;
 let petStatus = null;
 let petShapeRects = [];
-const PET_DEFAULTS = { enabled: true, display: 'edge', show: 'always' };
+// The pet lives on the dashboard only: it comes with it and leaves when the
+// panel goes back to Desktop mode. Never on the main desktop.
+const PET_DEFAULTS = { enabled: true };
 function petFile(name) { return path.join(app.getPath('userData'), name); }
 function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } }
 function writeJson(file, value) {
@@ -636,32 +638,19 @@ function writeJson(file, value) {
   catch (e) { console.log(`[pet] could not save ${path.basename(file)}: ${e.message}`); }
 }
 function petConfig() { return { ...PET_DEFAULTS, ...readJson(petFile('pet.json'), {}) }; }
-function petDisplay(cfg) {
-  if (cfg.display === 'primary') return screen.getPrimaryDisplay();
-  if (cfg.display && cfg.display !== 'edge') {
-    const d = screen.getAllDisplays().find((x) => String(x.id) === String(cfg.display));
-    if (d) return d;
-  }
-  // 'edge': the panel's screen (the Edge, or the monitor chosen for the panel).
-  const c = currentPanel();
-  return c ? c.display : screen.getPrimaryDisplay();
-}
-function petWanted(cfg = petConfig()) {
-  if (!cfg.enabled) return false;
-  const dash = !!(dashWindow && !dashWindow.isDestroyed() && dashWindow.isVisible());
-  if (cfg.show === 'dashboard') return dash;
-  if (cfg.show === 'desktop') return !dash;
-  return true;
-}
+function dashboardShown() { return !!(dashWindow && !dashWindow.isDestroyed() && dashWindow.isVisible()); }
+// The dashboard's own screen (the Edge, or the monitor chosen for the panel).
+function petDisplay() { return dashboardShown() ? screen.getDisplayMatching(dashWindow.getBounds()) : null; }
+function petWanted(cfg = petConfig()) { return !!cfg.enabled && dashboardShown(); }
 function syncPetWindow() {
   const cfg = petConfig();
-  const disp = petDisplay(cfg);
+  const disp = petDisplay();
   if (!petWanted(cfg) || !disp) { closePetWindow(); return; }
   if (petWindow && !petWindow.isDestroyed()) {
     const b = petWindow.getBounds();
     const d = disp.bounds;
     if (b.x !== d.x || b.y !== d.y || b.width !== d.width || b.height !== d.height) { closePetWindow(); }
-    else { petWindow.moveTop(); return; }
+    else { keepPetOnTop(); return; }
   }
   petWindow = new BrowserWindow({
     title: 'Xenon-Edge pet', icon: APP_ICON,
@@ -674,11 +663,18 @@ function syncPetWindow() {
   petWindow.setAlwaysOnTop(true, 'screen-saver');
   // Nothing takes input until the engine reports where the pet is.
   petWindow.setShape([{ x: 0, y: 0, width: 1, height: 1 }]);
-  petWindow.once('ready-to-show', () => { if (petWindow) { petWindow.showInactive(); petWindow.setBounds(disp.bounds); } });
+  petWindow.once('ready-to-show', () => { if (petWindow) { petWindow.showInactive(); petWindow.setBounds(disp.bounds); keepPetOnTop(); } });
   noWebRtcLeaks(petWindow);
   petWindow.loadFile(path.join(__dirname, 'renderer', 'pet.html'));
   petWindow.on('closed', () => { petWindow = null; petShapeRects = []; notifyPetRect(); });
   if (!petCursorTimer) petCursorTimer = setInterval(petCursorPoll, 80);
+}
+// Above the dashboard (set again once shown: on XWayland the hint given
+// before the window is mapped does not always stick).
+function keepPetOnTop() {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  petWindow.setAlwaysOnTop(true, 'screen-saver');
+  petWindow.moveTop();
 }
 function closePetWindow() {
   if (petWindow && !petWindow.isDestroyed()) petWindow.close();

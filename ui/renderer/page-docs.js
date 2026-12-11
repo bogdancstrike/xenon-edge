@@ -254,7 +254,7 @@ const DOCS = [
   {
     id: 'pet', icon: 'fa-solid fa-paw', title: 'Pet: a companion on your Edge',
     blocks: [
-      ['p', 'A little character that lives along the bottom of the Edge (or your main screen). It walks around, naps, dances, gets bored, sulks when you poke it too much, watches your mouse and reacts to what your computer is doing. It only takes clicks on itself: the rest of that screen works as usual, in desktop mode and over the dashboard.'],
+      ['p', 'A little character that lives along the bottom of the dashboard. It walks around, naps, dances, gets bored, sulks when you poke it too much, watches your mouse and reacts to what your computer is doing. It only takes clicks on itself: the rest of that screen works as usual, in desktop mode and over the dashboard.'],
       ['h', 'The six characters'],
       ['dl', [
         ['Mochi ♀', 'A round tabby cat. Special move: Pounce, a huge leap across the screen.'],
@@ -282,7 +282,7 @@ const DOCS = [
       ]],
       ['h', 'Making it yours'],
       ['p', 'On the Pet page: pick the character, give it a name, choose one of five colour sets or your own three colours, an accessory (bow, flower, crown, party hat, glasses, headphones, scarf), its size and speech bubble size. Personality sliders set how playful, lazy, grumpy and chatty it is, with quick moods (Sleepy, Hyper, Tsundere, Chill). Behaviour switches turn bubbles, effects, cursor following, picking up, special moves, music and heat reactions and night sleep on or off.'],
-      ['p', 'Where it lives: the Edge or the main screen, and always, only with the dashboard, or only in desktop mode. The switch at the top of the page turns it off; its mood and counters are kept for next time.'],
+      ['p', 'Where it lives: on the dashboard only. It comes out when the dashboard opens and goes home in Desktop mode, so it never covers your desktop. The switch at the top of the page turns it off; its mood and counters are kept for next time.'],
     ],
   },
   {
