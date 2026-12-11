@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 180+ widgets and 54 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 270+ widgets and 54 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -94,16 +94,19 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-- **184 widgets in 10 categories, plus 45 plugin tiles.**
+- **276 widgets in 13 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
   - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
   - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, and gauges, graphs and big numbers for any reading.
-  - *Media & controls:* now playing, a track card with a spinning record, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
+  - *Media & controls:* now playing, a track card with a spinning record, synced lyrics, internet radio, podcasts, sleep sounds, an album poster, recently played, every player at once, a waveform, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
   - *Tools & fun:* counter, dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker, goal progress, magic 8-ball.
   - *Words & decoration:* notes, to-do, quotes, headlines, a ticker, stickers, colour blocks, section labels, upcoming dates, tip of the day, pictures.
   - *Desktop control:* Wi-Fi, Bluetooth, VPN, a control center, power profile, power and session dashboards, screen lock and session buttons, Do Not Disturb, Night Light, dark style, volume, a per-app mixer, audio devices, microphone, a systemd service manager, USB drives, a device manager, printers, a notification center and a system health light ([more](#desktop-control)).
-  - *Web & feeds (no accounts):* weather, exchange rates, crypto prices, air quality, GitHub repository stats, Hacker News, on this day, dad jokes, a picture of the day (NASA or Wikimedia Commons), site ping.
-  - *AI:* AI service status, trending models and AI repositories, new papers, AI on Hacker News, tool releases, a local LLM monitor, a token counter, an LLM cost calculator and a prompt library.
-  - *Software engineering:* developer platform status, CI runs, pull requests, package and runtime-support watch, a cron explainer, Unix time, a decoder (Base64, JWT, URL), on-call and code-freeze, and a sprint board.
+  - *Web & feeds (no accounts):* weather, a rain radar, exchange rates, crypto prices, air quality, GitHub repository stats and trending, Hacker News, Lobsters, DEV, RSS, news headlines, Wikipedia, live scores and league tables, Formula 1, TV tonight, trending books, xkcd, fediverse trends, free games, game deals, earthquakes, rocket launches, holidays, on this day, a picture of the day, site ping.
+  - *AI:* AI service status, trending models and AI repositories, new papers, AI on Hacker News, tool releases, a local LLM monitor, local Ollama models, model prices and context windows, a VRAM planner, a model card, an agent launcher, a run timer, a glossary, a token counter, an LLM cost calculator and a prompt library.
+  - *Software engineering:* developer platform status, CI runs, pull requests, package and runtime-support watch, a cron explainer, Unix time, a decoder (Base64, JWT, URL), on-call and code-freeze, a sprint board, Stack Overflow, an uptime board, a regex tester, semver ranges, a colour converter, an ID generator, HTTP status codes and Docker image tags.
+  - *Finance & markets:* quotes, a watchlist, movers, world markets and their hours, crypto movers, a portfolio, metals, a converter, budget, spending, savings, bills, loans, compound interest, net worth, a salary ticker, inflation and payday.
+  - *Health & wellbeing:* eye rest (20-20-20), move and stretch breaks, a breathing coach, posture, meditation, water, steps, sleep, mood, caffeine, meds, food, weight, gratitude, screen breaks and wind-down.
+  - *Space & science:* a live ISS map and passes, people in space, planets tonight, a sky dome, the lunar month, dark sky, day length, meteor showers, eclipses, aurora and space weather, the solar cycle, the Sun now, asteroid flybys, Mars, exoplanets, element of the day, constants, light travel time and the Voyagers.
 - **Grid or canvas.** Tiles snap to a 16×6 grid with even gutters, or go anywhere on a free canvas with smart alignment guides and layers.
 - **Move and resize** with the mouse (eight handles) or the keyboard. Duplicate, delete, undo and redo, and S/M/L/XL presets.
 - **25 skins**, 9 of them light (Night, Ember, Ocean, Neon, OLED, Midnight, Daylight, Porcelain, Sage, Paper, Linen, Mint, Sky, Lavender, Peach, Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal, Gold) plus Custom from four colours. Every skin passes a contrast check in CI, and plugins repaint in the page's skin.
@@ -505,7 +508,7 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 184 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
+| Dashboard: grid and canvas editor, 276 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
 | Media library: photo, GIF, video and slideshow wallpapers | ✅ done |
 | iCUE parity (M7): tile pictures and glass, style strip, sensor and clock-face galleries, slideshow, video, web and YouTube tiles, four new widget categories | 🚧 in progress ([plan](docs/ICUE-RESEARCH.md)) |
 | Time Tracker: time per app category, Companion shell extension | ✅ done |
