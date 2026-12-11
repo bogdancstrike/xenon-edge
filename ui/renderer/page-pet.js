@@ -35,7 +35,7 @@ const PET_SPECIALS = {
   transform: ['Magical transformation', 'a sparkling spin into idol form, finished with a peace sign'],
 };
 const PET_MOVES = {
-  wink: ['Wink', 'fa-solid fa-face-grin-wink'], kiss: ['Blow a kiss', 'fa-solid fa-heart'], hairflip: ['Hair flip', 'fa-solid fa-wind'],
+  dentist: ['Dentist', 'fa-solid fa-tooth'], wink: ['Wink', 'fa-solid fa-face-grin-wink'], kiss: ['Blow a kiss', 'fa-solid fa-heart'], hairflip: ['Hair flip', 'fa-solid fa-wind'],
   twirl: ['Twirl', 'fa-solid fa-rotate'], peace: ['Peace sign', 'fa-solid fa-hand-peace'], bow: ['Bow', 'fa-solid fa-person-praying'],
   flex: ['Flex', 'fa-solid fa-dumbbell'], moonwalk: ['Moonwalk', 'fa-solid fa-moon'], shimmy: ['Shimmy', 'fa-solid fa-music'],
   salute: ['Salute', 'fa-solid fa-hand'], kick: ['Kick', 'fa-solid fa-shoe-prints'], sniff: ['Sniff around', 'fa-solid fa-magnifying-glass'],
@@ -271,9 +271,9 @@ function petShowStatus(st) {
 // "Make it yours" preview: the pet alone on a turntable. Drag to turn it,
 // pick a view, zoom, and try its moves, emotes and outfits without touching
 // the pet on the panel.
-function petStudio(cfg, ch) {
+function petStudio(cfg, ch, slot = 'studio') {
   const P = window.EdgePet;
-  if (petUi.studio) { petUi.studio.destroy(); petUi.studio = null; }
+  if (petUi[slot]) { petUi[slot].destroy(); petUi[slot] = null; }
   const st = petUi.studioView || (petUi.studioView = { angle: 0, zoom: 1, spin: false });
   const turn = el('div', { class: 'petp-turn' });
   const floor = el('div', { class: 'petp-turn-floor' });
@@ -306,7 +306,7 @@ function petStudio(cfg, ch) {
     onclick: () => { st.spin = !st.spin; spinBtn.classList.toggle('on', st.spin); kick(); } }, el('i', { class: 'fa-solid fa-rotate' }));
   const zoom = el('input', { type: 'range', min: 60, max: 160, value: Math.round(st.zoom * 100), 'aria-label': 'Zoom',
     oninput: (e) => { st.zoom = Number(e.target.value) / 100; apply(); } });
-  const run = (name, arg) => petUi.studio && petUi.studio.command(name, arg);
+  const run = (name, arg) => petUi[slot] && petUi[slot].command(name, arg);
   const chip = (label, iconCls, fn, title) => el('button', { class: 'chip petp-move', title: title || label, onclick: fn }, el('i', { class: iconCls }), label);
   const moves = (ch.moves || []).map((m) => { const [l, i] = PET_MOVES[m] || [m, 'fa-solid fa-play']; return chip(l, i, () => run('move', m)); });
   const emotes = [['Happy', 'fa-regular fa-face-smile', 'happy'], ['Love', 'fa-solid fa-heart', 'love'], ['Angry', 'fa-regular fa-face-angry', 'angry'],
@@ -331,12 +331,104 @@ function petStudio(cfg, ch) {
     el('div', { class: 'petp-hint' }, 'Drag to turn · scroll to zoom · double-click to reset. Trying things here does not change the pet on the panel.'))));
   setTimeout(() => {
     if (!turn.isConnected) return;
-    petUi.studio = P.createCast(turn, { ...cfg, combo: '', size: 210, enabled: true, nightSleep: false }, { contained: true });
-    const e = petUi.studio.engines()[0];
+    petUi[slot] = P.createCast(turn, { ...cfg, combo: '', size: 210, enabled: true, nightSleep: false }, { contained: true });
+    const e = petUi[slot].engines()[0];
     if (e) { e.command('direct', true); setTimeout(() => e.command('walk', turn.clientWidth / 2), 50); }
     apply(); kick();
   }, 0);
   return card;
+}
+
+// A pet on its own turntable, in a window over the page (right-click › Preview).
+function petPreviewModal(id, focus) {
+  const P = window.EdgePet;
+  const ch = P.CHARACTERS[id]; if (!ch) return;
+  const cur = petUi.cfg.character === id;
+  const cfg = cur ? petUi.cfg : { ...petUi.cfg, character: id, palette: '', colors: null, accessory: 'auto', name: '', outfit: '' };
+  const close = () => { if (petUi.modalStudio) { petUi.modalStudio.destroy(); petUi.modalStudio = null; } box.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+  const studio = petStudio(cfg, ch, 'modalStudio');
+  const box = el('div', { class: 'ed-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${ch.name} preview` },
+    el('div', { class: 'ed-modal-box petp-modal' },
+      el('div', { class: 'ed-modal-head' },
+        el('div', { class: 'card-kicker' }, `${ch.name.toUpperCase()} · ${String(ch.kind || '').toUpperCase()}`),
+        el('div', { class: 'ed-spacer' }),
+        cur && !petUi.cfg.combo ? el('span', { class: 'petp-hint' }, 'On the panel now') : UI.Btn('Put on the panel', { small: true, primary: true, icon: 'fa-solid fa-check',
+          onclick: () => { close(); petSet({ combo: '', character: id, palette: '', colors: null, accessory: 'auto', name: '', ...(ch.traits || {}) }, true); } }),
+        el('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close', onclick: close }, el('i', { class: 'fa-solid fa-xmark' }))),
+      el('div', { class: 'petp-modal-body' }, el('div', { class: 'petp-blurb' }, ch.blurb || ''), studio)));
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  document.addEventListener('keydown', onKey, true);
+  document.body.append(box);
+  if (focus === 'outfits') setTimeout(() => { const s = box.querySelector('.petp-studio-tools select'); if (s) s.focus(); }, 80);
+}
+
+// Right-click on a pet card.
+const PET_SCENE_LABELS = { photo: 'Photo shoot', closeup: 'Close-up', selfie: 'Selfie', duel: 'Duel', bow: 'Bow', chase: 'Tag', talk: 'Chat', dance: 'Dance', highfive: 'High five', showoff: 'Show-off', concert: 'Concert', magic: 'Magic', twirl: 'Twirl together', fly: 'Fly together', snack: 'Snack fight', meditate: 'Meditate', rest: 'Rest', devday: 'Dev day', checkup: 'Dental check-up' };
+function petCharMenu(e, id) {
+  e.preventDefault();
+  const P = window.EdgePet, ch = P.CHARACTERS[id], cfg = petUi.cfg;
+  const onPanel = cfg.character === id && !cfg.combo;
+  const choose = () => petSet({ combo: '', character: id, ...(cfg.character === id ? {} : { palette: '', colors: null, accessory: 'auto', name: '', ...(ch.traits || {}) }) }, true);
+  const x = e.clientX, y = e.clientY;
+  const moves = () => contextMenu(x, y, [
+    { label: 'Back', icon: 'fa-solid fa-chevron-left', onclick: main },
+    'sep',
+    ...(ch.moves || []).map((m) => { const [l, i] = PET_MOVES[m] || [m, 'fa-solid fa-play']; return { label: l, icon: i, onclick: () => (onPanel ? petCommand('move', m) : petPreviewModal(id)) }; }),
+    { label: (PET_SPECIALS[ch.special] || ['Special'])[0], icon: 'fa-solid fa-wand-magic-sparkles', hint: 'special', onclick: () => (onPanel ? petCommand('special') : petPreviewModal(id)) },
+  ], { heading: onPanel ? `${ch.name}: play on the panel` : `${ch.name}: moves` });
+  const ward = (P.WARDROBES && P.WARDROBES[id]) || [];
+  const outfits = () => contextMenu(x, y, [
+    { label: 'Back', icon: 'fa-solid fa-chevron-left', onclick: main }, 'sep',
+    { label: 'Surprise me', icon: 'fa-solid fa-shuffle', checked: onPanel && !cfg.outfit, onclick: () => { if (!onPanel) choose(); petSet({ outfit: '' }, true); } },
+    ...ward.slice(0, 18).map((o) => ({ label: (P.OUTFIT_BY_ID[o] || {}).label || o, checked: onPanel && cfg.outfit === o,
+      onclick: () => { if (!onPanel) choose(); petSet({ outfit: o }, true); petCommand('outfit', o); } })),
+    ward.length > 18 ? { label: `All ${ward.length} outfits…`, icon: 'fa-solid fa-shirt', onclick: () => petPreviewModal(id, 'outfits') } : null,
+  ], { heading: `${ch.name}: outfits` });
+  function main() {
+    contextMenu(x, y, [
+      onPanel ? { label: 'On the panel', icon: 'fa-solid fa-check', disabled: true } : { label: 'Put on the panel', icon: 'fa-solid fa-display', onclick: choose },
+      { label: 'Preview…', icon: 'fa-regular fa-eye', hint: 'turn it, try moves', onclick: () => petPreviewModal(id) },
+      { label: 'Moves', icon: 'fa-solid fa-person-running', hint: '›', onclick: moves },
+      ward.length ? { label: 'Outfits', icon: 'fa-solid fa-shirt', hint: `${ward.length} ›`, onclick: outfits } : null,
+      { label: 'Customize…', icon: 'fa-solid fa-sliders', onclick: () => { if (!onPanel) choose(); setTimeout(() => { const t = document.querySelector('.petp-studio'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); } },
+      P.BUILDER ? { label: 'Make my own from this…', icon: 'fa-solid fa-user-pen', onclick: () => petBuilder(id) } : null,
+      'sep',
+      ...(onPanel ? [
+        { label: 'Say hi', icon: 'fa-solid fa-hand', onclick: () => petCommand('hello') },
+        { label: 'Give a treat', icon: 'fa-solid fa-cookie-bite', onclick: () => petCommand('treat') },
+        { label: 'Put to sleep', icon: 'fa-solid fa-moon', onclick: () => petCommand('sleep') }, 'sep'] : []),
+      ch.custom ? { label: 'Export…', icon: 'fa-solid fa-file-export', onclick: () => petExport(id) } : null,
+      ch.custom ? { label: 'Remove', icon: 'fa-solid fa-trash', danger: true, onclick: () => petRemove(id) } : null,
+      ...P.COMBOS.filter((c) => c.cast.includes(id)).map((c) => ({ label: `With ${P.CHARACTERS[c.cast.find((x2) => x2 !== id)].name}: ${c.name}`, icon: c.icon, onclick: () => petSet({ combo: c.id }, true) })),
+    ], { heading: `${ch.name} · ${ch.kind || ''}` });
+  }
+  main();
+}
+
+// Right-click on a duo card.
+function petDuoMenu(e, combo) {
+  e.preventDefault();
+  const P = window.EdgePet, cfg = petUi.cfg, on = cfg.combo === combo.id;
+  const x = e.clientX, y = e.clientY;
+  const scenes = () => contextMenu(x, y, [
+    { label: 'Back', icon: 'fa-solid fa-chevron-left', onclick: main }, 'sep',
+    ...Object.keys(PET_SCENE_LABELS).map((k) => ({ label: PET_SCENE_LABELS[k], icon: combo.scenes[k] > 0 ? 'fa-solid fa-play' : 'fa-regular fa-circle-play',
+      hint: combo.scenes[k] > 0 ? '' : 'extra', onclick: () => { if (!on) petSet({ combo: combo.id }, true); setTimeout(() => petCommand('scene', k), on ? 0 : 1800); } })),
+  ], { heading: `${combo.name}: play a scene` });
+  function main() {
+    contextMenu(x, y, [
+      on ? { label: 'On the panel', icon: 'fa-solid fa-check', disabled: true } : { label: 'Put on the panel', icon: 'fa-solid fa-display', onclick: () => petSet({ combo: combo.id }, true) },
+      { label: 'Play a scene', icon: 'fa-solid fa-clapperboard', hint: '›', onclick: scenes },
+      on ? { label: 'Surprise scene', icon: 'fa-solid fa-shuffle', onclick: () => petCommand('scene') } : null,
+      'sep',
+      ...combo.cast.map((id) => ({ label: `Preview ${P.CHARACTERS[id].name}…`, icon: 'fa-regular fa-eye', onclick: () => petPreviewModal(id) })),
+      ...combo.cast.map((id) => ({ label: `Just ${P.CHARACTERS[id].name}`, icon: 'fa-solid fa-user', onclick: () => petSet({ combo: '', character: id }, true) })),
+      on ? 'sep' : null,
+      on ? { label: 'Back to one pet', icon: 'fa-solid fa-paw', onclick: () => petSet({ combo: '' }, true) } : null,
+    ], { heading: `${combo.name} · ${combo.cast.map((id) => P.CHARACTERS[id].name).join(' & ')}` });
+  }
+  main();
 }
 
 function petControls() {
@@ -354,7 +446,8 @@ function petControls() {
     const on = id === cfg.character;
     return el('button', {
       class: `petp-char${on && !cfg.combo ? ' on' : ''}`,
-      title: c.blurb,
+      title: `${c.blurb}\n\nRight-click for more`,
+      oncontextmenu: (e) => petCharMenu(e, id),
       onclick: () => { if (!on || cfg.combo) petSet({ combo: '', character: id, ...(on ? {} : { palette: '', colors: null, accessory: 'auto', name: '', ...(c.traits || {}) }) }, true); },
     },
       petPortrait(id, cfg),
@@ -473,10 +566,9 @@ function petControls() {
     actions: [UI.Btn('Import pet…', { small: true, icon: 'fa-solid fa-file-import', onclick: petImport, title: 'Load a .edgepet file (see Documentation › Pets)' })] }), chooseCard);
   // Duos: two pets that live on the panel together and act out scenes.
   const combo = cfg.combo && P.COMBO_BY_ID[cfg.combo];
-  const SCENE_LABELS = { photo: 'Photo shoot', closeup: 'Close-up', selfie: 'Selfie', duel: 'Duel', bow: 'Bow', chase: 'Tag', talk: 'Chat', dance: 'Dance', highfive: 'High five', showoff: 'Show-off', concert: 'Concert', magic: 'Magic', twirl: 'Twirl together', fly: 'Fly together', snack: 'Snack fight', meditate: 'Meditate', rest: 'Rest', devday: 'Dev day', checkup: 'Dental check-up' };
   const duoCards = P.COMBOS.map((c) => {
     const on = combo && combo.id === c.id;
-    return el('button', { class: `petp-duo${on ? ' on' : ''}`, title: c.blurb, onclick: () => { if (!on) petSet({ combo: c.id }, true); } },
+    return el('button', { class: `petp-duo${on ? ' on' : ''}`, title: `${c.blurb}\n\nRight-click for scenes and more`, oncontextmenu: (e) => petDuoMenu(e, c), onclick: () => { if (!on) petSet({ combo: c.id }, true); } },
       el('div', { class: 'petp-duo-pics' }, ...c.cast.map((id) => petPortrait(id, null))),
       el('div', { class: 'petp-duo-name' }, el('i', { class: c.icon }), c.name),
       el('div', { class: 'petp-char-kind' }, c.cast.map((id) => P.CHARACTERS[id].name).join(' & ')));
@@ -487,8 +579,8 @@ function petControls() {
       el('div', {}, combo.blurb),
       (() => {
         const mine = Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0);
-        const more = Object.keys(SCENE_LABELS).filter((k) => !mine.includes(k));
-        const chip = (k) => el('button', { class: 'chip petp-move', title: 'Play it now, on the panel and here', onclick: () => petCommand('scene', k) }, el('i', { class: 'fa-solid fa-play' }), SCENE_LABELS[k] || k);
+        const more = Object.keys(PET_SCENE_LABELS).filter((k) => !mine.includes(k));
+        const chip = (k) => el('button', { class: 'chip petp-move', title: 'Play it now, on the panel and here', onclick: () => petCommand('scene', k) }, el('i', { class: 'fa-solid fa-play' }), PET_SCENE_LABELS[k] || k);
         return el('div', { class: 'petp-moves' },
           el('span', { class: 'petp-label' }, `Their scenes (${mine.length}): they play these on their own; tap one to play it now`),
           el('div', { class: 'petp-move-row' }, mine.map(chip)),

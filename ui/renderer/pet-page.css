@@ -173,3 +173,7 @@
 .petp-studio-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .petp-studio-stage { height: 300px; }
 @media (max-width: 1100px) { .petp-studio-body { grid-template-columns: 1fr; } }
+.petp-modal { width: min(1100px, 94vw); }
+.petp-modal-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; max-height: 80vh; overflow: auto; }
+.petp-modal .petp-studio { margin: 0; border: 0; padding: 0; background: none; box-shadow: none; }
+.petp-modal .petp-studio-head .card-kicker { display: none; }
