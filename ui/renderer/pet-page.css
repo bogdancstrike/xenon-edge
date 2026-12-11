@@ -130,3 +130,13 @@
 .petp-custom-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .petp-msg { font-size: 13px; color: var(--text3); }
 .petp-msg.warn { color: #F6AD55; }
+.petp-duos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.petp-duo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: var(--xk-radius, 12px); border: 1px solid var(--border2);
+  background: var(--card2, rgba(255,255,255,.02)); color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
+.petp-duo:hover { border-color: var(--text4); transform: translateY(-1px); }
+.petp-duo.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.petp-duo-pics { display: flex; justify-content: center; gap: 4px; }
+.petp-duo-pics .petp-portrait { width: 72px; height: 72px; }
+.petp-duo-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+.petp-duo-name i { color: var(--accent); font-size: 12px; }
+#petp-left .sec-head + .card + .sec-head { margin-top: var(--gap-section, 18px); }

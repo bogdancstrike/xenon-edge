@@ -741,37 +741,75 @@
           <g class="pet-mouth" transform="translate(60 67)">${MOUTHS}</g>
         </g>`,
     },
+
+    bruno: {
+      name: 'Bruno', kind: 'Corgi photographer', gender: 'm', voice: 'woof', accessory: 'none', special: 'photo',
+      traits: { playful: 70, lazy: 30, grumpy: 25, chatty: 75, speed: 115 },
+      blurb: 'A corgi in a beret who never goes anywhere without his camera. Chases the perfect shot, shouts directions, crouches for the angle.',
+      palettes: [
+        { id: 'classic', label: 'Classic', c1: '#E8964A', c2: '#FFF6EA', c3: '#2E2A33' },
+        { id: 'tricolour', label: 'Tricolour', c1: '#3A3036', c2: '#FFF6EA', c3: '#C0392B' },
+        { id: 'sable', label: 'Sable', c1: '#B97A45', c2: '#FBEBD8', c3: '#1F4E79' },
+        { id: 'cream', label: 'Cream', c1: '#F2D3A8', c2: '#FFFAF2', c3: '#5B3A8C' },
+        { id: 'red', label: 'Red', c1: '#D9653B', c2: '#FFF3E8', c3: '#1E1B24' },
+      ],
+      anchor: { head: [60, 27], eyes: [60, 52, 9], neck: [60, 74, 15], headR: 22 },
+      svg: () => `
+        <g class="pet-tail"><ellipse cx="82" cy="92" rx="6" ry="4.6" class="c1" /></g>
+        <g class="pet-legL"><rect x="46" y="100" width="8" height="9" rx="3.6" class="c1" /><ellipse cx="50" cy="110" rx="5" ry="2.8" class="c2" /></g>
+        <g class="pet-legR"><rect x="66" y="100" width="8" height="9" rx="3.6" class="c1" /><ellipse cx="70" cy="110" rx="5" ry="2.8" class="c2" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="91" rx="22" ry="15" class="c1" /><ellipse cx="60" cy="95" rx="12" ry="9.5" class="c2" />
+          <path d="M44 78 Q60 92 76 78" stroke="#2B2D38" stroke-width="1.6" fill="none" /></g>
+        <g class="pet-armL"><ellipse cx="43" cy="94" rx="4.6" ry="7" class="c1" /><ellipse cx="43" cy="100" rx="4" ry="2.4" class="c2" /></g>
+        <g class="pet-armR"><ellipse cx="77" cy="94" rx="4.6" ry="7" class="c1" /><ellipse cx="77" cy="100" rx="4" ry="2.4" class="c2" /></g>
+        <g class="pet-cam"><rect x="50" y="84" width="20" height="13" rx="2.6" fill="#2B2D38" /><rect x="54" y="81.5" width="7" height="3.6" rx="1.2" fill="#2B2D38" />
+          <circle cx="60" cy="90.5" r="4.6" fill="#55607A" /><circle cx="60" cy="90.5" r="2.6" fill="#0E1624" /><circle cx="61" cy="89.4" r=".9" fill="#9FB4D6" /><rect x="65" y="85.6" width="3" height="2" rx=".6" fill="#FFD36E" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M40 42 L35 14 L56 31 Z" class="c1" /><path d="M42 37 L39 21 L52 32 Z" fill="#FFC2A8" /></g>
+          <g class="pet-earR"><path d="M80 42 L85 14 L64 31 Z" class="c1" /><path d="M78 37 L81 21 L68 32 Z" fill="#FFC2A8" /></g>
+          <circle cx="60" cy="52" r="22" class="c1" />
+          <path d="M60 32 C 52 40, 50 52, 52 62 L 68 62 C 70 52, 68 40, 60 32 Z" class="c2" />
+          <ellipse cx="60" cy="61" rx="11" ry="7.4" class="c2" />
+          <path d="M40 34 C 44 22, 72 20, 80 31 C 70 29, 52 30, 40 34 Z" class="c3" /><circle cx="62" cy="23.5" r="2" class="c3" />
+          ${eyes(51, 69, 51, 4.3, 5.4, 'var(--c1)')}
+          ${brows(51, 69, 43.5)}
+          ${cheeks(44, 76, 58, 3.8)}
+          <ellipse cx="60" cy="57.5" rx="3" ry="2.1" class="ink" />
+          <g class="pet-mouth" transform="translate(60 62)">${MOUTHS}</g>
+        </g>`,
+    },
   };
 
-  P.ORDER = ['mochi', 'kenta', 'momo', 'kage', 'yuki', 'ember', 'luna', 'pixel', 'boba', 'taro', 'mira', 'sora', 'nyx', 'chomp', 'bao', 'kero', 'coco', 'bella', 'sakura', 'hana'];
+  P.ORDER = ['mochi', 'kenta', 'momo', 'kage', 'yuki', 'ember', 'luna', 'pixel', 'boba', 'taro', 'mira', 'sora', 'nyx', 'chomp', 'bao', 'kero', 'coco', 'bella', 'sakura', 'hana', 'bruno'];
 
   // How each pet walks, and the signature moves it plays now and then on its
   // own (besides its one special). Gaits are CSS (pet.css, g-<gait>); moves
   // are actions in the engine (signature()).
   P.GAITS = ['trot', 'prance', 'march', 'hop', 'sneak', 'glide', 'fly', 'scurry', 'bounce', 'waddle', 'strut', 'sway', 'skip', 'stomp'];
-  P.MOVES = ['wink', 'kiss', 'hairflip', 'twirl', 'peace', 'bow', 'flex', 'moonwalk', 'shimmy', 'salute', 'kick', 'sniff', 'loaf', 'tailflick', 'pose', 'fly'];
-  P.SPECIALS = ['pounce', 'superhop', 'foxfire', 'slash', 'vanish', 'fire', 'spell', 'zoomies', 'concert', 'disguise', 'rainbow', 'slide', 'fly', 'chomp', 'roll', 'tongue', 'catwalk', 'kiss', 'blossom', 'transform'];
+  P.MOVES = ['wink', 'kiss', 'hairflip', 'twirl', 'peace', 'bow', 'flex', 'moonwalk', 'shimmy', 'salute', 'kick', 'sniff', 'loaf', 'tailflick', 'pose', 'fly', 'shuriken', 'firebreath', 'leap', 'swordplay', 'magic', 'snap'];
+  P.SPECIALS = ['pounce', 'superhop', 'foxfire', 'slash', 'vanish', 'fire', 'spell', 'zoomies', 'concert', 'disguise', 'rainbow', 'slide', 'fly', 'chomp', 'roll', 'tongue', 'catwalk', 'kiss', 'blossom', 'transform', 'photo'];
   const STYLE = {
     mochi: ['prance', ['loaf', 'tailflick', 'wink']],
-    kenta: ['march', ['salute', 'kick', 'flex']],
-    momo: ['hop', ['twirl', 'peace', 'sniff']],
-    kage: ['sneak', ['bow', 'kick', 'moonwalk']],
+    kenta: ['march', ['swordplay', 'salute', 'kick', 'flex']],
+    momo: ['hop', ['leap', 'twirl', 'peace', 'sniff']],
+    kage: ['sneak', ['shuriken', 'bow', 'kick', 'moonwalk']],
     yuki: ['glide', ['twirl', 'wink', 'tailflick']],
-    ember: ['fly', ['flex', 'fly', 'shimmy']],
-    luna: ['fly', ['bow', 'twirl', 'fly']],
+    ember: ['fly', ['firebreath', 'fly', 'flex', 'shimmy']],
+    luna: ['fly', ['magic', 'bow', 'twirl', 'fly']],
     pixel: ['scurry', ['moonwalk', 'shimmy', 'sniff']],
     boba: ['bounce', ['peace', 'kiss', 'twirl']],
     taro: ['waddle', ['shimmy', 'wink', 'bow']],
     mira: ['strut', ['hairflip', 'kiss', 'pose']],
     sora: ['waddle', ['salute', 'moonwalk', 'bow']],
-    nyx: ['fly', ['fly', 'hairflip', 'wink']],
+    nyx: ['fly', ['fly', 'hairflip', 'wink', 'moonwalk']],
     chomp: ['stomp', ['flex', 'shimmy', 'sniff']],
     bao: ['waddle', ['loaf', 'shimmy', 'peace']],
-    kero: ['hop', ['moonwalk', 'shimmy', 'peace']],
+    kero: ['hop', ['leap', 'moonwalk', 'shimmy', 'peace']],
     coco: ['strut', ['hairflip', 'kiss', 'wink', 'pose']],
     bella: ['sway', ['wink', 'kiss', 'tailflick', 'shimmy']],
     sakura: ['glide', ['twirl', 'bow', 'peace', 'wink']],
-    hana: ['skip', ['twirl', 'kiss', 'peace', 'wink']],
+    hana: ['skip', ['magic', 'twirl', 'kiss', 'peace', 'wink']],
+    bruno: ['trot', ['snap', 'bow', 'peace', 'sniff']],
   };
   for (const [id, [gait, moves]] of Object.entries(STYLE)) {
     if (!P.CHARACTERS[id]) continue;
@@ -840,11 +878,16 @@
     kick: ['Hi-yah!', 'Kick!', 'Hai!'],
     sniff: ['*sniff sniff*', 'Smells like… snacks?'],
     shimmy: ['*shimmy*', 'Feel the groove!'],
+    shuriken: ['Shuriken!', '*fwip fwip fwip*', 'Hai!'],
+    leap: ['Boing!', 'Big jump!'],
+    swordplay: ['Behold my blade!', 'Hai! Hai!', 'Sharp as ever.'],
+    magic: ['Abracadabra!', 'Sparkle!', '✨ Magic! ✨'],
   };
   P.CHAR_LINES = {
     coco: { hello: ['Bonjour, darling~', 'Did you miss me? Of course you did.'], love: ['Mwah ♥', 'You have impeccable taste ♥'], special: ['Strike a pose!', 'Make way, runway coming through!', 'Flash those cameras!'], poke: ['Not the hair, darling!', 'Careful, this coat is couture.'], angry: ['Ugh. Talk to my agent.', 'How dare you!'], hairflip: ['*pompom flip*', 'Because I’m worth it.'], kiss: ['Mwah! ♥', 'Catch it, darling!'], pose: ['Paparazzi, this side!', 'Ma bonne side.'] },
     bella: { hello: ['Well, hello there…', 'Mrrrow~ hi.'], love: ['Purrr… ♥', 'You may stay.'], special: ['Catch this ♥', 'Mwah~', 'Try not to fall for me.'], poke: ['Paws off, handsome.', 'Hmm? Bold.'], angry: ['*hiss* Don’t push it.', 'I have claws, you know.'], wink: [';)', 'Mmm-hm.'], dance: ['*slow sway*', 'Smooth jazz only.'], kiss: ['Mwah ♥', 'Don’t blush.'] },
     sakura: { hello: ['Konnichiwa~!', 'Ah, you came! ♪'], love: ['Ehehe~ ♥', 'S-so kind…'], special: ['Sakura, dance!', 'Hanabira~!', 'Blossom storm!'], poke: ['Kyaa!', 'M-mou!'], angry: ['Baka!', 'Hmph! Not cute!'], bow: ['*bows* Yoroshiku~', 'Welcome to the shrine.'], peace: ['Peace peace~ ✌'] },
+    bruno: { hello: ['Woof! Smile!', 'Say cheese!'], love: ['*happy wag*', 'Frame-worthy ♥'], special: ['Hold it… perfect!', 'Click click click!', 'That one is going on the wall!'], poke: ['Hey, you’ll blur the shot!', 'Woof?!'], angry: ['Ruined. The lighting is RUINED.', 'Grr… no photos for you.'] },
     hana: { hello: ['Hana is here! ☆', 'Nyan~ hello!'], love: ['Nya~ ♥', 'Love love beam! ♥'], special: ['Magical… transformation!', 'Kira kira, nyan nyan!', 'Idol mode: ON ☆'], poke: ['Nyaa!', 'Not the ears!'], angry: ['Nyaaa! Angry beam!', 'Hmph! No autographs!'], kiss: ['Muah~ ☆', 'Fan service!'], peace: ['✌ Peace & nya!'], sing: ['♪ Nyan nyan love ♪', '☆ Sparkle sparkle ☆'] },
     mochi: { love: ['purr~', 'Purrrr ♥', 'mrrp ♥'], hello: ['meow!', 'mrrp?'] },
     kage: { love: ['…♥', '*quiet purr*'], hello: ['…', '*bows*', 'Shh. Hello.'], angry: ['You will not see me coming.', 'Hmph. *vanishes*'], poke: ['!', 'Too slow.'] },

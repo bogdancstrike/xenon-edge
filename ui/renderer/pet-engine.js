@@ -64,6 +64,7 @@
     stage.append(fx, wrap, bubble);
 
     let cfg = { ...DEFAULTS, ...(opts.config || {}) };
+    let directed = false;   // a combo scene is moving this pet
     if (P.registerAll) P.registerAll(cfg.customPets);
     let svg = null;
     let W = 0, H = 0, ground = 0;
@@ -214,6 +215,7 @@
     }
     function choose() {
       const t = now();
+      if (directed) return start('idle', 300);
       // Needs first.
       if (inNight() && mood.energy < 85 && chance(70)) return start('yawn', 1600, () => start('sleep', rand(60000, 240000)));
       if (mood.energy < 18) return start('yawn', 1600, () => start('sleep', rand(40000, 120000)));
@@ -424,6 +426,11 @@
         });
         return undefined;
       }
+      if (kind === 'photo') {
+        say('special', { force: true });
+        for (let i = 0; i < 4; i++) later(300 + i * 380, () => puff('flash', 1, { x: b.x + b.facing * b.size * 0.3, y: petTop() + b.size * 0.36, always: true }));
+        return start('snap', 1900, () => start('happy', 900));
+      }
       if (kind === 'catwalk') {
         // Down the runway (as far as the panel allows), cameras flashing, then
         // the hair and the pose.
@@ -494,6 +501,33 @@
         case 'tailflick': setFace({ eyes: 'half', mouth: 'smile' }, 1600); return start('tailflick', 1600);
         case 'pose': say('pose'); puff('spark', 4, { gap: 100 }); return start('pose', 2200);
         case 'fly': return start('fly', 3400, () => start('happy', 900), { vx: b.facing * b.size * 2.4 });
+        case 'shuriken':
+          // Three stars, thrown one after another, spinning across the panel.
+          setFace({ mouth: 'flat', brow: 'angry' }, 1500); talk('shuriken', 40);
+          for (let i = 0; i < 3; i++) later(250 + i * 260, () => puff('shuriken', 1, { ...at(0.4, 0.4 + i * 0.05), dx: b.facing * Math.min(W * 0.4, b.size * 5), always: true }));
+          return start('throw', 1500);
+        case 'firebreath':
+          setFace({ mouth: 'open', brow: 'angry' }, 1400);
+          for (let i = 0; i < 7; i++) later(180 + i * 80, () => puff('flame', 1, { ...at(0.45 + i * 0.05, 0.48), dx: b.facing * rand(50, 100), always: true }));
+          return start('fire', 1400);
+        case 'leap':
+          // A real frog jump: crouch, then a long arc forward.
+          talk('leap', 35);
+          return start('crouch', 450, () => { jump(b.facing * b.size * 4.2, -b.size * 5.2); puff('dash', 2, { gap: 60, always: true }); start('fall', 0); });
+        case 'swordplay':
+          setFace({ mouth: 'grin', brow: 'angry' }, 2400); talk('swordplay', 45);
+          later(700, () => puff('slash', 1, { ...at(0.4, 0.3), always: true }));
+          later(1500, () => puff('slash', 1, { ...at(0.45, 0.45), always: true }));
+          return start('swordplay', 2400);
+        case 'magic':
+          setFace({ mouth: 'grin', eyes: 'happy' }, 2000); talk('magic', 45);
+          puff('star', 5, { orbit: b.size * 0.5, gap: 110, always: true });
+          for (let i = 0; i < 8; i++) later(200 + i * 140, () => puff(i % 2 ? 'spark' : 'heart', 1, { ...at(0.55 + rand(-0.2, 0.6), rand(-0.3, 0.4)), always: true }));
+          return start('magic', 2000);
+        case 'snap':
+          // A photo: camera up, a flash at the lens.
+          later(500, () => puff('flash', 1, { ...at(0.3, 0.36), always: true }));
+          return start('snap', 1100);
         default: return start('happy', 900);
       }
     }
@@ -929,7 +963,7 @@
       const r = stage.getBoundingClientRect();
       W = r.width; H = r.height;
       ground = H - Math.max(4, H * 0.02);
-      b.x = clamp(b.x || W * 0.5, b.size / 2, Math.max(b.size / 2, W - b.size / 2));
+      b.x = clamp(b.x || W * (cfg._seat === 1 ? 0.62 : cfg._seat === 0 ? 0.38 : 0.5), b.size / 2, Math.max(b.size / 2, W - b.size / 2));
       place();
     }
     const ro = new ResizeObserver(resize);
@@ -988,7 +1022,20 @@
           case 'dance': if (!wakeUp(false)) { say('dance', { force: true }); start('dance', 8000); } return undefined;
           case 'special': if (!wakeUp(false)) special(); return undefined;
           case 'move': if (!wakeUp(false)) signature(arg); return undefined;
-          case 'sleep': say('sleep', { force: true }); return start('yawn', 1600, () => start('sleep', 120000));
+          // For a combo's director (two pets acting together).
+          case 'direct': directed = !!arg; if (!directed && act.name === 'idle') act.until = 1; return undefined;
+          case 'walk': if (!wakeUp(false)) start('walkTo', 0, null, { target: clamp(Number(arg), b.size * 0.6, W - b.size * 0.6) }); return undefined;
+          case 'run': if (!wakeUp(false)) start('runTo', 0, null, { target: clamp(Number(arg), b.size * 0.6, W - b.size * 0.6) }); return undefined;
+          case 'face': b.facing = Number(arg) < b.x ? -1 : 1; place(); return undefined;
+          case 'emote': {
+            if (wakeUp(false)) return undefined;
+            const ms = { love: 2400, happy: 1200, angry: 1800, surprised: 900, dizzy: 1600, sit: 3000, look: 1500, dance: 5000, sing: 5000, pose: 2000 }[arg] || 1200;
+            if (arg === 'love') puff('heart', 3, { gap: 140, always: true });
+            if (arg === 'dance' || arg === 'sing') puff('note', 4, { gap: 300, always: true });
+            return start(arg in { love: 1, happy: 1, angry: 1, surprised: 1, dizzy: 1, sit: 1, look: 1, dance: 1, sing: 1, pose: 1 } ? arg : 'happy', ms);
+          }
+          case 'fx': if (arg && arg.kind) puff(arg.kind, arg.n || 1, { x: arg.x != null ? arg.x : b.x, y: petTop() + b.size * (arg.fy != null ? arg.fy : 0.3), dx: arg.dx, gap: arg.gap, always: true }); return undefined;
+          case 'line': if (arg) { bubble.textContent = String(arg).slice(0, 80); bubble.classList.toggle('angry', false); bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 3200; } return undefined;          case 'sleep': say('sleep', { force: true }); return start('yawn', 1600, () => start('sleep', 120000));
           case 'wake': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1500); } return undefined;
           case 'hello': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1800); } return undefined;
           case 'come': if (!wakeUp(false)) start('runTo', 0, null, { target: arg != null ? arg : W / 2 }); return undefined;
@@ -1006,6 +1053,7 @@
         if (kind === 'notify' && act.name !== 'sleep') { say('notify'); start('surprised', 700, () => start('look', 1400)); }
       },
       state() { return { mood: { ...mood }, stats: { ...stats } }; },
+      where() { return { x: b.x, size: b.size, facing: b.facing, act: act.name, asleep: act.name === 'sleep', hidden: !!b.hidden, airborne: !!b.airborne, held: act.name === 'dangle', W }; },
       resize,
       destroy() { destroyed = true; timers.forEach(clearTimeout); cancelAnimationFrame(raf); ro.disconnect(); stage.replaceChildren(); },
     };

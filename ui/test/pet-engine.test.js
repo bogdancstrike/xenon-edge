@@ -64,6 +64,7 @@ global.setTimeout = (f, ms) => { timers.push({ at: clock + (ms || 0), f }); retu
 global.clearTimeout = () => {};
 
 require(path.join(__dirname, '..', 'renderer', 'pet-characters.js'));
+require(path.join(__dirname, '..', 'renderer', 'pet-combos.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-engine.js'));
 const P = global.EdgePet;
 const E = global.EdgePetEngine;
@@ -95,16 +96,16 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
 
 // ------------------------------------------------------------ the cast
-test('twenty characters, each with five palettes, a personality, a special, a gait and signature moves', () => {
-  assert.strictEqual(P.ORDER.length, 20);
-  assert.strictEqual(new Set(P.ORDER).size, 20);
+test('twenty-one characters, each with five palettes, a personality, a special, a gait and signature moves', () => {
+  assert.strictEqual(P.ORDER.length, 21);
+  assert.strictEqual(new Set(P.ORDER).size, 21);
   const g = P.ORDER.map((id) => P.CHARACTERS[id].gender);
   assert.strictEqual(g.filter((x) => x === 'f').length, 12);
-  assert.strictEqual(g.filter((x) => x === 'm').length, 8);
-  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 20, 'every pet has its own special');
+  assert.strictEqual(g.filter((x) => x === 'm').length, 9);
+  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 21, 'every pet has its own special');
   for (const id of P.ORDER) {
     assert.ok(P.GAITS.includes(P.CHARACTERS[id].gait), `${id} has a gait`);
-    assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);
+    assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.length <= 7 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);
     assert.ok(P.SPECIALS.includes(P.CHARACTERS[id].special), `${id}'s special is known`);
   }
   for (const id of P.ORDER) {
@@ -252,6 +253,15 @@ test('every pet plays each of its signature moves and its special, stays on scre
       if (m === 'SPECIAL') w.pet.command('special'); else w.pet.command('move', m);
       for (let i = 0; i < 700; i++) { advance(16); const b = w.box(); assert.ok(b.x >= -b.s && b.x <= 2048 + b.s, `${id}/${m} on screen`); }
     }
+  }
+});
+
+test('at least six duos, each with two known pets and ten scenes', () => {
+  assert.ok(P.COMBOS.length >= 6);
+  for (const c of P.COMBOS) {
+    assert.strictEqual(c.cast.length, 2, c.id);
+    assert.ok(c.cast.every((id) => P.CHARACTERS[id]), `${c.id} cast`);
+    assert.strictEqual(Object.values(c.scenes).filter((v) => v > 0).length, 10, `${c.id} has ten scenes`);
   }
 });
 

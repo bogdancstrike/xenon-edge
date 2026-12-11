@@ -228,8 +228,8 @@ function petBuild() {
 
   const host = document.getElementById('page-pet');
   fill(host, petUi.root);
-  petUi.preview = window.EdgePetEngine.create({
-    stage, contained: true, config: petPreviewCfg(),
+  petUi.preview = window.EdgePet.createCast(stage, petPreviewCfg(), {
+    contained: true, directorGaps: { minGap: 6000, maxGap: 12000 },
     onStatus: (st) => { if (!petUi.running) petShowStatus(st); },
   });
   petControls();
@@ -250,8 +250,9 @@ function petStatusLine() {
 function petShowStatus(st) {
   if (!st || !petUi.bars) return;
   for (const b of petUi.bars) b.update(st.mood);
-  const name = petUi.cfg.name || window.EdgePet.CHARACTERS[petUi.cfg.character].name;
-  petUi.feelingEl.textContent = `${name} is ${st.feeling.toLowerCase()}`;
+  const P = window.EdgePet, combo = st.combo && P.COMBO_BY_ID[st.combo];
+  const name = combo ? combo.cast.map((id) => P.CHARACTERS[id].name).join(' & ') : (petUi.cfg.name || P.CHARACTERS[petUi.cfg.character].name);
+  petUi.feelingEl.textContent = combo ? `${name}: ${combo.name.toLowerCase()}` : `${name} is ${st.feeling.toLowerCase()}`;
   const s = st.stats;
   const days = Math.max(1, Math.round((Date.now() - (s.born || Date.now())) / 86400000));
   petUi.statsEl.textContent = `${s.pets} pets · ${s.treats} treats · ${s.balls} balls · ${s.naps} naps · ${s.throws} throws · found ${s.found || 0}× · together ${days} day${days === 1 ? '' : 's'}`;
@@ -383,6 +384,26 @@ function petControls() {
 
   fill(left, sectionHead('Choose a pet', { count: P.ORDER.length, note: 'Each has its own walk, signature moves, special and temper.',
     actions: [UI.Btn('Import pet…', { small: true, icon: 'fa-solid fa-file-import', onclick: petImport, title: 'Load a .edgepet file (see Documentation › Pets)' })] }), chooseCard);
+  // Duos: two pets that live on the panel together and act out scenes.
+  const combo = cfg.combo && P.COMBO_BY_ID[cfg.combo];
+  const SCENE_LABELS = { photo: 'Photo shoot', closeup: 'Close-up', selfie: 'Selfie', duel: 'Duel', bow: 'Bow', chase: 'Tag', talk: 'Chat', dance: 'Dance', highfive: 'High five', showoff: 'Show-off', concert: 'Concert', magic: 'Magic', twirl: 'Twirl together', fly: 'Fly together', snack: 'Snack fight', meditate: 'Meditate', rest: 'Rest' };
+  const duoCards = P.COMBOS.map((c) => {
+    const on = combo && combo.id === c.id;
+    return el('button', { class: `petp-duo${on ? ' on' : ''}`, title: c.blurb, onclick: () => { if (!on) petSet({ combo: c.id }, true); } },
+      el('div', { class: 'petp-duo-pics' }, ...c.cast.map((id) => petPortrait(id, null))),
+      el('div', { class: 'petp-duo-name' }, el('i', { class: c.icon }), c.name),
+      el('div', { class: 'petp-char-kind' }, c.cast.map((id) => P.CHARACTERS[id].name).join(' & ')));
+  });
+  const duoCard = el('div', { class: 'card petp-card' },
+    el('div', { class: 'petp-duos' }, duoCards),
+    combo ? el('div', { class: 'petp-blurb' },
+      el('div', {}, combo.blurb),
+      el('div', { class: 'petp-moves' }, el('span', { class: 'petp-label' }, 'Scenes (they play these on their own; tap to start one now)'),
+        el('div', { class: 'petp-move-row' }, Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0).map((k) =>
+          el('button', { class: 'chip petp-move', onclick: () => petCommand('scene', k) }, SCENE_LABELS[k] || k)))),
+      el('div', { class: 'petp-custom-acts' }, UI.Btn('Back to one pet', { small: true, icon: 'fa-solid fa-paw', onclick: () => petSet({ combo: '' }, true) }))) : null);
+  left.append(sectionHead('Duos', { count: P.COMBOS.length, note: combo ? `${combo.name} is on the panel. Choosing a single pet above keeps the duo until you go back to one pet.` : 'Two pets together on the panel, each living its own life, now and then acting out a scene.' }), duoCard);
+
   fill(right, sectionHead('Make it yours', { note: 'Looks, personality and what it reacts to. Changes apply at once.' }),
     el('div', { class: 'petp-grid' }, lookCard, persCard, el('div', { class: 'petp-col' }, behCard, whereCard)));
 }

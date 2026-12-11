@@ -6,9 +6,7 @@
   'use strict';
   const api = window.edgeline;
   const boot = await api.petBoot();
-  const engine = window.EdgePetEngine.create({
-    stage: document.getElementById('stage'),
-    config: boot.config,
+  const engine = window.EdgePet.createCast(document.getElementById('stage'), boot.config, {
     state: boot.state,
     onShape: (rects) => api.petShape(rects),
     onStatus: (st) => api.petStatus(st),
@@ -24,11 +22,11 @@
   api.onEvent((msg) => {
     if (msg.event === 'touch.point' && msg.data && !msg.data.locked) {
       const d = msg.data, x = d.nx * innerWidth, y = d.ny * innerHeight;
-      if (d.phase === 'begin') { if (engine.touchStart(x, y)) mine.set(d.id, { x, y }); }
+      if (d.phase === 'begin') { const e = engine.engines().slice().reverse().find((p) => p.touchStart(x, y)); if (e) mine.set(d.id, { x, y, e }); }
       else if (mine.has(d.id)) {
         const p = mine.get(d.id);
-        if (d.phase === 'end') { mine.delete(d.id); engine.touchEnd(); }
-        else { engine.touchMove(x, y, x - p.x, y - p.y); mine.set(d.id, { x, y }); }
+        if (d.phase === 'end') { mine.delete(d.id); p.e.touchEnd(); }
+        else { p.e.touchMove(x, y, x - p.x, y - p.y); mine.set(d.id, { x, y, e: p.e }); }
       }
       return;
     }

@@ -463,3 +463,27 @@
 @keyframes pfx-petal { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 20px), calc(var(--pet-rise, 70px) * 1.6)) rotate(540deg); } }
 @keyframes pfx-flash { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
 @keyframes pfx-bigheart { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 60px), calc(var(--pet-rise, 70px) * -1.1)) scale(1.3); } }
+
+/* ---- weapon, magic and camera moves ---- */
+.pet-cam { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .25s cubic-bezier(.3, .7, .3, 1); }
+.pet.a-snap .pet-cam { transform: translateY(-31px) scale(1.15); }
+.pet.a-snap .pet-armL { transform: rotate(118deg); } .pet.a-snap .pet-armR { transform: rotate(-118deg); }
+.pet.a-snap .pet-all { animation: pet-snapdip 1.1s ease-in-out; }
+.pet.a-throw .pet-armR { animation: pet-throwarm .26s ease-in-out 5; }
+.pet.a-throw .pet-all { animation: pet-lunge .78s ease-in-out 2; }
+.pet.a-crouch .pet-all { transform: translateY(5px) scale(1.12, .84); transition: transform .2s; }
+.pet.a-swordplay .pet-sword { animation: pet-swordspin 1.2s cubic-bezier(.4, .1, .3, 1) 2; }
+.pet.a-swordplay .pet-armR { animation: pet-slasharm 1.2s ease-in-out 2; }
+.pet.a-swordplay .pet-all { animation: pet-lunge 1.2s ease-in-out 2; }
+.pet.a-magic .pet-armR { animation: pet-magicarm .5s ease-in-out infinite; }
+.pet.a-magic .pet-armL { transform: rotate(40deg); }
+.pet.a-magic .pet-all { animation: pet-glide .7s ease-in-out infinite; }
+.pet.a-magic { animation: pet-spellhue 2s ease-in-out; }
+@keyframes pet-snapdip { 0%, 100% { transform: translateY(0); } 30%, 80% { transform: translateY(3px) scale(1.02, .97); } }
+@keyframes pet-throwarm { 0% { transform: rotate(-150deg); } 60% { transform: rotate(20deg); } 100% { transform: rotate(-150deg); } }
+@keyframes pet-swordspin { 0% { transform: rotate(0); } 50% { transform: rotate(-200deg); } 100% { transform: rotate(-360deg); } }
+@keyframes pet-magicarm { 0%, 100% { transform: rotate(-140deg); } 50% { transform: rotate(-100deg); } }
+.pfx-shuriken { width: calc(var(--pet-fx, 18px) * .9); height: calc(var(--pet-fx, 18px) * .9); margin: calc(var(--pet-fx, 18px) * -.45) 0 0 calc(var(--pet-fx, 18px) * -.45);
+  background: conic-gradient(#C9D3E0 0 12.5%, transparent 0 25%, #C9D3E0 0 37.5%, transparent 0 50%, #C9D3E0 0 62.5%, transparent 0 75%, #C9D3E0 0 87.5%, transparent 0);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: pfx-shuriken .9s linear forwards; }
+@keyframes pfx-shuriken { 0% { opacity: 1; transform: translateX(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--dx, 200px)) rotate(1440deg); } }
