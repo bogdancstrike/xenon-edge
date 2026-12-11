@@ -60,6 +60,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   onAppPrefs: (cb) => ipcRenderer.on('app-prefs', (_e, v) => cb(v)),
   settingsExport: () => ipcRenderer.invoke('settings-export'),
   settingsImport: () => ipcRenderer.invoke('settings-import'),
+  skinExport: (doc, name) => ipcRenderer.invoke('skin-export', doc, name),
+  skinImport: () => ipcRenderer.invoke('skin-import'),
   openConfigFolder: () => ipcRenderer.invoke('open-config-folder'),
   // The desktop switched between light and dark.
   onSystemTheme: (cb) => ipcRenderer.on('system-theme', (_e, v) => cb(v)),

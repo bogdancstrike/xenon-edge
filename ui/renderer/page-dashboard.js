@@ -1004,7 +1004,48 @@ function edLookFields(page) {
         el('input', { type: 'range', min: 85, max: 130, step: 5, value: look.text, 'data-default': 100, style: 'width:160px',
           onchange: (e) => set('text', Number(e.target.value)) }),
         el('span', { class: 'ed-dim' }, `${look.text}%`))),
-    edAccentField(page));
+    edAccentField(page),
+    edSkinFileField(page));
+}
+
+// Loads a parsed .edgeskin onto the selected page and keeps the report.
+function edApplySkinDoc(doc) {
+  const got = window.EdgeSkinFile.importSkin(doc);
+  if (!got.ok) { edFlash(`Skin not loaded: ${got.error}`, true); return got; }
+  ed.skinReport = { name: got.name, report: got.report };
+  edMutPage((p) => { window.EdgeSkinFile.applySkinPatch(p, got.patch); });
+  return got;
+}
+
+// .edgeskin: save this page's look (colours, cards, font, accent, background)
+// to a file, or load one onto it. Import says what it had to correct.
+function edSkinFileField(page) {
+  const SF = window.EdgeSkinFile;
+  const doExport = async () => {
+    const doc = SF.exportSkin(page);
+    const r = await api.skinExport(doc, page.name);
+    if (r && r.ok) edFlash(`Skin saved to ${r.path}`);
+  };
+  const doImport = async () => {
+    const r = await api.skinImport();
+    if (!r || !r.ok) { if (r && r.error) edFlash(`Skin not loaded: ${r.error}`, true); return; }
+    edApplySkinDoc(r.doc);
+  };
+  const rep = ed.skinReport;
+  return el('div', { class: 'ed-field' }, el('span', {}, 'Skin file'),
+    el('div', { class: 'ed-skinfile' },
+      el('div', { class: 'ed-inline' },
+        el('button', { class: 'btn btn-small', title: 'Save this page\'s colours, cards, font, accent and background as an .edgeskin file', onclick: doExport },
+          icon('fa-solid fa-file-export', 'margin-right:6px'), 'Export skin'),
+        el('button', { class: 'btn btn-small', title: 'Load an .edgeskin file onto this page', onclick: doImport },
+          icon('fa-solid fa-file-import', 'margin-right:6px'), 'Import skin'),
+        el('span', { class: 'ed-dim' }, '.edgeskin files can be shared; Undo takes an import back')),
+      rep ? el('div', { class: `ed-skin-report${rep.report.length ? ' fixed' : ''}` },
+        el('div', { class: 'ed-skin-report-head' },
+          icon(rep.report.length ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-circle-check', 'margin-right:7px'),
+          rep.report.length ? `Loaded "${rep.name}" with ${rep.report.length} correction${rep.report.length === 1 ? '' : 's'}` : `Loaded "${rep.name}" as it was`,
+          el('button', { class: 'ed-skin-report-x', title: 'Close', onclick: () => { ed.skinReport = null; edRebuild('settings'); } }, icon('fa-solid fa-xmark'))),
+        rep.report.length ? el('ul', {}, ...rep.report.map((line) => el('li', {}, line))) : null) : null));
 }
 
 // Input lock for this page: follow the global setting, or force it on or off.

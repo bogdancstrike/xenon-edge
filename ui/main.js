@@ -1665,6 +1665,25 @@ ipcMain.handle('settings-import', async (e) => {
   }
   return { ok: true, done };
 });
+// .edgeskin files: the renderer builds and checks the skin; main only does
+// the file dialogs. Files over 64 KB are not skins.
+ipcMain.handle('skin-export', async (e, doc, name) => {
+  if (!fromControl(e) || !doc || typeof doc !== 'object') return { ok: false };
+  const safe = String(name || 'skin').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'skin';
+  const r = await dialog.showSaveDialog(mainWindow, { title: 'Export skin', defaultPath: path.join(os.homedir(), `${safe}.edgeskin`), filters: [{ name: 'Xenon-Edge skin', extensions: ['edgeskin'] }] });
+  if (r.canceled || !r.filePath) return { ok: false };
+  fs.writeFileSync(r.filePath, JSON.stringify(doc, null, 1));
+  return { ok: true, path: r.filePath };
+});
+ipcMain.handle('skin-import', async (e) => {
+  if (!fromControl(e)) return { ok: false };
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Import skin', properties: ['openFile'], filters: [{ name: 'Xenon-Edge skin', extensions: ['edgeskin', 'json'] }] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  try {
+    if (fs.statSync(r.filePaths[0]).size > 64 * 1024) return { ok: false, error: 'too big to be a skin (over 64 KB)' };
+    return { ok: true, doc: JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')), path: r.filePaths[0] };
+  } catch { return { ok: false, error: 'not a JSON file' }; }
+});
 ipcMain.handle('open-config-folder', (e) => (fromControl(e) ? shell.openPath(app.getPath('userData')) : null));
 
 ipcMain.handle('app-info', () => ({
