@@ -6,7 +6,7 @@
 // adding an agent method needs no change on this side.
 'use strict';
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('edgeline', {
   // Agent RPC. Rejects with the agent's own message on failure.
@@ -53,6 +53,22 @@ contextBridge.exposeInMainWorld('edgeline', {
   onSystemTheme: (cb) => ipcRenderer.on('system-theme', (_e, v) => cb(v)),
   // Displays added, removed or resized.
   onDisplaysChanged: (cb) => ipcRenderer.on('displays-changed', (_e, v) => cb(v)),
+  // Plugins: the list, importing (control window only), and tile requests.
+  pluginsList: () => ipcRenderer.invoke('plugins-list'),
+  pluginPick: (kind) => ipcRenderer.invoke('plugin-pick', kind),
+  pluginInspect: (src) => ipcRenderer.invoke('plugin-inspect', src),
+  pluginInstall: (token, grants) => ipcRenderer.invoke('plugin-install', token, grants),
+  pluginUninstall: (id) => ipcRenderer.invoke('plugin-uninstall', id),
+  pluginEnable: (id, on) => ipcRenderer.invoke('plugin-enable', id, on),
+  pluginGrant: (id, key, on) => ipcRenderer.invoke('plugin-grant', id, key, on),
+  pluginRescan: () => ipcRenderer.invoke('plugin-rescan'),
+  pluginDisable: (id) => ipcRenderer.invoke('plugin-disable', id),
+  pluginLogs: (id) => ipcRenderer.invoke('plugin-logs', id),
+  pluginOpenFolder: () => ipcRenderer.invoke('plugin-open-folder'),
+  pluginRpc: (id, tile, op, args) => ipcRenderer.invoke('plugin-rpc', id, tile, op, args),
+  onPluginsChanged: (cb) => ipcRenderer.on('plugins-changed', (_e, list) => cb(list)),
+  // A dropped file's path on disk (File.path is gone in sandboxed renderers).
+  pathForFile: (file) => { try { return webUtils.getPathForFile(file); } catch { return ''; } },
   // The dashboard panel window opened or closed.
   onDashboardStatus: (cb) => ipcRenderer.on('dashboard-status', (_e, v) => cb(v)),
 });

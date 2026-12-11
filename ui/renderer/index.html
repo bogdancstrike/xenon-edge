@@ -5,7 +5,7 @@
 <!-- No remote origins: fonts and icons are bundled so the app renders
      identically offline and on a machine with no Ubuntu fonts installed. -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; frame-src 'self' file:;">
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: edgeline-plugin:; frame-src 'self' file:;">
 <title>EdgeLine</title>
 <link rel="stylesheet" href="../node_modules/@fortawesome/fontawesome-free/css/all.min.css">
 <link rel="stylesheet" href="styles.css">
@@ -39,6 +39,7 @@
     <nav id="sidebar">
       <button class="nav-item active" data-tab="home"><i class="fa-solid fa-house"></i>Home</button>
       <button class="nav-item" data-tab="dashboard"><i class="fa-solid fa-gauge-high"></i>Dashboard</button>
+      <button class="nav-item" data-tab="plugins"><i class="fa-solid fa-puzzle-piece"></i>Plugins</button>
       <button class="nav-item" data-tab="picture"><i class="fa-solid fa-sliders"></i>Picture</button>
       <button class="nav-item" data-tab="touch"><i class="fa-solid fa-hand-pointer"></i>Touch</button>
       <button class="nav-item" data-tab="profiles"><i class="fa-solid fa-layer-group"></i>Profiles</button>
@@ -61,6 +62,7 @@
       <div class="page" id="page-settings"></div>
       <div class="page" id="page-developer"></div>
       <div class="page" id="page-docs"></div>
+      <div class="page" id="page-plugins"></div>
     </main>
   </div>
 
@@ -78,12 +80,14 @@
 <script src="widgets-more.js"></script>
 <script src="widgets-launcher.js"></script>
 <script src="stage.js"></script>
+<script src="plugin-frames.js"></script>
 <script src="page-dashboard.js"></script>
 <script src="page-dashboard-launcher.js"></script>
 <script src="page-profiles.js"></script>
 <script src="page-settings.js"></script>
 <script src="page-developer.js"></script>
 <script src="page-docs.js"></script>
+<script src="page-plugins.js"></script>
 <script src="rules-modal.js"></script>
 </body>
 </html>

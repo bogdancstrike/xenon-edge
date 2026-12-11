@@ -275,7 +275,7 @@ function edSyncPreview(force) {
   if (!force && !fresh) return;
   ed.sentSensors = state.sensors;
   edPost({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: fresh,
-    ddc: state.ddcRaw || null, profiles: ed.profiles || null });
+    ddc: state.ddcRaw || null, profiles: ed.profiles || null, plugins: EW.pluginFrames.list });
 }
 
 window.addEventListener('message', (e) => {
@@ -284,6 +284,18 @@ window.addEventListener('message', (e) => {
   if (m.type === 'need-icon' && e.source && typeof m.key === 'string') {
     const src = e.source;
     api.launcherIcon(m.key).then((data) => { if (data) src.postMessage({ type: 'state', icons: { [m.key]: data } }, '*'); }).catch(() => {});
+    return;
+  }
+  // Plugin tiles in a preview ask through the preview page. Only our own
+  // previews (top-level frames here) may relay: a plugin's frame nested inside
+  // one can post to this window too, and must not speak for other plugins.
+  if (m.type === 'plugin-rpc' && e.source) {
+    const ours = [...document.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source && /dashboard\.html\?preview/.test(f.src));
+    if (!ours) return;
+    const src = e.source;
+    api.pluginRpc(String(m.id || ''), String(m.tile || ''), String(m.op || ''), m.args || {})
+      .then((result) => src.postMessage({ type: 'plugin-reply', rid: m.rid, result }, '*'))
+      .catch((err) => src.postMessage({ type: 'plugin-reply', rid: m.rid, result: { ok: false, error: err.message } }, '*'));
     return;
   }
   if (!ed.frame || e.source !== ed.frame.contentWindow) return;
@@ -645,7 +657,7 @@ function edFeedThumbs() {
     const key = JSON.stringify(page);
     if (t.sent === key) continue;
     t.sent = key;
-    t.frame.contentWindow.postMessage({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true }, '*');
+    t.frame.contentWindow.postMessage({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true, plugins: EW.pluginFrames.list }, '*');
   }
   for (const id of [...edThumbs.keys()]) if (!ed.doc.pages.some((p) => p.id === id)) edThumbs.delete(id);
 }
@@ -814,6 +826,8 @@ function edPalette() {
   return el('div', { class: 'card ed-palette' },
     el('div', { class: 'ed-pal-head' },
       el('div', { class: 'card-kicker' }, `WIDGETS · ${EW.order.length}`),
+      el('button', { class: 'btn btn-small', title: 'Install a plugin or an iCUE widget', onclick: () => setTab('plugins') },
+        icon('fa-solid fa-file-import', 'margin-right:6px'), 'Import plugin'),
       el('input', {
         class: 'input ed-search', type: 'search', placeholder: 'Search widgets', value: ed.q,
         oninput: (e) => { ed.q = e.target.value; edRebuild('palette'); },
@@ -828,7 +842,7 @@ function edPalette() {
         ondragend: () => { ed.paletteDrag = ''; edClearGhost(); },
         onclick: () => edAddWidget(d.id),
       },
-        el('div', { class: 'ed-w-icon' }, icon(d.icon)),
+        edWidgetIcon(d),
         el('div', { class: 'ed-w-body' },
           el('div', { class: 'ed-w-name' }, d.name),
           el('div', { class: 'ed-w-desc' }, d.desc)),
@@ -837,6 +851,24 @@ function edPalette() {
 }
 
 // ---------------------------------------------------------------- inspector
+
+// A widget's icon in the palette and inspector: a plugin's own picture, or a
+// Font Awesome symbol.
+function edWidgetIcon(d) {
+  if (d.iconUrl) return el('div', { class: 'ed-w-icon' }, el('img', { src: d.iconUrl, alt: '', class: 'ed-w-img' }));
+  return el('div', { class: 'ed-w-icon' }, icon(d.icon));
+}
+
+// Settings, with a sub-heading wherever a plugin groups them.
+function edFields(def, t) {
+  const out = [];
+  let group = '';
+  for (const p of def.props) {
+    if (p.group && p.group !== group) { group = p.group; out.push(el('div', { class: 'ed-sub' }, group)); }
+    out.push(edField(def, p, t));
+  }
+  return out;
+}
 
 function edField(def, p, tile) {
   const props = EW.propsOf(def, tile.props);
@@ -863,6 +895,27 @@ function edField(def, p, tile) {
     }
     case 'launcher-items':
       return edLauncherEditor(def, p, tile);
+    case 'color': {
+      const v = /^#[0-9a-f]{6}$/i.test(props[p.key] || '') ? props[p.key] : '#ff5b1e';
+      return el('label', { class: 'ed-row' }, label,
+        el('input', { class: 'ed-color', type: 'color', value: v, onchange: (e) => set(e.target.value) }));
+    }
+    case 'range': {
+      const v = Number(props[p.key] ?? p.min ?? 0);
+      const out = el('span', { class: 'ed-range-val' }, `${v}${p.unit ? ` ${p.unit}` : ''}`);
+      return el('label', { class: 'ed-row' }, label,
+        el('div', { class: 'ed-range' },
+          el('input', { type: 'range', min: p.min ?? 0, max: p.max ?? 100, step: p.step ?? 1, value: v,
+            oninput: (e) => { out.textContent = `${e.target.value}${p.unit ? ` ${p.unit}` : ''}`; },
+            onchange: (e) => set(Number(e.target.value)) }),
+          out));
+    }
+    case 'sensor': {
+      const opts = EW.sensorOptions(state.sensors);
+      return el('label', { class: 'ed-row' }, label,
+        el('select', { class: 'input', onchange: (e) => set(e.target.value) },
+          ...opts.map(([v, l]) => el('option', { value: v, selected: String(props[p.key] ?? 'auto') === v || null }, l))));
+    }
     case 'textarea':
     case 'launcher':
       return el('label', { class: 'ed-col' }, label,
@@ -998,7 +1051,7 @@ function edInspector() {
   const def = edDef(t);
   return el('div', { class: 'card ed-inspector' },
     el('div', { class: 'ed-ins-head' },
-      el('div', { class: 'ed-w-icon' }, icon(def ? def.icon : 'fa-solid fa-puzzle-piece')),
+      def ? edWidgetIcon(def) : el('div', { class: 'ed-w-icon' }, icon('fa-solid fa-puzzle-piece')),
       el('div', {},
         el('div', { class: 'ed-w-name' }, def ? def.name : (EW.PLUGIN_NAMES[t.plugin] || t.plugin)),
         el('div', { class: 'ed-w-desc' }, def ? def.desc : 'This plugin is not installed yet; the tile keeps its place.')),
@@ -1014,7 +1067,7 @@ function edInspector() {
       el('button', { class: 'btn btn-small', title: 'Backward', onclick: () => edLayer(t.id, 'down') }, icon('fa-solid fa-angle-down')),
       el('button', { class: 'btn btn-small', title: 'Send to back ([)', onclick: () => edLayer(t.id, 'back') }, icon('fa-solid fa-angles-down', 'margin-right:6px'), 'Back')) : null,
     def && def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
-    ...(def ? def.props.map((p) => edField(def, p, t)) : []),
+    ...(def ? edFields(def, t) : []),
     el('div', { class: 'ed-sec' }, 'Personalization'),
     ...edLooks(t));
 }
@@ -1034,7 +1087,7 @@ function edGallery() {
   const thumb = (page) => {
     const f = el('iframe', { class: 'ed-thumb-frame', src: 'dashboard.html?preview', tabindex: '-1' });
     f.addEventListener('load', () => {
-      const send = () => f.contentWindow && f.contentWindow.postMessage({ type: 'state', page, sensors: state.sensors, sample: true, pages: ed.doc }, '*');
+      const send = () => f.contentWindow && f.contentWindow.postMessage({ type: 'state', page, sensors: state.sensors, sample: true, pages: ed.doc, plugins: EW.pluginFrames.list }, '*');
       send();
       setTimeout(send, 300);
     });

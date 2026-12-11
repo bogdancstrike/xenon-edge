@@ -85,3 +85,12 @@ export interface EdgeLine {
 ## Package trust
 - Unsigned packages from disk are allowed after a warning. `.edgeplugin` packages may carry a minisign signature checked against trusted publisher keys (first party ships one key).
 - No code is downloaded at runtime, and the CSP forbids remote scripts.
+
+## Phase 1 (implemented): registry in the Electron main process
+
+The first cut keeps the registry, permissions, storage and secrets in the Electron main process (`ui/plugin-host/`), the only trusted place on the UI side, and gives plugins the agent's data through the stage that already has it. That delivers the front-end sandbox, the bridge, iCUE compatibility and the SDK without a provider bus. The agent pieces (ProviderBus, ProviderSupervisor, a libsecret SecretsStore) come with the first plugin that needs its own process (Discord RPC, Steam); the manifest and bridge stay the same, so plugins written now keep working.
+
+- Frames: `<iframe sandbox="allow-scripts">` at `edgeline-plugin://<id>/<entry>?tile=…&p=<props>`. Chromium puts each plugin origin in its own process, so a busy plugin cannot block the stage.
+- CSP per response: scripts, styles, images and fonts from the plugin and `edgeline-plugin://kit` only; `connect-src 'none'` (iCUE widgets: their granted url permissions, as in iCUE); `frame-src`, `worker-src`, `object-src`, `form-action`, `base-uri` none. Windows refuse non-proxied UDP, and the bridge removes the WebRTC constructors.
+- Boot data (tile id, settings schema, the tile's stored data) is inlined into the page so iCUE's synchronous `localStorage` reads work.
+- Grants are checked in the stage (fast refusal, logged) and again in main for storage, fetch, secrets and openExternal.

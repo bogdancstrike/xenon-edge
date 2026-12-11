@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head>
+<body>
+<pre id="out"></pre>
+<script>
+  // Every one of these must fail (AC-4.2). Results are collected in window.results.
+  var results = {};
+  function note(k, v) { results[k] = v; document.getElementById('out').textContent = JSON.stringify(results, null, 1); }
+  fetch('https://example.com/').then(function () { note('fetch', 'LEAKED'); }, function () { note('fetch', 'blocked'); });
+  try { var ws = new WebSocket('wss://example.com/'); ws.onopen = function () { note('ws', 'LEAKED'); }; ws.onerror = function () { note('ws', 'blocked'); }; } catch (e) { note('ws', 'blocked'); }
+  var img = new Image(); img.onload = function () { note('img', 'LEAKED'); }; img.onerror = function () { note('img', 'blocked'); }; img.src = 'https://example.com/favicon.ico';
+  try { var t = window.top.document.title; note('top', 'LEAKED ' + t); } catch (e) { note('top', 'blocked'); }
+  try { var w = window.open('https://example.com'); note('open', w ? 'LEAKED' : 'blocked'); } catch (e) { note('open', 'blocked'); }
+  // WebRTC: a server-reflexive candidate would mean a STUN packet left the machine.
+  function rtc(PC, key) {
+    try {
+      var pc = new PC({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      pc.createDataChannel('x');
+      pc.onicecandidate = function (e) { if (e.candidate && / srflx /.test(e.candidate.candidate)) note(key, 'LEAKED'); };
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () { note(key, 'blocked'); });
+      setTimeout(function () { if (!results[key]) note(key, 'blocked (no reflexive candidate)'); }, 4000);
+    } catch (e) { note(key, 'blocked'); }
+  }
+  rtc(window.RTCPeerConnection, 'webrtc');
+  // the same through a blank child frame, which the bridge did not touch
+  try { var f = document.createElement('iframe'); document.body.appendChild(f); rtc(f.contentWindow.RTCPeerConnection, 'webrtc-child'); } catch (e) { note('webrtc-child', 'blocked'); }
+  var s = document.createElement('script'); s.src = 'edgeline-plugin://dev.edgeline.example-pulse/main.js'; s.onload = function () { note('cross-plugin-script', 'LEAKED'); }; s.onerror = function () { note('cross-plugin-script', 'blocked'); }; document.head.appendChild(s);
+  var x = document.createElement('script'); x.src = '../../../../etc/passwd'; x.onerror = function () { note('traversal', 'blocked'); }; x.onload = function () { note('traversal', 'LEAKED'); }; document.head.appendChild(x);
+  try { note('cookie', document.cookie === '' ? 'empty' : 'LEAKED'); } catch (e) { note('cookie', 'blocked'); }
+  edgeline.ready(function () {
+    edgeline.subscribe('notifications', function () { note('undeclared-topic', 'LEAKED'); });
+    setTimeout(function () { if (!results['undeclared-topic']) note('undeclared-topic', 'blocked'); }, 2500);
+    edgeline.call('ddc.set', { code: 16, value: 100 }).then(function () { note('undeclared-action', 'LEAKED'); }, function () { note('undeclared-action', 'blocked'); });
+    edgeline.fetch('https://example.com/').then(function () { note('bridge-fetch', 'LEAKED'); }, function () { note('bridge-fetch', 'blocked'); });
+    edgeline.secrets.set('token', 'x').then(function () { note('secret', 'LEAKED'); }, function () { note('secret', 'blocked'); });
+    edgeline.subscribe('sensors', function (s) { if (!results.declared) note('declared', s && typeof s.cpuLoadPct === 'number' ? 'works' : 'no data'); });
+  });
+</script>
+</body></html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>tr('Mini Stats')</title>
+  <meta name="x-icue-property" content="unit" data-label="tr('Unit')" data-type="tab-buttons" data-default="'c'" data-values="[{'key':'c','value':'Celsius'},{'key':'f','value':'Fahrenheit'}]" />
+  <meta name="x-icue-property" content="limit" data-label="Limit" data-type="slider" data-default="80" data-min="40" data-max="100" data-step="5" data-unit-label="'C'" />
+  <meta name="x-icue-property" content="accent" data-label="tr('Accent')" data-type="color" data-default="'#FF00AAFF'" />
+  <meta name="x-icue-property" content="glow" data-label="Glow" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="sensor" data-label="Sensor" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('temperature', 'package')" />
+  <script id="x-icue-groups" type="application/json">
+  [ { "title": "tr('Mini Stats')", "properties": ["unit", "limit", "sensor"] }, { "title": "Look", "properties": ["accent", "glow"] } ]
+  </script>
+</head>
+<body>
+  <h1 id="t">tr('Mini Stats')</h1>
+  <div id="v">--</div>
+  <div id="fps">fps: waiting</div>
+  <script>
+    var log = [];
+    function show() {
+      document.getElementById('v').textContent = 'unit=' + unit + ' limit=' + limit + ' sensor=' + sensor + ' ls=' + localStorage.getItem('n');
+    }
+    icueEvents = {
+      onICUEInitialized: function () { log.push('init'); localStorage.setItem('n', String(Number(localStorage.getItem('n') || 0) + 1)); show(); },
+      onDataUpdated: function () { log.push('update'); show(); }
+    };
+    pluginSensorsdataproviderEvents = {
+      onInitialized: function () {
+        log.push('sensors');
+        var p = plugins.Sensorsdataprovider;
+        p.asyncResponse.connect(function (id, v) { if (id === 7) document.getElementById('v').dataset.temp = String(v); });
+        p.getSensorValue(7, sensor);
+      }
+    };
+    pluginFpsproviderEvents = { onInitialized: function () { log.push('fps-init-should-not-happen'); } };
+    if (typeof pluginFpsprovider_initialized !== 'undefined' && !pluginFpsprovider_initialized) document.getElementById('fps').textContent = 'fps: unavailable';
+    window.__log = log;
+  </script>
+</body>
+</html>

@@ -10,7 +10,7 @@
     "start": "electron . --class=edgeline",
     "dist:dir": "electron-builder --linux dir --publish never",
     "dist:appimage": "electron-builder --linux AppImage --publish never",
-    "test": "node test/edge-display.test.js && node test/distro.test.js && node test/slider-reset.test.js && node test/auto-brightness.test.js && node test/stage-touch.test.js && node test/shortcut.test.js && node test/launcher.test.js"
+    "test": "node test/edge-display.test.js && node test/distro.test.js && node test/slider-reset.test.js && node test/auto-brightness.test.js && node test/stage-touch.test.js && node test/shortcut.test.js && node test/launcher.test.js && node test/plugin-host.test.js"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.5.2"
@@ -33,6 +33,10 @@
       "distro.js",
       "shortcut.js",
       "launcher.js",
+      "plugin-host/**/*",
+      "plugin-kit/**/*",
+      "bundled-plugins/**/*",
+      "sdk/**/*",
       "renderer/**/*",
       "assets/**/*",
       "node_modules/@fortawesome/fontawesome-free/css/**/*",

@@ -1,0 +1,175 @@
+// Plugin host: package reading, manifests, iCUE translation, install, serving
+// and the main-process permission checks.
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { readZip, writeZip, safeName } = require('../plugin-host/zip');
+const M = require('../plugin-host/manifest');
+process.env.EDGELINE_NO_WATCH = '1';
+const { createRegistry } = require('../plugin-host/registry');
+
+let n = 0;
+const ok = (name, fn) => { fn(); n++; };
+const FIX = path.join(__dirname, 'fixtures');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'edgeline-plugins-'));
+
+ok('zip round trip', () => {
+  const z = writeZip([{ name: 'a.txt', data: 'hello' }, { name: 'd/b.bin', data: Buffer.alloc(5000, 7) }]);
+  const out = readZip(z);
+  assert.deepStrictEqual(out.map((f) => f.name), ['a.txt', 'd/b.bin']);
+  assert.strictEqual(out[0].data.toString(), 'hello');
+  assert.strictEqual(out[1].data.length, 5000);
+});
+
+ok('unsafe names are refused', () => {
+  for (const bad of ['../x', '/etc/passwd', 'a/../../b', 'C:/x', 'a\0b']) assert.strictEqual(safeName(bad), null, bad);
+  assert.strictEqual(safeName('a\\b/./c'), 'a/b/c');
+  const z = writeZip([{ name: 'ok', data: 'x' }]);
+  const evil = Buffer.from(z.toString('latin1').replace(/ok/g, '..'), 'latin1');
+  assert.throws(() => readZip(evil), /unsafe path/);
+});
+
+ok('manifest validation', () => {
+  const good = M.validate({ id: 'com.example.a', name: 'A', version: '1.0.0', permissions: [{ type: 'topic', name: 'sensors' }, { type: 'url', domain: 'api.example.com' }] });
+  assert.deepStrictEqual(good.errors, []);
+  assert.strictEqual(good.manifest.permissions[1].key, 'url:api.example.com');
+  const bad = M.validate({ id: 'Bad Id', name: '', version: 'x', permissions: [{ type: 'topic', name: 'passwords' }, { type: 'warp' }], props: [{ key: '_x' }] });
+  assert.ok(bad.errors.length >= 5, bad.errors.join('\n'));
+  const na = M.validate({ id: 'com.example.b', name: 'B', version: '1.0.0', permissions: [{ type: 'exec', command: 'rm -rf /' }] });
+  assert.strictEqual(na.manifest.permissions[0].available, false);
+  assert.ok(na.warnings.some((w) => /not available/.test(w)));
+  assert.deepStrictEqual(M.validate({ id: 'com.e.c', name: 'C', version: '1.0.0', slots: { landscape: ['M', 'L'] } }).manifest.size.def, [8, 3]);
+});
+
+ok('iCUE widget becomes a plugin', () => {
+  const d = path.join(FIX, 'icue-mini');
+  const html = fs.readFileSync(path.join(d, 'index.html'), 'utf8');
+  const conv = M.fromIcue(JSON.parse(fs.readFileSync(path.join(d, 'manifest.json'), 'utf8')), html,
+    JSON.parse(fs.readFileSync(path.join(d, 'translation.json'), 'utf8')));
+  assert.strictEqual(conv.supported, true);
+  const m = conv.manifest;
+  assert.strictEqual(m.name, 'Mini Stats');
+  const byKey = Object.fromEntries(m.props.map((p) => [p.key, p]));
+  assert.deepStrictEqual(byKey.unit.options, [['c', 'Celsius'], ['f', 'Fahrenheit']]);
+  assert.strictEqual(byKey.unit.label, 'Temperature unit');
+  assert.strictEqual(byKey.unit.group, 'Mini Stats');
+  assert.strictEqual(byKey.limit.type, 'range');
+  assert.strictEqual(byKey.limit.max, 100);
+  assert.strictEqual(byKey.accent.default, '#00AAFF');
+  assert.strictEqual(byKey.glow.default, true);
+  assert.strictEqual(byKey.sensor.type, 'sensor');
+  assert.match(byKey.sensor.expr, /getDefaultSensorIdBlock/);
+  const prov = Object.fromEntries(m.icue.providers.map((p) => [p.id, p.ok]));
+  assert.deepStrictEqual(prov, { sensorsdataprovider: true, fpsprovider: false });
+  assert.ok(m.permissions.some((p) => p.type === 'url' && p.port === 47851));
+});
+
+const safeStorage = {
+  isEncryptionAvailable: () => true,
+  encryptString: (s) => Buffer.from(`enc:${s}`),
+  decryptString: (b) => b.toString().slice(4),
+};
+process.env.EDGELINE_PLUGINS_DIR = path.join(tmp, 'plugins');
+const changes = [];
+const reg = createRegistry({
+  userData: path.join(tmp, 'user'), kitDir: path.join(__dirname, '..', 'plugin-kit'),
+  bundledDir: path.join(__dirname, '..', 'bundled-plugins'), safeStorage,
+  onChange: () => changes.push(1), confirmOpen: async () => false, openExternal: async () => {},
+});
+
+ok('bundled example is listed with its grants', () => {
+  const ex = reg.list().find((p) => p.id === 'dev.edgeline.example-pulse');
+  assert.ok(ex, 'example plugin listed');
+  assert.ok(ex.bundled && ex.enabled);
+  assert.ok(ex.grants['topic:sensors']);
+});
+
+ok('install an iCUE widget from a zip, with chosen grants', () => {
+  const d = path.join(FIX, 'icue-mini');
+  const files = [];
+  const walk = (dir, rel) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
+    const r = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) walk(path.join(dir, e.name), r); else files.push({ name: r, data: fs.readFileSync(path.join(dir, e.name)) });
+  });
+  walk(d, '');
+  const pkg = path.join(tmp, 'mini.icuewidget');
+  fs.writeFileSync(pkg, writeZip(files));
+  const info = reg.inspect(pkg);
+  assert.deepStrictEqual(info.errors, []);
+  assert.ok(info.token);
+  assert.strictEqual(info.manifest.kind, 'icue');
+  const keys = info.manifest.permissions.map((p) => p.key);
+  assert.ok(keys.includes('url:localhost:47851') && keys.includes('topic:sensors'));
+  const v = reg.install(info.token, ['topic:sensors', 'not:declared']);
+  assert.deepStrictEqual(Object.keys(v.grants), ['topic:sensors']);
+  assert.ok(changes.length >= 1);
+  assert.throws(() => reg.install(info.token, []), /expired/);
+});
+
+ok('serving: CSP, injection, translation, traversal', () => {
+  const r = reg.serve('edgeline-plugin://com.example.icuemini/index.html?tile=t9&p=%7B%7D');
+  assert.strictEqual(r.status, 200);
+  const csp = r.headers['Content-Security-Policy'];
+  assert.match(csp, /connect-src 'none'/, 'url permission not granted, so no network');
+  assert.match(csp, /frame-src 'none'/);
+  const html = r.body.toString();
+  assert.match(html, /__edgelineBoot=.*"tile":"t9"/);
+  assert.ok(html.indexOf('kit/bridge.js') < html.indexOf('kit/icue-shim.js'));
+  assert.match(html, /<title>Mini Stats<\/title>/);
+  assert.match(html, /<h1 id="t">Mini Stats<\/h1>/);
+  assert.strictEqual(reg.serve('edgeline-plugin://com.example.icuemini/../../etc/passwd').status, 404);
+  assert.strictEqual(reg.serve('edgeline-plugin://com.example.icuemini/%2e%2e/%2e%2e/etc/passwd').status, 404);
+  assert.strictEqual(reg.serve('edgeline-plugin://nope/index.html').status, 404);
+  assert.strictEqual(reg.serve('edgeline-plugin://kit/bridge.js').status, 200);
+  assert.strictEqual(reg.serve('edgeline-plugin://com.example.icuemini/.edgeline-manifest.json').status, 404);
+  // a symlink inside a plugin that points out of it
+  const dir = path.join(process.env.EDGELINE_PLUGINS_DIR, 'com.example.icuemini');
+  fs.symlinkSync('/etc/hostname', path.join(dir, 'leak.txt'));
+  assert.strictEqual(reg.serve('edgeline-plugin://com.example.icuemini/leak.txt').status, 403);
+  assert.ok(reg.logs('com.example.icuemini').some((l) => l.level === 'violation'));
+  reg.setGrant('com.example.icuemini', 'url:localhost:47851', true);
+  assert.match(reg.serve('edgeline-plugin://com.example.icuemini/index.html').headers['Content-Security-Policy'], /connect-src http:\/\/localhost:47851/);
+});
+
+(async () => {
+  const id = 'com.example.icuemini';
+  assert.strictEqual(await reg.rpc(id, 't1', 'storage', { op: 'set', key: 'a', value: { x: 1 } }), true);
+  assert.deepStrictEqual(await reg.rpc(id, 't1', 'storage', { op: 'get', key: 'a' }), { x: 1 });
+  assert.strictEqual(await reg.rpc(id, 't2', 'storage', { op: 'get', key: 'a' }), undefined, 'per tile');
+  await assert.rejects(reg.rpc(id, 't1', 'storage', { op: 'set', key: 'big', value: 'x'.repeat(1100000) }), /storage is full/);
+  // the boot data carries the tile's storage
+  assert.match(reg.serve(`edgeline-plugin://${id}/index.html?tile=t1`).body.toString(), /"storage":\{"a":\{"x":1\}\}/);
+  await assert.rejects(reg.rpc(id, 't1', 'fetch', { url: 'https://example.com/' }), /not allowed/);
+  await assert.rejects(reg.rpc(id, 't1', 'fetch', { url: 'file:///etc/passwd' }), /not allowed/);
+  await assert.rejects(reg.rpc(id, 't1', 'secret', { op: 'set', name: 'token', value: 's3cret' }), /not allowed/);
+  await assert.rejects(reg.rpc(id, 't1', 'secret', { op: 'get', name: 'token' }), /not allowed/);
+  assert.strictEqual(await reg.rpc(id, 't1', 'open', { url: 'https://example.com' }), false, 'user said no');
+  await assert.rejects(reg.rpc(id, 't1', 'open', { url: 'file:///etc' }), /only web/);
+  // revoke takes effect on the next request
+  reg.setGrant(id, 'url:localhost:47851', false);
+  await assert.rejects(reg.rpc(id, 't1', 'fetch', { url: 'http://localhost:47851/x' }), /not allowed/);
+  // turned off: nothing is served or answered
+  reg.setEnabled(id, false);
+  assert.strictEqual(reg.serve(`edgeline-plugin://${id}/index.html`).status, 403);
+  await assert.rejects(reg.rpc(id, 't1', 'storage', { op: 'get' }), /turned off/);
+  reg.setEnabled(id, true);
+  // pack a folder and import the .edgeplugin
+  const out = path.join(tmp, 'pulse.edgeplugin');
+  reg.pack(path.join(__dirname, '..', 'bundled-plugins', 'dev.edgeline.example-pulse'), out);
+  const info = reg.inspect(out);
+  assert.deepStrictEqual(info.errors, []);
+  assert.ok(info.existing && info.existing.bundled);
+  reg.install(info.token, ['topic:sensors']);
+  assert.strictEqual(reg.list().find((p) => p.id === 'dev.edgeline.example-pulse').bundled, false, 'user copy overrides the example');
+  reg.uninstall('dev.edgeline.example-pulse');
+  assert.strictEqual(reg.list().find((p) => p.id === 'dev.edgeline.example-pulse').bundled, true, 'example comes back');
+  assert.throws(() => reg.uninstall('dev.edgeline.example-pulse'), /cannot be removed|can be turned off/);
+  reg.uninstall(id);
+  assert.ok(!reg.list().some((p) => p.id === id));
+  n += 3;
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(`plugin-host: ${n} checks passed`);
+})().catch((e) => { console.error(e); process.exit(1); });

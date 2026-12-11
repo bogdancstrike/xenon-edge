@@ -8,7 +8,7 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, Tray, ipcMain, screen, shell, nativeTheme,
-        Notification, dialog } = require('electron');
+        Notification, dialog, protocol, safeStorage } = require('electron');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const net = require('net');
@@ -16,6 +16,13 @@ const os = require('os');
 const path = require('path');
 
 const AGENT_NAME = 'edgeline-agent';
+
+// Plugin files are served from their own scheme, so each plugin's pages have
+// an origin of their own and the CSP can name exactly what they may load.
+protocol.registerSchemesAsPrivileged([{
+  scheme: 'edgeline-plugin',
+  privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+}]);
 const APP_ICON = path.join(__dirname, 'assets', 'icons', '256x256.png');
 const SOCKET = path.join(
   process.env.XDG_RUNTIME_DIR || `/run/user/${os.userInfo().uid}`,
@@ -323,6 +330,7 @@ function createMainWindow() {
   mainWindow.webContents.on('console-message', (_e, level, message, line, source) => {
     if (level >= 2) console.error(`[renderer] ${source}:${line} ${message}`);
   });
+  noWebRtcLeaks(mainWindow);
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   const startHidden = process.argv.includes('--hidden');
   mainWindow.once('ready-to-show', () => {
@@ -463,6 +471,7 @@ function openDashboardWindow() {
   dashWindow.webContents.once('did-finish-load', () => setTimeout(showWindow, 50));
   setTimeout(showWindow, 600);
 
+  noWebRtcLeaks(dashWindow);
   dashWindow.loadFile(path.join(__dirname, 'renderer', 'dashboard.html'));
   dashWindow.on('closed', () => {
     dashWindow = null;
@@ -858,6 +867,72 @@ ipcMain.handle('bookmarks-read', (_e, id) => {
   catch (err) { return { ok: false, error: err.message }; }
 });
 
+// ---- Plugins: install, permissions, serving, and requests from tiles
+const { createRegistry } = require('./plugin-host/registry');
+let plugins = null;
+function pluginRegistry() {
+  if (!plugins) {
+    plugins = createRegistry({
+      userData: app.getPath('userData'),
+      kitDir: path.join(__dirname, 'plugin-kit'),
+      bundledDir: path.join(__dirname, 'bundled-plugins'),
+      safeStorage,
+      onChange: () => notify('plugins-changed', plugins.list()),
+      confirmOpen: async (name, url) => {
+        const parent = BrowserWindow.getFocusedWindow() || mainWindow || undefined;
+        const r = await dialog.showMessageBox(parent, {
+          type: 'question', buttons: ['Open', 'Cancel'], defaultId: 1, cancelId: 1,
+          message: `${name} wants to open a web page`, detail: url,
+        });
+        return r.response === 0;
+      },
+      openExternal: (u) => shell.openExternal(u),
+    });
+  }
+  return plugins;
+}
+// WebRTC is the one way out of a page that the CSP does not govern, so no
+// window of ours may send UDP that does not go through a proxy (there is none).
+function noWebRtcLeaks(win) {
+  try { win.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp'); } catch { /* older Electron */ }
+}
+const fromControl = (e) => !!mainWindow && e.sender === mainWindow.webContents;
+
+ipcMain.handle('plugins-list', () => pluginRegistry().list());
+ipcMain.handle('plugin-pick', async (e, kind) => {
+  if (!fromControl(e)) return null;
+  const folder = kind === 'folder';
+  const r = await dialog.showOpenDialog(mainWindow, folder
+    ? { title: 'Choose a plugin folder', defaultPath: os.homedir(), properties: ['openDirectory'] }
+    : { title: 'Choose a plugin package', defaultPath: os.homedir(), properties: ['openFile'],
+        filters: [{ name: 'Plugins', extensions: ['edgeplugin', 'icuewidget', 'zip'] }, { name: 'All files', extensions: ['*'] }] });
+  return r.canceled ? null : r.filePaths[0] || null;
+});
+ipcMain.handle('plugin-inspect', (e, src) => {
+  if (!fromControl(e)) return { errors: ['only the EdgeLine window can import plugins'] };
+  try { return pluginRegistry().inspect(String(src || '')); }
+  catch (err) { return { errors: [err.message], warnings: [], manifest: null }; }
+});
+const pluginOp = (fn) => (e, ...args) => {
+  if (!fromControl(e)) return { ok: false, error: 'only the EdgeLine window can change plugins' };
+  try { return { ok: true, value: fn(...args) }; } catch (err) { return { ok: false, error: err.message }; }
+};
+ipcMain.handle('plugin-install', pluginOp((token, grants) => pluginRegistry().install(String(token), Array.isArray(grants) ? grants.map(String) : [])));
+ipcMain.handle('plugin-uninstall', pluginOp((id) => pluginRegistry().uninstall(String(id))));
+ipcMain.handle('plugin-enable', pluginOp((id, on) => pluginRegistry().setEnabled(String(id), !!on)));
+ipcMain.handle('plugin-grant', pluginOp((id, key, on) => pluginRegistry().setGrant(String(id), String(key), !!on)));
+ipcMain.handle('plugin-rescan', pluginOp(() => { pluginRegistry().rescan(); notify('plugins-changed', plugins.list()); return plugins.list(); }));
+// Turning a plugin off is the safe direction, so the panel may do it too
+// (its "not responding" banner offers it).
+ipcMain.handle('plugin-disable', (_e, id) => { try { pluginRegistry().setEnabled(String(id), false); return true; } catch { return false; } });
+ipcMain.handle('plugin-logs', (_e, id) => pluginRegistry().logs(String(id || '')));
+ipcMain.handle('plugin-open-folder', (e) => { if (fromControl(e)) shell.openPath(pluginRegistry().userDir); });
+// Requests from plugin tiles, relayed by the panel (or the editor's preview).
+ipcMain.handle('plugin-rpc', async (_e, id, tile, op, args) => {
+  try { return { ok: true, value: await pluginRegistry().rpc(String(id || ''), String(tile || ''), String(op || ''), args || {}) }; }
+  catch (err) { return { ok: false, error: err.message }; }
+});
+
 // ---- Alt+` : switch the panel between desktop and dashboard (GNOME keybinding)
 const shortcut = require('./shortcut');
 
@@ -1003,6 +1078,10 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    protocol.handle('edgeline-plugin', (req) => {
+      const r = pluginRegistry().serve(req.url);
+      return new Response(r.body, { status: r.status, headers: r.headers });
+    });
     connect();
     // Nothing is listening on a fresh machine, so bring the agent up rather
     // than showing a window that can do nothing.

@@ -60,6 +60,14 @@ exec /opt/edgeline/edgeline-ui "$@"
 EOF
 chmod 755 "$PKG/usr/bin/edgeline-ui"
 
+# The plugin SDK runs on the app's own Electron in Node mode: nothing extra
+# to install to write plugins.
+cat > "$PKG/usr/bin/edgeline-plugin" <<'EOF'
+#!/bin/sh
+ELECTRON_RUN_AS_NODE=1 exec /opt/edgeline/edgeline-ui /opt/edgeline/resources/app.asar/sdk/edgeline-plugin.js "$@"
+EOF
+chmod 755 "$PKG/usr/bin/edgeline-plugin"
+
 install -m644 "$ROOT/udev/60-corsair-xeneon.rules" "$PKG/usr/lib/udev/rules.d/"
 install -m644 "$ROOT/udev/61-edgeline-touch.rules" "$PKG/usr/lib/udev/rules.d/"
 install -m644 "$ROOT/packaging/dev.edgeline.Ctl.desktop" "$PKG/usr/share/applications/"

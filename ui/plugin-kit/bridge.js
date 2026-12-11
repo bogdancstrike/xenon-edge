@@ -1,0 +1,158 @@
+// EdgeLine plugin bridge, api 1: injected first into every plugin page.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The page runs in a sandboxed iframe with an opaque origin and no network.
+// Everything it can reach goes through window.edgeline, which talks to the
+// host over a private MessagePort handed over once by the parent frame.
+(function () {
+  'use strict';
+  if (window.edgeline) return;
+  var boot = window.__edgelineBoot || {};
+  var port = null;
+  var queue = [];
+  var nextId = 1;
+  var waits = new Map();
+  var subs = new Map();
+  var last = new Map();
+  var state = { props: {}, theme: {}, slot: { w: 0, h: 0, cols: 0, rows: 0, size: 'M', orientation: 'landscape' }, visible: true, preview: false, ready: false };
+  var listeners = { props: [], theme: [], slot: [], visible: [], ready: [] };
+
+  function send(m) { if (port) port.postMessage(m); else if (queue.length < 500) queue.push(m); }
+  function request(m) {
+    return new Promise(function (resolve, reject) {
+      var id = nextId++;
+      waits.set(id, { resolve: resolve, reject: reject });
+      m.id = id;
+      send(m);
+    });
+  }
+  function fire(kind, v) {
+    listeners[kind].forEach(function (cb) { try { cb(v); } catch (e) { console.error(e); } });
+  }
+  function applyTheme(t) {
+    var st = document.documentElement.style;
+    Object.keys(t || {}).forEach(function (k) {
+      if (/^[a-z0-9-]+$/i.test(k)) st.setProperty('--edgeline-' + k, String(t[k]));
+    });
+  }
+
+  function onMessage(e) {
+    var m = e.data || {};
+    switch (m.t) {
+      case 'init':
+        state.props = m.props || {}; state.theme = m.theme || {}; state.slot = m.slot || state.slot;
+        state.visible = m.visible !== false; state.preview = !!m.preview; state.ready = true;
+        applyTheme(state.theme);
+        document.documentElement.classList.toggle('edgeline-preview', state.preview);
+        fire('props', state.props); fire('theme', state.theme); fire('slot', state.slot); fire('ready', api);
+        break;
+      case 'props': state.props = m.props || {}; fire('props', state.props); break;
+      case 'theme': state.theme = m.theme || {}; applyTheme(state.theme); fire('theme', state.theme); break;
+      case 'slot': state.slot = m.slot || state.slot; fire('slot', state.slot); break;
+      case 'visible': state.visible = !!m.visible; fire('visible', state.visible); break;
+      case 'topic': {
+        last.set(m.topic, m.data);
+        (subs.get(m.topic) || []).forEach(function (cb) { try { cb(m.data); } catch (err) { console.error(err); } });
+        break;
+      }
+      case 'reply': {
+        var w = waits.get(m.id);
+        if (!w) break;
+        waits.delete(m.id);
+        if (m.ok) w.resolve(m.value); else w.reject(new Error(m.error || 'failed'));
+        break;
+      }
+      default: break;
+    }
+  }
+
+  window.addEventListener('message', function (e) {
+    if (port || e.source !== window.parent) return;
+    var d = e.data;
+    if (!d || d.type !== 'edgeline-connect' || !e.ports || !e.ports[0]) return;
+    port = e.ports[0];
+    port.onmessage = onMessage;
+    queue.splice(0).forEach(function (m) { port.postMessage(m); });
+  });
+
+  var api = {
+    api: '1',
+    id: boot.id || '',
+    tile: boot.tile || '',
+    // Live data. Returns an unsubscribe function. The callback also gets the
+    // last value at once if one has arrived.
+    subscribe: function (topic, cb) {
+      topic = String(topic);
+      if (!subs.has(topic)) { subs.set(topic, []); send({ t: 'sub', topic: topic }); }
+      subs.get(topic).push(cb);
+      if (last.has(topic)) { try { cb(last.get(topic)); } catch (e) { console.error(e); } }
+      return function () {
+        var l = subs.get(topic) || [];
+        var i = l.indexOf(cb);
+        if (i >= 0) l.splice(i, 1);
+        if (!l.length) { subs.delete(topic); send({ t: 'unsub', topic: topic }); }
+      };
+    },
+    call: function (action, params) { return request({ t: 'call', action: String(action), params: params || {} }); },
+    props: function () { return state.props; },
+    onProps: function (cb) { listeners.props.push(cb); if (state.ready) cb(state.props); },
+    theme: function () { return state.theme; },
+    onTheme: function (cb) { listeners.theme.push(cb); if (state.ready) cb(state.theme); },
+    slot: function () { return state.slot; },
+    onSlot: function (cb) { listeners.slot.push(cb); if (state.ready) cb(state.slot); },
+    visible: function () { return state.visible; },
+    onVisibility: function (cb) { listeners.visible.push(cb); },
+    isPreview: function () { return state.preview; },
+    ready: function (cb) {
+      if (cb) { if (state.ready) cb(api); else listeners.ready.push(cb); return undefined; }
+      return new Promise(function (r) { if (state.ready) r(api); else listeners.ready.push(r); });
+    },
+    storage: {
+      get: function (k) { return request({ t: 'rpc', op: 'storage', args: { op: 'get', key: k } }); },
+      set: function (k, v) { return request({ t: 'rpc', op: 'storage', args: { op: 'set', key: k, value: v } }); },
+      del: function (k) { return request({ t: 'rpc', op: 'storage', args: { op: 'del', key: k } }); },
+      keys: function () { return request({ t: 'rpc', op: 'storage', args: { op: 'keys' } }); },
+    },
+    fetch: function (url, init) { return request({ t: 'rpc', op: 'fetch', args: { url: String(url), init: init || {} } }); },
+    secrets: {
+      has: function (n) { return request({ t: 'rpc', op: 'secret', args: { op: 'has', name: n } }); },
+      set: function (n, v) { return request({ t: 'rpc', op: 'secret', args: { op: 'set', name: n, value: v } }); },
+      clear: function (n) { return request({ t: 'rpc', op: 'secret', args: { op: 'clear', name: n } }); },
+    },
+    toast: function (msg, opts) { send({ t: 'toast', msg: String(msg).slice(0, 200), timeoutMs: (opts && opts.timeoutMs) || 3000 }); },
+    openExternal: function (url) { return request({ t: 'rpc', op: 'open', args: { url: String(url) } }); },
+    log: function (level, msg) { send({ t: 'log', level: level, msg: String(msg) }); },
+  };
+  window.edgeline = Object.freeze(api);
+
+  // Errors and blocked requests go to the plugin's log in the Plugins page.
+  ['warn', 'error'].forEach(function (level) {
+    var orig = console[level];
+    console[level] = function () {
+      try { send({ t: 'log', level: level, msg: Array.prototype.map.call(arguments, String).join(' ') }); } catch (e) { /* ignore */ }
+      return orig.apply(console, arguments);
+    };
+  });
+  window.addEventListener('error', function (e) {
+    send({ t: 'log', level: 'error', msg: (e.message || 'error') + (e.filename ? ' (' + e.filename.replace(/^edgeline-plugin:\/\/[^/]+\//, '') + ':' + e.lineno + ')' : '') });
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    send({ t: 'log', level: 'error', msg: 'unhandled: ' + (e.reason && e.reason.message || e.reason) });
+  });
+  document.addEventListener('securitypolicyviolation', function (e) {
+    send({ t: 'violation', msg: 'blocked ' + e.effectiveDirective + ': ' + (e.blockedURI || 'inline') });
+  });
+  // No peer-to-peer either (the window also refuses non-proxied UDP).
+  ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCSessionDescription', 'RTCIceCandidate'].forEach(function (k) {
+    try { Object.defineProperty(window, k, { value: undefined, configurable: false, writable: false }); } catch (e) { /* ignore */ }
+  });
+  window.open = function () { send({ t: 'violation', msg: 'blocked window.open; use edgeline.openExternal' }); return null; };
+
+  // A heartbeat, so the host can tell a busy loop from a quiet plugin.
+  setInterval(function () { send({ t: 'beat' }); }, 1000);
+  try {
+    new PerformanceObserver(function (list) {
+      list.getEntries().forEach(function (en) { if (en.duration > 200) send({ t: 'long', ms: Math.round(en.duration) }); });
+    }).observe({ entryTypes: ['longtask'] });
+  } catch (e) { /* not supported */ }
+}());

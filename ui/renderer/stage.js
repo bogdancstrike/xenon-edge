@@ -102,20 +102,38 @@
     board.classList.toggle('canvas', W.isCanvas(page));
     board.style.gridTemplateColumns = `repeat(${grid.cols}, minmax(0, 1fr))`;
     board.style.gridTemplateRows = `repeat(${grid.rows}, minmax(0, 1fr))`;
+    // Tile elements are kept between renders (never moved in the DOM), so a
+    // plugin's iframe survives the redraw; z-index carries the layer order.
+    const prev = board._tileEls || new Map();
     const els = new Map();
-    const kids = [];
-    for (const t of (page && page.tiles) || []) {
-      const el = h('div', 'tile');
-      el.dataset.tile = t.id;
+    ((page && page.tiles) || []).forEach((t, i) => {
+      let el = prev.get(t.id);
+      if (!el || el.parentNode !== board) {
+        el = h('div', 'tile');
+        el.dataset.tile = t.id;
+        board.append(el);
+      }
       el.style.gridColumn = `${t.x + 1} / span ${t.w}`;
       el.style.gridRow = `${t.y + 1} / span ${t.h}`;
-      renderTileInto(el, t, { ...ctx, page });
+      el.style.zIndex = String(i + 1);
+      const def = W.registry[t.plugin];
+      const c = { ...ctx, page };
+      if (def && def.persistent) {
+        def.sync(el, t, c);
+      } else {
+        if (el._unmount) el._unmount();
+        renderTileInto(el, t, c);
+      }
       els.set(t.id, el);
-      kids.push(el);
+    });
+    for (const [id, el] of prev) {
+      if (!els.has(id)) { if (el._unmount) el._unmount(); el.remove(); }
     }
-    board.replaceChildren(...kids);
+    for (const kid of [...board.children]) if (!els.has(kid.dataset.tile)) kid.remove();
+    board._tileEls = els;
     return els;
   };
+  W.personalise = personalise;
   W.renderTile = renderTileInto;
 
   // The fastest refresh any tile on the page asks for (a running stopwatch).

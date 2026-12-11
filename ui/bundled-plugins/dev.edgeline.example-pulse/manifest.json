@@ -1,0 +1,24 @@
+{
+  "id": "dev.edgeline.example-pulse",
+  "name": "System Pulse (example plugin)",
+  "version": "1.0.0",
+  "api": "1",
+  "author": "EdgeLine",
+  "license": "GPL-3.0-or-later",
+  "description": "CPU, GPU and memory as three live rings with a one-minute history. Ships with EdgeLine as a working example of a plugin: copy its folder to start your own.",
+  "category": "system",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "size": { "min": [3, 2], "def": [6, 3], "max": [16, 6] },
+  "props": [
+    { "key": "title", "label": "Title", "type": "text", "default": "SYSTEM PULSE" },
+    { "key": "showGpu", "label": "Show GPU", "type": "bool", "default": true },
+    { "key": "history", "label": "History graph", "type": "bool", "default": true },
+    { "key": "warnAt", "label": "Warn above", "type": "range", "min": 50, "max": 100, "step": 5, "unit": "%", "default": 85 },
+    { "key": "ringColor", "label": "Ring colour", "type": "color", "default": "#ff5b1e" }
+  ],
+  "permissions": [
+    { "type": "topic", "name": "sensors" },
+    { "type": "storage" }
+  ]
+}

@@ -2,20 +2,20 @@
 
 ## 1. Research (first, 2 days)
 - [ ] 1.1 Read Elgato docs pages: Specification, iCUE Global Object, Device Object, Sensors/Media/Notifications Data Provider, File System Provider, Permissions, Local Storage, Controls. Write `docs/icue-api-map.md` mapping every symbol to an EdgeLine equivalent or "unsupported"
-- [ ] 1.2 Collect 5 or more real widgets as test fixtures (sensors-only, media, notifications, no-data, interactive). Check each licence permits local test use. Verify the `.icuewidget` container format
+- [~] 1.2 Fixtures: the owner's five widgets (`.icuewidget` = plain ZIP, verified) plus `ui/test/fixtures/icue-mini` (own, sensors + an unavailable provider). *A notifications widget is still missing.*
 
 ## 2. Importer
-- [ ] 2.1 Unpack and validate (manifest fields `id`, `name`, `version`, `supported_devices` containing `dashboard_lcd`, `required_plugins`, `permissions`, `interactive`)
-- [ ] 2.2 Generate an EdgeLine manifest wrapper: slots from the declared sizes, permissions mapped, props from the meta tags
-- [ ] 2.3 Compatibility report shown before install (AC-4b.2)
+- [x] 2.1 Unpack and validate (manifest fields `id`, `name`, `version`, `supported_devices` containing `dashboard_lcd`, `required_plugins`, `permissions`, `interactive`)
+- [x] 2.2 EdgeLine manifest generated: permissions mapped (url, plus topics/actions for the providers), props from the meta tags in group order
+- [x] 2.3 Compatibility report in the import sheet: each required provider available or not, platform warning (AC-4b.2)
 
 ## 3. Shim
-- [ ] 3.1 Property globals, `iCUE_initialized`, `icueEvents` dispatch, `uniqueId` per tile, `tr()`
-- [ ] 3.2 `localStorage` shim backed by TileStorage (namespaced per tile)
-- [ ] 3.3 Provider adapters: Sensorsdataprovider (from System Stats topics), Mediadataprovider (from Media topics), Notificationsprovider (from the notification watcher)
-- [ ] 3.4 Unsupported providers: `_initialized=false`, no `onInitialized` call
-- [ ] 3.5 Settings controls mapping: color, combobox, slider, switch, textfield, tab-buttons, media-selector (file picker through the portal), sensors-combobox
+- [x] 3.1 Property globals (with JS-expression defaults), `iCUE_initialized`, `icueEvents` dispatch, `uniqueId` per tile, `tr()` in markup and scripts
+- [x] 3.2 `localStorage` (and `sessionStorage`) shim backed by tile storage, preloaded so reads are synchronous
+- [~] 3.3 Provider adapters: Sensorsdataprovider and Mediadataprovider (Qt WebChannel shape: request ids, asyncResponse and change signals). *Notificationsprovider not yet.*
+- [x] 3.4 Unsupported providers: `_initialized=false`, no `onInitialized` call
+- [x] 3.5 Settings controls: color, combobox, slider, switch, textfield, tab-buttons, media-selector (picture picker), sensors-combobox (EdgeLine sensors)
 
 ## 4. Verification
-- [ ] 4.1 Fixture widgets render and update (AC-4b.1)
-- [ ] 4.2 Unsupported-provider widgets show their fallback (AC-4b.3)
+- [x] 4.1 Fixture widgets render and update on the panel: System Stats, Media and Audio, Mini Stats (AC-4b.1)
+- [x] 4.2 Unsupported-provider fixture shows its fallback, no script error (AC-4b.3)

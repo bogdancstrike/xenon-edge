@@ -560,3 +560,22 @@ body.preview { cursor: default; }
   position: absolute; left: 8%; right: 8%; bottom: 8%; padding: .5em .8em; border-radius: 10px; z-index: 2;
   background: rgba(20, 8, 8, .92); color: #ffd7d2; border: 1px solid #ff5b4e; font-size: clamp(11px, min(8cqh, 2.6cqw), 18px);
 }
+
+/* ------------------------------------------------------------ plugin tiles */
+.card.plugin-card { padding: 0; overflow: hidden; }
+.pf-frame { flex: 1; width: 100%; height: 100%; min-height: 0; border: 0; display: block; background: transparent; color-scheme: normal; }
+.pf-toast {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90%;
+  padding: 10px 18px; border-radius: 12px; background: rgba(0, 0, 0, .78); color: #fff;
+  font-size: 22px; pointer-events: none; animation: pf-in .18s ease-out;
+}
+.pf-busy {
+  position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 14px; padding: 16px; background: rgba(8, 9, 12, .86); color: #fff; font-size: 22px; text-align: center;
+}
+.pf-busy span { flex-basis: 100%; }
+.pf-busy button {
+  font: inherit; font-size: 20px; padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3);
+  background: rgba(255,255,255,.08); color: #fff;
+}
+@keyframes pf-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }

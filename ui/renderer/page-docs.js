@@ -145,6 +145,84 @@ const DOCS = [
     ],
   },
   {
+    id: 'plugins', icon: 'fa-solid fa-puzzle-piece', title: 'Plugins and iCUE widgets',
+    blocks: [
+      ['p', 'Plugins add widgets to the panel. Each one runs in its own sandbox: it cannot reach the network, your files or other plugins except through what you allow, and a plugin that hangs cannot freeze the panel.'],
+      ['h', 'Importing'],
+      ['ol', [
+        'Open Plugins in the sidebar (or Import plugin in the Dashboard\'s widget list).',
+        'Drop a file or folder on the import box, or use Choose a file… / Choose a folder…. Accepted: .edgeplugin packages, iCUE .icuewidget files, a .zip of either, or a plugin folder.',
+        'A sheet shows what the plugin is and every permission it asks for, each with a checkbox. Untick what you do not want to allow, then Install.',
+        'The plugin appears in the Dashboard\'s widget list under Plugins (n). Drag it onto a page like any widget; its settings show in the inspector.',
+      ]],
+      ['p', 'Importing a newer version of an installed plugin updates it; tiles and their settings are kept.'],
+      ['h', 'Permissions'],
+      ['dl', [
+        ['Read …', 'Live data: sensors, what is playing, notifications, busiest processes, panel pages, picture settings.'],
+        ['Control … / Switch …', 'Actions on your behalf: playback, page on the panel, picture, notifications, profiles, mode.'],
+        ['Connect to …', 'A web service (one domain, optionally one port). Requests go through EdgeLine, never from the tile directly.'],
+        ['Store a secret', 'A token kept encrypted with your keyring. The plugin can set, test and clear it, never read it back; EdgeLine adds it to requests for the plugin.'],
+        ['Keep data', 'Its own storage per tile (1 MB, or up to 50 MB if asked).'],
+      ]],
+      ['p', 'On the Plugins page, Permissions lists what each plugin may do: Revoke takes effect on its next request, Allow grants it. The switch turns a plugin off everywhere; Log shows its errors and anything it tried and was refused. Plugins that ship with EdgeLine can be turned off but not removed.'],
+      ['h', 'iCUE widgets'],
+      ['p', 'Widgets made for Corsair iCUE (the .icuewidget files of the Xeneon Edge widget store, or your own) run unchanged. EdgeLine gives them what iCUE would: their settings (as a form in the inspector, grouped like in iCUE), tr() translations, localStorage, and the Sensors and Media data providers, fed from EdgeLine\'s own sensors and MPRIS.'],
+      ['ul', [
+        'The import sheet lists the providers a widget needs and which exist on Linux. Others (FPS, Stream Deck, …) report themselves as unavailable, so the widget shows its own fallback.',
+        'A widget\'s url permissions (for example a companion service on localhost) are honoured as in iCUE. Widgets that depend on a Windows-only helper show their own "offline" state.',
+        'Sensor settings list EdgeLine\'s sensors: CPU package temperature, loads, GPU temperature, power, clock and fan, memory and disk.',
+      ]],
+      ['h', 'When a plugin misbehaves'],
+      ['p', 'If a plugin stops responding for five seconds, its tile shows "not responding" with Reload and Turn off plugin. The other tiles keep working: every plugin runs in its own process.'],
+    ],
+  },
+  {
+    id: 'plugin-dev', icon: 'fa-solid fa-code', title: 'Writing a plugin',
+    blocks: [
+      ['p', 'A plugin is a folder with a manifest.json and an HTML page. The page draws its tile however it likes (HTML, CSS, canvas, SVG) and gets everything else from window.edgeline. No build step and nothing to install.'],
+      ['h', 'Five-minute start'],
+      ['code', 'edgeline-plugin new ~/my-plugin --name "My Plugin"\nedgeline-plugin dev ~/my-plugin'],
+      ['ol', [
+        'new writes a working template (a CPU meter) with manifest.json, index.html, main.js, style.css and icon.svg.',
+        'dev links the folder into EdgeLine. Open Plugins, allow its permission once, then add it to a page from the Dashboard\'s widget list.',
+        'Edit and save: its tiles reload within a second. edgeline-plugin dev --off <id> removes the link.',
+        'edgeline-plugin validate checks the manifest and finds bridge calls your permissions do not cover; pack makes a .edgeplugin to share.',
+      ]],
+      ['p', 'The System Pulse example ships with EdgeLine (Plugins page) and is a complete plugin to copy.'],
+      ['h', 'manifest.json'],
+      ['code', '{\n  "id": "com.example.weather",      // a-z 0-9 . -, unique\n  "name": "Weather", "version": "1.0.0", "api": "1",\n  "author": "You", "description": "…", "category": "info",\n  "entry": "index.html", "icon": "icon.svg",\n  "size": { "min": [2, 2], "def": [4, 2], "max": [16, 6] },   // grid cells\n  "props": [\n    { "key": "city", "label": "City", "type": "text", "default": "Bucharest" },\n    { "key": "units", "label": "Units", "type": "select", "options": [["c", "Celsius"], ["f", "Fahrenheit"]], "default": "c" }\n  ],\n  "permissions": [\n    { "type": "url", "domain": "api.open-meteo.com" },\n    { "type": "topic", "name": "sensors" }\n  ]\n}'],
+      ['dl', [
+        ['props types', 'bool, select (options as [value, label] pairs), number and range (min, max, step, unit), text, textarea, color, image, sensor. Optional group puts settings under a heading. Keys starting with _ are reserved for tile looks.'],
+        ['size', 'Smallest, default and largest size in grid cells (16 × 6 on a full page). Canvas pages scale it.'],
+        ['category', 'system, media, productivity, social, gaming, dev, tools, info, controls or time.'],
+      ]],
+      ['h', 'window.edgeline'],
+      ['dl', [
+        ['edgeline.ready(cb)', 'Runs cb once the host has connected (also returns a promise).'],
+        ['props() / onProps(cb)', 'The tile\'s settings; cb runs at start and on every change in the editor.'],
+        ['subscribe(topic, cb)', 'Live data, about once a second. Returns an unsubscribe function. Topics: sensors, media, notifications, processes, pages, display. Needs a topic permission.'],
+        ['call(action, params)', 'media.control {action: playpause|next|previous}, pages.activate {id} or {step}, ddc.set {code, value}, notifications.clear, profiles.apply {name}, mode.toggle {mode}. Needs an action permission. Returns a promise.'],
+        ['fetch(url, init)', 'HTTP(S) through EdgeLine: {method, headers, body, secret}. Resolves {status, headers, body}; 2 MB cap, 15 s timeout. With secret: "name", EdgeLine adds Authorization: Bearer <secret> (or secretHeader / secretFormat).'],
+        ['storage.get/set/del/keys', 'Per-tile key-value storage, any JSON value.'],
+        ['secrets.set/has/clear', 'Store a token in the keyring. There is no get.'],
+        ['theme() / onTheme(cb)', 'The panel\'s colours: bg, card, text, text2, accent, line, muted, track, font. Also set as CSS variables --edgeline-<name>.'],
+        ['slot() / onSlot(cb)', 'Tile size: w and h in panel pixels, cols, rows, size S/M/L/XL, orientation.'],
+        ['visible(), isPreview()', 'Whether the tile is shown, and whether it is the editor\'s preview (do not act in a preview).'],
+        ['toast(msg), openExternal(url), log(level, msg)', 'A short message on the tile; open a web page after the user confirms; write to the plugin\'s log.'],
+      ]],
+      ['p', 'For the panel\'s look, link edgeline-plugin://kit/edgeline.css: it sets the font and colours from the theme and has .el-kicker, .el-value, .el-muted and .el-btn (touch-sized).'],
+      ['h', 'Sandbox rules'],
+      ['ul', [
+        'No direct network: fetch, WebSocket, WebRTC, remote images and fonts are blocked. Use edgeline.fetch with a url permission.',
+        'No access to the window around it, to other plugins, to cookies or to files outside its own folder; window.open is replaced by openExternal.',
+        'localStorage is not available to EdgeLine plugins (it is emulated for iCUE widgets); use edgeline.storage.',
+        'At most 50 requests a second per tile. Errors and refused requests appear in the plugin\'s log.',
+      ]],
+      ['h', 'Porting an iCUE widget'],
+      ['p', 'Usually nothing to do: import the .icuewidget or its folder. Its x-icue-property meta tags become settings, x-icue-groups become headings, and plugins.Sensorsdataprovider / Mediadataprovider work as in iCUE. To go further, add edgeline.* calls; EdgeLine sets window.edgeline in iCUE widgets too.'],
+    ],
+  },
+  {
     id: 'touch', icon: 'fa-solid fa-hand-pointer', title: 'Touch',
     blocks: [
       ['p', 'The Edge has a 10-point touch screen. Who receives a touch depends on what the panel shows.'],
@@ -255,6 +333,18 @@ PAGES.docs = (host) => {
     pageHead('Documentation', 'HOW EVERYTHING WORKS'),
     el('div', { class: 'doc-layout' }, toc, el('div', { class: 'doc-body' }, ...docsSections(shown))));
 };
+
+// Opens the Documentation page at one section (other pages link here).
+function docsGo(id) {
+  docsUi.section = id;
+  docsUi.query = '';
+  setTab('docs');
+  setTimeout(() => {
+    const t = document.querySelector(`#doc-${id}`);
+    if (t) t.scrollIntoView({ block: 'start' });
+    for (const b of document.querySelectorAll('.doc-toc-item')) b.classList.toggle('on', b.textContent === (DOCS.find((d) => d.id === id) || {}).title);
+  }, 60);
+}
 
 function docsTocItems(sections, host) {
   if (!sections.length) return [el('div', { class: 'doc-empty' }, 'Nothing matches.')];

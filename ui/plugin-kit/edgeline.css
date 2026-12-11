@@ -1,0 +1,22 @@
+/* EdgeLine plugin kit: a base look that follows the panel's skin.
+   The bridge sets --edgeline-* from the host theme (bg, card, text, text2,
+   accent, line, muted, track, font); link this from a plugin page with
+   <link rel="stylesheet" href="edgeline-plugin://kit/edgeline.css">. */
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  box-sizing: border-box; background: transparent; color: var(--edgeline-text, #e8eaed);
+  font-family: var(--edgeline-font, system-ui, sans-serif); font-size: 20px; -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+*, *::before, *::after { box-sizing: inherit; }
+.el-kicker { font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--edgeline-muted, #9aa0a6); }
+.el-muted { color: var(--edgeline-muted, #9aa0a6); }
+.el-accent { color: var(--edgeline-accent, #ff5b1e); }
+.el-value { font-size: 44px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.el-btn {
+  font: inherit; color: inherit; background: color-mix(in srgb, var(--edgeline-text, #fff) 8%, transparent);
+  border: 1px solid var(--edgeline-line, rgba(255,255,255,.12)); border-radius: 14px; padding: 12px 18px; min-height: 56px;
+}
+.el-btn:active { transform: scale(.97); background: color-mix(in srgb, var(--edgeline-accent, #ff5b1e) 25%, transparent); }
+.el-btn.primary { background: var(--edgeline-accent, #ff5b1e); border-color: transparent; color: #fff; }

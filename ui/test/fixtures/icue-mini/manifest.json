@@ -1,0 +1,13 @@
+{
+  "author": "EdgeLine tests",
+  "id": "com.example.icuemini",
+  "name": "tr('Mini Stats')",
+  "description": "A tiny iCUE-style widget used as a compatibility fixture.",
+  "version": "1.2.0",
+  "preview_icon": "resources/icon.svg",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd" }],
+  "interactive": true,
+  "required_plugins": ["widgetbuilder.sensorsdataprovider:Sensors:1.0", "widgetbuilder.fpsprovider:FPS:1.0"],
+  "permissions": [{ "type": "url", "domain": "localhost", "port": 47851 }]
+}

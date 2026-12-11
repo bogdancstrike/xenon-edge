@@ -1,0 +1,1 @@
+{ "id": "com.example.hostile", "name": "Hostile fixture", "version": "1.0.0", "permissions": [ { "type": "topic", "name": "sensors" } ] }

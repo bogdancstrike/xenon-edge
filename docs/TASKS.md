@@ -6,15 +6,16 @@ work stands.
 
 ## Where things stand
 
-- **Now:** between batches. Installed .deb in `build/` has everything up to the Launcher plugin.
+- **Now:** plugin host batch: build the .deb, install, verify the installed app, commit.
 - **Last done:** Launcher plugin (2e2197f); before it the dashboard batch: 43 widgets, layout
   editor (grid + canvas), page strip with deploy, template gallery, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** a real Alt+` keypress test needs an unlocked session. Real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** easy plugin import + "write a plugin" docs; Discord plugin (Sidekick /
-  My Discord Widget look, high priority); rich Settings page; widgets towards ~100; remake and
-  extend page templates (incl. canvas ones); then the remaining specs (touch doctor/record, M0 CI +
-  HARDWARE.md, M3 design-system rest, M4 plugin host, M5 plugins, M6).
+- **Next, in order:** Discord plugin (Sidekick / My Discord Widget look, high priority); rich
+  Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+  Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
+  (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
+  M5 plugins, M6).
 
 ## Owner requests (UI)
 
@@ -35,7 +36,9 @@ work stands.
 | Home page (first in the sidebar, default): general info, quick actions, status | done | `renderer/page-home.js`: greeting + clock + Show dashboard; 6 status tiles (Edge, picture control, touch, dashboard, auto brightness, agent) with a fix button when something is wrong; quick actions (dashboard, next page, edit layout, auto brightness, backlight presets); live machine glance; panel pages; profiles; help links |
 | Launcher plugin: apps, scripts, multi-launch, web + saved sites, very customisable | done | `ui/launcher.js` (main) + `widgets-launcher.js` (panel) + `page-dashboard-launcher.js` (editor). Kinds: app, website (default or chosen browser), script (+args, terminal), command, multi-launch (ordered, delay), folder (opens in place), EdgeLine action. Real app icons (icon theme lookup), site favicons from the site itself (cached 30 d), symbol/emoji/picture icons, per-button colour; tile layout grid/row/list/dock, 5 button styles, icon shape/size, labels. Bookmark import from Chrome-family + Firefox (snap/flatpak too). Safety: scripts/commands run only once approved on this machine (picking/typing in the editor approves; imported ones show Approve), second tap for scripts/commands/multi-launch. Tests: `ui/test/launcher.test.js`; end to end on the panel window (folder nav, two-tap command ran) |
 | ~100 widgets (goal raised from 30-40) | pending | 43 now; next batch after plugin import / Discord / Settings |
-| Easy plugin import + "how to write a plugin" in Documentation | pending | with M4 plugin host |
+| Easy plugin import + "how to write a plugin" in Documentation | done | Plugins page (sidebar): drop or choose a file/folder (.edgeplugin, iCUE .icuewidget, .zip, folder), review sheet with each permission as a checkbox, on/off, revoke, log, remove. Docs: "Plugins and iCUE widgets" + "Writing a plugin". SDK: `edgeline-plugin new/dev/validate/pack/install/list`, hot reload ~0.3 s |
+| Plugin host (M4 phase 1) | done | `ui/plugin-host/` (zip, manifest v1, registry), `ui/plugin-kit/` (bridge `window.edgeline`, iCUE shim, kit CSS), `renderer/plugin-frames.js`. Sandboxed out-of-process iframes, per-plugin CSP, grants checked in stage and main, secrets via safeStorage, storage with quotas, busy-plugin banner. Hostile fixture: 15/15 escapes blocked on the panel |
+| iCUE widget compatibility (M4b) | done (most) | owner's System Stats and Media and Audio import and render; settings, groups, tr(), localStorage, Sensors/Media providers, unavailable providers report fallback. Their Windows companion (localhost:47850) is not on Linux, so System Stats shows its own "waiting for companion": port the data side next (M5) |
 | Remake the predefined pages and add more (after all plugins/widgets are in) | pending | include canvas templates |
 | Pages easy to create, edit, flip through and deploy | done | page strip with live thumbnails, LIVE badge; editing a page no longer puts it on the panel; "Show on panel" / double-click deploys; PgUp/PgDn flips; New page card opens the gallery |
 | Sidebar: Dashboard second, after Home | done | |

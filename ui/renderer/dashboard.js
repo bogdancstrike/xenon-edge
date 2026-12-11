@@ -27,6 +27,23 @@ let tileEls = new Map();
 let previewPage = null;
 let previewWeather = {};
 
+// --------------------------------------------------------------- plugins
+
+// Requests from plugin tiles go to the main process; in the editor's preview
+// the window around it relays them.
+const PF = W.pluginFrames;
+const rpcWaits = new Map();
+let rpcNext = 1;
+PF.hostRpc = PREVIEW
+  ? (id, tile, op, args) => new Promise((resolve) => {
+    const rid = rpcNext++;
+    rpcWaits.set(rid, resolve);
+    parent.postMessage({ type: 'plugin-rpc', rid, id, tile, op, args }, '*');
+    setTimeout(() => { if (rpcWaits.has(rid)) { rpcWaits.delete(rid); resolve({ ok: false, error: 'timed out' }); } }, 20000);
+  })
+  : (id, tile, op, args) => api.pluginRpc(id, tile, op, args);
+PF.disable = PREVIEW ? null : (id) => api.pluginDisable(id);
+
 // --------------------------------------------------------------- weather
 
 // Fetched by the main process (the window's content policy allows no network)
@@ -183,6 +200,8 @@ async function start() {
     if (all.pages) pagesDoc = all.pages;
     W.kit.sample(sensors);
     ddc = await api.call('ddc.state').catch(() => null);
+    PF.setList(await api.pluginsList().catch(() => []));
+    PF.push({ sensors, pages: pagesDoc, ddc });
     await refreshProfiles();
     lastNeeds = '';
   } catch { /* the status handler will retry on reconnect */ }
@@ -204,7 +223,12 @@ if (PREVIEW) {
       if (m.profiles) profiles = m.profiles;
       if (m.weather) previewWeather = { ...previewWeather, ...m.weather };
       if (m.icons) previewIcons = { ...previewIcons, ...m.icons };
+      if (m.plugins) PF.setList(m.plugins);
+      PF.push({ sensors, pages: pagesDoc, ddc });
       render();
+    } else if (m.type === 'plugin-reply') {
+      const done = rpcWaits.get(m.rid);
+      if (done) { rpcWaits.delete(m.rid); done(m.result); }
     }
   });
   parent.postMessage({ type: 'preview-ready' }, '*');
@@ -213,14 +237,18 @@ if (PREVIEW) {
     if (msg.event === 'sensors') {
       sensors = msg.data;
       W.kit.sample(sensors);
+      PF.push({ sensors });
       render();
     } else if (msg.event === 'pages') {
       pagesDoc = msg.data;
+      PF.push({ pages: pagesDoc });
       render();
     } else if (msg.event === 'ddc') {
       ddc = msg.data;
+      PF.push({ ddc });
     }
   });
+  api.onPluginsChanged((list) => { PF.setList(list); render(); });
   api.onStatus((st) => {
     offline.classList.toggle('show', !st.connected);
     if (st.connected) start();
