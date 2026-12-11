@@ -1,0 +1,9 @@
+/* widgets-scenes: living tiles you can touch (rain on glass, aquarium, lava lamp).
+   SPDX-License-Identifier: GPL-3.0-or-later */
+.sc-card { position: relative; padding: 0 !important; overflow: hidden; background: #07090d; }
+.sc-card .sc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+.sc-card .sc-tag { position: absolute; left: clamp(10px, 2.4cqmin, 18px); bottom: clamp(8px, 2.2cqmin, 16px); z-index: 2; max-width: calc(100% - 24px);
+  padding: .3em .75em; border-radius: 999px; background: rgba(0, 0, 0, .42); backdrop-filter: blur(6px);
+  font: 500 clamp(12px, min(5.5cqh, 2.2cqw), 17px) 'IBM Plex Sans', system-ui, sans-serif; color: rgba(255, 255, 255, .9);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.sc-card .sc-tag:empty { display: none; }
