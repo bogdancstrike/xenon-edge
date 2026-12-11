@@ -124,6 +124,8 @@ private:
     // release are dropped too, so a palm that lands in the band cannot start
     // producing events halfway out of it.
     QSet<int> m_lockedContacts;
+    // The Edge's Mutter transform: touch the agent owns is turned to match.
+    int m_edgeTransform = 0;
     WindowInfo m_focused;
     // The profile that was active before a rule took over, so unfocusing can
     // put it back rather than leaving the panel wherever the last app left it.

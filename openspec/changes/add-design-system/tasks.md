@@ -26,7 +26,7 @@
 - [ ] 4.1 Long-press enters edit mode. Drag to move. Resize handles snap to allowed slots. Collision avoidance (AC-3.5) (partial: editor in the control window does drag, 8-way resize within widget min/max, collision refusal on grid pages, canvas pages with layers and smart guides; on-panel long-press edit mode not yet)
 - [x] 4.2 "+" palette listing installed plugins by category with slot previews (43 built-in widgets, 5 categories with counts, search, drag or click to add)
 - [x] 4.3 Undo and redo (20 steps). Changes persisted through `pages.set` (60 steps; conflict retry on a stale revision)
-- [ ] 4.4 Orientation switch (landscape or portrait) per page, with automatic re-flow of tiles (AC-3.10)
+- [x] 4.4 Portrait orientation (AC-3.10, AC-3.15, AC-3.16, AC-3.17): the agent reports the Edge's Mutter transform and turns owned touch with Mutter's own table (`core/TouchRotate.h`, unit tests); the panel window follows its screen and lays pages out for portrait automatically (`EdgeWidgets.portraitView`: reading order, area kept, widths snap to full/half/third, heights fill the panel, canvas groups and backgrounds kept together); Settings › Orientation (Automatic, Landscape, Portrait); the editor's Portrait view edits a page's own portrait layout (`page.portrait`, validated by the agent) with a reset to automatic; widgets and plugins told landscape-equivalent cells; every widget checked at four turned shapes. Verified on the Edge turned with Mutter's temporary config: detection, re-flow, a rotated tap pressing play/pause
 
 ## 5. Settings sync
 - [ ] 5.1 Schema-driven settings form shared by the tile sheet and the control window

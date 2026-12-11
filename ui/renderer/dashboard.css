@@ -962,3 +962,76 @@ body.input-locked:not(.injecting) .pf-frame { pointer-events: none; }
 [data-font="ubuntu"] .card { font-family: 'Ubuntu', 'Ubuntu Sans', var(--sans, system-ui), sans-serif; }
 [data-font="serif"] .card { font-family: 'Noto Serif', 'DejaVu Serif', Georgia, serif; }
 [data-font="mono"] .card { font-family: var(--mono, 'IBM Plex Mono'), monospace; }
+
+/* The Edge turned to portrait: the same board, tall. */
+#board.portrait { width: 720px; height: 2560px; padding: 26px 22px; }
+#board.portrait.canvas { padding: 0; }
+
+/* ---------------------------------------------------- squarer and tall tiles
+   A turned panel (and canvas pages) give widgets shapes the strip rarely
+   does: near-square halves, tall columns. These keep every widget inside its
+   card at those shapes (checked by drawing each one at each shape). */
+
+/* Round things sized by height alone ran out of narrow cards. */
+.w-coin .coin { height: min(56%, 78cqw); }
+.w-breathe .ball { height: min(92%, 92cqw); }
+.w-eight .ball8 { height: min(86%, 86cqw); }
+.w-trackcard .cover { height: min(66%, 82cqw); }
+.ring svg { height: 92%; max-width: 92%; }
+
+/* Now playing: cover and words on top, buttons underneath. */
+@container (aspect-ratio < 2.4) {
+  .w-media { flex-wrap: wrap; align-content: center; row-gap: clamp(8px, 4cqh, 22px); }
+  .w-media .art { height: auto; width: min(34cqw, 44cqh); }
+  .w-media .body { flex: 1 1 0; }
+  .w-media .ctl { flex: 1 0 100%; justify-content: center; }
+  .w-media .btn { width: clamp(36px, min(14cqh, 18cqw), 76px); }
+}
+@container (aspect-ratio < 0.9) {
+  .w-media { flex-direction: column; flex-wrap: nowrap; justify-content: center; text-align: center; }
+  .w-media .art { width: min(70cqw, 46cqh); }
+  .w-media .body { flex: none; width: 100%; align-items: center; }
+  .w-media .ctl { flex: none; }
+}
+
+/* Page switcher: smaller pills on a wide, short strip. */
+.w-pages .pill { font-size: clamp(12px, min(14cqh, 3cqw), 26px); }
+
+/* Weather: fewer forecast days when narrow, stacked when tall. */
+@container (max-width: 440px) { .w-weather .day:nth-child(n+3) { display: none; } }
+@container (aspect-ratio < 0.8) {
+  .w-weather .now { flex-direction: column; justify-content: center; text-align: center; }
+  .w-weather .days { flex-direction: column; }
+  .w-weather .day:nth-child(n+3) { display: flex; }
+}
+
+/* Moon: picture above the words in squarish and tall cards. */
+@container (aspect-ratio < 1.5) {
+  .w-moon { flex-direction: column; justify-content: center; text-align: center; gap: 3cqh; }
+  .w-moon .pic { height: auto; width: min(62cqw, 52cqh); }
+  .w-moon .info { align-items: center; }
+}
+
+/* Two-line graphs and sparklines: their numbers wrap in narrow cards. */
+@container (max-width: 360px) {
+  .w-dual .pair { flex-wrap: wrap; white-space: normal; row-gap: .1em; gap: .1em .6em; }
+  .w-sparks .srow { grid-template-columns: 3.4em 1fr 3.8em; gap: .4em; }
+  .w-sparks .v { font-size: clamp(10px, .5em, 16px); }
+  .w-crypto .mrow, .w-fx .mrow { grid-template-columns: 1fr auto; }
+  .w-crypto .mrow > :nth-child(2), .w-fx .mrow > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+}
+/* GitHub repo: two by two numbers in narrow cards. */
+@container (max-width: 460px) {
+  .w-gh .nums { grid-template-columns: repeat(2, 1fr); align-content: end; }
+  .w-gh .cell b { font-size: min(12cqh, 9cqw); }
+}
+@container (max-width: 460px) {
+  .w-gh .desc { -webkit-line-clamp: 1; }
+  .w-gh .nums { gap: .2em .5em; }
+  .w-gh .cell .kicker { font-size: clamp(9px, 3cqw, 13px); }
+}
+@container (max-width: 460px) and (max-height: 360px) { .w-gh .desc { display: none; } }
+@container (aspect-ratio < 0.6) { .w-trackprog .times { font-size: min(10cqh, 7cqw); } }
+.w-gh .head { min-width: 0; }
+.w-gh .head .kicker { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (aspect-ratio < 0.6) { .w-trackprog .kicker { font-size: clamp(9px, 4cqw, 13px); } }

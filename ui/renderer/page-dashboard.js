@@ -34,11 +34,17 @@ const ed = {
 
 const edClone = (o) => JSON.parse(JSON.stringify(o));
 const edBump = () => { ed.v += 1; };
-function edPage() {
+// The page as stored (always landscape).
+function edStored() {
   if (!ed.doc) return null;
   // The page being edited need not be the one on the panel: pages are edited
   // in place and deployed with "Show on panel".
   return ed.doc.pages.find((p) => p.id === ed.editId) || ed.doc.pages.find((p) => p.id === ed.doc.active) || ed.doc.pages[0] || null;
+}
+// The page as edited: in the Portrait view, its portrait layout.
+function edPage() {
+  const p = edStored();
+  return p && ed.portrait ? EW.portraitView(p) : p;
 }
 const edTile = () => { const p = edPage(); return p && p.tiles.find((t) => t.id === ed.sel); };
 
@@ -140,10 +146,23 @@ function edReplace(target, source) {
 
 function edMutPage(fn) {
   return edCommit((doc) => {
-    const id = edPage() ? edPage().id : doc.active;
+    const id = edStored() ? edStored().id : doc.active;
     const p = doc.pages.find((x) => x.id === id);
     if (!p) return false;
-    return fn(p, doc);
+    if (!ed.portrait) return fn(p, doc);
+    // Portrait view: the change is made to the turned layout, then written
+    // back (places into page.portrait, settings into the tiles).
+    const view = EW.portraitView(p);
+    const r = fn(view, doc);
+    if (r === false) return false;
+    for (const k of Object.keys(view)) {
+      if (!['grid', 'tiles', 'hidden', '_portrait', 'portrait'].includes(k)) p[k] = view[k];
+    }
+    if (!EW.writePortrait(p, view)) {
+      ed.error = 'There is no room for that widget on the landscape layout of this page.';
+      return false;
+    }
+    return r;
   });
 }
 
@@ -157,8 +176,8 @@ function edMutTile(id, fn) {
 
 // --------------------------------------------------------------- geometry
 
-const AB = EW.ARTBOARD;
 function edGeom(page, widthPx) {
+  const AB = EW.artboardOf(page);
   const k = widthPx / AB.w;
   const { cols, rows } = page.grid;
   const canvas = EW.isCanvas(page);
@@ -597,7 +616,7 @@ document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (e.key === 'PageDown' || e.key === 'PageUp') {
     e.preventDefault();
-    const i = ed.doc.pages.indexOf(edPage());
+    const i = ed.doc.pages.indexOf(edStored());
     const n = ed.doc.pages.length;
     edSelectPage(ed.doc.pages[(i + (e.key === 'PageDown' ? 1 : -1) + n) % n].id);
     return;
@@ -714,7 +733,7 @@ async function edDeploy(id) {
 
 function edPagesBar() {
   const doc = ed.doc;
-  const page = edPage();
+  const page = edStored();
   const idx = doc.pages.indexOf(page);
   const live = page.id === doc.active;
   const move = (d) => edCommit((x) => {
@@ -803,7 +822,9 @@ function edPageSettings() {
     edMutPage((p) => { p.grid = next; });
   };
   const colors = page.colors || {};
+  const turned = !!ed.portrait;
   return el('div', { class: 'ed-settings' },
+    edOrientField(page),
     el('label', { class: 'ed-field' }, el('span', {}, 'Name'),
       el('input', {
         class: 'input', value: page.name, maxlength: 32,
@@ -823,13 +844,15 @@ function edPageSettings() {
               onchange: (e) => edMutPage((p) => { p.colors = { ...(p.colors || {}), [k]: e.target.value }; }),
             }), label))))
       : null,
-    el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
+    turned ? el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
+      el('span', { class: 'ed-dim' }, `${EW.isCanvas(page) ? 'Canvas' : 'Grid'}, turned. The layout type and grid size are set in the Landscape view.`)) : null,
+    turned ? null : el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
       el('div', { class: 'seg' },
         el('button', { class: `seg-btn${EW.isCanvas(page) ? '' : ' on'}`, title: 'Tiles snap to cells with even gutters',
           onclick: () => edSetLayout('grid') }, icon('fa-solid fa-table-cells-large', 'margin-right:6px'), 'Grid'),
         el('button', { class: `seg-btn${EW.isCanvas(page) ? ' on' : ''}`, title: 'Place and size tiles freely; tiles may overlap',
           onclick: () => edSetLayout('canvas') }, icon('fa-solid fa-object-group', 'margin-right:6px'), 'Canvas'))),
-    EW.isCanvas(page)
+    turned && !EW.isCanvas(page) ? null : EW.isCanvas(page)
       ? el('div', { class: 'ed-field' }, el('span', {}, 'Snap'),
           el('div', { class: 'ed-inline' },
             el('select', { class: 'input', onchange: (e) => { edPrefs.snap = Number(e.target.value); edSavePrefs(); edBump(); render(); } },
@@ -846,6 +869,29 @@ function edPageSettings() {
           ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))))),
     edInputLockField(page),
     edLookFields(page));
+}
+
+// Landscape or Portrait view of the page. Portrait is how the page looks with
+// the Edge turned: laid out automatically until you move something, then the
+// page keeps its own portrait layout (Reset goes back to automatic).
+function edOrientField(page) {
+  const stored = edStored();
+  const own = !!(stored && stored.portrait);
+  const hidden = ed.portrait && page.hidden ? page.hidden.length : 0;
+  const pick = (v) => { ed.portrait = v; ed.orientManual = true; ed.sel = ''; edBump(); render(); };
+  return el('div', { class: 'ed-field' }, el('span', {}, 'View'),
+    el('div', { class: 'ed-inline' },
+      el('div', { class: 'seg' },
+        el('button', { class: `seg-btn${ed.portrait ? '' : ' on'}`, title: 'The Edge as it comes: wide', onclick: () => pick(false) },
+          icon('fa-solid fa-mobile-screen fa-rotate-90', 'margin-right:6px'), 'Landscape'),
+        el('button', { class: `seg-btn${ed.portrait ? ' on' : ''}`, title: 'The Edge turned upright (Settings › Displays › Orientation)', onclick: () => pick(true) },
+          icon('fa-solid fa-mobile-screen', 'margin-right:6px'), 'Portrait')),
+      ed.portrait ? el('span', { class: 'ed-dim' }, own ? 'Your own portrait layout' : 'Laid out automatically; move or resize a tile to make it yours') : null,
+      ed.portrait && own ? el('button', {
+        class: 'btn btn-small', title: 'Forget this page\'s portrait layout and lay it out automatically again',
+        onclick: () => edCommit((doc) => { const p = doc.pages.find((x) => x.id === stored.id); if (!p || !p.portrait) return false; delete p.portrait; }),
+      }, icon('fa-solid fa-rotate-left', 'margin-right:6px'), 'Automatic') : null,
+      hidden ? el('span', { class: 'ed-warn-chip' }, icon('fa-solid fa-eye-slash', 'margin-right:5px'), `${hidden} widget${hidden === 1 ? '' : 's'} did not fit`) : null));
 }
 
 // Page appearance: how every card on this page looks (M3).
@@ -1386,13 +1432,31 @@ function edRebuild(only) {
   }
   if (want('sources')) fill(p.sources, gpuPickerCard(), netPickerCard());
   if (want('gallery')) fill(p.gallery, edGallery());
+  const stage = ed.root.querySelector('.ed-stage');
+  if (stage) stage.classList.toggle('portrait', !!ed.portrait);
   if (!only) { edDrawOverlay(); edSyncPreview(true); }
 }
+
+// The panel turned (or was turned back): follow it, unless a view was picked.
+if (api.onPanelOrientation) api.onPanelOrientation((o) => {
+  if (ed.orientManual) return;
+  ed.portrait = o === 'portrait';
+  ed.sel = '';
+  edBump();
+  if (state.tab === 'dashboard') render();
+});
 
 PAGES.dashboard = (host) => {
   if (!ed.root) edBuild();
   if (host.firstChild !== ed.root) fill(host, ed.root);
   if (!ed.doc) edLoad();
+  if (!ed.orientLoaded) {
+    // Start in the view the panel is in (portrait when the Edge is turned).
+    ed.orientLoaded = true;
+    api.dashboardState().then((s) => {
+      if (!ed.orientManual && s.orientation) { ed.portrait = s.orientation === 'portrait'; edBump(); render(); }
+    }).catch(() => { ed.orientLoaded = false; });
+  }
   if (!ed.openLoaded) {
     ed.openLoaded = true;
     api.dashboardState().then((s) => { ed.open = s.open; edBump(); render(); }).catch(() => { ed.openLoaded = false; });

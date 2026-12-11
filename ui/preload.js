@@ -44,6 +44,9 @@ contextBridge.exposeInMainWorld('edgeline', {
   bookmarksRead: (id) => ipcRenderer.invoke('bookmarks-read', id),
   shortcutSet: (on) => ipcRenderer.invoke('shortcut-set', on),
   dashboardState: () => ipcRenderer.invoke('dashboard-state'),
+  // The panel says which way it is laid out; the control window hears it.
+  panelOrientation: (o) => ipcRenderer.send('panel-orientation', o),
+  onPanelOrientation: (cb) => ipcRenderer.on('panel-orientation', (_e, v) => cb(v)),
   dashboardLayout: (layout) => ipcRenderer.invoke('dashboard-layout', layout),
   openCalibration: () => ipcRenderer.invoke('open-calibration'),
   closeCalibration: () => ipcRenderer.invoke('close-calibration'),

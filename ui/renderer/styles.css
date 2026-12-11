@@ -785,3 +785,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   border-radius: 10px; padding: 10px; margin: 8px 0 0; user-select: text; }
 .ed-inspector .svc-card, #edInspector .svc-card { margin: 4px 0 6px; }
 .ed-inspector .svc-card .dc-row { flex-wrap: wrap; }
+
+/* Dashboard editor: the Portrait view of a page. */
+.ed-stage.portrait { aspect-ratio: 720 / 2560; width: auto; height: min(78vh, 1100px); margin: 0 auto; }
+.ed-warn-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+  background: color-mix(in srgb, #ffb020 16%, transparent); color: #ffcf70; border: 1px solid color-mix(in srgb, #ffb020 40%, transparent); }

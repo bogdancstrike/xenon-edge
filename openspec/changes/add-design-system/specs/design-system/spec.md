@@ -43,8 +43,23 @@ Every interactive kit component SHALL present a hit area of at least 80 x 80 px 
 Plugins SHALL declare the slot sizes (S, M, L, XL) they support for landscape and portrait. The host SHALL tell each tile its current slot and orientation and SHALL only allow placements the plugin supports.
 
 #### Scenario: AC-3.10 Portrait page
-- **WHEN** a page is switched to portrait for a vertically mounted Edge
-- **THEN** tiles re-flow into the 4 x 16 grid using their portrait layouts and remain operable by touch
+- **WHEN** the Edge is turned to portrait (Settings › Displays › Orientation) while the dashboard shows
+- **THEN** within two seconds the panel window takes the turned shape and every tile of the page re-flows into the turned grid (16 x 6 becomes 6 x 16), in reading order, none left out, and stays operable by touch
+
+### Requirement: Portrait orientation
+The system SHALL detect the panel's orientation from its screen (or a setting: Automatic, Landscape, Portrait), SHALL lay every page out for it without the user editing anything, SHALL let a page keep its own portrait layout, and SHALL turn touch with the screen.
+
+#### Scenario: AC-3.15 Touch turns with the screen
+- **WHEN** the Edge is turned a quarter turn and a finger taps a button
+- **THEN** the agent maps the contact through the same transform Mutter uses, and the button under the finger is pressed
+
+#### Scenario: AC-3.16 Own portrait layout
+- **WHEN** the user moves a tile in the editor's Portrait view
+- **THEN** the page keeps that portrait place (page.portrait) while its landscape layout is unchanged, and Automatic forgets it again
+
+#### Scenario: AC-3.17 Widgets fit turned shapes
+- **WHEN** any built-in widget is drawn at the strip, half, big and tall shapes a turned panel produces
+- **THEN** nothing in it is cut off by its card (scrolling text excepted)
 
 ### Requirement: On-screen keyboard
 The host SHALL provide an on-screen keyboard overlay for text entry in plugins. It SHALL support Romanian diacritics, and the entered text SHALL be delivered to the plugin only when submitted.

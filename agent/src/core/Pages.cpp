@@ -153,6 +153,36 @@ bool validate(const QJsonObject& doc, QString* error)
         }
     }
 
+    // A page's own portrait layout (the editor's Portrait view): where each
+    // tile sits when the Edge is turned. Optional; tiles it leaves out are
+    // placed automatically, so only its shape is checked here.
+    for (int i = 0; i < pagesArr.size(); ++i) {
+        const QJsonObject p = pagesArr.at(i).toObject();
+        if (!p.contains(QStringLiteral("portrait")) || p.value(QStringLiteral("portrait")).isNull())
+            continue;
+        const QString label = QStringLiteral("page %1").arg(p.value(QStringLiteral("id")).toString());
+        if (!p.value(QStringLiteral("portrait")).isObject())
+            return fail(QStringLiteral("%1: portrait must be an object").arg(label));
+        const QJsonObject po = p.value(QStringLiteral("portrait")).toObject();
+        const QJsonObject g = po.value(QStringLiteral("grid")).toObject();
+        const int pc = g.value(QStringLiteral("cols")).toInt(), pr = g.value(QStringLiteral("rows")).toInt();
+        if (pc < 1 || pr < 1 || pc > kCanvasRows || pr > kCanvasCols)
+            return fail(QStringLiteral("%1: the portrait grid is out of range").arg(label));
+        if (!po.value(QStringLiteral("tiles")).isObject())
+            return fail(QStringLiteral("%1: portrait tiles must be an object").arg(label));
+        const QJsonObject pt = po.value(QStringLiteral("tiles")).toObject();
+        for (auto it = pt.begin(); it != pt.end(); ++it) {
+            const QJsonObject r = it.value().toObject();
+            for (const char* k : { "x", "y", "w", "h" })
+                if (!isInt(r.value(QLatin1String(k))))
+                    return fail(QStringLiteral("%1: portrait place of %2 has no whole-number %3").arg(label, it.key(), QLatin1String(k)));
+            const int x = r.value(QStringLiteral("x")).toInt(), y = r.value(QStringLiteral("y")).toInt();
+            const int w = r.value(QStringLiteral("w")).toInt(), h = r.value(QStringLiteral("h")).toInt();
+            if (x < 0 || y < 0 || w < 1 || h < 1 || x + w > pc || y + h > pr)
+                return fail(QStringLiteral("%1: portrait place of %2 does not fit").arg(label, it.key()));
+        }
+    }
+
     // Profiles: structure only. Page ids that no longer exist are dropped by
     // normalise(), so deleting a page never makes the document invalid.
     if (doc.contains(QStringLiteral("profiles"))) {

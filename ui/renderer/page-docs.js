@@ -274,6 +274,19 @@ const DOCS = [
     ],
   },
   {
+    id: 'portrait', icon: 'fa-solid fa-mobile-screen', title: 'Portrait: the Edge turned upright',
+    blocks: [
+      ['p', 'Mount the Edge upright and turn it in GNOME: Settings › Displays › pick the XENEON EDGE › Orientation (Portrait Left or Portrait Right). The dashboard notices within a second or two.'],
+      ['dl', [
+        ['Pages', 'Every page is laid out again for the tall panel: tiles keep their reading order (left to right becomes top to bottom) and roughly their size, narrow ones pair up side by side, and the page fills the screen. A canvas page keeps tiles laid over a colour block together.'],
+        ['Touch', 'Touch turns with the screen, the same way GNOME turns it in Desktop mode, so a tap lands under your finger.'],
+        ['Your own portrait layout', 'In the Dashboard editor choose View › Portrait (it opens there on its own while the Edge is turned). Move or resize a tile and the page keeps that portrait layout; its landscape layout does not change. Automatic forgets it again. Widgets added in the Portrait view also get a place on the landscape layout.'],
+        ['Fixed orientation', 'Settings › Dashboard on the panel › Orientation: Automatic follows the screen; Landscape or Portrait fixes it, for example for a dashboard in a window.'],
+      ]],
+      ['p', 'Widgets and plugins are told the size of their tile, so they pick a layout that fits it (the music players and Slack have a tall layout of their own). A widget that did not fit anywhere is listed in the editor as "did not fit"; give it room in the Portrait view or remove another tile.'],
+    ],
+  },
+  {
     id: 'monitors', icon: 'fa-solid fa-display', title: 'Without a XENEON EDGE (ordinary monitors)',
     blocks: [
       ['p', 'Everything except the Edge\'s own touch works on any setup. With no Edge connected, the dashboard opens as a normal window on your main screen; Settings › Dashboard screen chooses something else.'],

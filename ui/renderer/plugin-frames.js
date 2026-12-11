@@ -157,13 +157,21 @@
     };
   }
 
+  // The tile's size for the plugin: pixels, landscape-grid cells (on a canvas
+  // or a turned panel, the equivalent of its pixels), a size class, and its
+  // shape. panel says whether the whole panel is turned.
   function slotOf(tile, page) {
-    const r = page && W.tileRect ? W.tileRect(page, tile) : null;
-    const w = r ? Math.round(r.w) : 0;
-    const hh = r ? Math.round(r.h) : 0;
-    const area = tile.w * tile.h;
+    const info = page && W.tileInfo ? W.tileInfo(tile, page) : { w: tile.w, h: tile.h, px: null };
+    const r = info.px;
+    const w = r ? Math.round(r.width) : 0;
+    const hh = r ? Math.round(r.height) : 0;
+    const area = info.w * info.h;
     const size = area <= 8 ? 'S' : area <= 24 ? 'M' : area <= 48 ? 'L' : 'XL';
-    return { w, h: hh, cols: tile.w, rows: tile.h, size, orientation: w >= hh ? 'landscape' : 'portrait' };
+    return {
+      w, h: hh, cols: info.w, rows: info.h, size,
+      orientation: w >= hh ? 'landscape' : 'portrait',
+      panel: page && page._portrait ? 'portrait' : 'landscape',
+    };
   }
 
   function granted(m, key) { return !!(m.grants && m.grants[key]); }

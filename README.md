@@ -44,6 +44,7 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
 **Xenon-Edge fixes all of that, then puts something worth looking at on the strip.** And because a live dashboard is useful on any screen, it works without an Edge too: on a small bar display, a second monitor, a strip of your main monitor, or in a window.
 
 - 🧩 **Your panel, your way.** Drag, drop and resize widgets on a snapping grid or a free canvas.
+- 🔄 **Landscape or portrait.** Turn the Edge upright and every page re-lays itself out for it, touch included.
 - ✋ **Real touch.** Ten-finger multi-touch, gestures and a palm-rejection zone, with no driver to install.
 - 🔌 **Plugins.** Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks (to-dos, notes, sticky notes), a launcher, and Corsair iCUE widgets running unchanged. Touch works inside every plugin.
 - 🐾 **A little life.** Sixteen animated pets with big personalities live on your dashboard.
@@ -59,6 +60,7 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
   - [Picture](#picture)
   - [Plugins](#plugins)
   - [Pet](#pet)
+  - [Portrait](#portrait)
   - [Any monitor](#any-monitor)
   - [Settings and documentation](#settings-and-documentation)
 - [Install](#install)
@@ -236,6 +238,22 @@ A little companion that lives on your dashboard. It comes out when the dashboard
 | <img src="docs/screenshots/pet-mira-rainbow.png" alt="Mira's rainbow"> | <img src="docs/screenshots/pet-pixel-zoomies.png" alt="Pixel's zoomies"> |
 
 <img src="docs/screenshots/control-pet.png" alt="Pet page" width="100%">
+
+### Portrait
+
+Mount the Edge upright, set **Settings › Displays › Orientation** in GNOME, and the dashboard follows within a second or two:
+
+- **Every page is laid out again for the tall panel.** Tiles keep their reading order and roughly their size, pair up side by side when they are narrow, and fill the screen. Nothing to redo by hand. Canvas pages keep their layered groups (glass tiles over a colour block) together.
+- **Touch turns with the screen**, using the same transform GNOME uses, so a tap lands where your finger is.
+- **Make a page's portrait layout your own** in the editor's *Portrait* view: move and resize tiles there and the landscape layout stays as it was. *Automatic* goes back to the automatic layout.
+- **Widgets and plugins adapt** to the taller and squarer shapes (every built-in widget is checked at the shapes a turned panel produces).
+- **Settings › Dashboard on the panel › Orientation** can also fix Landscape or Portrait, which is handy for a dashboard in a window.
+
+<img src="docs/screenshots/panel-portrait-templates.png" alt="Five page templates on a portrait Edge" width="100%">
+
+| **Portrait view in the editor** |
+| --- |
+| <img src="docs/screenshots/editor-portrait-view.png" alt="The editor's Portrait view" width="100%"> |
 
 ### Any monitor
 

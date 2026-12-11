@@ -9,6 +9,8 @@ const APP_PREFS_DEFAULTS = Object.freeze({
   startMode: '', lastDashboard: false,
   rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55,
   pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40,
+  // The panel's orientation: 'auto' (follow the screen), 'landscape' or 'portrait'.
+  panelOrientation: 'auto',
 });
 
 function clampNum(v, lo, hi) {
@@ -31,6 +33,7 @@ const RULES = {
   closeAction: (v) => (v === 'quit' || v === 'tray' ? v : undefined),
   startMode: (v) => (['desktop', 'dashboard', 'last'].includes(v) ? v : undefined),
   startPage: (v) => (/^[a-z]{2,20}$/.test(String(v)) ? String(v) : undefined),
+  panelOrientation: (v) => (['auto', 'landscape', 'portrait'].includes(v) ? v : undefined),
   nightFrom: hhmm,
   nightTo: hhmm,
 };

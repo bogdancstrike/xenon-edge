@@ -2,6 +2,7 @@
 #include "agent/Api.h"
 
 #include "agent/AutoBrightness.h"
+#include "core/TouchRotate.h"
 
 #include <QProcess>
 #include <QSettings>
@@ -173,6 +174,7 @@ void Api::wireSignals()
 {
     connect(m_rpc, &RpcServer::clientGone, this, &Api::onClientGone);
     connect(m_edge, &EdgeLocator::changed, this, [this](const QJsonObject& s) {
+        m_edgeTransform = s.value(QStringLiteral("transform")).toInt();
         m_rpc->broadcast(QStringLiteral("display.edge"), s);
     });
 
@@ -1008,6 +1010,8 @@ bool Api::applyProfile(const QString& name, QJsonObject& result, QString& error)
 void Api::onTouchPoint(int id, int phase, double nx, double ny, qint64 tMs)
 {
     static const char* kPhase[] = { "begin", "update", "end" };
+    // Native panel coordinates to the screen as it is turned (portrait Edge).
+    touchrot::toScreen(m_edgeTransform, nx, ny);
     const bool begin = phase == 0;
     const bool end = phase == 2;
     const bool owned = agentOwnsTouch();

@@ -265,6 +265,11 @@ target_link_libraries(edgeline_mtdecoder_tests PRIVATE edgeline_logic)
 target_include_directories(edgeline_mtdecoder_tests PRIVATE tests)
 add_test(NAME mtdecoder COMMAND edgeline_mtdecoder_tests)
 
+add_executable(edgeline_touchrotate_tests tests/test_touchrotate.cpp)
+target_link_libraries(edgeline_touchrotate_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_touchrotate_tests PRIVATE tests)
+add_test(NAME touchrotate COMMAND edgeline_touchrotate_tests)
+
 add_executable(edgeline_grabpolicy_tests tests/test_grabpolicy.cpp)
 target_link_libraries(edgeline_grabpolicy_tests PRIVATE edgeline_logic)
 target_include_directories(edgeline_grabpolicy_tests PRIVATE tests)

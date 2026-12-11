@@ -7,8 +7,14 @@
   'use strict';
   const W = root.EdgeWidgets;
   const { h } = W.kit;
+  const HEX = /^#[0-9a-fA-F]{6}$/;
 
   W.ARTBOARD = { w: 2560, h: 720, padX: 26, padY: 22, gap: 14 };
+  // The Edge turned a quarter (Settings › Displays › Orientation): the same
+  // panel, tall. Cells keep their shape, so a page's grid is simply turned.
+  W.PORTRAIT = { w: 720, h: 2560, padX: 22, padY: 26, gap: 14 };
+  // Pages are stored landscape; a portrait view of one carries _portrait.
+  W.artboardOf = (page) => (page && page._portrait ? W.PORTRAIT : W.ARTBOARD);
 
   // Swatches for pickers; the full token sets live in widgets.css.
   W.SKINS = [
@@ -87,6 +93,18 @@
     return n;
   };
 
+  // What a widget is told about its tile. On a canvas or a portrait page the
+  // cell counts are the landscape-grid equivalent of its size in pixels.
+  function tileInfo(tile, page) {
+    const px = page ? W.tileRect(page, tile) : null;
+    if (px && (page._portrait || W.isCanvas(page))) {
+      const e = W.equivCells(px);
+      return { id: tile.id, w: e.w, h: e.h, px, portrait: !!page._portrait };
+    }
+    return { id: tile.id, w: tile.w, h: tile.h, px };
+  }
+  W.tileInfo = tileInfo;
+
   function renderTileInto(tileEl, rawTile, ctx) {
     const tile = W.resolveTile(rawTile);
     const def = W.registry[tile.plugin];
@@ -97,7 +115,7 @@
       try {
         def.render(card, {
           ...ctx,
-          tile: { id: tile.id, w: tile.w, h: tile.h, px: ctx.page ? W.tileRect(ctx.page, tile) : null },
+          tile: tileInfo(tile, ctx.page),
           props: W.propsOf(def, tile.props),
           act: (kind, payload) => ctx.act(kind, payload, tile),
           rerender: () => renderTileInto(tileEl, rawTile, ctx),
@@ -158,6 +176,7 @@
   W.renderPage = function renderPage(board, page, ctx) {
     const grid = (page && page.grid) || { cols: 16, rows: 6 };
     board.classList.toggle('canvas', W.isCanvas(page));
+    board.classList.toggle('portrait', !!(page && page._portrait));
     W.applyLook(board, page);
     board.style.gridTemplateColumns = `repeat(${grid.cols}, minmax(0, 1fr))`;
     board.style.gridTemplateRows = `repeat(${grid.rows}, minmax(0, 1fr))`;
@@ -177,11 +196,16 @@
       el.style.zIndex = String(i + 1);
       const def = W.registry[t.plugin];
       const c = { ...ctx, page };
-      if (def && def.persistent) {
-        def.sync(el, t, c);
-      } else {
-        if (el._unmount) el._unmount();
-        renderTileInto(el, t, c);
+      // One tile failing must not take the page down with it.
+      try {
+        if (def && def.persistent) {
+          def.sync(el, t, c);
+        } else {
+          if (el._unmount) el._unmount();
+          renderTileInto(el, t, c);
+        }
+      } catch (err) {
+        el.replaceChildren(h('div', 'card', h('div', 'why', `could not draw: ${err.message}`)));
       }
       els.set(t.id, el);
     });
@@ -226,7 +250,7 @@
       const u = W.CANVAS.unit;
       return { left: t.x * u, top: t.y * u, width: t.w * u, height: t.h * u };
     }
-    const A = W.ARTBOARD;
+    const A = W.artboardOf(page);
     const { cols, rows } = page.grid;
     const cw = (A.w - 2 * A.padX - (cols - 1) * A.gap) / cols;
     const ch = (A.h - 2 * A.padY - (rows - 1) * A.gap) / rows;
@@ -248,7 +272,7 @@
       return [Math.round(r.width / W.CANVAS.unit), Math.round(r.height / W.CANVAS.unit)];
     };
     const min = conv(lim.min).map((v) => Math.max(6, Math.round(v * 0.75)));
-    return { min, def: conv(lim.def), max: [W.CANVAS.cols, W.CANVAS.rows] };
+    return { min, def: conv(lim.def), max: [page.grid.cols, page.grid.rows] };
   };
 
   // Where a w x h tile fits on a page, scanning row by row; null when full.
@@ -318,6 +342,261 @@
       out.tiles.push(cand);
     }
     return { page: out, dropped };
+  };
+
+  // ------------------------------------------------------------ portrait
+  //
+  // A page is designed landscape. Turned, it is laid out again: tiles keep
+  // their reading order (left to right, then top to bottom) and roughly their
+  // area, so a full landscape page fills the portrait panel; a tile as wide as
+  // the panel would allow fills the width. Where the page has its own
+  // portrait layout (page.portrait, from the editor's Portrait view) those
+  // places win, and only tiles it does not mention are placed automatically.
+
+  // Landscape cells (or lattice units) a portrait rect corresponds to, so a
+  // widget that chooses its look by cells sees the size it was designed for.
+  W.equivCells = function equivCells(rect) {
+    const A = W.ARTBOARD;
+    const cw = (A.w - 2 * A.padX - 15 * A.gap) / 16;
+    const ch = (A.h - 2 * A.padY - 5 * A.gap) / 6;
+    return {
+      w: Math.max(1, Math.round((rect.width + A.gap) / (cw + A.gap))),
+      h: Math.max(1, Math.round((rect.height + A.gap) / (ch + A.gap))),
+    };
+  };
+
+  function portraitGrid(page) {
+    return W.isCanvas(page) ? { cols: W.CANVAS.rows, rows: W.CANVAS.cols } : { cols: page.grid.rows, rows: page.grid.cols };
+  }
+
+  // Places `tiles` (landscape tiles of `page`) on `view`, which may already
+  // hold some. Heights shrink together until everything fits; a tile that
+  // still finds no room is left out (listed in view.hidden).
+  function autoPlace(page, view, tiles) {
+    if (W.isCanvas(page)) { autoPlaceCanvas(page, view, tiles); return; }
+    const P = W.PORTRAIT;
+    const canvas = false;
+    const { cols, rows } = view.grid;
+    const pitchW = canvas ? W.CANVAS.unit : (P.w - 2 * P.padX - (cols - 1) * P.gap) / cols + P.gap;
+    const pitchH = canvas ? W.CANVAS.unit : (P.h - 2 * P.padY - (rows - 1) * P.gap) / rows + P.gap;
+    const gap = canvas ? 0 : P.gap;
+    const usableW = canvas ? P.w - 2 * 3 * W.CANVAS.unit : P.w - 2 * P.padX;
+    const order = tiles.slice().sort((a, b) => (a.x - b.x) || (a.y - b.y));
+    const want = order.map((t) => {
+      const r = W.tileRect(page, t);
+      const lim = W.sizeLimits(view, t.plugin);
+      const wpx = Math.min(usableW, r.width);
+      // Widths snap to the full panel, a half or a third, so tiles pair up
+      // side by side instead of leaving slivers.
+      const full = canvas ? cols - 6 : cols;
+      const half = canvas ? Math.floor((full - 2) / 2) : Math.ceil(cols / 2);
+      const third = canvas ? Math.floor((full - 4) / 3) : Math.max(1, Math.round(cols / 3));
+      const raw = Math.max(1, Math.round((wpx + gap) / pitchW));
+      let c = raw > full / 2 + 0.5 ? full : raw > full / 3 + 0.5 ? half : third;
+      // Widgets size their contents to the tile, so on a turned panel they
+      // may go below their landscape minimum before anything is left out.
+      const minC = Math.min(c, Math.max(1, Math.min(cols, Math.ceil(lim.min[0] * (canvas ? 0.6 : 0.5)))));
+      const area = r.width * r.height;
+      const hpx = area / Math.max(1, c * pitchW - gap);
+      return { t, c: Math.max(c, minC), hpx, minR: canvas ? Math.max(6, Math.min(rows, Math.ceil(lim.min[1] * 0.6))) : 1 };
+    });
+    const base = view.tiles.slice();
+    const rowsAt = (w, f) => Math.max(w.minR, Math.min(rows, Math.round((w.hpx * f + gap) / pitchH)));
+    // Strict: every tile at its share of the height (times f); the largest f
+    // where all of them fit wins, so the page fills the panel in proportion.
+    const steps = [];
+    for (let f = 3; f >= 0.3; f -= canvas ? 0.2 : 0.1) steps.push(f);
+    let best = null;
+    for (const f of steps) {
+      const trial = { ...view, tiles: base.slice() };
+      let ok = true;
+      for (const w of want) {
+        const rr = rowsAt(w, f);
+        const spot = W.findSpot(trial, w.c, rr);
+        if (!spot) { ok = false; break; }
+        trial.tiles.push({ ...w.t, x: spot.x, y: spot.y, w: w.c, h: rr });
+      }
+      if (ok) { best = { tiles: trial.tiles, hidden: [] }; break; }
+    }
+    // Nothing fits strictly: squeeze (shorter, then narrower) and leave out
+    // only what still finds no room.
+    for (const f of best ? [] : [1, 0.8, 0.6, 0.45, 0.3]) {
+      const trial = { ...view, tiles: base.slice() };
+      const hidden = [];
+      for (const w of want) {
+        const r0 = rowsAt(w, f);
+        let spot = null, cc = w.c, rr = r0;
+        for (let r = r0; r >= w.minR && !spot; r--) { spot = W.findSpot(trial, cc, r); if (spot) rr = r; }
+        for (let c = w.c - 1; c >= 1 && !spot; c--) { spot = W.findSpot(trial, c, w.minR); if (spot) { cc = c; rr = w.minR; } }
+        if (!spot) { hidden.push(w.t.id); continue; }
+        trial.tiles.push({ ...w.t, x: spot.x, y: spot.y, w: cc, h: rr });
+      }
+      if (!best || hidden.length < best.hidden.length) best = { tiles: trial.tiles, hidden };
+      if (!hidden.length) break;
+    }
+    view.tiles = best.tiles;
+    view.hidden = (view.hidden || []).concat(best.hidden);
+    if (!canvas) fillGaps(view, new Set(order.map((x) => x.id)));
+  }
+
+  // A canvas page is often layered: tiles laid over a colour block. Such a
+  // group moves as one (its tiles scaled with it), and a block covering most
+  // of the panel stays behind everything, filling the turned panel, with the
+  // tiles on it stacked as usual. Free room is judged only between the units
+  // being stacked, with a margin, and nothing is ever cascaded on top.
+  function autoPlaceCanvas(page, view, tiles) {
+    const u = W.CANVAS.unit;
+    const { cols, rows } = view.grid;
+    const M = 2, EDGE = 3, MIN = 6;
+    const areaOf = (t) => t.w * t.h;
+    const inside = (k, r) => {
+      const ix = Math.max(0, Math.min(k.x + k.w, r.x + r.w) - Math.max(k.x, r.x));
+      const iy = Math.max(0, Math.min(k.y + k.h, r.y + r.h) - Math.max(k.y, r.y));
+      return ix * iy >= 0.85 * areaOf(k);
+    };
+    const backs = [];
+    const groups = [];
+    for (const t of tiles.slice().sort((a, b) => areaOf(b) - areaOf(a))) {
+      if (areaOf(t) >= 0.8 * W.CANVAS.cols * W.CANVAS.rows) { backs.push(t); continue; }
+      const g = groups.find((x) => inside(t, x.root));
+      if (g) g.kids.push(t); else groups.push({ root: t, kids: [] });
+    }
+    for (const b of backs) view.tiles.push({ ...b, x: 0, y: 0, w: cols, h: rows });
+    // Units already on the view that are not backgrounds block room.
+    const fixed = view.tiles.filter((t) => !backs.some((b) => b.id === t.id))
+      .filter((t) => areaOf(t) < 0.8 * cols * rows);
+    const full = cols - 2 * EDGE;
+    const half = Math.floor((full - M) / 2);
+    const third = Math.floor((full - 2 * M) / 3);
+    const order = groups.slice().sort((a, b) => (a.root.x - b.root.x) || (a.root.y - b.root.y));
+    const want = order.map((g) => {
+      const r = g.root;
+      const raw = Math.round(Math.min(full, r.w));
+      const c = raw > full / 2 + 0.5 ? full : raw > full / 3 + 0.5 ? half : third;
+      return { g, c, hu: areaOf(r) / c };
+    });
+    const free = (placed, x, y, w, h) => !placed.some((t) => x < t.x + t.w + M && x + w + M > t.x && y < t.y + t.h + M && y + h + M > t.y);
+    const spotIn = (placed, w, h) => {
+      for (let y = EDGE; y + h + EDGE <= rows; y += 2)
+        for (let x = EDGE; x + w + EDGE <= cols; x += 2)
+          if (free(placed, x, y, w, h)) return { x, y };
+      return null;
+    };
+    let best = null;
+    for (let f = 3; f >= 0.25 && !best; f -= 0.1) {
+      const placed = fixed.slice();
+      const out = [];
+      let ok = true;
+      for (const w of want) {
+        const hh = Math.max(MIN, Math.min(rows - 2 * EDGE, Math.round(w.hu * f)));
+        const spot = spotIn(placed, w.c, hh);
+        if (!spot) { ok = false; break; }
+        placed.push({ x: spot.x, y: spot.y, w: w.c, h: hh });
+        out.push({ w, x: spot.x, y: spot.y, cw: w.c, ch: hh });
+      }
+      if (ok) best = out;
+    }
+    const hidden = [];
+    if (!best) {
+      // Squeeze: everything at the smallest size, as many as fit.
+      const placed = fixed.slice();
+      best = [];
+      for (const w of want) {
+        const spot = spotIn(placed, Math.min(w.c, third), MIN * 2) || spotIn(placed, MIN, MIN);
+        if (!spot) { hidden.push(w.g.root.id, ...w.g.kids.map((k) => k.id)); continue; }
+        const cw = spotIn(placed, Math.min(w.c, third), MIN * 2) ? Math.min(w.c, third) : MIN;
+        const ch = cw === MIN ? MIN : MIN * 2;
+        placed.push({ x: spot.x, y: spot.y, w: cw, h: ch });
+        best.push({ w, x: spot.x, y: spot.y, cw, ch });
+      }
+    }
+    for (const b of best) {
+      const r = b.w.g.root;
+      const sx = b.cw / r.w, sy = b.ch / r.h;
+      view.tiles.push({ ...r, x: b.x, y: b.y, w: b.cw, h: b.ch });
+      for (const k of b.w.g.kids) {
+        const w = Math.max(MIN, Math.round(k.w * sx)), h = Math.max(MIN, Math.round(k.h * sy));
+        const x = Math.min(b.x + b.cw - w, b.x + Math.round((k.x - r.x) * sx));
+        const y = Math.min(b.y + b.ch - h, b.y + Math.round((k.y - r.y) * sy));
+        view.tiles.push({ ...k, x: Math.max(0, x), y: Math.max(0, y), w: Math.min(w, cols), h: Math.min(h, rows) });
+      }
+    }
+    view.hidden = (view.hidden || []).concat(hidden);
+    void u;
+  }
+
+  // Widens the given grid tiles into free cells to their right, then lets
+  // them grow down into free rows, so a turned page has no holes.
+  function fillGaps(view, ids) {
+    const { cols, rows } = view.grid;
+    const busy = (x, y, self) => view.tiles.some((t) => t !== self && x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h);
+    const mine = view.tiles.filter((t) => ids.has(t.id));
+    for (const t of mine) {
+      const free = (x) => { for (let y = t.y; y < t.y + t.h; y++) if (busy(x, y, t)) return false; return true; };
+      while (t.x + t.w < cols && free(t.x + t.w)) t.w += 1;
+      while (t.x > 0 && free(t.x - 1)) { t.x -= 1; t.w += 1; }
+    }
+    for (const t of mine.slice().sort((a, b) => (b.y + b.h) - (a.y + a.h))) {
+      const freeRow = (y) => { for (let x = t.x; x < t.x + t.w; x++) if (busy(x, y, t)) return false; return true; };
+      while (t.y + t.h < rows && freeRow(t.y + t.h)) t.h += 1;
+    }
+  }
+
+  const viewCache = new WeakMap();
+  W.portraitView = function portraitView(page) {
+    if (!page) return page;
+    if (page._portrait) return page;
+    const hit = viewCache.get(page);
+    if (hit) return hit;
+    const grid = portraitGrid(page);
+    const view = { ...page, grid, _portrait: true, tiles: [], hidden: [] };
+    const own = page.portrait && page.portrait.grid && page.portrait.grid.cols === grid.cols && page.portrait.grid.rows === grid.rows
+      ? (page.portrait.tiles || {}) : {};
+    const rest = [];
+    for (const t of page.tiles || []) {
+      const s = own[t.id];
+      const cand = s ? { ...t, x: s.x, y: s.y, w: s.w, h: s.h } : null;
+      if (cand && !W.overlaps(view, cand)) view.tiles.push(cand);
+      else rest.push(t);
+    }
+    if (rest.length) autoPlace(page, view, rest);
+    // Keep the page's own order (it is the layer order on a canvas).
+    const pos = new Map((page.tiles || []).map((t, i) => [t.id, i]));
+    view.tiles.sort((a, b) => pos.get(a.id) - pos.get(b.id));
+    viewCache.set(page, view);
+    return view;
+  };
+  W.viewFor = (page, orientation) => (orientation === 'portrait' ? W.portraitView(page) : page);
+
+  // The editor changes a portrait view; this writes it back to the stored
+  // page: places into page.portrait, settings and layer order into tiles.
+  // New tiles also need a landscape place; returns false when there is none.
+  W.writePortrait = function writePortrait(page, view) {
+    const places = {};
+    for (const t of view.tiles) places[t.id] = { x: t.x, y: t.y, w: t.w, h: t.h };
+    for (const id of view.hidden || []) delete places[id];
+    const byId = new Map(page.tiles.map((t) => [t.id, t]));
+    const keep = new Set([...view.tiles.map((t) => t.id), ...(view.hidden || [])]);
+    const out = [];
+    const land = { ...page, tiles: [] };
+    for (const vt of view.tiles) {
+      const old = byId.get(vt.id);
+      if (old) { out.push({ ...old, plugin: vt.plugin, props: vt.props }); continue; }
+      // Added in the portrait view: it needs a landscape home too.
+      land.tiles = page.tiles.filter((t) => keep.has(t.id)).concat(out.filter((t) => !byId.has(t.id)));
+      const lim = W.sizeLimits(page, vt.plugin);
+      const spot = W.findSpot(land, lim.def[0], lim.def[1]) || W.findSpot(land, lim.min[0], lim.min[1]);
+      if (!spot) return false;
+      const fits = W.findSpot(land, lim.def[0], lim.def[1]);
+      const size = fits ? lim.def : lim.min;
+      out.push({ id: vt.id, plugin: vt.plugin, props: vt.props || {}, x: spot.x, y: spot.y, w: size[0], h: size[1] });
+    }
+    // Hidden tiles stay where they were.
+    for (const id of view.hidden || []) if (byId.has(id) && !out.some((t) => t.id === id)) out.push(byId.get(id));
+    page.tiles = out;
+    page.portrait = { grid: { ...view.grid }, tiles: places };
+    viewCache.delete(page);
+    return true;
   };
 
   // ---------------------------------------------------------- the gallery

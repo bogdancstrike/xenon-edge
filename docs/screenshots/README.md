@@ -57,3 +57,5 @@ data, not a real account.
 | `panel-spotify-slack.png` | A wide Spotify tile with the spinning vinyl cover and Up next, and a Slack tile (sample data) |
 | `panel-slack-ytmusic-tall.png` | A big Slack tile and a tall, portrait-style YouTube Music tile |
 | `editor-account-setup.png` | Spotify account setup inside the widget's settings in the Dashboard editor |
+| `panel-portrait-templates.png` | The Edge turned upright: Command Center, Zen, Poster, Morning Brief and Glass Cockpit, each laid out for portrait automatically |
+| `editor-portrait-view.png` | The Dashboard editor's Portrait view of a page |

@@ -471,6 +471,21 @@ function applyHyprlandRules(edge) {
   });
 }
 
+// The panel's screen moved, turned (Settings › Displays › Orientation) or
+// changed size: the panel window follows, so a turned Edge gets a tall window
+// and the dashboard lays its pages out for portrait.
+function refitDashboard() {
+  if (!dashWindow || dashWindow.isDestroyed()) return;
+  const choice = currentPanel();
+  if (!choice || choice.area === 'window') return;
+  const want = choice.area === 'full' ? panelBounds(choice.display) : choice.rect;
+  const cur = dashWindow.getBounds();
+  if (cur.x === want.x && cur.y === want.y && cur.width === want.width && cur.height === want.height) return;
+  dashWindow.setBounds(want);
+  // Mutter can apply a move and a resize in two steps; set it once more after.
+  setTimeout(() => { if (dashWindow && !dashWindow.isDestroyed()) dashWindow.setBounds(want); syncPetWindow(); }, 400);
+}
+
 function openDashboardWindow() {
   const choice = currentPanel();
   if (!choice) return { ok: false, error: 'no screen to show the dashboard on' };
@@ -1442,7 +1457,14 @@ ipcMain.handle('dashboard', (_e, on) => {
   const r = on ? openDashboardWindow() : (closeDashboardWindow(), { ok: true });
   return { ...r, open: !!dashWindow };
 });
-ipcMain.handle('dashboard-state', () => ({ open: !!dashWindow }));
+let panelOrient = 'landscape';
+ipcMain.handle('dashboard-state', () => ({ open: !!dashWindow, orientation: panelOrient }));
+ipcMain.on('panel-orientation', (e, o) => {
+  if (!dashWindow || e.sender !== dashWindow.webContents) return;
+  if (o !== 'portrait' && o !== 'landscape') return;
+  panelOrient = o;
+  notify('panel-orientation', o);
+});
 // The panel closed its page menu (a page was picked, or it timed out).
 ipcMain.on('page-menu-closed', () => { pageMenuOpen = false; });
 // For testing and for a button: show the menu as a hold would.
@@ -1672,6 +1694,7 @@ if (!app.requestSingleInstanceLock()) {
       notify('system-theme', { prefersDark: nativeTheme.shouldUseDarkColors });
     });
     const onDisplaysChanged = () => {
+      refitDashboard();
       const present = !!edgeDisplay();
       notify('displays-changed', { edgePresent: present, panel: panelSummary() });
       refreshTray();

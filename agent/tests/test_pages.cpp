@@ -150,5 +150,24 @@ int main()
         CHECK(!pages::validate(bad, &err));
     }
 
+    // portrait layout: optional, its places must fit its own grid
+    {
+        auto withPortrait = [](const QJsonValue& portrait) {
+            QJsonObject page{ { "id", "p1" }, { "name", "One" }, { "grid", QJsonObject{ { "cols", 16 }, { "rows", 6 } } },
+                              { "tiles", QJsonArray{ QJsonObject{ { "id", "a" }, { "plugin", "clock" }, { "x", 0 }, { "y", 0 }, { "w", 4 }, { "h", 2 } } } } };
+            page.insert("portrait", portrait);
+            return QJsonObject{ { "version", 1 }, { "active", "p1" }, { "pages", QJsonArray{ page } } };
+        };
+        QString err;
+        const QJsonObject good{ { "grid", QJsonObject{ { "cols", 6 }, { "rows", 16 } } },
+                                { "tiles", QJsonObject{ { "a", QJsonObject{ { "x", 0 }, { "y", 0 }, { "w", 6 }, { "h", 3 } } } } } };
+        CHECK(xen::pages::validate(withPortrait(good), &err));
+        CHECK(xen::pages::validate(withPortrait(QJsonValue::Null), &err));
+        QJsonObject bad = good;
+        bad.insert("tiles", QJsonObject{ { "a", QJsonObject{ { "x", 2 }, { "y", 0 }, { "w", 6 }, { "h", 3 } } } });
+        CHECK(!xen::pages::validate(withPortrait(bad), &err) && err.contains("does not fit"));
+        CHECK(!xen::pages::validate(withPortrait(QJsonValue(5)), &err));
+    }
+
     return xen::test::report("pages");
 }

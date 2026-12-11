@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 142
+Total acceptance criteria: 145
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -71,8 +71,11 @@ Total acceptance criteria: 142
 | AC-3.7 | M3 | `add-design-system` | design-system | Skin presets and appearance controls | Live accent change | Auto | Not started |
 | AC-3.8 | M3 | `add-design-system` | design-system | Animated backgrounds within budget | Video background budget | HW | Not started |
 | AC-3.9 | M3 | `add-design-system` | design-system | On-screen keyboard | Search with on-screen keyboard | Auto | Not started |
-| AC-3.10 | M3 | `add-design-system` | design-system | Slot sizes and orientation | Portrait page | Auto | Not started |
+| AC-3.10 | M3 | `add-design-system` | design-system | Slot sizes and orientation | Portrait page | HW | Not started |
 | AC-3.11 | M3 | `add-design-system` | design-system | Settings editable on the tile and in the host | Two places, one value | Auto | Not started |
+| AC-3.15 | M3 | `add-design-system` | design-system | Portrait orientation | Touch turns with the screen | HW | Not started |
+| AC-3.16 | M3 | `add-design-system` | design-system | Portrait orientation | Own portrait layout | Auto | Not started |
+| AC-3.17 | M3 | `add-design-system` | design-system | Portrait orientation | Widgets fit turned shapes | Auto | Not started |
 | AC-4.1 | M4 | `add-plugin-platform` | plugin-sdk | Fast authoring loop | Five minutes to first tile | Auto | Not started |
 | AC-4.2 | M4 | `add-plugin-platform` | plugin-platform | Sandboxed plugin front ends | Hostile plugin contained | Auto | Not started |
 | AC-4.3 | M4 | `add-plugin-platform` | plugin-platform | Declared and revocable permissions | Revoke while running | Auto | Not started |

@@ -10,7 +10,7 @@
     "start": "electron . --class=edgeline",
     "dist:dir": "electron-builder --linux dir --publish never",
     "dist:appimage": "electron-builder --linux AppImage --publish never",
-    "test": "node test/edge-display.test.js && node test/distro.test.js && node test/slider-reset.test.js && node test/auto-brightness.test.js && node test/stage-touch.test.js && node test/shortcut.test.js && node test/launcher.test.js && node test/plugin-host.test.js && node test/discord-provider.test.js && node test/profiles.test.js && node test/shortcut-press.test.js && node test/codenotch-provider.test.js && node test/pet-engine.test.js && node test/panel-screen.test.js && node test/notes-model.test.js && node test/app-prefs.test.js && node test/widgets.test.js && node test/templates.test.js && node test/palette.test.js && node test/services.test.js"
+    "test": "node test/edge-display.test.js && node test/distro.test.js && node test/slider-reset.test.js && node test/auto-brightness.test.js && node test/stage-touch.test.js && node test/shortcut.test.js && node test/launcher.test.js && node test/plugin-host.test.js && node test/discord-provider.test.js && node test/profiles.test.js && node test/shortcut-press.test.js && node test/codenotch-provider.test.js && node test/pet-engine.test.js && node test/panel-screen.test.js && node test/notes-model.test.js && node test/app-prefs.test.js && node test/widgets.test.js && node test/templates.test.js && node test/palette.test.js && node test/services.test.js && node test/portrait.test.js"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.5.2"

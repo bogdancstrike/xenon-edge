@@ -200,14 +200,15 @@ function fit() {
   // letterboxing turned a pixel's difference into a visible band. On any
   // other shape (a 16:9 monitor, a window) one scale for both axes, centred,
   // so tiles keep their proportions instead of stretching.
-  let sx = window.innerWidth / W.ARTBOARD.w;
-  let sy = window.innerHeight / W.ARTBOARD.h;
+  const A = W.artboardOf(activePage());
+  let sx = window.innerWidth / A.w;
+  let sy = window.innerHeight / A.h;
   if (!(sx > 0) || !(sy > 0)) { sx = 1; sy = 1; }
   let left = 0, top = 0;
   if (Math.abs(sx / sy - 1) > 0.04) {
     const k = Math.min(sx, sy);
-    left = Math.round((window.innerWidth - W.ARTBOARD.w * k) / 2);
-    top = Math.round((window.innerHeight - W.ARTBOARD.h * k) / 2);
+    left = Math.round((window.innerWidth - A.w * k) / 2);
+    top = Math.round((window.innerHeight - A.h * k) / 2);
     sx = sy = k;
   }
   board.style.setProperty('--sx', String(sx));
@@ -216,9 +217,26 @@ function fit() {
   board.style.top = `${top}px`;
 }
 
+// Landscape or portrait: Settings › Panel can fix it; on Automatic the shape
+// of this window decides, so turning the Edge in Settings › Displays (which
+// turns the window with it) re-lays every page out for portrait.
+let orientPref = 'auto';
+function panelOrientation() {
+  if (orientPref === 'landscape' || orientPref === 'portrait') return orientPref;
+  return window.innerHeight > window.innerWidth * 1.15 ? 'portrait' : 'landscape';
+}
+let lastOrient = '';
+function noteOrientation() {
+  const o = panelOrientation();
+  document.body.classList.toggle('portrait', o === 'portrait');
+  if (!PREVIEW && o !== lastOrient && api.panelOrientation) api.panelOrientation(o);
+  lastOrient = o;
+}
+
 function activePage() {
   if (PREVIEW) return previewPage;
-  return (pagesDoc.pages || []).find((p) => p.id === pagesDoc.active) || (pagesDoc.pages || [])[0] || null;
+  const page = (pagesDoc.pages || []).find((p) => p.id === pagesDoc.active) || (pagesDoc.pages || [])[0] || null;
+  return W.viewFor(page, panelOrientation());
 }
 
 function ctx() {
@@ -227,7 +245,9 @@ function ctx() {
 
 let lastNeeds = '';
 function render() {
+  noteOrientation();
   const page = activePage();
+  fit();
   W.applySkin(document.documentElement, page);
   tileEls = W.renderPage(board, page, ctx());
   const live = W.liveInterval(page);
@@ -388,6 +408,7 @@ const dashPrefs = (() => {
   }
   function apply(next) {
     p = next || {};
+    if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
     document.body.classList.toggle('hide-cursor', !!p.hideCursor);
     document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
     if (!p.pixelShift) document.body.style.transform = '';

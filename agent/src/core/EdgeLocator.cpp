@@ -139,6 +139,7 @@ void EdgeLocator::onMutterReply(QDBusPendingCallWatcher* w)
                         m.y = y;
                         m.scale = scale;
                         m.primary = primary;
+                        m.transform = int(transform);
                         // Rotated a quarter turn: the panel is used portrait.
                         if (transform % 2 == 1)
                             std::swap(m.widthPx, m.heightPx);
@@ -209,6 +210,7 @@ void EdgeLocator::publish(const std::vector<display::Monitor>& monitors, const Q
             { QStringLiteral("height"), logical(m.heightPx, m.scale) },
             { QStringLiteral("scale"), m.scale },
             { QStringLiteral("primary"), m.primary },
+            { QStringLiteral("transform"), m.transform },
             { QStringLiteral("edge"), display::isEdge(m) } });
     }
 
@@ -236,6 +238,9 @@ void EdgeLocator::publish(const std::vector<display::Monitor>& monitors, const Q
             o.insert(QStringLiteral("height"), logical(m.heightPx, m.scale));
             o.insert(QStringLiteral("scale"), m.scale);
         }
+        o.insert(QStringLiteral("transform"), m.transform);
+        o.insert(QStringLiteral("orientation"),
+                 m.transform % 2 == 1 ? QStringLiteral("portrait") : QStringLiteral("landscape"));
     }
     if (o == m_snapshot)
         return;

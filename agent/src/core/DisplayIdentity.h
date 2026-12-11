@@ -49,6 +49,7 @@ struct Monitor {
     int widthPx = 0, heightPx = 0;   // current mode, physical pixels
     double scale = 1.0;
     bool primary = false;
+    int transform = 0;               // Mutter's monitor transform (0..7)
 };
 
 [[nodiscard]] bool isEdge(const Monitor& m);
