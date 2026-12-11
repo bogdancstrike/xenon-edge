@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 119
+Total acceptance criteria: 125
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -56,6 +56,12 @@ Total acceptance criteria: 119
 | AC-2b.4 | M2b | `add-any-monitor` | any-monitor | Dashboard on any screen | Strip on an ordinary monitor | Auto | Not started |
 | AC-2b.5 | M2b | `add-any-monitor` | any-monitor | Dashboard on any screen | Other proportions | Auto | Not started |
 | AC-2b.6 | M2b | `add-any-monitor` | any-monitor | Pet on any screen | Pet screen | Auto | Not started |
+| AC-5.11.1 | M5.11 | `add-plugin-notes` | plugin-notes | To-do lists on the panel | Add a task by touch | Auto | Not started |
+| AC-5.11.2 | M5.11 | `add-plugin-notes` | plugin-notes | To-do lists on the panel | Complete and undo | Auto | Not started |
+| AC-5.11.3 | M5.11 | `add-plugin-notes` | plugin-notes | Notes and sticky notes | Move a sticky note | Auto | Not started |
+| AC-5.11.4 | M5.11 | `add-plugin-notes` | plugin-notes | Typing without a keyboard | Accents | Auto | Not started |
+| AC-5.11.5 | M5.11 | `add-plugin-notes` | plugin-notes | Shared notebooks | Two tiles, one notebook | Auto | Not started |
+| AC-5.11.6 | M5.11 | `add-plugin-notes` | plugin-notes | Touch inside plugin tiles | A plugin button by finger | Auto | Not started |
 | AC-3.1 | M3 | `add-design-system` | design-system | Accessible palettes | CI palette gate | Auto | Not started |
 | AC-3.2 | M3 | `add-design-system` | design-system | Token-driven styling | Three-seed skin renders everything | Auto | Not started |
 | AC-3.3 | M3 | `add-design-system` | design-system | Touch-sized components | Automated target audit | Auto | Not started |

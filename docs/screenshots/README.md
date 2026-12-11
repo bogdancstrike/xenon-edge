@@ -31,3 +31,5 @@ data, not a real account.
 | `control-developer.png` | Developer page |
 | `editor-canvas.png` | The editor with a page in Canvas layout: snap, smart guides |
 | `panel-system.png`, `panel-system-monitor.png`, `panel-productivity.png`, `panel-coding-ai.png`, `panel-macro-deck.png`, `panel-night.png`, `panel-minimal-clock.png` | Pages from the template gallery, live on the panel |
+| `panel-notes-tasks.png` | Notes & Tasks (sample data, Planner layout): task lists with priority and due days, the sticky board, notes |
+| `panel-notes-keyboard.png` | Notes & Tasks editing on the panel: the new-task and new-note sheets with the built-in touch keyboard |

@@ -199,6 +199,41 @@ const DOCS = [
     ],
   },
   {
+    id: 'notes', icon: 'fa-solid fa-note-sticky', title: 'Notes & Tasks: to-dos, notes and sticky notes',
+    blocks: [
+      ['p', 'A to-do list, a notebook and a sticky-note board for the panel, kept on this computer: no account, nothing sent anywhere. Everything works with a finger; a built-in keyboard pops up when you type.'],
+      ['h', 'Adding it'],
+      ['ol', [
+        'Open Dashboard, press Add widget and pick Notes & Tasks under Productivity (or start from the Productivity page template).',
+        'In its inspector, choose what it shows: all three as tabs, or only Tasks, Notes or the Board. A big Board next to a Tasks tile works well.',
+        'Give tiles the same Notebook name to share one set of tasks and notes; a different name starts a separate notebook (Work, Home, a project).',
+      ]],
+      ['h', 'Tasks'],
+      ['ul', [
+        'Tap + to add a task: type it, pick a priority (Low, Medium, High) and a due day (Today, Tomorrow, Next week), then Save, or press the keyboard\'s return key.',
+        'Tap the circle to tick a task off; it moves to Completed. Tap it again to bring it back. Tap the text to edit or delete it.',
+        'Lists: the chips under the tabs. Tap one to switch, tap the selected one to rename, recolour or delete it, tap + for a new list.',
+        'Clear removes the list\'s completed tasks (tap twice, unless you turn the question off). Anything deleted or cleared can be brought back with Undo for five seconds.',
+        'Sort as added, priority first or due date first. Overdue days are red, today is in the accent colour.',
+      ]],
+      ['h', 'Notes'],
+      ['p', 'Tap + for a note with a title and text. Pick a colour and pin the ones that should stay first; the rest are newest first. Tap a note to edit it. Empty notes are thrown away on Save.'],
+      ['h', 'Sticky board'],
+      ['ul', [
+        'Tap + for a sticky note; it lands where there is room, in the next colour (or always the colour you set).',
+        'Drag a note to move it, drag its bottom-right corner to resize it, tap it to write on it or change its colour and text size.',
+        'Drop a note on the bin that appears while dragging to delete it (Undo brings it back).',
+      ]],
+      ['h', 'The touch keyboard'],
+      ['ul', [
+        'QWERTY, QWERTZ or AZERTY (set in the tile\'s inspector). ?123 and #+= for numbers and symbols.',
+        'Hold a letter for its accents, then slide onto one and lift: a for ă â, i for î, s for ș, t for ț, and more for French, German and Spanish.',
+        'Shift capitalises one letter; tap it twice for caps lock. Sentences start with a capital by themselves.',
+        'Done hides the keyboard so you can reach the colour and date options; the keyboard button in the sheet brings it back. With a keyboard plugged in, or in the editor\'s preview, just type (Tab moves between fields, Ctrl+Enter saves, Esc cancels).',
+      ]],
+    ],
+  },
+  {
     id: 'monitors', icon: 'fa-solid fa-display', title: 'Without a XENEON EDGE (ordinary monitors)',
     blocks: [
       ['p', 'Everything except the Edge\'s own touch works on any setup. With no Edge connected, the dashboard opens as a normal window on your main screen; Settings › Dashboard screen chooses something else.'],
@@ -309,13 +344,15 @@ const DOCS = [
         ['subscribe(topic, cb)', 'Live data, about once a second. Returns an unsubscribe function. Topics: sensors, media, notifications, processes, pages, display. Needs a topic permission.'],
         ['call(action, params)', 'media.control {action: playpause|next|previous}, pages.activate {id} or {step}, ddc.set {code, value}, notifications.clear, profiles.apply {name}, mode.toggle {mode}. Needs an action permission. Returns a promise.'],
         ['fetch(url, init)', 'HTTP(S) through Xenon-Edge: {method, headers, body, secret}. Resolves {status, headers, body}; 2 MB cap, 15 s timeout. With secret: "name", Xenon-Edge adds Authorization: Bearer <secret> (or secretHeader / secretFormat).'],
-        ['storage.get/set/del/keys', 'Per-tile key-value storage, any JSON value.'],
+        ['storage.get/set/del/keys', 'Key-value storage, any JSON value. Per tile, or shared by every tile of the plugin with "storage": {"scope": "plugin"} in the manifest.'],
+        ['storage.onChange(cb)', 'Runs cb({key}) when the stored data changed in another window or tile (the editor\'s preview and the panel share it). key is null when everything was replaced.'],
         ['secrets.set/has/clear', 'Store a token in the keyring. There is no get.'],
         ['theme() / onTheme(cb)', 'The panel\'s colours: bg, card, text, text2, accent, line, muted, track, font. Also set as CSS variables --edgeline-<name>.'],
         ['slot() / onSlot(cb)', 'Tile size: w and h in panel pixels, cols, rows, size S/M/L/XL, orientation.'],
         ['visible(), isPreview()', 'Whether the tile is shown, and whether it is the editor\'s preview (do not act in a preview).'],
         ['toast(msg), openExternal(url), log(level, msg)', 'A short message on the tile; open a web page after the user confirms; write to the plugin\'s log.'],
       ]],
+      ['p', 'Touch: on the panel a finger on your tile arrives as ordinary mouse and pointer events (press, move, release, click), one finger at a time, so write for the mouse and use pointer events for drags. The panel window never takes keyboard focus, so a plugin that needs typing brings its own touch keyboard (see the Notes & Tasks plugin\'s keyboard.js).'],
       ['p', 'For the panel\'s look, link edgeline-plugin://kit/edgeline.css: it sets the font and colours from the theme and has .el-kicker, .el-value, .el-muted and .el-btn (touch-sized).'],
       ['h', 'Sandbox rules'],
       ['ul', [

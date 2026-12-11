@@ -333,10 +333,12 @@
 
   // Another window (or this one) wrote a tile's storage: tell that tile's
   // frames, so the editor's preview and the panel show the same data.
-  if (window.api && window.api.onPluginStorage) {
-    window.api.onPluginStorage((m) => {
+  // The control window calls its preload API "api", the dashboard "edgeline".
+  const host = window.api || window.edgeline;
+  if (host && host.onPluginStorage) {
+    host.onPluginStorage((m) => {
       if (!m) return;
-      for (const rec of PF.records) if (rec.id === m.id && String(rec.tile) === m.tile) send(rec, { t: 'storage', key: m.key });
+      for (const rec of PF.records) if (rec.id === m.id && (m.tile === '*' || String(rec.tile) === m.tile)) send(rec, { t: 'storage', key: m.key });
     });
   }
 }(window));

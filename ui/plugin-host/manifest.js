@@ -191,6 +191,9 @@ function validate(m, hasFile = () => true) {
     category, entry, icon: m.icon && hasFile(m.icon) ? String(m.icon) : '',
     size: sizeFrom(m), props, permissions, kind: m.kind === 'icue' ? 'icue' : 'edgeline',
     live: m.live !== false,
+    // "plugin": every tile of the plugin shares one store (a notebook shown
+    // in several tiles); default "tile": each tile has its own.
+    storageScope: m.storage && m.storage.scope === 'plugin' ? 'plugin' : 'tile',
   };
   if (m.icue) manifest.icue = m.icue;
   return { manifest, errors, warnings };

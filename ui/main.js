@@ -1236,7 +1236,9 @@ ipcMain.handle('plugin-rpc', async (e, id, tile, op, args) => {
     // A write is announced to every window, so the same tile in the editor's
     // preview and on the panel stay in step.
     if (op === 'storage' && args && ['set', 'del', 'replace'].includes(args.op)) {
-      notify('plugin-storage', { id: String(id), tile: String(tile), key: args.op === 'replace' ? null : String(args.key), from: e.sender.id });
+      const rec = pluginRegistry().list().find((x) => x.id === String(id));
+      const shared = rec && rec.storageScope === 'plugin';
+      notify('plugin-storage', { id: String(id), tile: shared ? '*' : String(tile), key: args.op === 'replace' ? null : String(args.key), from: e.sender.id });
     }
     return { ok: true, value };
   } catch (err) { return { ok: false, error: err.message }; }

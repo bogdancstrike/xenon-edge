@@ -318,9 +318,13 @@
       T('plugin:dev.edgeline.codenotch', 0, 4, 4, 2, { layout: 'single', provider: 'busiest', showWidgets: false }),
       T('cpu', 4, 4, 4, 2), T('memory', 8, 4, 4, 2), T('clock', 12, 4, 4, 2, { uptime: false })] },
     { id: 'productivity', name: 'Productivity', skin: 'daylight', desc: 'Tasks, calendar, focus timer.', tiles: [
-      T('clock', 0, 0, 4, 3, { uptime: false }), T('calendar', 0, 3, 4, 3), T('todo', 4, 0, 5, 6),
+      T('clock', 0, 0, 4, 3, { uptime: false }), T('calendar', 0, 3, 4, 3), T('plugin:dev.edgeline.notes', 4, 0, 5, 6, { view: 'tasks' }),
       T('pomodoro', 9, 0, 3, 3), T('weather', 12, 0, 4, 3), T('countdown', 9, 3, 3, 3),
-      T('note', 12, 3, 4, 3, { title: 'Today', text: 'One thing at a time.', tone: 'sticky' })] },
+      T('plugin:dev.edgeline.notes', 12, 3, 4, 3, { view: 'board' })] },
+    { id: 'planner', name: 'Planner', skin: 'daylight', desc: 'To-do lists, notes and a sticky-note board.', tiles: [
+      T('plugin:dev.edgeline.notes', 0, 0, 6, 6, { view: 'tasks', sort: 'due' }),
+      T('plugin:dev.edgeline.notes', 6, 0, 6, 6, { view: 'board' }),
+      T('clock', 12, 0, 4, 2, { uptime: false }), T('plugin:dev.edgeline.notes', 12, 2, 4, 4, { view: 'notes' })] },
     { id: 'discord-focus', name: 'Discord Focus', skin: 'night', desc: 'Voice channel front and centre.', tiles: [
       T('plugin:dev.edgeline.discord', 0, 0, 12, 6, { priority: 'call' }),
       T('notifications', 12, 0, 4, 6)] },

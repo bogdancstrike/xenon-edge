@@ -25,6 +25,7 @@ MILESTONE = {
     "add-gnome-shell-companion": "M1b",
     "add-display-modes-and-pages": "M2",
     "add-any-monitor": "M2b",
+    "add-plugin-notes": "M5.11",
     "add-design-system": "M3",
     "add-plugin-platform": "M4",
     "add-icue-widget-compat": "M4b",

@@ -366,7 +366,7 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
     const m = p.manifest;
     const boot = {
       id, kind: m.kind, tile, version: m.version,
-      storage: (readStorage(id)[tile] || {}),
+      storage: (readStorage(id)[m.storageScope === 'plugin' ? '_shared' : tile] || {}),
       props: m.props.map((x) => ({ key: x.key, type: x.type, default: x.default, expr: x.expr || null })),
       providers: m.icue ? m.icue.providers : [],
     };
@@ -514,7 +514,7 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
     if (state.plugins[id] && state.plugins[id].enabled === false) throw new Error('plugin is turned off');
     tile = String(tile || 'default').replace(/[^\w.-]/g, '').slice(0, 64) || 'default';
     switch (op) {
-      case 'storage': return storageOp(id, tile, args.op, args.key, args.value);
+      case 'storage': return storageOp(id, p.manifest.storageScope === 'plugin' ? '_shared' : tile, args.op, args.key, args.value);
       case 'provider': {
         const action = String(args.action || '');
         const ns = action.split('.')[0];

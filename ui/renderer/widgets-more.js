@@ -165,7 +165,7 @@
 
   W.define({
     id: 'todo', name: 'To-do', category: 'info', icon: 'fa-regular fa-square-check',
-    desc: 'A checklist you tick by touch; saved with the page.',
+    desc: 'A quick checklist kept with the page: tick or remove items by touch. For adding tasks on the panel, use Notes & Tasks.',
     size: { min: [2, 2], def: [4, 3], max: [8, 6] },
     props: [
       { key: 'title', label: 'Title', type: 'text', default: 'TO DO' },
@@ -180,10 +180,19 @@
       lines.slice(0, 10).forEach((line, i) => {
         const isDone = /^\[x\]/i.test(line.trim());
         const text = line.trim().replace(/^\[x\]\s*/i, '');
-        add(list, add(button(`item${isDone ? ' done' : ''}`, '', () => {
+        const row = add(button(`item${isDone ? ' done' : ''}`, '', () => {
           const next = lines.map((l, j) => (j !== i ? l : isDone ? text : `[x] ${text}`));
           act('props', { items: next.join('\n') });
-        }), h('span', 'box', isDone ? '✓' : ''), h('span', 'label', text)));
+        }), h('span', 'box', isDone ? '✓' : ''), h('span', 'label', text));
+        // Remove the item; adding needs typing, which is in the tile's settings
+        // (or use the Notes & Tasks plugin, which has a touch keyboard).
+        const del = button('del', '−', (e) => {
+          if (e) e.stopPropagation();
+          act('props', { items: lines.filter((_, j) => j !== i).join('\n') });
+        });
+        del.setAttribute('aria-label', `Remove ${text}`);
+        add(row, del);
+        add(list, row);
       });
       add(c, list);
     },

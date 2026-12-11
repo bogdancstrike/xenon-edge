@@ -1,0 +1,37 @@
+{
+  "id": "dev.edgeline.notes",
+  "name": "Notes & Tasks",
+  "version": "1.0.0",
+  "api": "1",
+  "author": "Xenon-Edge",
+  "license": "GPL-3.0-or-later",
+  "description": "To-do lists, notes and a sticky-note board on the panel. Tick tasks with a tap (with undo), set priority and due day, write notes and drag sticky notes around, with a touch keyboard built in. Everything stays on this computer; tiles that name the same notebook share it.",
+  "category": "productivity",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "storage": { "scope": "plugin" },
+  "size": { "min": [3, 2], "def": [6, 4], "max": [16, 6] },
+  "props": [
+    { "key": "view", "label": "Show", "type": "select", "group": "Content", "default": "all",
+      "options": [["all", "Tasks, notes and board (tabs)"], ["tasks", "Tasks"], ["notes", "Notes"], ["board", "Sticky board"]] },
+    { "key": "notebook", "label": "Notebook", "type": "text", "group": "Content", "default": "Main",
+      "help": "Tiles with the same notebook name show the same tasks and notes." },
+    { "key": "title", "label": "Title", "type": "text", "group": "Content", "default": "" },
+    { "key": "sort", "label": "Sort tasks", "type": "select", "group": "Tasks", "default": "manual",
+      "options": [["manual", "As added"], ["priority", "Priority first"], ["due", "Due date first"]] },
+    { "key": "showDone", "label": "Show completed tasks", "type": "bool", "group": "Tasks", "default": true },
+    { "key": "rowDelete", "label": "Delete button on each task", "type": "bool", "group": "Tasks", "default": true },
+    { "key": "confirmClear", "label": "Ask before clearing completed", "type": "bool", "group": "Tasks", "default": true },
+    { "key": "stickyColor", "label": "New sticky colour", "type": "select", "group": "Board", "default": "cycle",
+      "options": [["cycle", "Take turns"], ["yellow", "Yellow"], ["pink", "Pink"], ["blue", "Blue"], ["green", "Green"], ["orange", "Orange"], ["purple", "Purple"]] },
+    { "key": "tilt", "label": "Tilt sticky notes", "type": "bool", "group": "Board", "default": true },
+    { "key": "textSize", "label": "Text size", "type": "range", "group": "Look", "min": 80, "max": 150, "step": 5, "unit": "%", "default": 100 },
+    { "key": "accent", "label": "Accent", "type": "color", "group": "Look", "default": "" },
+    { "key": "keyboard", "label": "Touch keyboard layout", "type": "select", "group": "Keyboard", "default": "qwerty",
+      "options": [["qwerty", "QWERTY"], ["qwertz", "QWERTZ"], ["azerty", "AZERTY"]] },
+    { "key": "keySound", "label": "Key click sound", "type": "bool", "group": "Keyboard", "default": false }
+  ],
+  "permissions": [
+    { "type": "storage", "mb": 4, "reason": "To keep your tasks, notes and sticky notes" }
+  ]
+}
