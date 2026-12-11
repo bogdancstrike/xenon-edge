@@ -18,6 +18,7 @@
   const canvas = document.getElementById('cn');
   const ctx = canvas.getContext('2d');
   const sheet = document.getElementById('sheet');
+  const viewsEl = document.getElementById('views');
   let W = 0, H = 0, dpr = 1;
   let props = {};
   let live = null;
@@ -76,8 +77,13 @@
   }, (_cr, value, size, weight) => { ctx.save(); ctx.font = font(size, weight); const w = ctx.measureText(value).width; ctx.restore(); return w; });
 
   // ---------------------------------------------------------------- the data
+  // Which of the plugin's widgets this tile is (manifest "widgets"): the
+  // notch (no view), or one of the focused views drawn by views.js.
+  const VIEW = () => (props && props.view) || 'full';
+  // Sample data when asked for, and in the editor's previews until real data arrives.
+  const isSample = () => !!props.sample || (!!window.edgeline && edgeline.isPreview() && !(live && live.ready));
   function snap() {
-    if (props.sample) return sampleData || (sampleData = window.CN_SAMPLE());
+    if (isSample()) return sampleData || (sampleData = window.CN_SAMPLE());
     return live;
   }
   function settings() {
@@ -435,7 +441,7 @@
     const d = snap();
     scene = null;
     if (!d) { message('Reading your AI tools…', 'Codenotch is starting'); return; }
-    if (!props.sample && !d.ready && d.error) { message('Codenotch could not run', d.error); return; }
+    if (!isSample() && !d.ready && d.error) { message('Codenotch could not run', d.error); return; }
     scene = build();
     if (scene.mode === 'single') drawSingle(scene, now, phase);
     else {
@@ -445,7 +451,7 @@
       if (scene.mode === 'cards' && !scene.ps.length) message('No AI tools found', 'Turn one on in Codenotch’s settings');
     }
     if (anim.card) scene.overlay = drawCardOverlay(scene);
-    if (props.sample) {
+    if (isSample()) {
       ctx.save(); ctx.font = font(11, 600); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.textAlign = 'right';
       ctx.fillText('SAMPLE DATA', W - 10, H - 8); ctx.restore();
     } else if (d.error) {
@@ -486,7 +492,24 @@
       timer = setTimeout(kick, spinning ? 50 : anim.card ? 250 : 1000);
     }
   }
-  function kick() { clearTimeout(timer); if (!raf && visible) raf = requestAnimationFrame(frame); }
+  function kick() {
+    clearTimeout(timer);
+    if (VIEW() !== 'full') { drawView(); return; }
+    canvas.hidden = false;
+    viewsEl.hidden = true;
+    if (!raf && visible) raf = requestAnimationFrame(frame);
+  }
+
+  // The focused widgets: HTML, redrawn when the data, settings or size change.
+  function drawView() {
+    if (!window.CNViews) return;
+    canvas.hidden = true;
+    viewsEl.hidden = false;
+    const s = settings();
+    C.configureBands(s);
+    const d = snap();
+    window.CNViews.render(viewsEl, { view: VIEW(), data: d, settings: s, providers: d ? providers(s) : [], props, sample: isSample(), toggleAuto, openSheet });
+  }
   function unfold() { anim.open = props.animate === false ? 1 : 0; anim.openV = 0; kick(); }
 
   // --------------------------------------------------------------------- taps
@@ -505,7 +528,7 @@
   function closeCard() { if (anim.card) { anim.cardTarget = 0; kick(); } }
 
   async function toggleAuto(p, row) {
-    if (props.sample) { toast('Sample data: nothing to change'); return; }
+    if (isSample()) { toast('Sample data: nothing to change'); return; }
     if (!row.available) { toast('Auto-continue needs the session to run in tmux'); return; }
     const session = (p.sessions || []).find((x) => x.key === row.key);
     // Optimistic, as in the extension: the switch moves now, the worker confirms.
@@ -578,10 +601,17 @@
   }
 
   canvas.addEventListener('click', (e) => { const r = canvas.getBoundingClientRect(); onTap(e.clientX - r.left, e.clientY - r.top); });
+  viewsEl.addEventListener('click', (e) => { if (window.CNViews) window.CNViews.onClick(e); });
   // A long press anywhere opens the settings sheet (the gear may be off-screen at small sizes).
   let pressTimer = 0;
-  canvas.addEventListener('pointerdown', () => { clearTimeout(pressTimer); pressTimer = setTimeout(openSheet, 650); });
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(ev, () => clearTimeout(pressTimer));
+  for (const target of [canvas, viewsEl]) {
+    target.addEventListener('pointerdown', (e) => {
+      clearTimeout(pressTimer);
+      if (e.target.closest && e.target.closest('button')) return;
+      pressTimer = setTimeout(openSheet, 650);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) target.addEventListener(ev, () => clearTimeout(pressTimer));
+  }
 
   // ------------------------------------------------------------ settings sheet
   function el(tag, attrs, ...kids) {
@@ -607,7 +637,7 @@
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 2600);
   }
   async function act(action, params, done) {
-    if (props.sample) { toast('Sample data: turn it off in the tile’s settings to change Codenotch'); return; }
+    if (isSample()) { toast('Sample data: turn it off in the tile’s settings to change Codenotch'); return; }
     try {
       const r = await edgeline.call(action, params);
       if (r && r.providers) live = r;
@@ -634,7 +664,7 @@
     const s = settings();
     const all = Array.isArray(d.providers) ? d.providers : [];
     const updated = d.generatedAt ? new Date(d.generatedAt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
-    const workerLine = props.sample ? 'Sample data: nothing here is real'
+    const workerLine = isSample() ? 'Sample data: nothing here is real'
       : d.worker === 'installed' ? 'Shared with the Codenotch GNOME extension'
         : d.worker === 'bundled' ? 'EdgeLine’s built-in copy of the Codenotch worker' : `Worker: ${d.worker || 'unknown'}`;
     const setKey = (key, value) => act('codenotch.set', { key, value });
@@ -653,7 +683,7 @@
     }, WIDGET_NAMES[k]));
 
     async function runSearch() {
-      if (!sheetState.query.trim() || props.sample) return;
+      if (!sheetState.query.trim() || isSample()) return;
       sheetState.searching = true; renderSheet();
       try { sheetState.results = await edgeline.call('codenotch.search', { place: sheetState.query }); }
       catch (e) { sheetState.results = []; toast(e.message || 'Search failed'); }
@@ -690,7 +720,7 @@
           el('h3', {}, 'Clock and figures'),
           row('24-hour clock', '', toggle(!!s.clock24, (on) => setKey('clock24', on), '24-hour clock')),
           row('Seconds', '', toggle(!!s.clockSeconds, (on) => setKey('clockSeconds', on), 'Seconds')),
-          row('Show what is left', 'Instead of what is used', toggle(s.quotaDisplay === 'left', (on) => setKey('quotaDisplay', on ? 'left' : 'used'), 'Show what is left')),
+          row('Show what is left', 'Instead of what is used', toggle(s.quotaDisplay === 'remaining', (on) => setKey('quotaDisplay', on ? 'remaining' : 'used'), 'Show what is left')),
           row('Forecast', 'When each limit will run out', toggle(!!s.forecast, (on) => setKey('forecast', on), 'Forecast')),
           row('Stepped colours', 'Instead of a smooth blend', toggle(s.bandStyle === 'stepped', (on) => setKey('bandStyle', on ? 'stepped' : 'smooth'), 'Stepped colours')),
           slider('watchThreshold', 'Orange from', 20, 95, Number(s.watchThreshold) || 70),
@@ -713,9 +743,9 @@
 
   edgeline.ready(async () => {
     edgeline.onProps((p) => {
-      const was = !!props.sample;
+      const was = isSample();
       props = p || {};
-      if (was !== !!props.sample) { sampleData = null; unfold(); }
+      if (was !== isSample()) { sampleData = null; unfold(); }
       kick(); renderSheet();
     });
     edgeline.onSlot(resize);
@@ -723,7 +753,9 @@
     edgeline.subscribe('codenotch', (d) => {
       if (!d) return;
       const first = !live || !live.ready;
+      const wasSample = isSample();
       live = d;
+      if (wasSample !== isSample()) sampleData = null;
       if (first && d.ready) unfold();
       kick(); renderSheet();
     });

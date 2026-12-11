@@ -122,6 +122,10 @@ async function inlineImage(url) {
   return img.ok && /^image\/(jpeg|png|gif|webp)$/.test(type) && buf.length < 6 * 1024 * 1024 ? `data:${type};base64,${buf.toString('base64')}` : '';
 }
 
+// More feeds live in feeds-extra.js; each name must be new.
+const EXTRA = require('./feeds-extra');
+for (const [k, fn] of Object.entries(EXTRA.FEEDS)) { if (!FEEDS[k]) { FEEDS[k] = fn; TTL[k] = EXTRA.TTL[k] || 30; } }
+
 const memo = new Map();
 async function feed(name, params) {
   const fn = FEEDS[name];
@@ -129,7 +133,9 @@ async function feed(name, params) {
   const p = params && typeof params === 'object' ? params : {};
   const key = `${name}|${JSON.stringify(p)}`.slice(0, 400);
   const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < TTL[name] * 60 * 1000) return hit.value;
+  // A failure is kept for a minute only: an offline start must not leave a
+  // tile showing an error for its feed's whole refresh time (12 h for some).
+  if (hit && Date.now() - hit.at < (hit.value.ok ? TTL[name] * 60 * 1000 : 60 * 1000)) return hit.value;
   let value;
   try { value = { ok: true, at: Date.now(), ...(await fn(p)) }; } catch (err) {
     value = { ok: false, error: err.name === 'TimeoutError' ? 'the service did not answer' : err.message };

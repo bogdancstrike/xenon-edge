@@ -42,6 +42,9 @@ const ICON = {
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
 
 const isDemo = () => !!props.demo || (edgeline.isPreview() && !(live && live.available));
+// Which of the plugin's widgets this tile is (manifest "widgets"): the full
+// monitor, or one focused view drawn by views.js.
+const VIEW = () => props.view || 'full';
 function S() {
   if (isDemo()) { if (!demo) demo = M.demo(); return demo; }
   return live;
@@ -373,17 +376,20 @@ function keepScroll(root, fn) {
 function render() {
   const s = S();
   const lay = layout();
-  document.body.className = `dk theme-${props.theme || 'harbor'} lay-${lay}`;
+  const view = VIEW();
+  document.body.className = `dk theme-${props.theme || 'harbor'} lay-${lay} view-${view}`;
   document.body.style.setProperty('--dk-accent', props.accent || '#2496ed');
   document.body.style.setProperty('--dk-k', String((Number(props.textSize) || 100) / 100));
   if (!tab) tab = 'overview';
   keepScroll(app, () => {
     if (!s) { app.innerHTML = `<div class="offline">${icon('whale', 'whale big')}<b>Connecting to Docker…</b></div>`; return; }
     if (!s.available) { app.innerHTML = offline(s); return; }
+    if (view !== 'full') { app.innerHTML = DV.draw(view, s); return; }
     if (lay === 'mini') { app.innerHTML = mini(s); return; }
     const pane = { overview, containers, compose, storage, diagnostics }[tab] || overview;
     app.innerHTML = `${header(s, lay)}<main class="pane">${pane(s, lay)}</main>`;
   });
+  if (view !== 'full') DV.after(view);
 }
 
 // ---------------------------------------------------------------- sheets
@@ -395,6 +401,7 @@ function renderSheet() {
   sheet.hidden = false;
   keepScroll(sheet, () => {
     if (openSheet.kind === 'container') sheet.innerHTML = `<div class="sh">${containerSheet(s, openSheet.id)}</div>`;
+    else if (openSheet.kind === 'list') sheet.innerHTML = `<div class="sh">${listSheet(s)}</div>`;
     else if (openSheet.kind === 'logs' && logs) sheet.innerHTML = `<div class="sh logs">${logsSheet(s)}</div>`;
   });
   if (openSheet.kind === 'logs' && logs && logs.follow && logs.stick) {
@@ -418,6 +425,13 @@ function logsSheet(s) {
     <div class="tools">${lv('all', 'All')}${lv('warn', `Warnings + errors ${warns + errs}`)}${lv('error', `Errors ${errs}`)}<span class="sp"></span>
       <label class="search">${icon('search')}<input id="logq" placeholder="Search" value="${esc(logs.query)}" autocomplete="off" spellcheck="false"></label></div>
     <div class="loglines scroll" data-sk="loglines">${shown.map((l) => `<div class="ll ${l.level}"><span class="lt">${time(l.t)}</span>${l.source ? `<span class="ls">${esc(l.source)}</span>` : ''}<span class="lx">${mark(l.text)}</span></div>`).join('') || '<div class="empty">No lines match</div>'}</div>`;
+}
+
+// A counter on the Overview widget opens the containers it counts.
+function listSheet(s) {
+  const titles = { running: 'Running', stopped: 'Stopped', unhealthy: 'Problems', all: 'All containers' };
+  return `<div class="sh-head">${icon('box')}<div class="sh-t"><b>${titles[ui.cfilter] || 'Containers'}</b><small>Tap one for details, actions and logs</small></div><button class="x" data-close>${icon('close')}</button></div>
+    ${containers(s, layout() === 'full' ? 'full' : 'compact')}`;
 }
 
 async function loadInspect(id) {
@@ -488,7 +502,11 @@ const PAST = { start: 'Started', stop: 'Stopped', restart: 'Restarted', pause: '
 
 document.addEventListener('click', async (e) => {
   if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); return; }
-  if (e.target.closest('.dkmini')) { tab = 'containers'; return; }
+  if (e.target.closest('.dkmini')) {
+    if (VIEW() === 'full') tab = 'containers';
+    else { ui.cfilter = 'all'; openSheet = { kind: 'list' }; renderSheet(); }
+    return;
+  }
   const b = e.target.closest('button');
   if (!b) return;
   const s = S();
@@ -502,7 +520,9 @@ document.addEventListener('click', async (e) => {
     render();
     return;
   }
-  if (d.set) { ui[d.set] = d.v; render(); return; }
+  if (d.set) { ui[d.set] = d.v; render(); renderSheet(); return; }
+  if (d.list) { ui.cfilter = d.list; openSheet = { kind: 'list' }; renderSheet(); return; }
+  if (DV.onClick(d)) return;
   if (d.c) {
     stopLogs();
     openSheet = { kind: 'container', id: d.c };
@@ -567,6 +587,9 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openShee
 
 let thresholdsKey = '';
 function pushThresholds() {
+  // Only tiles that show the alert settings set them: a focused widget
+  // without them must not reset another tile's choice to the defaults.
+  if (VIEW() !== 'full' && VIEW() !== 'events') return;
   const key = `${props.cpuAlert}|${props.memAlert}|${props.notify}`;
   if (key === thresholdsKey || props.demo || edgeline.isPreview()) return;
   thresholdsKey = key;
@@ -576,9 +599,11 @@ function pushThresholds() {
 edgeline.ready(() => {
   props = edgeline.props();
   tab = props.tab || 'overview';
+  DV.applyProps(props);
   edgeline.onProps((p) => {
     if (p.tab !== props.tab) tab = p.tab || 'overview';
     props = p;
+    DV.applyProps(p);
     demo = null;
     pushThresholds();
     render();

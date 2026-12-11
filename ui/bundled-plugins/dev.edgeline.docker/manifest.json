@@ -1,7 +1,7 @@
 {
   "id": "dev.edgeline.docker",
   "name": "Docker Monitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": "1",
   "author": "Xenon-Edge",
   "license": "GPL-3.0-or-later",
@@ -59,6 +59,104 @@
       "type": "bool",
       "group": "Show",
       "default": true
+    },
+    {
+      "key": "listFilter",
+      "label": "Containers list starts on",
+      "type": "select",
+      "group": "Widget",
+      "default": "all",
+      "options": [
+        [
+          "all",
+          "All"
+        ],
+        [
+          "running",
+          "Running"
+        ],
+        [
+          "stopped",
+          "Stopped"
+        ],
+        [
+          "unhealthy",
+          "Problems"
+        ]
+      ]
+    },
+    {
+      "key": "listSort",
+      "label": "Sort containers by",
+      "type": "select",
+      "group": "Widget",
+      "default": "cpu",
+      "options": [
+        [
+          "cpu",
+          "CPU"
+        ],
+        [
+          "mem",
+          "Memory"
+        ],
+        [
+          "name",
+          "Name"
+        ]
+      ]
+    },
+    {
+      "key": "container",
+      "label": "Container (name or Compose service; empty: the busiest)",
+      "type": "text",
+      "group": "Widget",
+      "default": ""
+    },
+    {
+      "key": "project",
+      "label": "Compose project (empty: all of them)",
+      "type": "text",
+      "group": "Widget",
+      "default": ""
+    },
+    {
+      "key": "logLevel",
+      "label": "Log lines",
+      "type": "select",
+      "group": "Widget",
+      "default": "all",
+      "options": [
+        [
+          "all",
+          "All"
+        ],
+        [
+          "warn",
+          "Warnings and errors"
+        ],
+        [
+          "error",
+          "Errors only"
+        ]
+      ]
+    },
+    {
+      "key": "eventFilter",
+      "label": "Events",
+      "type": "select",
+      "group": "Widget",
+      "default": "all",
+      "options": [
+        [
+          "all",
+          "All"
+        ],
+        [
+          "warn",
+          "Problems only"
+        ]
+      ]
     },
     {
       "key": "cpuAlert",
@@ -166,6 +264,178 @@
       "type": "action",
       "name": "docker.control",
       "reason": "So the buttons can start, stop, restart, pause and resume containers and Compose projects, pull images, remove unused ones and save logs to Downloads"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "overview",
+      "name": "Docker · Overview",
+      "icon": "fa-solid fa-gauge-high",
+      "description": "Running, stopped, paused and problem containers as big counters, with CPU and memory rings; tap a counter for its containers.",
+      "size": {
+        "min": [
+          3,
+          1
+        ],
+        "def": [
+          6,
+          2
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
+    },
+    {
+      "id": "containers",
+      "name": "Docker · Containers",
+      "icon": "fa-solid fa-cubes",
+      "description": "Every container with live CPU and memory and big start, stop and restart buttons. Stop and restart need a second tap.",
+      "size": {
+        "min": [
+          4,
+          2
+        ],
+        "def": [
+          6,
+          4
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "listFilter",
+        "listSort",
+        "showStopped",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
+    },
+    {
+      "id": "container",
+      "name": "Docker · Container",
+      "icon": "fa-solid fa-cube",
+      "description": "One container up close: CPU and memory rings, a CPU chart, network, disk and processes, and its buttons. Pick it by name.",
+      "size": {
+        "min": [
+          3,
+          2
+        ],
+        "def": [
+          5,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "container",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
+    },
+    {
+      "id": "compose",
+      "name": "Docker · Compose",
+      "icon": "fa-solid fa-layer-group",
+      "description": "Compose projects with their services; bring a project up, restart or stop it. Name one project to see its services as tiles.",
+      "size": {
+        "min": [
+          4,
+          2
+        ],
+        "def": [
+          6,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "project",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
+    },
+    {
+      "id": "logs",
+      "name": "Docker · Live logs",
+      "icon": "fa-solid fa-terminal",
+      "description": "A container's log as it is written, errors and warnings highlighted; pause it, or open search and save.",
+      "size": {
+        "min": [
+          4,
+          2
+        ],
+        "def": [
+          8,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "container",
+        "logLevel",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ],
+      "defaults": {
+        "theme": "black"
+      }
+    },
+    {
+      "id": "events",
+      "name": "Docker · Events & alerts",
+      "icon": "fa-solid fa-bell",
+      "description": "Crashes, out-of-memory kills, unhealthy containers and resource alerts on top, then every daemon event as it happens.",
+      "size": {
+        "min": [
+          3,
+          2
+        ],
+        "def": [
+          5,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "eventFilter",
+        "cpuAlert",
+        "memAlert",
+        "notify",
+        "theme",
+        "accent",
+        "textSize",
+        "demo"
+      ]
     }
   ]
 }

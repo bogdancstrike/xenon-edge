@@ -1,7 +1,7 @@
 {
   "id": "dev.edgeline.codenotch",
   "name": "Codenotch",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": "1",
   "author": "EdgeLine (port of codenotch-ubuntu)",
   "license": "GPL-3.0-or-later AND MIT",
@@ -21,6 +21,14 @@
     { "key": "align", "label": "Notch position", "type": "select", "group": "Layout", "default": "top",
       "options": [["top", "Hanging from the top"], ["center", "Centred"], ["bottom", "Standing on the bottom"]] },
 
+    { "key": "account", "label": "Account (empty: the first one, e.g. claude:.claude-work)", "type": "text", "group": "Widget", "default": "" },
+    { "key": "showForecast", "label": "Say when a limit may run out", "type": "bool", "group": "Widget", "default": true },
+    { "key": "sessionFilter", "label": "Sessions shown", "type": "select", "group": "Widget", "default": "all",
+      "options": [["all", "All"], ["active", "Working and waiting"], ["waiting", "Waiting for me"]] },
+    { "key": "limitWarn", "label": "Also flag limits that are nearly used", "type": "bool", "group": "Widget", "default": true },
+    { "key": "limitSort", "label": "Order of the limits", "type": "select", "group": "Widget", "default": "used",
+      "options": [["used", "Most used first"], ["reset", "Next reset first"], ["provider", "By tool"]] },
+
     { "key": "background", "label": "Background", "type": "select", "group": "Look", "default": "clear",
       "options": [["clear", "Transparent"], ["black", "Black (OLED)"], ["shell", "Codenotch grey"], ["panel", "Follow the panel skin"]] },
     { "key": "contrast", "label": "Text contrast", "type": "select", "group": "Look", "default": "shared",
@@ -29,6 +37,7 @@
       "options": [["shared", "Same as the extension"], ["off", "Off"], ["inner", "Inside"], ["outer", "Outside"]] },
     { "key": "windowClock", "label": "Time-left arc", "type": "bool", "group": "Look", "default": false },
     { "key": "animate", "label": "Animations", "type": "bool", "group": "Look", "default": true },
+    { "key": "textSize", "label": "Text size (widgets)", "type": "range", "group": "Look", "min": 80, "max": 150, "step": 5, "unit": "%", "default": 100 },
 
     { "key": "tapCards", "label": "Tap a ring for its card", "type": "bool", "group": "Behaviour", "default": true },
     { "key": "cardSeconds", "label": "Close cards after", "type": "range", "group": "Behaviour", "min": 3, "max": 60, "step": 1, "unit": " s", "default": 12 },
@@ -37,5 +46,31 @@
   "permissions": [
     { "type": "topic", "name": "codenotch", "reason": "To show your AI allowances, sessions and widgets" },
     { "type": "action", "name": "codenotch.control", "reason": "So the card and the settings sheet can switch auto-continue, providers, widgets and the weather place" }
+  ],
+  "widgets": [
+    { "id": "claude", "name": "Codenotch · Claude usage", "icon": "fa-solid fa-circle-notch",
+      "description": "Claude's 5-hour and weekly limits as two rings, with a live reset countdown, a pace mark and a run-out forecast.",
+      "size": { "min": [2, 2], "def": [5, 3], "max": [16, 6] },
+      "props": ["account", "showForecast", "background", "contrast", "textSize", "animate", "sample"], "defaults": { "background": "shell" } },
+    { "id": "codex", "name": "Codenotch · Codex usage", "icon": "fa-solid fa-circle-half-stroke",
+      "description": "Codex's 5-hour and weekly limits as two rings, with a live reset countdown, a pace mark and a run-out forecast.",
+      "size": { "min": [2, 2], "def": [5, 3], "max": [16, 6] },
+      "props": ["account", "showForecast", "background", "contrast", "textSize", "animate", "sample"], "defaults": { "background": "shell" } },
+    { "id": "sessions", "name": "Codenotch · Sessions", "icon": "fa-solid fa-list-check",
+      "description": "Every running Claude Code, Codex and other agent session: its name, folder, working or waiting, for how long, and its auto-continue switch.",
+      "size": { "min": [3, 2], "def": [6, 3], "max": [16, 6] },
+      "props": ["sessionFilter", "background", "contrast", "textSize", "sample"], "defaults": { "background": "shell" } },
+    { "id": "attention", "name": "Codenotch · Needs you", "icon": "fa-solid fa-hand",
+      "description": "Lights up when an agent is waiting for your input, or a limit is nearly used up, with who and for how long. Calm when all is clear.",
+      "size": { "min": [3, 1], "def": [5, 2], "max": [16, 6] },
+      "props": ["limitWarn", "background", "contrast", "textSize", "animate", "sample"], "defaults": { "background": "shell" } },
+    { "id": "limits", "name": "Codenotch · All limits", "icon": "fa-solid fa-bars-progress",
+      "description": "Every allowance of every AI tool as a bar, with the time gone, the reset countdown and a run-out warning, sorted your way.",
+      "size": { "min": [3, 2], "def": [6, 3], "max": [16, 6] },
+      "props": ["limitSort", "showForecast", "background", "contrast", "textSize", "sample"], "defaults": { "background": "shell" } },
+    { "id": "status", "name": "Codenotch · Status bar", "icon": "fa-solid fa-grip-lines",
+      "description": "One slim line: a small ring and figure per AI tool, plus how many sessions are working and waiting.",
+      "size": { "min": [3, 1], "def": [6, 1], "max": [16, 2] },
+      "props": ["background", "contrast", "textSize", "animate", "sample"], "defaults": { "background": "shell" } }
   ]
 }

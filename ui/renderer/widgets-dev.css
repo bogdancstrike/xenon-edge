@@ -1,0 +1,115 @@
+/* widgets-dev widget styles */
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   The software engineering widgets. Lists, chips, lights and the status and
+   package boards are the aid-* pieces in widgets-ai.css. */
+
+.dev-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.2em; align-items: stretch; }
+.dev-split > * { min-height: 0; min-width: 0; }
+
+/* ------------------------------------------------------------------ CI */
+.dev-hero {
+  display: flex; align-items: center; gap: .7em; min-width: 0; flex: none; padding: .45em .7em; border-radius: 14px;
+  background: var(--item); border: 1px solid var(--item-line); cursor: pointer; user-select: none;
+}
+.dev-split .dev-hero { flex: 1; }
+.dev-hero:active, .dev-eolb:active, .dev-empty:active { background: color-mix(in srgb, var(--text) 8%, var(--item)); }
+.dev-hero.ok { background: color-mix(in srgb, var(--ok) 10%, var(--item)); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.dev-hero.hot { background: color-mix(in srgb, var(--hot) 14%, var(--item)); border-color: color-mix(in srgb, var(--hot) 55%, transparent); }
+.dev-hero.warn { background: color-mix(in srgb, var(--warn) 12%, var(--item)); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.dev-hero.run { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.dev-hicon { font-size: clamp(20px, 1.5em, 56px); flex: none; }
+.dev-hero.ok .dev-hicon { color: var(--ok); } .dev-hero.hot .dev-hicon { color: var(--hot); }
+.dev-hero.warn .dev-hicon { color: var(--warn); } .dev-hero.run .dev-hicon { color: var(--accent); } .dev-hero.off .dev-hicon { color: var(--kicker); }
+.dev-htxt { min-width: 0; display: flex; flex-direction: column; gap: .15em; }
+.dev-hword { font-weight: 600; font-size: clamp(14px, .85em, 30px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-hsub { font-size: clamp(11px, .56em, 18px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-ri { flex: none; width: 1.1em; text-align: center; }
+.dev-ri.ok { color: var(--ok); } .dev-ri.hot { color: var(--hot); } .dev-ri.warn { color: var(--warn); }
+.dev-ri.run { color: var(--accent); } .dev-ri.off { color: var(--kicker); }
+
+/* ----------------------------------------------------------------- PRs */
+.dev-empty {
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: .6em; border-radius: 14px;
+  color: var(--text2); font-size: clamp(13px, .78em, 26px); cursor: pointer; user-select: none;
+}
+.dev-empty i { color: var(--ok); font-size: 1.3em; }
+
+/* ---------------------------------------------------------- end of life */
+.dev-eolgrid { flex: 1; min-height: 0; display: grid; gap: .5em; grid-auto-rows: minmax(0, 1fr); }
+.dev-eolb {
+  min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: .25em;
+  padding: .35em .7em; border-radius: 12px; background: var(--item); border: 1px solid var(--item-line); cursor: pointer; user-select: none;
+}
+.dev-eolname { font-weight: 600; font-size: clamp(12px, .68em, 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-eolrow { display: flex; align-items: center; gap: .5em; min-width: 0; font-size: clamp(11px, .58em, 19px); }
+.dev-cyc { font-family: var(--mono); font-weight: 500; flex: none; }
+.dev-eolt { margin-left: auto; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--text2); }
+.dev-eolt.ok { color: var(--text2); } .dev-eolt.warn { color: var(--warn); } .dev-eolt.hot { color: var(--hot); }
+
+/* ---------------------------------------------------------------- cron */
+.dev-cronl { display: flex; flex-direction: column; gap: .3em; min-width: 0; flex: none; }
+.dev-split .dev-cronl { justify-content: center; }
+.dev-expr { font-family: var(--mono); font-weight: 500; font-size: clamp(15px, 1em, 36px); color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-expr.bad { color: var(--hot); }
+.dev-desc { font-size: clamp(12px, .64em, 21px); color: var(--text2); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dev-nextbig { font-family: var(--mono); font-size: clamp(12px, .66em, 22px); white-space: nowrap; }
+.dev-nextbig .n { color: var(--text); font-weight: 500; }
+.dev-runs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .2em; overflow: hidden; }
+.dev-run { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .8em; align-items: baseline; font-family: var(--mono); font-size: clamp(11px, .6em, 19px); flex: none; }
+.dev-rd { color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-rt { font-weight: 500; }
+.dev-run .dim { text-align: right; min-width: 5.5em; }
+
+/* ---------------------------------------------------------------- epoch */
+.w-dev-epoch { cursor: pointer; justify-content: center; }
+.dev-epochn {
+  font-family: var(--mono); font-weight: 500; letter-spacing: -.02em; line-height: 1; white-space: nowrap; overflow: hidden;
+  font-size: min(36cqh, 9cqw); transition: color .2s;
+}
+.w-dev-epoch .head + .dev-epochn { font-size: min(26cqh, 9cqw); }
+.dev-epochn.copied { color: var(--ok); }
+.dev-iso { font-family: var(--mono); font-size: clamp(11px, .6em, 20px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.dev-zones { display: flex; gap: 1.4em; flex: none; min-width: 0; overflow: hidden; }
+.dev-zone { display: flex; flex-direction: column; gap: .1em; min-width: 0; }
+.dev-zt { font-family: var(--mono); font-size: clamp(13px, .78em, 26px); font-weight: 500; }
+.dev-conv { display: flex; gap: .6em; align-items: baseline; font-family: var(--mono); font-size: clamp(11px, .56em, 18px); white-space: nowrap; overflow: hidden; flex: none; min-width: 0; }
+
+/* -------------------------------------------------------------- decoder */
+.dev-kv { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 1em; row-gap: .2em; overflow: hidden; }
+.dev-k { font-family: var(--mono); font-size: clamp(11px, .56em, 18px); color: var(--kicker); white-space: nowrap; max-width: 12em; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.dev-v { font-family: var(--mono); font-size: clamp(11px, .6em, 19px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.45; }
+.dev-v.hot { color: var(--hot); } .dev-v.warn { color: var(--warn); }
+.dev-dfoot { display: flex; align-items: center; justify-content: space-between; gap: .8em; flex: none; min-width: 0; font-size: clamp(11px, .54em, 17px); }
+.dev-dfoot > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ------------------------------------------------------ on-call, freeze */
+.dev-banner {
+  display: flex; align-items: center; gap: .7em; min-width: 0; min-height: 0; flex: 1; padding: .4em .8em; border-radius: 14px;
+  background: color-mix(in srgb, var(--ok) 10%, var(--item)); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.dev-banner > i { font-size: clamp(18px, 1.3em, 52px); color: var(--ok); flex: none; }
+.dev-banner.warn { background: color-mix(in srgb, var(--warn) 13%, var(--item)); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.dev-banner.warn > i { color: var(--warn); }
+.dev-banner.hot { background: color-mix(in srgb, var(--hot) 18%, var(--item)); border-color: color-mix(in srgb, var(--hot) 60%, transparent); }
+.dev-banner.hot > i { color: var(--hot); }
+.dev-btxt { min-width: 0; display: flex; flex-direction: column; gap: .15em; }
+.dev-bbig { font-family: var(--mono); font-weight: 600; letter-spacing: .08em; font-size: clamp(14px, .9em, 34px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-banner.hot .dev-bbig { color: var(--hot); } .dev-banner.warn .dev-bbig { color: var(--warn); } .dev-banner.ok .dev-bbig { color: var(--ok); }
+.dev-bsub { font-size: clamp(11px, .56em, 18px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-oc { display: flex; flex-direction: column; justify-content: center; gap: .15em; min-width: 0; flex: none; }
+.dev-split .dev-oc { flex: 1; }
+.dev-ocname { font-weight: 600; font-size: clamp(16px, 1.1em, 40px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+.dev-oc.me .dev-ocname, .dev-oc.me .kicker { color: var(--accent); }
+.dev-ocsub { font-size: clamp(11px, .56em, 18px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* --------------------------------------------------------------- sprint */
+.w-dev-sprint { justify-content: space-between; }
+.dev-sbig { font-family: var(--mono); line-height: 1; white-space: nowrap; overflow: hidden; }
+.dev-sbig .n { font-size: min(30cqh, 12cqw); font-weight: 500; letter-spacing: -.02em; }
+.dev-sbig .u { font-size: min(14cqh, 6cqw); color: var(--kicker); }
+.dev-segs { display: flex; gap: 3px; flex: none; height: clamp(6px, .45em, 14px); }
+.dev-segs span { flex: 1; border-radius: 3px; background: var(--track); }
+.dev-segs span.done { background: color-mix(in srgb, var(--accent) 55%, var(--track)); }
+.dev-segs span.today { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+.dev-ssub { font-size: clamp(11px, .6em, 19px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-ssub.warn { color: var(--warn); }
