@@ -464,12 +464,13 @@ function closeSheet() { stopLogs(); openSheet = null; renderSheet(); }
 
 // ---------------------------------------------------------------- input
 
-// A finger on the panel arrives as mouse events, which do not scroll lists:
-// drag them by hand, and a drag is not a tap.
+// A finger on the panel arrives as touch, which scrolls lists by itself. A
+// mouse (or a pen) does not: drag the lists by hand, and a drag is not a tap.
 let drag = null;
 let dragged = false;
 document.addEventListener('pointerdown', (e) => {
   dragged = false;
+  if (e.pointerType === 'touch') { drag = null; return; }
   const el = e.target.closest('.scroll');
   drag = el && !e.target.closest('input') ? { el, y: e.clientY, top: el.scrollTop, moved: false } : null;
 });

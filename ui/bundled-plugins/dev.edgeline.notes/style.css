@@ -155,3 +155,14 @@ svg.i.sm { width: .8em; height: .8em; opacity: .7; }
 .task.addrow { width: 100%; color: var(--mut); gap: 14px; border-bottom: 0; text-align: left; font-size: calc(19px * var(--k)); }
 .task.addrow svg { width: 40px; height: 40px; padding: 8px; border-radius: 50%; border: 3px dashed var(--line); }
 .task.addrow:active { color: var(--acc); }
+
+/* A colour choice answers at once: the chosen swatch carries a check and a
+   ring and pops, and a note or sticky sheet takes the colour as you pick it. */
+.sw { position: relative; display: inline-grid; place-items: center; transition: transform .15s, box-shadow .15s; }
+.sw .swc { width: 22px; height: 22px; stroke: #111; stroke-width: 3; opacity: 0; transform: scale(.4); transition: opacity .15s, transform .2s cubic-bezier(.3,1.6,.5,1); filter: drop-shadow(0 0 2px rgba(255,255,255,.8)); }
+.sw.on { border-color: var(--txt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 60%, transparent); transform: scale(1.06); }
+.sw.on .swc { opacity: 1; transform: scale(1); }
+.sw.picked { animation: sw-pop .32s ease-out; }
+@keyframes sw-pop { 0% { transform: scale(.9); } 55% { transform: scale(1.16); } 100% { transform: scale(1.06); } }
+.sheet.preview .field.body { background: color-mix(in srgb, var(--pick) 82%, #000 0%); color: #1d1d1f; transition: background .25s; }
+.sheet.preview .field.body .ph { color: rgba(0,0,0,.45); }

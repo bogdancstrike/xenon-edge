@@ -27,6 +27,12 @@
     'PROFILES': 'PROFILURI', 'Manage': 'Gestionează', 'HELP': 'AJUTOR', 'every feature, how to set it up': 'fiecare funcție, cum o configurezi',
     'Project on GitHub': 'Proiectul pe GitHub', 'Report a problem': 'Raportează o problemă', 'open an issue': 'deschide un issue',
 
+    // ---- pointer fence, companion
+    'Mouse can enter the dashboard screen': 'Mouse-ul poate intra pe ecranul panoului',
+    'The pointer moves onto the panel as onto any screen (Input lock above decides whether its clicks count).': 'Cursorul trece pe panou ca pe orice ecran (Blocarea intrărilor de mai sus decide dacă clicurile contează).',
+    "Off: in dashboard mode the pointer stops at the Edge's border, as if the Edge were not there. No dock or menus pop up where the screens meet. You can still move it off the Edge.": 'Oprit: în modul panou cursorul se oprește la marginea Edge-ului, ca și cum Edge-ul n-ar fi acolo. Nu mai apar dock-ul sau meniuri unde se întâlnesc ecranele. Îl poți muta în continuare de pe Edge.',
+    'Turn on companion': 'Pornește companionul',
+    'In dashboard mode the mouse cannot press anything on the panel; touch still works. Pages can override this in the editor.': 'În modul panou mouse-ul nu poate apăsa nimic pe panou; atingerea merge în continuare. Paginile pot schimba asta în editor.',
     // ---- editor tabs, page menu, right-click menu, widget picker
     'Widgets': 'Widgeturi', 'Page': 'Pagină', 'Look': 'Aspect', 'Background': 'Fundal', 'Data sources': 'Surse de date',
     'Rename…': 'Redenumește…', 'Duplicate': 'Duplică', 'Move left': 'Mută la stânga', 'Move right': 'Mută la dreapta',

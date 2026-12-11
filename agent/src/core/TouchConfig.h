@@ -18,7 +18,9 @@ struct LockZone {
 };
 
 struct Config {
-    bool gesturesEnabled = false;
+    // On out of the box (owner request): touch is meant to be used. A config
+    // file that cannot be read still starts with gestures off (see load()).
+    bool gesturesEnabled = true;
     // gesture name -> action id. Anything unbound, or bound to "none", does
     // nothing.
     QMap<QString, QString> bindings;

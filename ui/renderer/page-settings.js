@@ -290,6 +290,55 @@ function inputLockToggle() {
   });
 }
 
+// "Mouse can enter the dashboard screen": off by default, which keeps the
+// pointer off the Edge while the dashboard shows (the agent asks GNOME Shell,
+// through the Xenon-Edge Companion, for barriers on the Edge's borders).
+const fenceUi = { st: null, comp: null, loading: false, hooked: false, msg: '' };
+function fenceLoad() {
+  if (fenceUi.loading) return;
+  fenceUi.loading = true;
+  Promise.all([api.call('pointer.fence').catch(() => null), api.companionState ? api.companionState().catch(() => null) : null])
+    .then(([st, comp]) => { fenceUi.st = st; fenceUi.comp = comp; fenceUi.loading = false; render(); });
+  if (!fenceUi.hooked) {
+    fenceUi.hooked = true;
+    api.onEvent((m) => { if (m && m.event === 'pointer.fence') { fenceUi.st = m.data; if (state.tab === 'settings') render(); } });
+  }
+}
+function mouseEntersRow() {
+  if (!fenceUi.st && !fenceUi.loading) fenceLoad();
+  const st = fenceUi.st || {};
+  const comp = fenceUi.comp || {};
+  const mouseEnters = st.enabled === false;
+  let note = mouseEnters
+    ? 'The pointer moves onto the panel as onto any screen (Input lock above decides whether its clicks count).'
+    : 'Off: in dashboard mode the pointer stops at the Edge\'s border, as if the Edge were not there. No dock or menus pop up where the screens meet. You can still move it off the Edge.';
+  let fix = null;
+  if (!mouseEnters && fenceUi.st && !st.available) {
+    if (comp.installed && !comp.enabled) {
+      note += ' Needs the Xenon-Edge Companion GNOME extension: turn it on, then log out and back in once.';
+      fix = el('button', { class: 'btn btn-small', onclick: async () => {
+        const r = await api.companionEnable();
+        fenceUi.msg = r && r.ok ? 'Turned on. Log out and back in once and GNOME loads it.' : `Could not turn it on: ${(r && r.error) || 'unknown error'}`;
+        fenceUi.st = null; fenceLoad();
+      } }, 'Turn on companion');
+    } else if (comp.installed) {
+      note += ' The Xenon-Edge Companion is installed and turned on but not loaded yet: log out and back in once.';
+    } else {
+      note += ' Needs the Xenon-Edge Companion GNOME extension, which comes with the Xenon-Edge package.';
+    }
+  } else if (!mouseEnters && st.fenced) {
+    note += ` Active now (${st.barriers} border${st.barriers === 1 ? '' : 's'}).`;
+  }
+  if (fenceUi.msg) note += ` ${fenceUi.msg}`;
+  return settingRow('Mouse can enter the dashboard screen',
+    el('div', { style: 'display:flex;align-items:center;gap:10px' }, fix,
+      toggle(mouseEnters, async () => {
+        try { fenceUi.st = await api.call('pointer.fence.set', { enabled: mouseEnters }); } catch (err) { fenceUi.msg = err.message; }
+        render();
+      })),
+    { note });
+}
+
 function panelCard() {
   const p = prefs();
   const orient = p.panelOrientation || 'auto';
@@ -310,9 +359,9 @@ function panelCard() {
     p.nightDim ? settingRow('Night brightness', prefSlider('nightLevel', 5, 90, 5, pctTxt)) : null,
     settingRow('Burn-in protection', prefToggle('pixelShift'), { note: 'Shifts the whole dashboard by a pixel or two every few minutes.' }),
     settingRow('Input lock', inputLockToggle(), {
-      note: 'In dashboard mode the mouse cannot press anything on the panel; touch still works. Pages can override this in the editor. '
-        + 'The pointer can still move onto the panel (mouse not confined: that needs the GNOME companion), only its clicks are ignored.'
+      note: 'In dashboard mode the mouse cannot press anything on the panel; touch still works. Pages can override this in the editor.'
         + (lockUi.error ? ` Could not save: ${lockUi.error}` : '') }),
+    mouseEntersRow(),
     settingRow('Hide the mouse pointer', prefToggle('hideCursor'), { note: 'Over the dashboard only.' }),
     settingRow('Tap sound', prefToggle('tapSound'), { note: 'A soft click on every tap on the panel.', last: !p.tapSound }),
     p.tapSound ? settingRow('Tap volume', prefSlider('tapVolume', 0, 100, 5, pctTxt), { last: true }) : null);

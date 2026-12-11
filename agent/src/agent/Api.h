@@ -36,6 +36,7 @@ class TouchEventSource;
 class FocusWatcher;
 class PerfProbe;
 class EdgeLocator;
+class PointerFence;
 
 class Api : public QObject {
     Q_OBJECT
@@ -112,6 +113,7 @@ private:
     FocusWatcher* m_focus = nullptr;
     PerfProbe* m_perf = nullptr;
     EdgeLocator* m_edge = nullptr;
+    PointerFence* m_fence = nullptr;   // keeps the pointer off the Edge in Theme mode
     Subscriptions m_subs;
     QJsonObject m_color;
     bool m_colorPending = false;

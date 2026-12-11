@@ -112,6 +112,7 @@ add_library(edgeline_core STATIC
     src/integrations/Integration.cpp
     src/integrations/SystemHub.cpp
     src/core/ActivityTracker.cpp
+    src/core/PointerFence.cpp
     src/integrations/NetworkIntegration.cpp
     src/integrations/PowerIntegration.cpp
     src/integrations/BluetoothIntegration.cpp

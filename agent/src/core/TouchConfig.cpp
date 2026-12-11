@@ -69,9 +69,9 @@ Config fromJson(const QJsonObject& obj)
 {
     Config cfg;
     const QJsonObject g = obj.value(QStringLiteral("gestures")).toObject();
-    // Off unless the file says otherwise: a config that fails to parse must not
-    // start changing the panel when someone brushes the glass.
-    cfg.gesturesEnabled = g.value(QStringLiteral("enabled")).toBool(false);
+    // On unless the file says otherwise (a file from before the switch existed,
+    // or with the key left out, gets the default).
+    cfg.gesturesEnabled = g.value(QStringLiteral("enabled")).toBool(true);
     const QJsonObject binds = g.value(QStringLiteral("bindings")).toObject();
     for (auto it = binds.constBegin(); it != binds.constEnd(); ++it) {
         const QString action = it.value().toString();
@@ -93,8 +93,16 @@ Config load()
 {
     QFile f(path());
     if (!f.open(QIODevice::ReadOnly))
-        return {};
-    return fromJson(QJsonDocument::fromJson(f.readAll()).object());
+        return {};                       // no file yet: the defaults, gestures on
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (!doc.isObject()) {
+        // A damaged file must not start changing the panel when someone
+        // brushes the glass: gestures stay off until it is saved again.
+        Config off;
+        off.gesturesEnabled = false;
+        return off;
+    }
+    return fromJson(doc.object());
 }
 
 bool save(const Config& cfg, QString* errorOut)

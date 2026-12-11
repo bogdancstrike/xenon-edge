@@ -91,6 +91,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   discordAct: (action, params) => ipcRenderer.invoke('discord-act', action, params),
   codenotchAct: (action, params) => ipcRenderer.invoke('codenotch-act', action, params),
   codenotchPrefs: () => ipcRenderer.invoke('codenotch-prefs'),
+  companionState: () => ipcRenderer.invoke('companion-state'),
+  companionEnable: () => ipcRenderer.invoke('companion-enable'),
   pluginRpc: (id, tile, op, args) => ipcRenderer.invoke('plugin-rpc', id, tile, op, args),
   onPluginsChanged: (cb) => ipcRenderer.on('plugins-changed', (_e, list) => cb(list)),
   // A dropped file's path on disk (File.path is gone in sandboxed renderers).

@@ -90,13 +90,17 @@ int main(int argc, char** argv)
 
     // ---------------------------------------------------------------- config
 
-    // Defaults are off. A config that fails to parse must not start changing
-    // the panel when someone brushes the glass.
+    // Gestures are on by default (no file, or a file without the switch);
+    // the lock zone is off and nothing is bound. A file that does not parse
+    // keeps gestures off: see load().
     {
         const Config c = fromJson(QJsonObject{});
-        CHECK(!c.gesturesEnabled);
+        CHECK(c.gesturesEnabled);
+        CHECK(Config{}.gesturesEnabled);
         CHECK(!c.lockZone.enabled);
         CHECK(c.bindings.isEmpty());
+        const Config off = fromJson(QJsonObject{ { QStringLiteral("gestures"), QJsonObject{ { QStringLiteral("enabled"), false } } } });
+        CHECK(!off.gesturesEnabled);
     }
 
     // An unknown action is dropped on load rather than kept as a binding that

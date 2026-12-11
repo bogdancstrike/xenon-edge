@@ -387,7 +387,7 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
       props: m.props.map((x) => ({ key: x.key, type: x.type, default: x.default, expr: x.expr || null })),
       providers: m.icue ? m.icue.providers : [],
     };
-    let head = `<script src="edgeline-plugin://kit/bridge.js"></script>`;
+    let head = `<script src="edgeline-plugin://kit/bridge.js"></script><script src="edgeline-plugin://kit/press-fx.js"></script>`;
     head = `<script>window.__edgelineBoot=${jsonForScript(boot)};</script>${head}`;
     if (m.kind === 'icue') {
       head += `<script src="edgeline-plugin://kit/icue-shim.js"></script>`;

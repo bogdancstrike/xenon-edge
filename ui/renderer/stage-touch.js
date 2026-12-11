@@ -83,8 +83,11 @@ if (typeof document !== 'undefined' && window.edgeline) {
   // With the finger's position, so a tap along a level bar sets that level.
   const clickAt = (x, y) => {
     const target = document.elementFromPoint(x, y);
-    if (target && target !== document.documentElement && !target.closest('[disabled]'))
+    if (target && target !== document.documentElement && !target.closest('[disabled]')) {
+      // The same press feedback a mouse or a plugin tile gets.
+      if (window.xePress) window.xePress(target);
       target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+    }
   };
 
   // A contact that starts on a slider ([data-slide]) drags it: 'slide'

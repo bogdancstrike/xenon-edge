@@ -15,6 +15,7 @@
 #include "core/Calibration.h"
 #include "core/Colormgr.h"
 #include "core/EdgeLocator.h"
+#include "core/PointerFence.h"
 #include "core/PerfProbe.h"
 #include "core/ToolInfo.h"
 #include "core/Profiles.h"
@@ -146,6 +147,17 @@ void Api::start()
     });
     m_evdev->start();
     connect(m_edge, &EdgeLocator::changed, this, [this] { ensureGnomeTouchMapping(); });
+    // In Theme mode the desktop pointer cannot enter the Edge (GNOME, through
+    // the companion extension); see PointerFence.
+    m_fence = new PointerFence(this);
+    const auto fenceConnector = [this](const QJsonObject& s) {
+        m_fence->setConnector(s.value(QStringLiteral("found")).toBool() ? s.value(QStringLiteral("connector")).toString() : QString());
+    };
+    fenceConnector(m_edge->snapshot());
+    connect(m_edge, &EdgeLocator::changed, this, fenceConnector);
+    connect(m_fence, &PointerFence::changed, this, [this] {
+        m_rpc->broadcast(QStringLiteral("pointer.fence"), m_fence->snapshot());
+    });
 
     m_ddc->setTarget(QSettings().value(QStringLiteral("ddc/target")).toString());
     m_ddc->start();
@@ -443,6 +455,8 @@ void Api::setDisplayMode(const QString& mode, quint64 owner)
     m_displayMode = m;
     if (m_evdev)
         m_evdev->setOwned(m == QLatin1String("theme"));
+    if (m_fence)
+        m_fence->setActive(m == QLatin1String("theme"));
     if (m != QLatin1String("theme")) {
         m_gestures.reset();
         m_lockedContacts.clear();
@@ -1401,6 +1415,21 @@ void Api::registerMethods()
 
     m_rpc->addMethod(QStringLiteral("mode.get"), [this](const QJsonObject&, QJsonObject& r, QString&) {
         r = QJsonObject{ { QStringLiteral("mode"), m_displayMode } };
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("pointer.fence"), [this](const QJsonObject&, QJsonObject& r, QString& e) {
+        if (!m_fence) { e = QStringLiteral("not ready"); return false; }
+        r = m_fence->snapshot();
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("pointer.fence.set"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        if (!p.value(QStringLiteral("enabled")).isBool()) {
+            e = QStringLiteral("enabled (true or false) is required");
+            return false;
+        }
+        if (!m_fence) { e = QStringLiteral("not ready"); return false; }
+        m_fence->setEnabled(p.value(QStringLiteral("enabled")).toBool());
+        r = m_fence->snapshot();
         return true;
     });
     m_rpc->addMethod(QStringLiteral("mode.set"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {

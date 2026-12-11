@@ -325,13 +325,51 @@ function panelSummary() {
     width: c.rect.width, height: c.rect.height };
 }
 
+// The control window opens where it was left; the first time, at about 80 %
+// of the main screen's work area (at least 1360 x 860, at most 1920 x 1200).
+const WINDOW_STATE = () => path.join(app.getPath('userData'), 'window-state.json');
+function savedWindowBounds() {
+  try {
+    const b = JSON.parse(fs.readFileSync(WINDOW_STATE(), 'utf8'));
+    if (![b.x, b.y, b.width, b.height].every(Number.isFinite)) return null;
+    // Only if it is still on a screen that exists.
+    const on = screen.getAllDisplays().some((d) => b.x < d.workArea.x + d.workArea.width - 80 && b.x + b.width > d.workArea.x + 80
+      && b.y >= d.workArea.y - 40 && b.y < d.workArea.y + d.workArea.height - 80);
+    return on ? b : null;
+  } catch { return null; }
+}
+function defaultWindowBounds() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const width = Math.round(Math.min(wa.width, Math.max(1360, Math.min(1920, wa.width * 0.8))));
+  const height = Math.round(Math.min(wa.height, Math.max(860, Math.min(1200, wa.height * 0.82))));
+  return { width, height, x: wa.x + Math.round((wa.width - width) / 2), y: wa.y + Math.round((wa.height - height) / 2) };
+}
+function keepWindowState(win) {
+  let t = null;
+  const save = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (win.isDestroyed() || win.isMinimized()) return;
+      const b = win.getNormalBounds();
+      try { fs.writeFileSync(WINDOW_STATE(), JSON.stringify({ ...b, maximized: win.isMaximized() })); } catch { /* not worth failing for */ }
+    }, 400);
+  };
+  win.on('resize', save);
+  win.on('move', save);
+  win.on('maximize', save);
+  win.on('unmaximize', save);
+}
+
 function createMainWindow() {
   // shot.sh can ask for a taller window so a whole page fits in one capture.
   const devH = parseInt(devSwitch('height') || '', 10);
+  const saved = Number.isFinite(devH) && devH > 0 ? null : savedWindowBounds();
+  const start = saved || defaultWindowBounds();
   mainWindow = new BrowserWindow({
     icon: APP_ICON,
-    width: 1200,
-    height: Number.isFinite(devH) && devH > 0 ? devH : 760,
+    x: start.x, y: start.y,
+    width: start.width,
+    height: Number.isFinite(devH) && devH > 0 ? devH : start.height,
     minWidth: 940,
     minHeight: 620,
     frame: false,               // the design draws its own titlebar
@@ -354,6 +392,8 @@ function createMainWindow() {
   const prefs = appPrefs();
   const startHidden = process.argv.includes('--hidden') || prefs.startHidden;
   mainWindow.webContents.on('did-finish-load', () => applyAppPrefs());
+  if (saved && saved.maximized) mainWindow.maximize();
+  keepWindowState(mainWindow);
   mainWindow.once('ready-to-show', () => {
     // Started by the login entry (or asked to in Settings): come up in the
     // tray rather than throwing a window at someone who just logged in.
@@ -1371,6 +1411,35 @@ ipcMain.handle('codenotch-act', async (e, action, params) => {
     return { ok: true, value: await c.act(String(action), params || {}) };
   } catch (err) { return { ok: false, error: err.message }; }
 });
+// The Xenon-Edge Companion GNOME Shell extension (focused app for the Time
+// Tracker; keeps the pointer off the Edge in dashboard mode). Installed by the
+// .deb; GNOME loads a newly installed extension at the next log-in, and only
+// when it is in the enabled list.
+const COMPANION = 'edgeline-companion@edgeline.dev';
+function companionInstalled() {
+  return [path.join('/usr/share/gnome-shell/extensions', COMPANION), path.join(app.getPath('home'), '.local/share/gnome-shell/extensions', COMPANION)]
+    .some((d) => { try { return fs.statSync(path.join(d, 'metadata.json')).isFile(); } catch { return false; } });
+}
+function gsettingsList(cb) {
+  execFile('gsettings', ['get', 'org.gnome.shell', 'enabled-extensions'], { timeout: 3000 }, (err, out) => {
+    if (err) return cb(null);
+    cb((String(out).match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1)));
+  });
+}
+ipcMain.handle('companion-state', (e) => new Promise((resolve) => {
+  if (!fromControl(e)) return resolve(null);
+  gsettingsList((list) => resolve({ installed: companionInstalled(), enabled: !!(list && list.includes(COMPANION)), gnome: !!list }));
+}));
+ipcMain.handle('companion-enable', (e) => new Promise((resolve) => {
+  if (!fromControl(e)) return resolve({ ok: false, error: 'not allowed' });
+  gsettingsList((list) => {
+    if (!list) return resolve({ ok: false, error: 'GNOME settings are not available' });
+    if (list.includes(COMPANION)) return resolve({ ok: true, already: true });
+    const next = `[${[...list, COMPANION].map((x) => `'${x.replace(/'/g, '')}'`).join(', ')}]`;
+    execFile('gsettings', ['set', 'org.gnome.shell', 'enabled-extensions', next], { timeout: 3000 }, (err) => resolve(err ? { ok: false, error: err.message } : { ok: true }));
+  });
+}));
+
 // Codenotch's own preferences window (the GNOME extension's), when installed.
 ipcMain.handle('codenotch-prefs', (e) => {
   if (!fromControl(e)) return false;
@@ -1413,25 +1482,66 @@ ipcMain.handle('discord-act', async (e, action, params) => {
     return { ok: true, value: await d.act(String(action || ''), params || {}) };
   } catch (err) { return { ok: false, error: err.message }; }
 });
-// Touch on a plugin tile (a sandboxed frame) is replayed as real mouse input
-// in the dashboard window; only that window may ask, and only for itself.
-// Through the DevTools protocol on the window's own debugger channel:
-// sendInputEvent delivers press and release but Chromium makes no click of
-// them in a window that never takes focus, and the dashboard never does.
+// Touch on a plugin tile (a sandboxed frame) is replayed as real input in the
+// dashboard window; only that window may ask, and only for itself. Through
+// the DevTools protocol on the window's own debugger channel (sendInputEvent
+// presses made no click in a window that never takes focus).
+//
+// A contact that stays put is a mouse press and release: a tap clicks, and
+// holding still presses and holds, in every plugin. Once the finger travels
+// past the slop it becomes a touch drag from where it landed, so Chromium
+// scrolls lists the way a finger does on any touchscreen (Discord channels
+// and messages, logs...) and touch-aware controls follow it. (A touch tap
+// alone does not click in every frame, and a mouse drag never scrolls,
+// hence one of each.)
+const DASH_SLOP_PX = 9;
+const DASH_HOLD_MS = 450;
+let dashContact = null;
 ipcMain.on('dash-pointer', (e, p) => {
   if (!dashWindow || dashWindow.isDestroyed() || e.sender !== dashWindow.webContents || !p) return;
   const x = Math.round(Number(p.x)), y = Math.round(Number(p.y));
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const dbg = dashWindow.webContents.debugger;
   try { if (!dbg.isAttached()) dbg.attach('1.3'); } catch { return; }
-  const mouse = (params) => dbg.sendCommand('Input.dispatchMouseEvent', { x, y, ...params }).catch(() => {});
+  const mouse = (params, at = { x, y }) => dbg.sendCommand('Input.dispatchMouseEvent', { ...at, ...params }).catch(() => {});
+  const touch = (type, at) => dbg.sendCommand('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ ...at, id: 1, radiusX: 6, radiusY: 6, force: 1 }] : [] }).catch(() => {});
+  const c = dashContact;
   if (p.type === 'down') {
-    mouse({ type: 'mouseMoved', button: 'none', buttons: 0 });
-    mouse({ type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1 });
-  } else if (p.type === 'move') {
-    mouse({ type: 'mouseMoved', button: 'left', buttons: 1 });
-  } else if (p.type === 'up') {
-    mouse({ type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 });
+    if (c && c.timer) clearTimeout(c.timer);
+    const at = { x, y };
+    const next = { start: at, mode: 'wait', timer: null };
+    // Holding still: press now, so long presses and press-and-drag controls work.
+    next.timer = setTimeout(() => {
+      if (dashContact !== next || next.mode !== 'wait') return;
+      next.mode = 'mouse';
+      mouse({ type: 'mouseMoved', button: 'none', buttons: 0 }, at);
+      mouse({ type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1 }, at);
+    }, DASH_HOLD_MS);
+    dashContact = next;
+    return;
+  }
+  if (!c) return;
+  if (p.type === 'move') {
+    if (c.mode === 'wait' && Math.hypot(x - c.start.x, y - c.start.y) > DASH_SLOP_PX) {
+      clearTimeout(c.timer);
+      c.mode = 'touch';
+      touch('touchStart', c.start);
+    }
+    if (c.mode === 'touch') touch('touchMove', { x, y });
+    else if (c.mode === 'mouse') mouse({ type: 'mouseMoved', button: 'left', buttons: 1 });
+    return;
+  }
+  if (p.type === 'up' || p.type === 'cancel') {
+    clearTimeout(c.timer);
+    dashContact = null;
+    if (c.mode === 'touch') touch(p.type === 'up' ? 'touchEnd' : 'touchCancel');
+    else if (c.mode === 'mouse') mouse({ type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 });
+    else if (p.type === 'up') {
+      // A tap: press and release where the finger landed.
+      mouse({ type: 'mouseMoved', button: 'none', buttons: 0 }, c.start);
+      mouse({ type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1 }, c.start);
+      mouse({ type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 }, c.start);
+    }
   }
 });
 ipcMain.handle('plugin-rpc', async (e, id, tile, op, args) => {

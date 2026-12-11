@@ -419,6 +419,7 @@
       ${onDelete ? `<button class="btn warn" data-s="del" aria-label="Delete">${svg(I.trash)}</button>` : ''}
       <button class="ibtn" data-s="kbd" aria-label="Keyboard">${svg(I.kbd)}</button>
       <button class="btn" data-s="cancel">Cancel</button><button class="btn pri" data-s="save">Save</button></div>`;
+    if (options && options.dataset && options.dataset.preview) { el.style.setProperty('--pick', options.dataset.preview); el.classList.add('preview'); }
     const flds = document.createElement('div');
     flds.className = 'flds';
     for (const f of fields) flds.append(f.el);
@@ -512,8 +513,15 @@
     for (const it of items) {
       const b = document.createElement('button');
       b.className = it.swatch ? 'sw' + (it.value === value ? ' on' : '') : 'chip' + (it.value === value ? ' on' : '');
-      if (it.swatch) { b.style.background = it.swatch; b.title = it.label; } else b.innerHTML = it.html || esc(it.label);
-      b.addEventListener('click', () => { if (onPick(it.value) === 'self') return; for (const x of row.querySelectorAll('.sw,.chip')) x.classList.toggle('on', x === b); });
+      if (it.swatch) { b.style.background = it.swatch; b.title = it.label; b.setAttribute('aria-label', it.label); b.innerHTML = svg(I.check, 'i swc'); } else b.innerHTML = it.html || esc(it.label);
+      b.setAttribute('aria-pressed', it.value === value ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        if (onPick(it.value) === 'self') return;
+        for (const x of row.querySelectorAll('.sw,.chip')) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }
+        // The choice is seen at once: a pop on the swatch, and the sheet shows the colour.
+        b.classList.remove('picked'); void b.offsetWidth; b.classList.add('picked');
+        if (it.swatch) { const sh = row.closest('.sheet'); if (sh) { sh.style.setProperty('--pick', it.swatch); sh.classList.toggle('preview', it.value !== 'plain' && !!sh.querySelector('.field.body')); } }
+      });
       row.append(b);
     }
     return row;
@@ -593,6 +601,7 @@
       return 'self';
     });
     const box = optsBox(choice('Colour', noteSwatches(), st.color, (v) => { st.color = v; }), pin);
+    if (st.color !== 'plain') box.dataset.preview = `var(--sticky-${st.color})`;
     openSheet({
       title: n ? 'Edit note' : 'New note', fields: [title, body], options: box,
       onSave: () => {
@@ -622,6 +631,7 @@
       size.querySelector('.fsv').textContent = st.fs;
     });
     const box = optsBox(choice('Colour', M.COLORS.map((c) => ({ value: c, swatch: `var(--sticky-${c})`, label: c })), st.color, (v) => { st.color = v; }), size);
+    box.dataset.preview = `var(--sticky-${st.color})`;
     openSheet({
       title: fresh ? 'New sticky note' : 'Sticky note', fields: [text], options: box,
       onSave: () => {
