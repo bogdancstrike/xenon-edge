@@ -94,6 +94,7 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
+- **Tap a tile for details.** Tap a CPU, GPU, memory, temperature, network, disk, power or fan tile (or any gauge, graph or number) and it opens over the page: the value now, the last 2 minutes, hour or day as a large chart with the peak marked, lowest/average/highest, and a tab for each related reading.
 - **Status pill.** One island-style pill with the most important live thing, in your priority order: PC running hot, low battery (laptop, mouse, headset), a meeting about to start (tap to join), what is playing (tap to pause), a muted microphone, or else the time and load. Other live things wait beside it as bubbles; volume, mute, output, new track and device changes pop out of it and fade.
 - **Alerts on any tile.** Pick a reading and a line; the tile glows, pulses, or puts the whole panel on red alert, with a badge naming the value. Sustain times and hysteresis keep it calm and predictable.
 - **285 widgets in 13 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.

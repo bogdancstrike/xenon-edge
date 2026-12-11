@@ -1775,3 +1775,43 @@ body.red-alert::after { content: ''; position: fixed; inset: 0; z-index: 900; po
 @keyframes al-red { 50% { box-shadow: inset 0 0 0 6px #FF453A, inset 0 0 240px rgba(255, 40, 30, .62); } }
 body.reduce-motion .card.alerting, body.reduce-motion.red-alert::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .card.alerting, body.red-alert::after { animation: none; } }
+
+/* ------------------------------------------------------------- detail view */
+.dt-root { position: fixed; inset: 0; z-index: 940; display: grid; place-items: center; background: rgba(0, 0, 0, .55); backdrop-filter: blur(14px) saturate(1.1);
+  opacity: 0; pointer-events: none; transition: opacity .22s ease; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #f2f2f4; }
+.dt-root.show { opacity: 1; pointer-events: auto; }
+.dt-card { width: min(92vw, 2200px); height: min(86vh, 640px); display: grid; grid-template-rows: auto auto 1fr; gap: clamp(10px, 2.2vh, 22px);
+  padding: clamp(16px, 3vh, 30px) clamp(20px, 2.2vw, 40px); border-radius: 26px; background: rgba(16, 17, 21, .92);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .08); transform: translateY(14px) scale(.985); transition: transform .26s cubic-bezier(.2, .9, .3, 1.1); }
+.dt-root.show .dt-card { transform: none; }
+.dt-top { display: flex; align-items: center; gap: 16px; }
+.dt-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dt-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: rgba(242, 242, 244, .55); }
+.dt-name { font-size: clamp(18px, 3.4vh, 28px); font-weight: 650; }
+.dt-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .06); }
+.dt-tab { border: 0; background: transparent; color: rgba(242, 242, 244, .7); font: 600 clamp(13px, 2.2vh, 17px) 'IBM Plex Sans', sans-serif; padding: 8px 16px; border-radius: 10px; cursor: pointer; }
+.dt-tab.on { background: rgba(255, 255, 255, .92); color: #111; }
+.dt-scale { position: absolute; left: 0; top: 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: rgba(242, 242, 244, .45); }
+.dt-x { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .08); color: #f2f2f4; font-size: 20px; cursor: pointer; }
+.dt-stats { display: flex; align-items: flex-end; gap: clamp(18px, 3vw, 56px); }
+.dt-now { display: flex; align-items: baseline; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dt-now .v { font-size: clamp(44px, 13vh, 110px); line-height: .95; letter-spacing: -.03em; }
+.dt-now .u { font-size: clamp(18px, 4vh, 36px); color: rgba(242, 242, 244, .6); }
+.dt-st { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; }
+.dt-st .l { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: rgba(242, 242, 244, .5); }
+.dt-st .v { font-size: clamp(18px, 4vh, 32px); font-weight: 650; font-variant-numeric: tabular-nums; }
+.dt-st.hi .v { color: var(--accent, #FF5B1E); }
+.dt-note { margin-left: auto; padding-bottom: 8px; font-size: 13px; color: rgba(242, 242, 244, .45); }
+.dt-chart { position: relative; min-height: 0; }
+.dt-svg { position: absolute; inset: 0 0 22px; width: 100%; height: calc(100% - 22px); overflow: visible; }
+.dt-grid { stroke: rgba(255, 255, 255, .07); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dt-area { fill: color-mix(in srgb, var(--accent, #FF5B1E) 20%, transparent); }
+.dt-line { fill: none; stroke: var(--accent, #FF5B1E); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.dt-peak { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #FF5B1E) 55%, transparent); }
+.dt-peak span { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 8px; background: rgba(0, 0, 0, .75); font-size: 13px; font-weight: 600; }
+.dt-axis { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: rgba(242, 242, 244, .45); }
+.dt-wait { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(242, 242, 244, .55); font-size: 16px; }
+body.reduce-motion .dt-root, body.reduce-motion .dt-card { transition: none; }
+.dt-peak.l span { left: 0; transform: none; }
+.dt-peak.r span { left: auto; right: 0; transform: none; }
+.dt-peak.low span { bottom: auto; top: 18px; }

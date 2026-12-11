@@ -45,4 +45,23 @@ st = W.alertStep(b, st, 10.3, 1); assert.ok(st.on, 'inside the pad');
 st = W.alertStep(b, st, 11, 2); assert.ok(!st.on, 'clears above the pad');
 n++;
 
+// The detail view knows which readings a tile is about.
+{
+  ctx.document.getElementById = () => null;
+  ctx.addEventListener = () => {};
+  ctx.location = { search: '' };
+  ctx.URLSearchParams = URLSearchParams;
+  ctx.setInterval = (f, ms) => { const t = setInterval(f, ms); t.unref(); return t; };
+  vm.runInContext(fs.readFileSync(path.join(RENDERER, 'panel-detail.js'), 'utf8'), ctx, { filename: 'panel-detail.js' });
+  const D = ctx.EdgeDetail;
+  W.registry.cpu = W.registry.cpu || { id: 'cpu', props: [] };
+  W.registry.gauge = W.registry.gauge || { id: 'gauge', props: [] };
+  W.registry.clock = W.registry.clock || { id: 'clock', props: [] };
+  assert.deepStrictEqual([...D.metricsFor({ plugin: 'cpu', props: {} })], ['cpu', 'cpuTemp', 'load1', 'power']);
+  assert.deepStrictEqual([...D.metricsFor({ plugin: 'gauge', props: { metric: 'gpuTemp' } })], ['gpuTemp']);
+  assert.strictEqual(D.metricsFor({ plugin: 'clock', props: {} }), null);
+  assert.strictEqual(D.metricsFor({ plugin: 'nope', props: {} }), null);
+  assert.ok(!D.isOpen());
+  n++;
+}
 console.log(`stage-alerts: ${n} checks passed`);

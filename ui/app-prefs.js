@@ -8,7 +8,7 @@ const APP_PREFS_DEFAULTS = Object.freeze({
   // At start: 'desktop', 'dashboard' or 'last' (as it was left; lastDashboard).
   startMode: '', lastDashboard: false,
   rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55,
-  pixelShift: false, hideCursor: false, shadeGear: false, tapSound: false, tapVolume: 40,
+  pixelShift: false, hideCursor: false, shadeGear: false, tapSound: false, tapVolume: 40, tapDetails: true,
   // The panel's orientation: 'auto' (follow the screen), 'landscape' or 'portrait'.
   panelOrientation: 'auto',
   // Animated page backgrounds: 'on', 'battery' (still on battery power) or 'off' (always still).

@@ -375,6 +375,7 @@ function panelCard() {
     mouseEntersRow(),
     settingRow('Hide the mouse pointer', prefToggle('hideCursor'), { note: 'Over the dashboard only.' }),
     settingRow('Quick settings button', prefToggle('shadeGear'), { note: 'A button in the top-right corner of the dashboard that opens quick settings. Swiping down from the top edge opens them too.' }),
+    settingRow('Tap a tile for details', prefToggle('tapDetails'), { note: 'Tap a sensor tile (CPU, GPU, memory, temperatures, network, disks, power, fans, or a gauge or graph) to open its readings over the last 2 minutes, hour or day, with lowest, average and highest.' }),
     settingRow('Tap sound', prefToggle('tapSound'), { note: 'A soft click on every tap on the panel.', last: !p.tapSound }),
     p.tapSound ? settingRow('Tap volume', prefSlider('tapVolume', 0, 100, 5, pctTxt), { last: true }) : null);
 }

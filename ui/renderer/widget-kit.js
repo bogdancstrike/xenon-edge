@@ -423,7 +423,26 @@
     return String(Math.round(v));
   }
 
+  // A slower history for the detail view: one sample every 10 s for a day.
+  const histLong = new Map();
+  const LONG_EVERY = 10000;
+  const LONG_KEEP = 8640;
+  let lastLong = 0;
+  let longSince = 0;
+  function historyLong(key) { return histLong.get(key) || []; }
   function sample(s) {
+    const now = Date.now();
+    if (now - lastLong >= LONG_EVERY) {
+      lastLong = now;
+      if (!longSince) longSince = now;
+      for (const [id, m] of Object.entries(METRICS)) {
+        const v = m.get(s);
+        if (!histLong.has(`m:${id}`)) histLong.set(`m:${id}`, []);
+        const a = histLong.get(`m:${id}`);
+        a.push(v >= 0 ? v : -1);
+        if (a.length > LONG_KEEP) a.splice(0, a.length - LONG_KEEP);
+      }
+    }
     for (const [id, m] of Object.entries(METRICS)) pushHist(`m:${id}`, m.get(s));
     for (const g of s.gpus || []) pushHist(`gpu:${g.id}`, g.utilPct);
   }
@@ -466,5 +485,6 @@
     skeleton, failed, staleChip, withFeed, plainReason, fitText,
     whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
     history, sample, METRICS, metricOptions, metricValueText, state,
+    historyLong, longInfo: () => ({ since: longSince, every: LONG_EVERY }),
   };
 })(typeof window !== 'undefined' ? window : globalThis);
