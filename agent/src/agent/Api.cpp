@@ -106,6 +106,15 @@ Api::Api(RpcServer* rpc, QObject* parent)
 void Api::start()
 {
     m_perf->start();
+    // Desktop notifications on their own quick clock: the sensor poll only
+    // runs while a tile streams it, and a notification should not wait.
+    auto* notifyTimer = new QTimer(this);
+    notifyTimer->setInterval(500);
+    connect(notifyTimer, &QTimer::timeout, this, [this] {
+        if (m_sensors->pumpNotifications())
+            notificationsChanged();
+    });
+    notifyTimer->start();
     ToolInfo::instance().start();
     m_edge->start();
     refreshColor();
@@ -543,6 +552,34 @@ QJsonArray Api::playersJson() const
     return out;
 }
 
+QJsonArray Api::notificationsJson(const QList<Notification>& list)
+{
+    QJsonArray notes;
+    for (const Notification& n : list)
+        notes.append(QJsonObject{
+            { QStringLiteral("id"), int(n.id) },
+            { QStringLiteral("app"), n.app },
+            { QStringLiteral("summary"), n.summary },
+            { QStringLiteral("body"), n.body },
+            { QStringLiteral("icon"), n.icon },
+            { QStringLiteral("urgency"), n.urgency },
+            { QStringLiteral("source"), n.source },
+            { QStringLiteral("whenMs"), double(n.when.toMSecsSinceEpoch()) } });
+    return notes;
+}
+
+// The list changed: tell the tiles (and the D-Bus service) at once rather
+// than at the next sensor poll.
+void Api::notificationsChanged()
+{
+    m_snap.notifications = m_sensors->notifications();
+    m_rpc->broadcast(QStringLiteral("notifications"),
+                     QJsonObject{ { QStringLiteral("notifications"), notificationsJson(m_snap.notifications) },
+                                  { QStringLiteral("active"), m_sensors->notificationsActive() } });
+    if (m_sensorStreaming)
+        m_rpc->broadcast(QStringLiteral("sensors"), sensorSnapshot());
+}
+
 QJsonObject Api::sensorSnapshot() const
 {
     // Every GPU found, plus the subset the dashboard is drawing. The flat gpu*
@@ -566,13 +603,7 @@ QJsonObject Api::sensorSnapshot() const
         { QStringLiteral("lengthUs"), double(np.lengthUs) },
     };
 
-    QJsonArray notes;
-    for (const Notification& n : m_snap.notifications)
-        notes.append(QJsonObject{
-            { QStringLiteral("app"), n.app },
-            { QStringLiteral("summary"), n.summary },
-            { QStringLiteral("body"), n.body },
-            { QStringLiteral("whenMs"), double(n.when.toMSecsSinceEpoch()) } });
+    const QJsonArray notes = notificationsJson(m_snap.notifications);
 
     QJsonObject o = QJsonObject{ { QStringLiteral("notifications"), notes },
                         { QStringLiteral("notifyActive"), m_snap.notifyActive },
@@ -1903,9 +1934,41 @@ void Api::registerMethods()
     m_rpc->addMethod(QStringLiteral("notifications.clear"),
                      [this](const QJsonObject&, QJsonObject& r, QString&) {
         m_sensors->clearNotifications();
-        if (m_sensorStreaming)
-            m_rpc->broadcast(QStringLiteral("sensors"), sensorSnapshot());
+        notificationsChanged();
         r.insert(QStringLiteral("cleared"), true);
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("notifications.list"), [this](const QJsonObject&, QJsonObject& r, QString&) {
+        r.insert(QStringLiteral("notifications"), notificationsJson(m_sensors->notifications()));
+        r.insert(QStringLiteral("active"), m_sensors->notificationsActive());
+        r.insert(QStringLiteral("error"), m_sensors->notificationsError());
+        return true;
+    });
+    // A notification for the panel only (scripts, dev.edgeline.Ctl1.Notify).
+    m_rpc->addMethod(QStringLiteral("notifications.post"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        Notification n;
+        n.app = p.value(QStringLiteral("app")).toString().left(80);
+        n.summary = p.value(QStringLiteral("summary")).toString().left(200);
+        n.body = p.value(QStringLiteral("body")).toString().left(1000);
+        n.icon = p.value(QStringLiteral("icon")).toString().left(200);
+        n.urgency = qBound(0, p.value(QStringLiteral("urgency")).toInt(1), 2);
+        if (n.summary.trimmed().isEmpty() && n.body.trimmed().isEmpty()) {
+            e = QStringLiteral("a notification needs a summary or a body");
+            return false;
+        }
+        if (n.app.trimmed().isEmpty())
+            n.app = QStringLiteral("Xenon-Edge");
+        r.insert(QStringLiteral("id"), int(m_sensors->postNotification(n)));
+        notificationsChanged();
+        return true;
+    });
+    m_rpc->addMethod(QStringLiteral("notifications.dismiss"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        if (!m_sensors->dismissNotification(quint32(p.value(QStringLiteral("id")).toInt()))) {
+            e = QStringLiteral("no notification with that id");
+            return false;
+        }
+        notificationsChanged();
+        r.insert(QStringLiteral("dismissed"), true);
         return true;
     });
 

@@ -4,6 +4,7 @@
 // There is no window here. The agent talks DDC, xinput, XI2 and hidraw, and
 // exposes all of it on a UNIX socket. The Electron UI is one client; the CLI
 // is another; a shell with socat is a third, which is how this gets debugged.
+#include "agent/DBusService.h"
 #include "agent/Api.h"
 #include "core/AppSettings.h"
 #include "core/UnixSignals.h"
@@ -126,6 +127,13 @@ int main(int argc, char** argv)
 
     xen::Api api(&rpc);
     api.start();
+
+    // The same API on the session bus as dev.edgeline.Ctl, for scripts,
+    // shortcuts and other apps (gdbus call --session --dest dev.edgeline.Ctl ...).
+    xen::DBusService dbusService(&rpc);
+    QString dbusWhy;
+    if (!dbusService.start(&dbusWhy))
+        std::fprintf(stderr, "edgeline-agent: D-Bus service off: %s\n", dbusWhy.toUtf8().constData());
 
     // Leave the socket tidy on a normal shutdown. A SIGKILL still leaves a
     // stale node behind, which is why listen() also probes and clears one.

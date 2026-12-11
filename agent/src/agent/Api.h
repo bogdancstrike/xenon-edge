@@ -7,6 +7,9 @@
 // over the same panel, which is the thing a shared-nothing UI cannot do.
 #pragma once
 
+#include "core/NotificationWatcher.h"
+#include <QJsonArray>
+#include <QTimer>
 #include "core/ColorProfiles.h"
 #include "core/Gestures.h"
 #include "core/TouchConfig.h"
@@ -51,6 +54,8 @@ private:
     [[nodiscard]] QJsonObject touchSnapshot() const;
     [[nodiscard]] QJsonObject deviceSnapshot() const;
     [[nodiscard]] QJsonObject sensorSnapshot() const;
+    static QJsonArray notificationsJson(const QList<Notification>& list);
+    void notificationsChanged();
     [[nodiscard]] QJsonArray playersJson() const;
     [[nodiscard]] QJsonObject interfacesJson() const;
     [[nodiscard]] QJsonObject rulesSnapshot() const;

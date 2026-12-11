@@ -102,6 +102,26 @@ void RpcServer::addMethod(const QString& name, Handler fn)
     m_methods.insert(name, std::move(fn));
 }
 
+bool RpcServer::invoke(const QString& name, const QJsonObject& params, QJsonObject& result, QString& error)
+{
+    const auto it = m_methods.constFind(name);
+    if (it == m_methods.constEnd()) {
+        error = QStringLiteral("unknown method '%1'").arg(name);
+        return false;
+    }
+    const ClientId prevClient = m_current;
+    const QJsonValue prevId = m_currentRequestId;
+    const bool prevDeferred = m_deferred;
+    m_current = 0;
+    m_currentRequestId = QJsonValue();
+    m_deferred = false;
+    const bool ok = (*it)(params, result, error);
+    m_current = prevClient;
+    m_currentRequestId = prevId;
+    m_deferred = prevDeferred;
+    return ok;
+}
+
 void RpcServer::onNewConnection()
 {
     while (QLocalSocket* sock = m_server->nextPendingConnection()) {
@@ -200,6 +220,7 @@ void RpcServer::dispatch(QLocalSocket* sock, const QJsonObject& msg)
 
 void RpcServer::broadcast(const QString& event, const QJsonObject& data)
 {
+    emit broadcasted(event, data);
     const QJsonObject msg{ { QStringLiteral("event"), event }, { QStringLiteral("data"), data } };
     for (auto it = m_clients.constBegin(); it != m_clients.constEnd(); ++it)
         sendLine(it.key(), msg);

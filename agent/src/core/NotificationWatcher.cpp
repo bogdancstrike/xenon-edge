@@ -10,9 +10,10 @@ namespace {
 const char* kRule =
     "type='method_call',interface='org.freedesktop.Notifications',member='Notify'";
 
-// The design shows five. Keeping more would be memory spent on rows no panel
-// is ever going to draw.
-constexpr int kKeep = 5;
+// A tall tile shows about ten; twenty leaves room for dismissing a few.
+constexpr int kKeep = 20;
+// The daemon's unique name changes only when the shell restarts.
+constexpr qint64 kOwnerRefreshMs = 5000;
 
 QString takeString(DBusMessageIter* it)
 {
@@ -40,8 +41,14 @@ DBusHandlerResult filter(DBusConnection*, DBusMessage* msg, void* user)
     // message-identity checking separates them; the destination does. Anything
     // addressed to a unique name is the daemon's internal plumbing, not a
     // notification somebody sent.
+    //
+    // Newer libnotify (GNOME 50) resolves the name first and addresses the
+    // daemon by its unique name, so that unique name counts as "the daemon"
+    // too; the shell's re-issue goes to yet another unique name.
+    auto* self = static_cast<NotificationWatcher*>(user);
     const char* dest = dbus_message_get_destination(msg);
-    const bool toDaemon = dest && qstrcmp(dest, "org.freedesktop.Notifications") == 0;
+    const bool toDaemon = dest && (qstrcmp(dest, "org.freedesktop.Notifications") == 0
+                                   || (!self->daemonOwner().isEmpty() && self->daemonOwner() == dest));
 
     if (toDaemon && dbus_message_get_type(msg) == DBUS_MESSAGE_TYPE_METHOD_CALL
         && dbus_message_is_method_call(msg, "org.freedesktop.Notifications", "Notify")) {
@@ -52,12 +59,37 @@ DBusHandlerResult filter(DBusConnection*, DBusMessage* msg, void* user)
             n.app = takeString(&it);
             if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_UINT32)
                 dbus_message_iter_next(&it);          // replaces_id
-            takeString(&it);                          // app_icon: no icon theme here
+            n.icon = takeString(&it);
             n.summary = takeString(&it);
             n.body = takeString(&it);
+            // actions (as), then hints (a{sv}): urgency and desktop-entry.
+            if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_ARRAY)
+                dbus_message_iter_next(&it);
+            if (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_ARRAY) {
+                DBusMessageIter dict;
+                dbus_message_iter_recurse(&it, &dict);
+                while (dbus_message_iter_get_arg_type(&dict) == DBUS_TYPE_DICT_ENTRY) {
+                    DBusMessageIter kv;
+                    DBusMessageIter var;
+                    dbus_message_iter_recurse(&dict, &kv);
+                    const QString key = takeString(&kv);
+                    if (dbus_message_iter_get_arg_type(&kv) == DBUS_TYPE_VARIANT) {
+                        dbus_message_iter_recurse(&kv, &var);
+                        const int t = dbus_message_iter_get_arg_type(&var);
+                        if (key == QLatin1String("urgency") && t == DBUS_TYPE_BYTE) {
+                            unsigned char u = 1;
+                            dbus_message_iter_get_basic(&var, &u);
+                            n.urgency = qBound(0, int(u), 2);
+                        } else if (key == QLatin1String("desktop-entry") && t == DBUS_TYPE_STRING && n.icon.isEmpty()) {
+                            n.icon = takeString(&var);
+                        }
+                    }
+                    dbus_message_iter_next(&dict);
+                }
+            }
             n.when = QDateTime::currentDateTime();
             if (!n.summary.isEmpty() || !n.body.isEmpty())
-                static_cast<NotificationWatcher*>(user)->record(n);
+                self->record(n);
         }
     }
     // HANDLED, which took a bug to work out.
@@ -81,6 +113,11 @@ DBusHandlerResult filter(DBusConnection*, DBusMessage* msg, void* user)
 
 NotificationWatcher::~NotificationWatcher()
 {
+    if (m_query) {
+        dbus_connection_close(m_query);
+        dbus_connection_unref(m_query);
+        m_query = nullptr;
+    }
     if (m_conn) {
         dbus_connection_remove_filter(m_conn, filter, this);
         // A private connection has to be closed explicitly; unref alone leaks
@@ -156,10 +193,42 @@ bool NotificationWatcher::start()
     return true;
 }
 
+void NotificationWatcher::refreshOwner()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (now - m_ownerAtMs < kOwnerRefreshMs)
+        return;
+    m_ownerAtMs = now;
+    DBusError err;
+    dbus_error_init(&err);
+    if (!m_query) {
+        m_query = dbus_bus_get_private(DBUS_BUS_SESSION, &err);
+        if (!m_query) { dbus_error_free(&err); return; }
+        dbus_connection_set_exit_on_disconnect(m_query, FALSE);
+    }
+    DBusMessage* call = dbus_message_new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                                                     "org.freedesktop.DBus", "GetNameOwner");
+    if (!call) return;
+    const char* name = "org.freedesktop.Notifications";
+    dbus_message_append_args(call, DBUS_TYPE_STRING, &name, DBUS_TYPE_INVALID);
+    DBusMessage* reply = dbus_connection_send_with_reply_and_block(m_query, call, 300, &err);
+    dbus_message_unref(call);
+    if (reply) {
+        const char* owner = nullptr;
+        if (dbus_message_get_args(reply, &err, DBUS_TYPE_STRING, &owner, DBUS_TYPE_INVALID) && owner)
+            m_owner = QByteArray(owner);
+        dbus_message_unref(reply);
+    } else {
+        m_owner.clear();   // no daemon right now
+    }
+    dbus_error_free(&err);
+}
+
 void NotificationWatcher::pump()
 {
     if (!m_conn)
         return;
+    refreshOwner();
     // Zero timeout: take whatever has already arrived and return. The filter
     // runs inside dispatch, so this is where recorded notifications appear.
     dbus_connection_read_write(m_conn, 0);
@@ -185,9 +254,33 @@ void NotificationWatcher::record(const Notification& n)
     // unrelated notifications collide on one key and the second is lost. The
     // destination check in the filter is what removes the real duplicate, and
     // one mechanism that is correct beats two that overlap.
-    m_recent.prepend(n);
+    Notification c = n;
+    c.id = m_nextId++;
+    m_recent.prepend(c);
     while (m_recent.size() > kKeep)
         m_recent.removeLast();
+    ++m_rev;
+}
+
+quint32 NotificationWatcher::post(Notification n)
+{
+    n.source = QStringLiteral("dbus");
+    if (!n.when.isValid())
+        n.when = QDateTime::currentDateTime();
+    record(n);
+    return m_recent.first().id;
+}
+
+bool NotificationWatcher::dismiss(quint32 id)
+{
+    for (int i = 0; i < m_recent.size(); ++i) {
+        if (m_recent.at(i).id == id) {
+            m_recent.removeAt(i);
+            ++m_rev;
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace xen

@@ -115,6 +115,7 @@ target_link_libraries(edgeline_core
 add_executable(edgeline-agent
     src/agent/main.cpp
     src/agent/Api.cpp
+    src/agent/DBusService.cpp
     src/agent/AutoBrightness.cpp
 )
 target_link_libraries(edgeline-agent PRIVATE edgeline_core)
@@ -279,6 +280,11 @@ add_executable(edgeline_pages_tests tests/test_pages.cpp)
 target_link_libraries(edgeline_pages_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_pages_tests PRIVATE tests)
 add_test(NAME pages COMMAND edgeline_pages_tests)
+
+add_executable(edgeline_notifications_tests tests/test_notifications.cpp)
+target_link_libraries(edgeline_notifications_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_notifications_tests PRIVATE tests)
+add_test(NAME notifications COMMAND edgeline_notifications_tests)
 
 add_executable(edgeline_extras_tests tests/test_system_extras.cpp)
 target_link_libraries(edgeline_extras_tests PRIVATE edgeline_core)

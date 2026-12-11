@@ -664,4 +664,15 @@ void SensorSource::poll()
     emit updated(m_snap);
 }
 
+bool SensorSource::pumpNotifications()
+{
+    m_notify.start();
+    const quint64 before = m_notify.revision();
+    m_notify.pump();
+    m_snap.notifications = m_notify.recent();
+    m_snap.notifyActive = m_notify.active();
+    m_snap.notifyError = m_notify.error();
+    return m_notify.revision() != before;
+}
+
 } // namespace xen

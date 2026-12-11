@@ -147,7 +147,15 @@ public:
     // Drops the notifications collected so far. The panel's CLEAR ALL dismisses
     // what this agent has seen; it does not reach into the desktop's own
     // notification history, which is not ours to edit.
-    void clearNotifications() { m_notify.clear(); }
+    void clearNotifications() { m_notify.clear(); m_snap.notifications.clear(); }
+    // Notifications on their own fast clock (the full poll only runs while a
+    // tile streams sensors): true when the list changed.
+    bool pumpNotifications();
+    [[nodiscard]] QList<Notification> notifications() const { return m_notify.recent(); }
+    bool notificationsActive() { m_notify.start(); return m_notify.active(); }
+    [[nodiscard]] QString notificationsError() const { return m_notify.error(); }
+    quint32 postNotification(const Notification& n) { const quint32 id = m_notify.post(n); m_snap.notifications = m_notify.recent(); return id; }
+    bool dismissNotification(quint32 id) { const bool ok = m_notify.dismiss(id); m_snap.notifications = m_notify.recent(); return ok; }
 
     // Previous, play/pause or next on the player the now playing tile shows.
     bool mediaControl(const QString& action, QString* error, const QString& target = {}, double value = 0, const QString& text = {})

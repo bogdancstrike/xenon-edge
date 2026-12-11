@@ -25,9 +25,13 @@ struct DBusConnection;
 namespace xen {
 
 struct Notification {
+    quint32 id = 0;    // ours, unique for the life of the agent
     QString app;       // app_name as the sender gave it
     QString summary;   // the bold line
     QString body;
+    QString icon;      // app_icon, or the desktop-entry hint: a theme name or a path
+    int urgency = 1;   // 0 low, 1 normal, 2 critical (the urgency hint)
+    QString source = QStringLiteral("desktop"); // "desktop", or "dbus" for Ctl1.Notify
     QDateTime when;
 };
 
@@ -50,16 +54,34 @@ public:
     [[nodiscard]] bool active() const { return m_conn != nullptr; }
     [[nodiscard]] QString error() const { return m_error; }
     [[nodiscard]] QList<Notification> recent() const { return m_recent; }
-    void clear() { m_recent.clear(); }
+    void clear() { if (!m_recent.isEmpty()) { m_recent.clear(); ++m_rev; } }
+    // One notification gone (a tap on the panel); false when there was none.
+    bool dismiss(quint32 id);
+    // A notification for the panel only, from dev.edgeline.Ctl1.Notify: it
+    // never reaches the desktop. Returns its id.
+    quint32 post(Notification n);
+    // Bumped on every change, so a caller can tell "something new" cheaply.
+    [[nodiscard]] quint64 revision() const { return m_rev; }
+    // Who owns org.freedesktop.Notifications right now (a unique name), so
+    // the filter can tell a submitted notification from the daemon's own
+    // re-issue. Not for general use.
+    [[nodiscard]] const QByteArray& daemonOwner() const { return m_owner; }
 
     // Called by the bus filter, which is a free function in the .cpp because
     // libdbus takes a C callback. Not for general use.
     void record(const Notification& n);
 
 private:
+    void refreshOwner();
+
     DBusConnection* m_conn = nullptr;
+    DBusConnection* m_query = nullptr;   // an ordinary connection, for GetNameOwner
+    QByteArray m_owner;
+    qint64 m_ownerAtMs = 0;
     QString m_error;
     QList<Notification> m_recent;   // newest first
+    quint32 m_nextId = 1;
+    quint64 m_rev = 0;
     bool m_tried = false;
 };
 

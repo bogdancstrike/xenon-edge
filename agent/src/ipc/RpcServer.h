@@ -66,6 +66,11 @@ public:
 
     void addMethod(const QString& name, Handler fn);
 
+    // Run a method in-process, as no client (D-Bus calls come in this way).
+    // A handler that defers gets an invalid token: its reply is dropped, so
+    // only methods that answer at once are worth calling here.
+    bool invoke(const QString& name, const QJsonObject& params, QJsonObject& result, QString& error);
+
     // Push to every connected client. Used for touch, sensors, device
     // hotplug and DDC log lines.
     void broadcast(const QString& event, const QJsonObject& data);
@@ -82,6 +87,8 @@ public:
     void fail(const Deferred& d, const QString& error);
 
 signals:
+    // Every broadcast, for in-process listeners (the D-Bus service).
+    void broadcasted(const QString& event, const QJsonObject& data);
     void clientConnected();
     void clientDisconnected();
     // Emitted for every connection that closes, before clientDisconnected().
