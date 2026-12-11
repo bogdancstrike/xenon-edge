@@ -916,6 +916,43 @@ function edOrientField(page) {
       hidden ? el('span', { class: 'ed-warn-chip' }, icon('fa-solid fa-eye-slash', 'margin-right:5px'), `${hidden} widget${hidden === 1 ? '' : 's'} did not fit`) : null));
 }
 
+// The page's accent: the skin's own, or a hue and lightness of your own. While a
+// slider moves, the preview gets a temporary copy of the page (nothing is saved
+// until it is let go).
+let edAccentRaf = 0;
+function edAccentPreview(look) {
+  cancelAnimationFrame(edAccentRaf);
+  edAccentRaf = requestAnimationFrame(() => {
+    const page = { ...edPage(), look };
+    edPost({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: false,
+      ddc: state.ddcRaw || null, profiles: ed.profiles || null, plugins: EW.pluginFrames.list, providers: edProviders });
+  });
+}
+function edAccentField(page) {
+  const look = EW.lookOf(page);
+  const own = look.hue === null;
+  const shown = { ...look, hue: own ? 210 : look.hue };
+  const sw = el('span', { class: 'acc-swatch', style: own ? '' : `background:${EW.lookAccent(shown).accent}` });
+  const val = el('span', { class: 'ed-dim acc-val' }, own ? 'skin' : EW.lookAccent(shown).accent);
+  const live = () => {
+    const a = EW.lookAccent(shown);
+    sw.style.background = a.accent; val.textContent = a.accent;
+    hueIn.style.setProperty('--l', `${shown.light}%`);
+    edAccentPreview({ ...look, hue: shown.hue, light: shown.light });
+  };
+  const commit = () => edMutPage((p) => { p.look = { ...EW.lookOf(p), hue: shown.hue, light: shown.light }; });
+  const hueIn = el('input', { type: 'range', class: 'acc-hue', min: 0, max: 359, step: 1, value: shown.hue, 'data-default': 210, title: 'Hue',
+    style: `--l:${shown.light}%`,
+    oninput: (e) => { shown.hue = Number(e.target.value); live(); }, onchange: commit });
+  const lightIn = el('input', { type: 'range', class: 'acc-light', min: 30, max: 75, step: 1, value: shown.light, 'data-default': 58, title: 'Lightness',
+    oninput: (e) => { shown.light = Number(e.target.value); live(); }, onchange: commit });
+  return el('div', { class: 'ed-field acc-field' }, el('span', {}, 'Accent'),
+    el('div', { class: 'seg' },
+      el('button', { class: `seg-btn${own ? ' on' : ''}`, title: 'Use the skin\'s accent', onclick: () => edMutPage((p) => { p.look = { ...EW.lookOf(p), hue: null }; }) }, 'Skin'),
+      el('button', { class: `seg-btn${own ? '' : ' on'}`, title: 'Pick a hue', onclick: () => { if (own) commit(); } }, 'Custom')),
+    sw, hueIn, lightIn, val);
+}
+
 // Page appearance: how every card on this page looks (M3).
 function edLookFields(page) {
   const look = EW.lookOf(page);
@@ -933,7 +970,8 @@ function edLookFields(page) {
       el('div', { class: 'ed-inline' },
         el('input', { type: 'range', min: 85, max: 130, step: 5, value: look.text, 'data-default': 100, style: 'width:160px',
           onchange: (e) => set('text', Number(e.target.value)) }),
-        el('span', { class: 'ed-dim' }, `${look.text}%`))));
+        el('span', { class: 'ed-dim' }, `${look.text}%`))),
+    edAccentField(page));
 }
 
 // Input lock for this page: follow the global setting, or force it on or off.

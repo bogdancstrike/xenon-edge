@@ -72,11 +72,27 @@ t('light flag matches the card', () => {
   for (const s of W.SKINS) if (s.seeded) assert.strictEqual(!!s.light, P.isLight(s.card), s.id);
 });
 t('page look: defaults, valid values, clamped text size', () => {
-  assert.deepStrictEqual(W.lookOf({}), { card: 'solid', corners: 'rounded', spacing: 'normal', font: 'default', text: 100 });
+  assert.deepStrictEqual(W.lookOf({}), { card: 'solid', corners: 'rounded', spacing: 'normal', font: 'default', text: 100, hue: null, light: 58 });
   assert.deepStrictEqual(W.lookOf({ look: { card: 'neon', corners: 'pill', spacing: 'airy', font: 'serif', text: 115 } }),
-    { card: 'neon', corners: 'pill', spacing: 'airy', font: 'serif', text: 115 });
+    { card: 'neon', corners: 'pill', spacing: 'airy', font: 'serif', text: 115, hue: null, light: 58 });
   assert.strictEqual(W.lookOf({ look: { card: 'bogus' } }).card, 'solid');
   assert.strictEqual(W.lookOf({ look: { text: 400 } }).text, 130);
   assert.strictEqual(W.lookOf({ look: { text: 10 } }).text, 85);
+});
+t('page accent: hue and lightness, clamped; skin own when unset', () => {
+  assert.strictEqual(W.lookOf({ look: { hue: 400 } }).hue, 40);
+  assert.strictEqual(W.lookOf({ look: { hue: -30 } }).hue, 330);
+  assert.strictEqual(W.lookOf({ look: { hue: '' } }).hue, null);
+  assert.strictEqual(W.lookOf({ look: { hue: 'x' } }).hue, null);
+  assert.strictEqual(W.lookOf({ look: { light: 5 } }).light, 30);
+  assert.strictEqual(W.lookOf({ look: { light: 99 } }).light, 75);
+  assert.strictEqual(W.lookAccent(W.lookOf({})), null);
+  assert.strictEqual(W.hslHex(0, 100, 50), '#ff0000');
+  assert.strictEqual(W.hslHex(120, 100, 50), '#00ff00');
+  assert.strictEqual(W.hslHex(240, 100, 50), '#0000ff');
+  const a = W.lookAccent(W.lookOf({ look: { hue: 210, light: 58 } }));
+  assert.match(a.accent, /^#[0-9a-f]{6}$/);
+  assert.strictEqual(a.on, '#111111');
+  assert.strictEqual(W.lookAccent(W.lookOf({ look: { hue: 260, light: 32 } })).on, '#ffffff');
 });
 console.log(`palette: ${n} checks passed`);

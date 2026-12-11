@@ -162,8 +162,36 @@
     for (const [k, opts] of Object.entries(W.LOOK)) out[k] = opts.some(([v]) => v === l[k]) ? l[k] : opts[0][0];
     const t = Number(l.text);
     out.text = Number.isFinite(t) ? Math.min(130, Math.max(85, Math.round(t))) : 100;
+    // Accent: a hue (0-359) and a lightness (30-75 %), or null for the skin's own.
+    const hue = l.hue === null || l.hue === undefined || l.hue === '' ? NaN : Number(l.hue);
+    out.hue = Number.isFinite(hue) ? ((Math.round(hue) % 360) + 360) % 360 : null;
+    const li = Number(l.light);
+    out.light = Number.isFinite(li) ? Math.min(75, Math.max(30, Math.round(li))) : 58;
     return out;
   };
+  // An HSL colour as #rrggbb.
+  W.hslHex = function hslHex(h, s, l) {
+    s /= 100; l /= 100;
+    const k = (n) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return `#${[f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('')}`;
+  };
+  // The accent a look gives, or null when it keeps the skin's own.
+  W.lookAccent = function lookAccent(look) {
+    if (!look || look.hue === null || look.hue === undefined) return null;
+    const accent = W.hslHex(look.hue, 82, look.light);
+    const hi = W.hslHex(look.hue, 90, Math.min(88, look.light + 14));
+    // Readable text on the accent: dark on light accents, white on dark ones.
+    // (WCAG relative luminance; whichever of the two contrasts more.)
+    const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(accent.slice(i, i + 2), 16) / 255));
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const vsWhite = 1.05 / (L + 0.05);
+    const vsDark = (L + 0.05) / (0.0056 + 0.05);
+    return { accent, hi, on: vsDark >= vsWhite ? '#111111' : '#ffffff' };
+  };
+  const ACCENT_VARS = ['--accent', '--accent-hi', '--on-accent', '--spark2', '--power-line'];
   W.applyLook = function applyLook(board, page) {
     const l = W.lookOf(page);
     board.dataset.card = l.card;
@@ -171,6 +199,15 @@
     board.dataset.spacing = l.spacing;
     board.dataset.font = l.font;
     board.style.setProperty('--text-k', String(l.text / 100));
+    const a = W.lookAccent(l);
+    for (const k of ACCENT_VARS) board.style.removeProperty(k);
+    if (a) {
+      board.style.setProperty('--accent', a.accent);
+      board.style.setProperty('--accent-hi', a.hi);
+      board.style.setProperty('--on-accent', a.on);
+      board.style.setProperty('--spark2', a.accent);
+      board.style.setProperty('--power-line', a.accent);
+    }
   };
 
   W.renderPage = function renderPage(board, page, ctx) {

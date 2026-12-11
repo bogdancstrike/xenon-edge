@@ -199,6 +199,31 @@ const minutes = (v) => (v ? `${v} min` : 'Off');
 const seconds = (v) => (!v ? 'Off' : v < 60 ? `${v} s` : `${Math.floor(v / 60)} min${v % 60 ? ` ${v % 60} s` : ''}`);
 const pctTxt = (v) => `${v}%`;
 
+// #rrggbb -> [hue 0-359, lightness 0-100]
+function hexHueLight(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return [22, 52];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b); const min = Math.min(r, g, b); const d = max - min;
+  const l = (max + min) / 2;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round((h * 60 + 360) % 360), Math.round(l * 100)];
+}
+function accentSliders(p) {
+  const [h0, l0] = hexHueLight(p.accent || getComputedStyle(document.body).getPropertyValue('--accent').trim());
+  const cur = { h: h0, l: Math.min(75, Math.max(30, l0)) };
+  const hex = () => window.EdgeWidgets.hslHex(cur.h, 82, cur.l);
+  const val = el('span', { class: 'acc-val', style: 'color:var(--text3)' }, p.accent ? p.accent : 'theme');
+  const live = () => { const c = hex(); val.textContent = c; hueIn.style.setProperty('--l', `${cur.l}%`); applyAppPrefsUi({ ...prefs(), accent: c }); };
+  const commit = () => setPref({ accent: hex() });
+  const hueIn = el('input', { type: 'range', class: 'acc-hue', min: 0, max: 359, step: 1, value: cur.h, title: 'Hue', style: `--l:${cur.l}%`,
+    oninput: (e) => { cur.h = Number(e.target.value); live(); }, onchange: commit });
+  const lightIn = el('input', { type: 'range', class: 'acc-light', min: 30, max: 75, step: 1, value: cur.l, title: 'Lightness',
+    oninput: (e) => { cur.l = Number(e.target.value); live(); }, onchange: commit });
+  return el('div', { class: 'set-slider', style: 'gap:12px' }, hueIn, lightIn, val);
+}
+
 function appearanceCard() {
   const p = prefs();
   const custom = p.accent && !ACCENTS.some(([c]) => c.toLowerCase() === p.accent.toLowerCase());
@@ -213,6 +238,7 @@ function appearanceCard() {
         ACCENTS.map(([c, label]) => el('button', { class: `set-swatch${p.accent && p.accent.toLowerCase() === c.toLowerCase() ? ' on' : ''}`, title: label, style: `background:${c}`, onclick: () => setPref({ accent: c }) })),
         el('input', { class: `set-swatch-pick${custom ? ' on' : ''}`, type: 'color', title: 'Your own colour', value: p.accent || '#e95420', onchange: (e) => setPref({ accent: e.target.value }) })),
       { note: 'Buttons, switches, the active page and highlights.' }),
+    settingRow('Accent hue', accentSliders(p), { note: 'Or fine-tune: drag for any colour, the second slider for lighter or darker.' }),
     settingRow('Interface size', prefSlider('zoom', 70, 160, 5, pctTxt), { note: 'Zoom for this window. Ctrl+scroll works too.' }),
     settingRow('Compact sidebar', prefToggle('compactSidebar'), { note: 'Icons only; names show on hover.' }),
     settingRow('Reduce motion', prefToggle('reduceMotion'), { note: 'Turns off animations here and on the dashboard. The pet still walks.', last: true }));

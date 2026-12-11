@@ -7,7 +7,7 @@
 
 ## 2. Skins and appearance
 - [~] 2.1 `skin.schema.json`. 24 presets (8 or more light). Legacy theme migration (partial: 24 presets, 9 light; no `skin.schema.json` yet)
-- [~] 2.2 Appearance panel: accent hue and lightness sliders with live preview, card style, corner style, font, text size, density, spacing (AC-3.7) (partial: per page card style (6), corners (3), spacing (3), font (4), text size 85-130%, applied live to every tile; accent through Custom skin colours and per tile; no hue slider yet)
+- [~] 2.2 Appearance panel: accent hue and lightness sliders with live preview, card style, corner style, font, text size, density, spacing (AC-3.7) (partial: per page card style (6), corners (3), spacing (3), font (4), text size 85-130%, applied live to every tile; accent hue and lightness sliders per page with live preview, also for the app in Settings)
 - [ ] 2.3 `.edgeskin` import and export with validation and auto-correction report
 - [ ] 2.4 Background engine: shared WebGL2 shaders (mesh, aurora, particles), image, GIF, video. Pause rules (AC-3.6, AC-3.8)
 

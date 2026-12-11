@@ -339,7 +339,7 @@ No XENEON EDGE? Xenon-Edge still works:
 
 ### Settings and documentation
 
-- **Appearance:** six themes, an accent colour of your choice, interface size, a compact sidebar, reduced motion.
+- **Appearance:** six themes, an accent colour from swatches or hue and lightness sliders, interface size, a compact sidebar, reduced motion. Each dashboard page can have its own accent too (page editor › Accent), which every tile and plugin follows.
 - **The panel:** where the dashboard goes, page cycling, dimming when idle and at night, burn-in protection, a hidden pointer, tap sounds.
 - **Startup:** start on login or in the tray, the panel at start (desktop, dashboard or as you left it), the first page, what the close button does.
 - **Backup:** export and import settings, pages, profiles and the pet as one file.
