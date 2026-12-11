@@ -6,14 +6,15 @@ work stands.
 
 ## Where things stand
 
-- **Now:** Pet: engine, overlay window over the Edge, Pet page (characters + styles already done).
-- **Last done:** Codenotch plugin, installed and verified with live data (rings, landscape cards, notch+card board,
+- **Now:** Normal monitors: make the app useful without a XENEON EDGE (any monitor can host the dashboard and the pet).
+- **Last done:** Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
+  Codenotch plugin, installed and verified with live data (rings, landscape cards, notch+card board,
   settings sheet writing the shared Codenotch settings); profiles = collections of pages, 5 starter profiles, Alt+` hold page menu (verified
   with real key presses); Discord plugin (e0ce7ed); plugin host + iCUE compatibility (fffa7aa); Launcher plugin (2e2197f); dashboard
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+- **Next, in order:** normal-monitor support (doing); rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
   Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
@@ -27,7 +28,8 @@ work stands.
 | Profiles page: create, name, switch on/off, add/reorder pages, run | done | picture snapshots kept below; a profile can restore one |
 | Alt+`: press switches desktop/dashboard, hold shows the page menu on the panel | done | `ui/shortcut-press.js` (fake-clock tests); hold = GNOME key repeats; menu overlay in the panel window; `edgeline pages menu`; verified with a uinput keyboard on GNOME 50 (press, 2 s hold from both modes, press closes menu, taps) |
 | Codenotch plugin: port codenotch-ubuntu (rings, sessions, widgets) and install it | done | `ui/providers/codenotch.js` runs the installed worker (else a vendored copy, unpacked from the asar); `bundled-plugins/dev.edgeline.codenotch` draws with Codenotch's own render.js through a cairo-on-canvas adapter; layouts: notch, notch + landscape card, card grid, one big ring; tap cards with auto-continue; settings sheet writes the shared settings (24 h clock and weather place round-tripped live); Coding & AI template uses it; tests: fake worker + renderer-through-adapter |
-| Pet: a desktop companion (6 anime-style animals: 3 female, 3 male incl. a ninja and a swordsman) | doing | characters + styles done (`renderer/pet-characters.js`, `pet.css`); next: engine, overlay window, Pet page |
+| Pet: a desktop companion (6 anime-style animals: 3 female, 3 male incl. a ninja and a swordsman) | done | `renderer/pet-characters.js`, `pet.css`, `pet-engine.js` (mood, personality, physics, pokes/petting/throw, treats, ball, music + heat, night sleep, 6 specials), `pet.html` window over the Edge (input shape = the pet's box; dashboard leaves contacts on the pet to the pet), Pet page (preview, actions, mood, gallery, looks, personality, behaviour, where). Tests: `ui/test/pet-engine.test.js` (8, fake DOM). Spec `add-pet` (M5.10). Real-mouse check of the shipped window still open: screen locked |
+| Normal monitors: the app without a XENEON EDGE | doing | owner request; any monitor as the panel |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
 | Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |
 | Input source shows DisplayPort-1 although connected by USB-C | done | not a bug in detection: USB-C video is DP Alt Mode and the firmware reports it as 0x0f "DisplayPort-1". Chips now read **USB-C** / **HDMI**; the scaler's 5 phantom codes (VGA, DVI...) are behind "+5 codes" |

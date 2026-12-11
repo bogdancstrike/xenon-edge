@@ -203,7 +203,7 @@ async function start() {
     PF.setList(await api.pluginsList().catch(() => []));
     PF.push({ sensors, pages: pagesDoc, ddc });
     if (!PREVIEW) {
-      for (const topic of PF.providerTopics) {
+      for (const topic of window.EdgeWidgets.pluginFrames.providerTopics) {
         const st = await api.providerState(topic).catch(() => null);
         if (st) PF.push({ providers: { [topic]: st } });
       }

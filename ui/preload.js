@@ -82,4 +82,19 @@ contextBridge.exposeInMainWorld('edgeline', {
   onPageMenu: (cb) => ipcRenderer.on('page-menu', (_e, v) => cb(v)),
   pageMenuClosed: () => ipcRenderer.send('page-menu-closed'),
   pageMenu: (on) => ipcRenderer.invoke('page-menu', on),
+  // Pet: the pet window's side (boot, shape, status, saves; incoming config,
+  // commands, cursor), the dashboard's side (the pet's box, where taps are the
+  // pet's) and the Pet page's side (read, change, command, status).
+  petBoot: () => ipcRenderer.invoke('pet-boot'),
+  petShape: (rects) => ipcRenderer.send('pet-shape', rects),
+  petStatus: (st) => ipcRenderer.send('pet-status', st),
+  petSave: (st) => ipcRenderer.send('pet-save', st),
+  onPetConfig: (cb) => ipcRenderer.on('pet-config', (_e, v) => cb(v)),
+  onPetCommand: (cb) => ipcRenderer.on('pet-command', (_e, v) => cb(v)),
+  onPetPointer: (cb) => ipcRenderer.on('pet-pointer', (_e, v) => cb(v)),
+  onPetRect: (cb) => ipcRenderer.on('pet-rect', (_e, v) => cb(v)),
+  petGet: () => ipcRenderer.invoke('pet-get'),
+  petSet: (cfg) => ipcRenderer.invoke('pet-set', cfg),
+  petCommand: (name, arg) => ipcRenderer.invoke('pet-command', name, arg),
+  onPetStatus: (cb) => ipcRenderer.on('pet-status', (_e, v) => cb(v)),
 });

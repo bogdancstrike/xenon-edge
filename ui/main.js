@@ -504,10 +504,13 @@ function openDashboardWindow() {
   dashWindow.loadFile(path.join(__dirname, 'renderer', 'dashboard.html'));
   dashWindow.on('closed', () => {
     dashWindow = null;
+    setTimeout(syncPetWindow, 100);
     setDisplayMode('desktop');
     notify('dashboard-status', { open: false });
     refreshTray();
   });
+  // The pet stays above the dashboard (or appears/leaves with it).
+  dashWindow.once('show', () => setTimeout(() => { syncPetWindow(); notifyPetRect(); }, 400));
   // Theme mode: the agent takes the digitizer from the compositor and
   // delivers contacts to the dashboard instead (M1).
   setDisplayMode('theme');
@@ -578,6 +581,120 @@ function openRippleWindow() {
   rippleWindow.loadFile(path.join(__dirname, 'renderer', 'ripple.html'));
   rippleWindow.on('closed', () => { rippleWindow = null; });
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- pet
+// A transparent window over the Edge (or the main screen) with the pet in it.
+// Its input shape is only the pet's own box, so everything else on that
+// screen stays clickable. Config in pet.json, mood and counters in
+// pet-state.json; the Pet page edits the first and shows the second.
+let petWindow = null;
+let petStatus = null;
+let petShapeRects = [];
+const PET_DEFAULTS = { enabled: true, display: 'edge', show: 'always' };
+function petFile(name) { return path.join(app.getPath('userData'), name); }
+function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } }
+function writeJson(file, value) {
+  try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(`${file}.tmp`, JSON.stringify(value, null, 1)); fs.renameSync(`${file}.tmp`, file); }
+  catch (e) { console.log(`[pet] could not save ${path.basename(file)}: ${e.message}`); }
+}
+function petConfig() { return { ...PET_DEFAULTS, ...readJson(petFile('pet.json'), {}) }; }
+function petDisplay(cfg) {
+  if (cfg.display === 'primary') return screen.getPrimaryDisplay();
+  return edgeDisplay();
+}
+function petWanted(cfg = petConfig()) {
+  if (!cfg.enabled) return false;
+  const dash = !!(dashWindow && !dashWindow.isDestroyed() && dashWindow.isVisible());
+  if (cfg.show === 'dashboard') return dash;
+  if (cfg.show === 'desktop') return !dash;
+  return true;
+}
+function syncPetWindow() {
+  const cfg = petConfig();
+  const disp = petDisplay(cfg);
+  if (!petWanted(cfg) || !disp) { closePetWindow(); return; }
+  if (petWindow && !petWindow.isDestroyed()) {
+    const b = petWindow.getBounds();
+    const d = disp.bounds;
+    if (b.x !== d.x || b.y !== d.y || b.width !== d.width || b.height !== d.height) { closePetWindow(); }
+    else { petWindow.moveTop(); return; }
+  }
+  petWindow = new BrowserWindow({
+    title: 'EdgeLine pet', icon: APP_ICON,
+    x: disp.bounds.x, y: disp.bounds.y, width: disp.bounds.width, height: disp.bounds.height,
+    frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false,
+    hasShadow: false, resizable: false, show: false, backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  petWindow.removeMenu();
+  petWindow.setAlwaysOnTop(true, 'screen-saver');
+  // Nothing takes input until the engine reports where the pet is.
+  petWindow.setShape([{ x: 0, y: 0, width: 1, height: 1 }]);
+  petWindow.once('ready-to-show', () => { if (petWindow) { petWindow.showInactive(); petWindow.setBounds(disp.bounds); } });
+  noWebRtcLeaks(petWindow);
+  petWindow.loadFile(path.join(__dirname, 'renderer', 'pet.html'));
+  petWindow.on('closed', () => { petWindow = null; petShapeRects = []; notifyPetRect(); });
+  if (!petCursorTimer) petCursorTimer = setInterval(petCursorPoll, 80);
+}
+function closePetWindow() {
+  if (petWindow && !petWindow.isDestroyed()) petWindow.close();
+  petWindow = null;
+}
+// The dashboard needs the pet's box: taps there go to the pet, not the tile.
+function notifyPetRect() {
+  if (!dashWindow || dashWindow.isDestroyed()) return;
+  // Only when the pet lives on the Edge does its box sit over the dashboard.
+  const onEdge = !!petWindow && petConfig().display !== 'primary';
+  dashWindow.webContents.send('pet-rect', onEdge ? petShapeRects : []);
+}
+const fromPet = (e) => !!petWindow && !petWindow.isDestroyed() && e.sender === petWindow.webContents;
+ipcMain.handle('pet-boot', (e) => (fromPet(e) ? { config: petConfig(), state: readJson(petFile('pet-state.json'), null) } : null));
+ipcMain.on('pet-shape', (e, rects) => {
+  if (!fromPet(e) || !Array.isArray(rects)) return;
+  const b = petWindow.getBounds();
+  petShapeRects = rects.slice(0, 8).map((r) => ({
+    x: Math.max(0, Math.round(r[0])), y: Math.max(0, Math.round(r[1])),
+    width: Math.max(1, Math.min(b.width, Math.round(r[2]))), height: Math.max(1, Math.min(b.height, Math.round(r[3]))),
+  }));
+  petWindow.setShape(petShapeRects.length ? petShapeRects : [{ x: 0, y: 0, width: 1, height: 1 }]);
+  notifyPetRect();
+});
+ipcMain.on('pet-status', (e, st) => {
+  if (!fromPet(e)) return;
+  petStatus = st;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('pet-status', st);
+});
+ipcMain.on('pet-save', (e, st) => { if (fromPet(e) && st && typeof st === 'object') writeJson(petFile('pet-state.json'), { mood: st.mood, stats: st.stats }); });
+ipcMain.handle('pet-get', (e) => (fromControl(e) ? { config: petConfig(), status: petStatus, running: !!petWindow, state: readJson(petFile('pet-state.json'), null) } : null));
+ipcMain.handle('pet-set', (e, next) => {
+  if (!fromControl(e) || !next || typeof next !== 'object') return null;
+  const cfg = { ...petConfig(), ...next };
+  writeJson(petFile('pet.json'), cfg);
+  if (petWindow && !petWindow.isDestroyed()) petWindow.webContents.send('pet-config', cfg);
+  syncPetWindow();
+  return cfg;
+});
+ipcMain.handle('pet-command', (e, name, arg) => {
+  if (!fromControl(e)) return false;
+  if (!petWindow || petWindow.isDestroyed()) return false;
+  petWindow.webContents.send('pet-command', { name: String(name), arg: arg == null ? null : arg });
+  return true;
+});
+// The cursor, for the pet's eyes and its following. Under XWayland Electron
+// only sees it move over X11 windows (ours, the dashboard, XWayland apps);
+// elsewhere it reports the last place it saw, which the pet treats as stale.
+let petCursorTimer = null;
+let petCursorLast = '';
+function petCursorPoll() {
+  if (!petWindow || petWindow.isDestroyed()) { clearInterval(petCursorTimer); petCursorTimer = null; return; }
+  const c = screen.getCursorScreenPoint();
+  const b = petWindow.getBounds();
+  const key = `${c.x},${c.y}`;
+  if (key === petCursorLast) return;
+  petCursorLast = key;
+  const inside = c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height;
+  petWindow.webContents.send('pet-pointer', { x: c.x - b.x, y: c.y - b.y, inside });
 }
 
 function closeRippleWindow() {
@@ -1213,6 +1330,10 @@ if (!app.requestSingleInstanceLock()) {
     });
     connect();
     startDiscordIfConfigured();
+    // The pet comes up a moment after the control window, on its screen.
+    setTimeout(syncPetWindow, 2500);
+    screen.on('display-added', () => setTimeout(syncPetWindow, 1500));
+    screen.on('display-removed', () => setTimeout(syncPetWindow, 500));
     // Nothing is listening on a fresh machine, so bring the agent up rather
     // than showing a window that can do nothing.
     if (!fs.existsSync(SOCKET)) startAgent();

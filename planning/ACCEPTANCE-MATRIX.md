@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 106
+Total acceptance criteria: 113
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -112,6 +112,13 @@ Total acceptance criteria: 106
 | AC-5.9.6 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Shared Codenotch settings | Settings shared live | Auto | Not started |
 | AC-5.9.7 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Codenotch layouts fit the tile | Short tile gets a landscape card | Auto | Not started |
 | AC-5.9.8 | M5.9 | `add-plugin-codenotch` | plugin-codenotch | Panel actions are bounded | Refused before the worker runs | Auto | Not started |
+| AC-5.10.1 | M5.10 | `add-pet` | pet | Pet characters | Choosing a character | Auto | Not started |
+| AC-5.10.2 | M5.10 | `add-pet` | pet | Pet behaviour | Night sleep | Auto | Not started |
+| AC-5.10.3 | M5.10 | `add-pet` | pet | Pet behaviour | Signals from the machine | Auto | Not started |
+| AC-5.10.4 | M5.10 | `add-pet` | pet | Pet interaction | Too many pokes | Auto | Not started |
+| AC-5.10.5 | M5.10 | `add-pet` | pet | Pet interaction | Thrown | Auto | Not started |
+| AC-5.10.6 | M5.10 | `add-pet` | pet | Pet stays out of the way | Clicks pass through | Auto | Not started |
+| AC-5.10.7 | M5.10 | `add-pet` | pet | Pet stays out of the way | Where it lives | Auto | Not started |
 | AC-6.1 | M6 | `update-packaging-ubuntu` | packaging | One-step install on Ubuntu 26.04 | Clean VM | HW | Not started |
 | AC-6.2 | M6 | `update-packaging-ubuntu` | packaging | Agent lifecycle under systemd | UI closed, panel still driven | Auto | Not started |
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |

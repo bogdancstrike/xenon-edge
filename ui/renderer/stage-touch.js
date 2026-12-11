@@ -20,6 +20,10 @@ function stageIsTap(start, end, widthPx, heightPx) {
 
 if (typeof document !== 'undefined' && window.edgeline) {
   const contacts = new Map();
+  // The pet's box on this screen (the pet window takes contacts that start there).
+  let petRects = [];
+  if (window.edgeline.onPetRect) window.edgeline.onPetRect((r) => { petRects = Array.isArray(r) ? r : []; });
+  const onPet = (x, y) => petRects.some((r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
 
   const ripple = (x, y) => {
     const r = document.createElement('div');
@@ -48,6 +52,7 @@ if (typeof document !== 'undefined' && window.edgeline) {
     const y = d.ny * innerHeight;
     const now = performance.now();
     if (d.phase === 'begin') {
+      if (onPet(x, y)) return;   // the pet's contact; it never becomes a click here
       contacts.set(d.id, { nx: d.nx, ny: d.ny, t: now });
       ripple(x, y);
     } else if (d.phase === 'end') {

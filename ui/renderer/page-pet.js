@@ -1,0 +1,311 @@
+// EdgeLine: the Pet page. Pick one of six characters, dress and colour it,
+// tune its personality and habits, choose where it lives, and play with it.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The page keeps a live preview pet (its own engine, in the stage card) and
+// talks to the real one in the pet window over the Edge through main
+// (petGet / petSet / petCommand / onPetStatus).
+'use strict';
+
+const petUi = {
+  root: null, preview: null, cfg: null, running: false, status: null, loading: false,
+  controls: null, bars: null, saveTimer: null,
+};
+
+const PET_SPECIALS = {
+  pounce: ['Pounce', 'a huge leap across the screen'],
+  superhop: ['Super hop', 'a sky-high jump in a ring of stars'],
+  foxfire: ['Foxfire', 'blue spirit flames that dance around her'],
+  slash: ['Iai slash', 'a lightning-fast katana draw'],
+  vanish: ['Smoke vanish', 'disappears in smoke and pops up elsewhere'],
+  fire: ['Fire breath', 'a little burst of dragon fire'],
+};
+const PET_ACCESSORY_LABELS = { auto: 'Signature', none: 'None', hat: 'Party hat', crown: 'Crown', bow: 'Bow', flower: 'Flower', glasses: 'Glasses', headphones: 'Headphones', scarf: 'Scarf' };
+
+function petLoad() {
+  if (petUi.loading) return;
+  petUi.loading = true;
+  api.petGet().then((r) => {
+    petUi.loading = false;
+    if (!r) return;
+    petUi.cfg = { ...window.EdgePetEngine.DEFAULTS, ...r.config };
+    petUi.running = !!r.running;
+    if (r.status) petUi.status = r.status;
+    petBuild();
+  }).catch(() => { petUi.loading = false; });
+}
+
+// Change settings: the preview follows at once, the real pet after a short
+// pause (sliders send many changes).
+function petSet(patch, rebuildControls) {
+  Object.assign(petUi.cfg, patch);
+  if (petUi.preview) petUi.preview.setConfig(petPreviewCfg());
+  clearTimeout(petUi.saveTimer);
+  petUi.saveTimer = setTimeout(() => {
+    api.petSet(petUi.cfg).then(() => api.petGet()).then((r) => { if (r) { petUi.running = !!r.running; petStatusLine(); } }).catch(() => {});
+  }, 250);
+  if (rebuildControls) petControls();
+}
+function petPreviewCfg() { return { ...petUi.cfg, size: Math.min(Number(petUi.cfg.size) || 110, 150), nightSleep: false }; }
+
+function petCommand(name, arg) {
+  if (petUi.preview) petUi.preview.command(name, arg);
+  if (petUi.running) api.petCommand(name, arg).catch(() => {});
+}
+
+// ---------------------------------------------------------------- pieces
+function petPortrait(id, cfg) {
+  const P = window.EdgePet;
+  const ch = P.CHARACTERS[id];
+  const acc = cfg && cfg.character === id ? (cfg.accessory === 'auto' ? ch.accessory : cfg.accessory) : ch.accessory;
+  const box = el('div', { class: 'petp-portrait', html: P.svgFor(id, acc || 'none') });
+  const pal = P.paletteFor(id, cfg && cfg.character === id ? cfg : null);
+  const svg = box.firstElementChild;
+  for (const k of ['c1', 'c2', 'c3']) svg.style.setProperty(`--${k}`, pal[k]);
+  svg.dataset.mouth = 'smile'; svg.dataset.eyes = 'open';
+  return box;
+}
+
+function petBar(label, key, colour, invert) {
+  const fillEl = el('div', { class: 'petp-bar-fill', style: `background:${colour}` });
+  const val = el('span', { class: 'petp-bar-val' }, '—');
+  const row = el('div', { class: 'petp-bar' },
+    el('div', { class: 'petp-bar-label' }, el('span', {}, label), val),
+    el('div', { class: 'petp-bar-track' }, fillEl));
+  row.update = (mood) => {
+    const v = Math.round(mood[key]);
+    fillEl.style.width = `${Math.max(2, v)}%`;
+    val.textContent = invert ? (v > 60 ? 'cross' : v > 25 ? 'grumbly' : 'calm') : `${v}%`;
+  };
+  return row;
+}
+
+function petSlider(label, key, min, max, step, fmt, note) {
+  const out = el('span', { class: 'petp-slider-val' }, fmt(petUi.cfg[key]));
+  const input = el('input', {
+    type: 'range', min, max, step, value: petUi.cfg[key],
+    oninput: (e) => { out.textContent = fmt(Number(e.target.value)); petSet({ [key]: Number(e.target.value) }); },
+  });
+  input.dataset.default = window.EdgePetEngine.DEFAULTS[key];
+  return el('div', { class: 'petp-slider' },
+    el('div', { class: 'petp-slider-head' }, el('span', {}, label), out),
+    input,
+    note ? el('div', { class: 'petp-note' }, note) : null);
+}
+
+function petToggleRow(label, key, note, extra) {
+  return settingRow(label,
+    el('div', { style: 'display:flex;align-items:center;gap:10px' }, extra || null,
+      toggle(!!petUi.cfg[key], () => petSet({ [key]: !petUi.cfg[key] }, true))),
+    { note });
+}
+
+function petChips(options, value, onpick) {
+  return el('div', { class: 'petp-chips' }, options.map(([v, label]) =>
+    el('button', { class: `chip${v === value ? ' on' : ''}`, onclick: () => onpick(v) }, label)));
+}
+
+// ---------------------------------------------------------------- layout
+function petBuild() {
+  const P = window.EdgePet;
+  const cfg = petUi.cfg;
+  if (petUi.preview) { petUi.preview.destroy(); petUi.preview = null; }
+
+  const stage = el('div', { class: 'petp-stage-inner' });
+  const bars = ['energy', 'fullness', 'fun', 'temper'];
+  petUi.bars = [
+    petBar('Energy', 'energy', 'linear-gradient(90deg,#4FD1C5,#63B3ED)'),
+    petBar('Tummy', 'fullness', 'linear-gradient(90deg,#F6AD55,#F6E05E)'),
+    petBar('Fun', 'fun', 'linear-gradient(90deg,#F687B3,#B794F4)'),
+    petBar('Temper', 'temper', 'linear-gradient(90deg,#FC8181,#E53E3E)', true),
+  ];
+  void bars;
+  const act = (iconCls, label, name, title) => el('button', { class: 'petp-act', title: title || label, onclick: () => petCommand(name) },
+    el('i', { class: iconCls }), el('span', {}, label));
+  const feeling = el('div', { class: 'petp-feeling' }, '');
+  const statsLine = el('div', { class: 'petp-stats' }, '');
+  const where = el('div', { class: 'petp-where' }, '');
+
+  petUi.root = el('div', { class: 'petp' },
+    el('div', { class: 'petp-head' },
+      el('div', {},
+        el('div', { class: 'petp-title' }, 'Pet'),
+        el('div', { class: 'petp-sub' }, 'A little companion that lives on your Edge. Poke it, pet it, carry it around, feed it and play ball.')),
+      el('div', { class: 'petp-head-right' }, where,
+        toggle(!!cfg.enabled, () => { petSet({ enabled: !petUi.cfg.enabled }); petBuild(); }, { lg: true }))),
+    el('div', { class: 'card petp-stage' },
+      el('div', { class: 'petp-stage-sky' }, stage),
+      el('div', { class: 'petp-stage-foot' },
+        el('div', { class: 'petp-acts' },
+          act('fa-solid fa-cookie-bite', 'Treat', 'treat'),
+          act('fa-solid fa-baseball', 'Ball', 'ball'),
+          act('fa-solid fa-hand-holding-heart', 'Pet', 'pet'),
+          act('fa-solid fa-music', 'Dance', 'dance'),
+          act('fa-solid fa-wand-magic-sparkles', 'Special', 'special', 'Its special move'),
+          act('fa-solid fa-hand', 'Say hi', 'hello'),
+          act('fa-solid fa-moon', 'Sleep', 'sleep'),
+          act('fa-solid fa-sun', 'Wake', 'wake')),
+        el('div', { class: 'petp-mood' }, feeling, el('div', { class: 'petp-bars' }, petUi.bars), statsLine))),
+    el('div', { class: 'petp-grid' },
+      el('div', { class: 'petp-col', id: 'petp-left' }),
+      el('div', { class: 'petp-col', id: 'petp-right' })));
+  petUi.feelingEl = feeling; petUi.statsEl = statsLine; petUi.whereEl = where;
+
+  const host = document.getElementById('page-pet');
+  fill(host, petUi.root);
+  petUi.preview = window.EdgePetEngine.create({
+    stage, contained: true, config: petPreviewCfg(),
+    onStatus: (st) => { if (!petUi.running) petShowStatus(st); },
+  });
+  petControls();
+  petStatusLine();
+  if (petUi.status && petUi.running) petShowStatus(petUi.status);
+  void P;
+}
+
+function petStatusLine() {
+  if (!petUi.whereEl) return;
+  const c = petUi.cfg;
+  const txt = !c.enabled ? 'Off: only here on this page'
+    : petUi.running ? `Living on ${c.display === 'primary' ? 'your main screen' : 'the Edge'}`
+    : c.show === 'dashboard' ? 'Waiting for the dashboard to open'
+    : c.show === 'desktop' ? 'Waiting for desktop mode'
+    : c.display === 'primary' ? 'Starting…' : 'The Edge is not connected';
+  fill(petUi.whereEl, el('span', { class: `home-dot ${petUi.running ? 'ok' : c.enabled ? 'warn' : ''}` }), txt);
+}
+
+function petShowStatus(st) {
+  if (!st || !petUi.bars) return;
+  for (const b of petUi.bars) b.update(st.mood);
+  const name = petUi.cfg.name || window.EdgePet.CHARACTERS[petUi.cfg.character].name;
+  petUi.feelingEl.textContent = `${name} is ${st.feeling.toLowerCase()}`;
+  const s = st.stats;
+  const days = Math.max(1, Math.round((Date.now() - (s.born || Date.now())) / 86400000));
+  petUi.statsEl.textContent = `${s.pets} pets · ${s.treats} treats · ${s.balls} balls · ${s.naps} naps · ${s.throws} throws · together ${days} day${days === 1 ? '' : 's'}`;
+}
+
+function petControls() {
+  const P = window.EdgePet;
+  const cfg = petUi.cfg;
+  const left = document.getElementById('petp-left');
+  const right = document.getElementById('petp-right');
+  if (!left || !right) return;
+  const ch = P.CHARACTERS[cfg.character] || P.CHARACTERS.mochi;
+  const sp = PET_SPECIALS[ch.special] || ['Special', ''];
+
+  // Characters
+  const gallery = el('div', { class: 'petp-gallery' }, P.ORDER.map((id) => {
+    const c = P.CHARACTERS[id];
+    const on = id === cfg.character;
+    return el('button', {
+      class: `petp-char${on ? ' on' : ''}`,
+      onclick: () => { if (!on) petSet({ character: id, palette: '', colors: null, accessory: 'auto', name: '' }, true); },
+    },
+      petPortrait(id, cfg),
+      el('div', { class: 'petp-char-name' }, c.name,
+        el('span', { class: `petp-g ${c.gender}`, title: c.gender === 'f' ? 'Female' : 'Male' }, c.gender === 'f' ? '♀' : '♂')),
+      el('div', { class: 'petp-char-kind' }, c.kind));
+  }));
+  const chooseCard = el('div', { class: 'card petp-card' },
+    el('div', { class: 'petp-card-title' }, 'Choose your pet'),
+    gallery,
+    el('div', { class: 'petp-blurb' },
+      el('div', {}, ch.blurb),
+      el('div', { class: 'petp-special' }, el('i', { class: 'fa-solid fa-wand-magic-sparkles' }), el('b', {}, sp[0]), `: ${sp[1]}. Double-tap the pet, or press Special.`)));
+
+  // Looks
+  const pal = P.paletteFor(cfg.character, cfg);
+  const swatches = el('div', { class: 'petp-swatches' }, ch.palettes.map((p, i) => {
+    const on = !cfg.colors && (cfg.palette === p.id || (!cfg.palette && i === 0));
+    return el('button', { class: `petp-swatch${on ? ' on' : ''}`, title: p.label, onclick: () => petSet({ palette: p.id, colors: null }, true) },
+      el('span', { style: `background:${p.c1}` }), el('span', { style: `background:${p.c2}` }), el('span', { style: `background:${p.c3}` }),
+      el('em', {}, p.label));
+  }));
+  const colourPick = (k, label) => el('label', { class: 'petp-colour' },
+    el('input', {
+      type: 'color', value: pal[k],
+      oninput: (e) => petSet({ colors: { ...pal, ...(petUi.cfg.colors || {}), [k]: e.target.value } }),
+      onchange: () => petControls(),
+    }), label);
+  const lookCard = el('div', { class: 'card petp-card' },
+    el('div', { class: 'petp-card-title' }, 'Looks'),
+    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Name'),
+      el('input', {
+        class: 'petp-input', type: 'text', maxlength: 24, placeholder: ch.name, value: cfg.name || '',
+        oninput: (e) => petSet({ name: e.target.value.trim() }),
+      })),
+    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Colours'), swatches),
+    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Custom colours'),
+      el('div', { class: 'petp-colours' }, colourPick('c1', 'Main'), colourPick('c2', 'Belly'), colourPick('c3', 'Details'),
+        cfg.colors ? el('button', { class: 'btn btn-small', onclick: () => petSet({ colors: null }, true) }, 'Reset') : null)),
+    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Accessory'),
+      petChips(Object.keys(PET_ACCESSORY_LABELS).map((k) => [k, k === 'auto' ? `${PET_ACCESSORY_LABELS.auto} (${PET_ACCESSORY_LABELS[ch.accessory || 'none']})` : PET_ACCESSORY_LABELS[k]]),
+        cfg.accessory, (v) => petSet({ accessory: v }, true))),
+    petSlider('Size', 'size', 60, 220, 5, (v) => `${v} px`),
+    petSlider('Speech bubble text', 'bubbleSize', 11, 24, 1, (v) => `${v} px`));
+
+  // Personality
+  const pct = (v) => `${v}%`;
+  const persCard = el('div', { class: 'card petp-card' },
+    el('div', { class: 'petp-card-title' }, 'Personality'),
+    petSlider('Playful', 'playful', 0, 100, 1, pct, 'Runs, dances, chases the cursor and plays ball more.'),
+    petSlider('Lazy', 'lazy', 0, 100, 1, pct, 'Sits around and naps more.'),
+    petSlider('Grumpy', 'grumpy', 0, 100, 1, pct, 'Loses patience with pokes sooner and sulks longer.'),
+    petSlider('Chatty', 'chatty', 0, 100, 1, pct, 'How often it says something.'),
+    petSlider('Walking speed', 'speed', 40, 250, 5, pct),
+    el('div', { class: 'petp-presets' }, el('span', { class: 'petp-label' }, 'Quick moods'),
+      [['Sleepy', { playful: 25, lazy: 85, grumpy: 25, chatty: 30, speed: 70 }],
+        ['Hyper', { playful: 95, lazy: 10, grumpy: 15, chatty: 80, speed: 170 }],
+        ['Tsundere', { playful: 55, lazy: 35, grumpy: 85, chatty: 65, speed: 110 }],
+        ['Chill', { playful: 45, lazy: 55, grumpy: 10, chatty: 35, speed: 90 }],
+        ['Default', { playful: 60, lazy: 40, grumpy: 30, chatty: 55, speed: 100 }],
+      ].map(([label, v]) => el('button', { class: 'chip', onclick: () => petSet(v, true) }, label))));
+
+  // Behaviour
+  const timeInput = (key) => el('input', {
+    class: 'petp-input petp-time', type: 'text', maxlength: 5, value: cfg[key], placeholder: 'hh:mm',
+    onchange: (e) => { const m = /^(\d{1,2}):(\d{2})$/.exec(e.target.value.trim()); if (m && +m[1] < 24 && +m[2] < 60) petSet({ [key]: `${m[1].padStart(2, '0')}:${m[2]}` }); else e.target.value = petUi.cfg[key]; },
+  });
+  const behCard = el('div', { class: 'card petp-card petp-list' },
+    el('div', { class: 'petp-card-title', style: 'padding:14px 16px 6px' }, 'Behaviour'),
+    petToggleRow('Speech bubbles', 'bubbles', 'Little lines when it wakes, gets poked, eats, gets bored…'),
+    petToggleRow('Effects', 'effects', 'Hearts, notes, z’s, steam, crumbs and stars.'),
+    petToggleRow('Follows the cursor', 'followCursor', 'Watches the mouse with its eyes and sometimes walks over to it.'),
+    petToggleRow('Can be picked up', 'throwable', 'Drag it to carry it around; let go fast to throw it.'),
+    petToggleRow('Special moves', 'specials', 'Does its special move now and then, and on a double tap.'),
+    petToggleRow('Dances to music', 'reactMusic', 'Starts dancing when a player starts playing.'),
+    petToggleRow('Feels the heat', 'reactHeat', 'Sweats and fans itself when the CPU runs hot.',
+      cfg.reactHeat ? el('span', { class: 'petp-inline' }, 'above',
+        el('input', { class: 'petp-input petp-num', type: 'number', min: 50, max: 105, value: cfg.heatC, onchange: (e) => petSet({ heatC: Math.max(50, Math.min(105, Number(e.target.value) || 85)) }) }), '°C') : null),
+    petToggleRow('Sleeps at night', 'nightSleep', 'Goes to bed in these hours unless you wake it.',
+      cfg.nightSleep ? el('span', { class: 'petp-inline' }, timeInput('sleepFrom'), 'to', timeInput('sleepTo')) : null));
+
+  // Where
+  const whereCard = el('div', { class: 'card petp-card' },
+    el('div', { class: 'petp-card-title' }, 'Where it lives'),
+    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Screen'),
+      petChips([['edge', 'XENEON EDGE'], ['primary', 'Main screen']], cfg.display, (v) => petSet({ display: v }, true))),
+    el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Show it'),
+      petChips([['always', 'Always'], ['dashboard', 'With the dashboard'], ['desktop', 'In desktop mode']], cfg.show, (v) => petSet({ show: v }, true))),
+    el('div', { class: 'petp-note' }, 'It walks along the bottom of the screen and only takes clicks on itself; everything else on that screen works as usual. In dashboard mode, a tap on the pet goes to the pet, not to the tile underneath.'),
+    el('div', { class: 'petp-howto' },
+      ['Tap: poke (too many pokes and it gets cross)', 'Double tap: special move', 'Rub back and forth: pet it', 'Drag: pick it up · fling: throw it', 'Treat and Ball: feed it and play'].map((t) => el('div', {}, t))));
+
+  fill(left, chooseCard, lookCard);
+  fill(right, persCard, behCard, whereCard);
+}
+
+PAGES.pet = (host) => {
+  if (!petUi.cfg) { if (!host.firstChild) fill(host, el('div', { class: 'card-sub', style: 'padding:24px' }, 'Loading…')); petLoad(); return; }
+  if (!petUi.root || !host.contains(petUi.root)) petBuild();
+  else petStatusLine();
+};
+PAGES.pet.selfGuarded = true;
+
+if (typeof api !== 'undefined' && api.onPetStatus) {
+  api.onPetStatus((st) => {
+    petUi.status = st;
+    if (!petUi.running) { petUi.running = true; petStatusLine(); }
+    petShowStatus(st);
+  });
+}

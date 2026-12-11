@@ -199,6 +199,40 @@ const DOCS = [
     ],
   },
   {
+    id: 'pet', icon: 'fa-solid fa-paw', title: 'Pet: a companion on your Edge',
+    blocks: [
+      ['p', 'A little character that lives along the bottom of the Edge (or your main screen). It walks around, naps, dances, gets bored, sulks when you poke it too much, watches your mouse and reacts to what your computer is doing. It only takes clicks on itself: the rest of that screen works as usual, in desktop mode and over the dashboard.'],
+      ['h', 'The six characters'],
+      ['dl', [
+        ['Mochi ♀', 'A round tabby cat. Special move: Pounce, a huge leap across the screen.'],
+        ['Momo ♀', 'A shy, bouncy bunny. Special move: Super hop, sky-high in a ring of stars.'],
+        ['Yuki ♀', 'A kitsune fox with a huge fluffy tail. Special move: Foxfire, blue spirit flames.'],
+        ['Kenta ♂', 'A shiba swordsman with a katana on his back. Special move: Iai slash.'],
+        ['Kage ♂', 'A red panda ninja. Special move: Smoke vanish, gone and back somewhere else.'],
+        ['Ember ♂', 'A baby dragon with flappy wings. Special move: Fire breath.'],
+      ]],
+      ['h', 'Playing with it'],
+      ['dl', [
+        ['Tap', 'A poke. It jumps and squeaks. A run of pokes makes it cross: steam, a stomp, then it walks off to sulk in a corner.'],
+        ['Rub', 'Move the mouse or a finger back and forth over it to pet it: hearts, love eyes, and it forgives you.'],
+        ['Drag', 'Pick it up by the scruff and carry it; let go fast and it flies, bonks the top of the screen and lands dizzy (or grumpy).'],
+        ['Double tap', 'Its special move.'],
+        ['Treat and Ball', 'On the Pet page. It runs to a treat and munches it; it chases the ball and kicks it around.'],
+      ]],
+      ['h', 'What it notices'],
+      ['ul', [
+        'The mouse: its eyes follow the cursor and a playful pet walks over to see. Moving the mouse fast right at it startles it.',
+        'Music: when a player starts playing, it dances.',
+        'Heat: when the CPU passes the temperature you set, it sweats and fans itself.',
+        'The time: in its sleeping hours it yawns and goes to bed, with z\'s, until morning or until you wake it.',
+        'Being left alone: energy, tummy and fun slowly run down, so it gets sleepy, hungry or bored, and tells you.',
+      ]],
+      ['h', 'Making it yours'],
+      ['p', 'On the Pet page: pick the character, give it a name, choose one of five colour sets or your own three colours, an accessory (bow, flower, crown, party hat, glasses, headphones, scarf), its size and speech bubble size. Personality sliders set how playful, lazy, grumpy and chatty it is, with quick moods (Sleepy, Hyper, Tsundere, Chill). Behaviour switches turn bubbles, effects, cursor following, picking up, special moves, music and heat reactions and night sleep on or off.'],
+      ['p', 'Where it lives: the Edge or the main screen, and always, only with the dashboard, or only in desktop mode. The switch at the top of the page turns it off; its mood and counters are kept for next time.'],
+    ],
+  },
+  {
     id: 'plugins', icon: 'fa-solid fa-puzzle-piece', title: 'Plugins and iCUE widgets',
     blocks: [
       ['p', 'Plugins add widgets to the panel. Each one runs in its own sandbox: it cannot reach the network, your files or other plugins except through what you allow, and a plugin that hangs cannot freeze the panel.'],

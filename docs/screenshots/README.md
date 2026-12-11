@@ -22,3 +22,7 @@ data, not a real account.
 | `codenotch-tap-card-sample.png` | Codenotch: a ring tapped in a short tile opens its card laid across, with auto-continue switches |
 | `codenotch-settings-sample.png` | Codenotch settings sheet (gear or long press): tools, widgets, weather place, clock and colours |
 | `codenotch-full-sample.png` | Codenotch on a full-panel tile: the notch with the chosen tool's card under it |
+| `pet-all-six-on-panel.png` | Pet: all six characters on the panel over a live dashboard (being petted, eating, dancing, playing ball, bowing, a special move) |
+| `pet-moods-on-panel.png` | Pet moods: asleep, cross after too many pokes, Kenta's katana slash, the ninja dancing |
+| `control-pet.png` | The Pet page: live stage, actions, mood bars and counters |
+| `control-pet-settings.png` | Pet page settings: character gallery (three female, three male), looks, personality, behaviour |

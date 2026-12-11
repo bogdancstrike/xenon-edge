@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self';">
+<title>EdgeLine pet</title>
+<!-- A transparent window over the Edge. Only the pet takes input: main sets
+     the window's input shape to the rectangles the engine reports. -->
+<link rel="stylesheet" href="pet.css">
+<style>html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; } #stage { position: absolute; inset: 0; }</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="pet-characters.js"></script>
+<script src="pet-engine.js"></script>
+<script src="pet-window.js"></script>
+</body>
+</html>
