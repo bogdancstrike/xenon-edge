@@ -39,7 +39,6 @@ dist/
 build-appimage/
 
 # local package output
-# the installable package is committed (owner request)
-!/build/*.deb
+/build/
 .env
 __pycache__/

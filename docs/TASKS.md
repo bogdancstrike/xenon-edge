@@ -8,7 +8,7 @@ work stands.
 
 - **Now:** at least 15 pets (owner request), then a rich Settings page.
 - **Last done:** README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
-  (build the .deb + install with apt; replaces install-dev.sh); the .deb is committed in `build/`; repo made public;
+  (build the .deb + install with apt; replaces install-dev.sh); the .deb is built locally into `build/` (not committed); repo made public;
   any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
   old-template tiles become the plugins that replaced them (Discord, Codenotch). Before that: Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
   Codenotch plugin, installed and verified with live data (rings, landscape cards, notch+card board,
@@ -34,7 +34,7 @@ work stands.
 | Pet: a desktop companion (6 anime-style animals: 3 female, 3 male incl. a ninja and a swordsman) | done | `renderer/pet-characters.js`, `pet.css`, `pet-engine.js` (mood, personality, physics, pokes/petting/throw, treats, ball, music + heat, night sleep, 6 specials), `pet.html` window over the Edge (input shape = the pet's box; dashboard leaves contacts on the pet to the pet), Pet page (preview, actions, mood, gallery, looks, personality, behaviour, where). Tests: `ui/test/pet-engine.test.js` (8, fake DOM). Spec `add-pet` (M5.10). Real-mouse check of the shipped window still open: screen locked |
 | Normal monitors: the app without a XENEON EDGE | done | spec `add-any-monitor` (M2b). Agent: every DDC monitor, target by mfg:model:serial (`ddc.monitors`, `ddc.target`); Picture Monitor card. UI: `panel-screen.js` (Automatic / any screen, whole / bottom / top strip / window, letterbox), Settings › Dashboard screen with real monitor names, Home + Dashboard + top bar follow it, pet on any screen. Tests: ddcclient (real detect output), panel-screen (10). Verified with the Edge + AORUS CO49DQ. Open: sign-off with no Edge plugged in |
 | Public repo, README as Xenon-Edge, fresh screenshots | done | `gh api` PATCH visibility=public; README rewritten (badges, technology bar, hero, feature tour, install, CLI, mermaid architecture, roadmap, contributing); 20 screenshots retaken; old upstream shots removed; visible brand renamed to Xenon-Edge (package and commands stay `edgeline`) |
-| `install.sh`: build the .deb and install it | done | installs build deps with apt (node/npm only if missing), `npm ci`, `packaging/deb/build.sh`, `apt-get install ./build/*.deb`; tested end to end; `install-dev.sh` removed; .deb tracked in git (`!/build/*.deb`); package now depends on `libevdev2` |
+| `install.sh`: build the .deb and install it | done | installs build deps with apt (node/npm only if missing), `npm ci`, `packaging/deb/build.sh`, `apt-get install ./build/*.deb`; tested end to end; `install-dev.sh` removed; the .deb stays out of git (owner: install.sh builds it); package now depends on `libevdev2` |
 | 15+ pets, crazier, strong personalities | pending | owner request |
 | (found) pages from older templates showed "not installed yet" for Discord / Codenotch tiles | done | `W.LEGACY` + `resolveTile` map old ids to the plugins; the editor saves the migration once plugins register; templates use the Discord plugin |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
