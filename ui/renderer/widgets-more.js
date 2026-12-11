@@ -156,10 +156,14 @@
       { key: 'align', label: 'Align', type: 'select', default: 'left', options: [['left', 'Left'], ['center', 'Centre']] },
       { key: 'tone', label: 'Colour', type: 'select', default: 'card', options: [['card', 'Card'], ['accent', 'Accent'], ['sticky', 'Sticky note']] },
     ],
-    render(c, { props: p }) {
+    render(c, { props: p, tile }) {
       c.classList.add('w-note', `size-${p.size}`, `align-${p.align}`, `tone-${p.tone}`);
       if (p.title) add(c, h('div', 'kicker', p.title.toUpperCase()));
-      add(c, h('div', 'text', p.text));
+      // The text fills the note; the size setting says how much of it.
+      const t = h('div', 'text', p.text);
+      const share = { s: 0.3, m: 0.5, l: 0.7, xl: 0.9 }[p.size] || 0.5;
+      W.kit.fitText(t, p.text, tile, { minusH: p.title ? 32 : 0, fill: share, max: 120, lh: p.size === 'xl' ? 1.08 : 1.3 });
+      add(c, t);
     },
   });
 

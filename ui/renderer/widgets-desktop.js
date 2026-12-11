@@ -322,7 +322,7 @@
       const nl = d.nightLight || {};
       add(hd, toggle(nl.enabled, () => run(act, tile, 'desktop.setNightLight', { enabled: !nl.enabled })));
       const status = !nl.enabled ? 'Off' : nl.pausedToday ? 'Paused until tomorrow' : nl.active ? `On · ${nl.current} K now` : nl.automatic ? 'Waiting for sunset' : 'Scheduled';
-      add(c, h('div', 'ds-sub', status));
+      add(c, h('div', `nl-status${nl.enabled ? ' on' : ''}`, status));
       // Warmer to the right: 4700 K (left) .. 1700 K (right).
       const frac = nl.temperature > 0 ? (4700 - nl.temperature) / 3000 : 0.5;
       add(c, add(h('div', 'ds-temp'), icon('fa-regular fa-sun ds-dim'),

@@ -598,13 +598,22 @@
     size: { min: [2, 1], def: [6, 1], max: [16, 3] },
     props: [{ key: 'levels', label: 'Levels in % (comma separated)', type: 'text', default: '10, 40, 70, 100' }],
     render(c, { props: p, act, extra }) {
-      c.classList.add('w-pages', 'w-presets');
+      c.classList.add('w-bpre');
       const v = ddcValue(extra, '10');
       const levels = String(p.levels || '').split(/[\s,]+/).map(Number).filter((n) => n >= 0 && n <= 100).slice(0, 8);
       const pct = v ? Math.round((v.cur / v.max) * 100) : -1;
-      add(c, h('span', 'kicker', '☀'));
-      for (const l of levels)
-        add(c, button(`pill${Math.abs(pct - l) <= 2 ? ' accent' : ''}`, `${l}%`, () => v && act('ddc', { code: 16, value: Math.round((l / 100) * v.max) })));
+      // One big button per level filling the tile; the sun grows with the
+      // level and the level the panel is at now is lit.
+      const grid = h('div', 'bp-grid');
+      for (const l of levels) {
+        const b = button(`bp-btn${Math.abs(pct - l) <= 2 ? ' on' : ''}`, null, () => v && act('ddc', { code: 16, value: Math.round((l / 100) * v.max) }));
+        const sun = h('i', `fa-solid ${l <= 15 ? 'fa-moon' : 'fa-sun'} bp-sun`);
+        sun.style.setProperty('--k', String(0.62 + (l / 100) * 0.5));
+        add(b, add(h('span', 'bp-in'), sun, add(h('span', 'bp-pct'), h('span', null, String(l)), h('span', 'bp-u', '%'))));
+        b.setAttribute('aria-label', `Brightness ${l}%`);
+        grid.append(b);
+      }
+      add(c, grid);
     },
   });
 
@@ -673,10 +682,15 @@
     desc: 'A grid of website buttons with their icons: one per line, “Label | address”.',
     size: { min: [2, 1], def: [6, 2], max: [16, 6] },
     props: [{ key: 'links', label: 'Links (Label | address, one per line)', type: 'textarea', default: 'YouTube | youtube.com\nGitHub | github.com\nGmail | mail.google.com\nReddit | reddit.com' }],
-    render(c, { props: p, act, extra }) {
+    render(c, { props: p, act, extra, tile }) {
       c.classList.add('w-qlinks');
       const links = linkLines(p.links).slice(0, 12);
       if (!links.length) return none(c, 'no links', 'add some in the tile’s settings');
+      // As square-ish buttons as the tile allows, filling it (like the Launcher).
+      const ratio = tile && tile.px ? tile.px.width / Math.max(1, tile.px.height) : (tile ? tile.w / Math.max(1, tile.h) * 1.4 : 3);
+      const cols = Math.max(1, Math.min(links.length, Math.round(Math.sqrt(links.length * ratio))));
+      c.style.setProperty('--qc', String(cols));
+      c.style.setProperty('--qr', String(Math.ceil(links.length / cols)));
       for (const l of links) {
         const ic = extra.icon ? extra.icon(`url:${l.url}`) : null;
         const b = button('ql', '', () => act('launch', { kind: 'url', target: l.url }));

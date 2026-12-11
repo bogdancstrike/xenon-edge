@@ -109,6 +109,7 @@
     const tile = W.resolveTile(rawTile);
     const def = W.registry[tile.plugin];
     const card = h('div', 'card');
+    if (def && def.icon) card.dataset.icon = def.icon;
     if (!def) {
       W.placeholder(card, tile.plugin);
     } else {
@@ -125,10 +126,42 @@
       }
     }
     personalise(card, tile.props || {});
+    // Lists that fill their tile know how many rows they hold, so each row
+    // can grow (and its text with it) into the room the tile has.
+    for (const l of card.querySelectorAll('.ds-list:not(.compact)')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
+    for (const l of card.querySelectorAll('.w-kv .kv')) l.style.setProperty('--n', String(Math.max(1, Math.ceil(l.childElementCount / 2))));
     const old = tileEl.firstElementChild;
     if (old && tileEl._plugin === tile.plugin) carryMotion(old, card);
     tileEl._plugin = tile.plugin;
     tileEl.replaceChildren(card);
+    if (card.querySelector(WHOLE_ROWS)) queueWholeRows(card);
+  }
+
+  // A list shows whole rows only: a row the tile has no room for is left
+  // out rather than drawn cut in half at the bottom edge. Measured once the
+  // tile is laid out, all tiles of a frame together.
+  const WHOLE_ROWS = '.aid-list, .ds-list, .xa-list, .dev-runs';
+  const wholeQueue = new Set();
+  let wholeFrame = 0;
+  function queueWholeRows(card) {
+    wholeQueue.add(card);
+    if (wholeFrame) return;
+    wholeFrame = requestAnimationFrame(() => {
+      wholeFrame = 0;
+      const cards = [...wholeQueue];
+      wholeQueue.clear();
+      const hide = [];
+      for (const cd of cards) {
+        if (!cd.isConnected) continue;
+        for (const list of cd.querySelectorAll(WHOLE_ROWS)) {
+          const lb = list.getBoundingClientRect();
+          const cb = cd.getBoundingClientRect();
+          const bottom = Math.min(lb.bottom, cb.bottom - (parseFloat(getComputedStyle(cd).paddingBottom) || 0) * 0.5) + 1;
+          for (const row of list.children) if (row.getBoundingClientRect().bottom > bottom) hide.push(row);
+        }
+      }
+      for (const row of hide) row.style.visibility = 'hidden';
+    });
   }
 
   // Values glide from one reading to the next. Every tick builds a new card,

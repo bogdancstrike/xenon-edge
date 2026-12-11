@@ -10,7 +10,7 @@
 .w-xb .head .meta { flex-shrink: 1; }
 .w-xb .head .kicker { min-width: 0; flex-shrink: 1; }
 .xb-pill {
-  font-family: var(--mono); font-size: clamp(10px, .5em, 15px); letter-spacing: .12em; cursor: pointer; flex: none;
+  font-family: var(--mono); font-size: clamp(12px, .5em, 15px); letter-spacing: .12em; cursor: pointer; flex: none;
   padding: .45em .9em; border-radius: 999px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text2);
   white-space: nowrap; user-select: none; transition: background .15s, transform .08s;
 }
@@ -40,7 +40,7 @@
 .xb-badge.blank { background: transparent; }
 .xb-badge.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 .xb-date { flex: none; font-family: var(--mono); font-size: .8em; color: var(--kicker); min-width: 7.5em; white-space: nowrap; }
-.xb-chg { font-family: var(--mono); font-size: clamp(11px, .62em, 19px); white-space: nowrap; }
+.xb-chg { font-family: var(--mono); font-size: clamp(12px, .62em, 19px); white-space: nowrap; }
 .xb-chg.up { color: var(--ok); }
 .xb-chg.down { color: var(--hot); }
 
@@ -54,7 +54,7 @@
   font-size: clamp(15px, min(13cqh, 5cqw), 40px); font-weight: 600; line-height: 1.15; flex: none;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
-.w-wikipedia .xb-adesc { font-size: clamp(11px, .6em, 18px); color: var(--accent); flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-wikipedia .xb-adesc { font-size: clamp(12px, .6em, 18px); color: var(--accent); flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-wikipedia .xb-extract {
   flex: 1; min-height: 0; overflow: hidden; font-size: clamp(12px, min(8cqh, 3.2cqw), 22px); line-height: 1.4; color: var(--text2);
   -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent);
@@ -75,11 +75,11 @@
 .w-fear-greed .z3 { color: #9AD94B; } .w-fear-greed .z4 { color: var(--ok); }
 .w-fear-greed .xb-fg-read { flex: none; display: flex; align-items: baseline; gap: .45em; line-height: 1; }
 .w-fear-greed .xb-fg-v { font-family: var(--mono); font-weight: 600; font-size: clamp(18px, min(18cqh, 10cqw), 64px); }
-.w-fear-greed .xb-fg-l { font-size: clamp(11px, .6em, 19px); color: var(--text2); white-space: nowrap; }
+.w-fear-greed .xb-fg-l { font-size: clamp(12px, .6em, 19px); color: var(--text2); white-space: nowrap; }
 .w-fear-greed .xb-fg-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .6em; }
 .w-fear-greed .xb-fg-cmp { display: flex; justify-content: space-between; gap: .6em; }
 .w-fear-greed .xb-fg-c { display: flex; flex-direction: column; gap: .2em; min-width: 0; }
-.w-fear-greed .xb-fg-c .kicker { font-size: clamp(9px, .45em, 14px); letter-spacing: .14em; }
+.w-fear-greed .xb-fg-c .kicker { font-size: clamp(12px, .45em, 14px); letter-spacing: .14em; }
 .w-fear-greed .xb-fg-n { font-family: var(--mono); font-weight: 600; font-size: clamp(14px, min(12cqh, 4cqw), 36px); }
 .w-fear-greed .xb-fg-spark { flex: 1; min-height: 0; max-height: 40%; display: flex; align-items: flex-end; }
 @container (aspect-ratio < 1.5) {
@@ -90,7 +90,7 @@
 /* -------------------------------------------------------- Hourly forecast */
 
 .w-hourly-forecast { gap: clamp(2px, 1.4cqmin, 8px); }
-.w-hourly-forecast .xb-hrow { position: relative; flex: none; height: 1.3em; font-size: clamp(11px, .62em, 20px); }
+.w-hourly-forecast .xb-hrow { position: relative; flex: none; height: 1.3em; font-size: clamp(12px, .62em, 20px); }
 .w-hourly-forecast .xb-htop { height: 1.5em; font-size: clamp(12px, .72em, 24px); }
 .w-hourly-forecast .xb-hl { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; display: inline-flex; gap: .25em; align-items: baseline; }
 .w-hourly-forecast .xb-htop .g { font-size: .9em; }
@@ -124,7 +124,7 @@
 .w-fx-trend .xb-fx { display: flex; align-items: baseline; gap: .6em; flex: none; min-width: 0; }
 .w-fx-trend .xb-fx-v { font-family: var(--mono); font-weight: 500; font-size: clamp(18px, min(26cqh, 12cqw), 80px); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .w-fx-trend .xb-fx-chart { min-height: 8px; }
-.w-fx-trend .xb-fx-range { display: flex; justify-content: space-between; gap: .6em; flex: none; font-family: var(--mono); font-size: clamp(10px, .5em, 16px); color: var(--kicker); white-space: nowrap; }
+.w-fx-trend .xb-fx-range { display: flex; justify-content: space-between; gap: .6em; flex: none; font-family: var(--mono); font-size: clamp(12px, .5em, 16px); color: var(--kicker); white-space: nowrap; }
 @container (max-height: 240px) { .w-fx-trend .xb-fx-range { display: none; } }
 @container (max-width: 330px) { .w-fx-trend .xb-fx-range span:nth-child(2) { display: none; } }
 
@@ -179,7 +179,7 @@
 }
 .w-shutdown-timer .xb-preset:active { transform: scale(.96); background: var(--item); }
 .w-shutdown-timer .xb-preset b { font-family: var(--mono); font-weight: 500; font-size: clamp(16px, min(20cqh, 8cqw), 54px); }
-.w-shutdown-timer .xb-preset small { font-size: clamp(10px, .5em, 16px); color: var(--kicker); }
+.w-shutdown-timer .xb-preset small { font-size: clamp(12px, .5em, 16px); color: var(--kicker); }
 .w-shutdown-timer .xb-sleep-t { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 500; font-size: clamp(22px, min(34cqh, 16cqw), 120px); line-height: 1; font-variant-numeric: tabular-nums; }
 .w-shutdown-timer .xb-sleep-t.soon { color: var(--hot); animation: xb-blink 1s steps(2, start) infinite; }
 @keyframes xb-blink { 50% { opacity: .45; } }
@@ -189,7 +189,7 @@
 /* -------------------------------------------------------------- Last hour */
 
 .w-hour-heatmap .xb-heat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(3px, 1.4cqmin, 8px); }
-.w-hour-heatmap .xb-hrow2 { flex: 1 1 0; min-height: 0; max-height: 3.2em; display: grid; grid-template-columns: 6.2em 1fr 5em; align-items: center; gap: .6em; font-size: clamp(11px, .62em, 20px); }
+.w-hour-heatmap .xb-hrow2 { flex: 1 1 0; min-height: 0; max-height: 3.2em; display: grid; grid-template-columns: 6.2em 1fr 5em; align-items: center; gap: .6em; font-size: clamp(12px, .62em, 20px); }
 .w-hour-heatmap .xb-hrow2 .kicker { font-size: .92em; letter-spacing: .06em; }
 .w-hour-heatmap .xb-strip { height: 100%; min-height: 4px; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: clamp(1px, .3cqw, 3px); }
 .w-hour-heatmap .xb-strip i { border-radius: 3px; background: color-mix(in srgb, var(--accent) calc(var(--f, 0) * 100%), var(--track)); }
@@ -197,7 +197,7 @@
 .w-hour-heatmap .xb-strip i.warn { background: var(--warn); }
 .w-hour-heatmap .xb-strip i.hot { background: var(--hot); }
 .w-hour-heatmap .xb-now { font-family: var(--mono); text-align: right; white-space: nowrap; color: var(--text2); font-variant-numeric: tabular-nums; }
-.w-hour-heatmap .xb-axis { display: flex; justify-content: space-between; flex: none; padding: 0 5.6em 0 6.8em; font-family: var(--mono); font-size: clamp(9px, .45em, 14px); color: var(--kicker); }
+.w-hour-heatmap .xb-axis { display: flex; justify-content: space-between; flex: none; padding: 0 5.6em 0 6.8em; font-family: var(--mono); font-size: clamp(12px, .45em, 14px); color: var(--kicker); }
 @container (max-height: 200px) { .w-hour-heatmap .xb-axis { display: none; } }
 @container (max-width: 480px) {
   .w-hour-heatmap .xb-hrow2 { grid-template-columns: 5.6em 1fr; }
@@ -231,6 +231,6 @@
 
 .w-data-usage .xb-du { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .3em; }
 .w-data-usage .xb-du-v { font-family: var(--mono); font-weight: 500; font-size: clamp(18px, min(28cqh, 13cqw), 84px); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.w-data-usage .xb-du-io { display: flex; gap: 1.2em; font-family: var(--mono); font-size: clamp(11px, .62em, 20px); color: var(--text2); white-space: nowrap; }
+.w-data-usage .xb-du-io { display: flex; gap: 1.2em; font-family: var(--mono); font-size: clamp(12px, .62em, 20px); color: var(--text2); white-space: nowrap; }
 .w-data-usage .xb-over { color: var(--hot); }
 @container (max-height: 200px) { .w-data-usage .ds-actions { display: none; } }

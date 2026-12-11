@@ -323,7 +323,9 @@
       const st = state(`quote:${tile.id}`, { bump: 0 });
       const i = (Math.floor(Date.now() / (p.minutes * 60000)) + st.bump) % list.length;
       const [text, who] = list[i];
-      add(c, add(h('div', 'q'), h('span', 'mark', '“'), h('span', null, text)));
+      const q = add(h('div', 'q'), h('span', 'mark', '“'), h('span', null, text));
+      W.kit.fitText(q, text, tile, { minusH: who ? 26 : 0, fill: 0.62, max: 54 });
+      add(c, q);
       if (who) add(c, h('div', 'who', `— ${who}`));
       c.setAttribute('role', 'button');
       c.addEventListener('click', () => { st.bump += 1; rerender(); });
@@ -337,9 +339,11 @@
     props: [{ key: 'text', label: 'Text', type: 'text', default: 'Ship it.' }, { key: 'sub', label: 'Smaller line', type: 'text', default: '' },
       { key: 'style', label: 'Look', type: 'select', default: 'gradient', options: [['plain', 'Plain'], ['accent', 'Accent'], ['gradient', 'Sunset gradient'], ['ocean', 'Ocean gradient'], ['outline', 'Outline']] },
       { key: 'align', label: 'Align', type: 'select', default: 'left', options: [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']] }],
-    render(c, { props: p }) {
+    render(c, { props: p, tile }) {
       c.classList.add('w-headline', `hl-${p.style}`, `al-${p.align}`);
-      add(c, h('div', 'big', p.text || ''));
+      const big = h('div', 'big', p.text || '');
+      W.kit.fitText(big, p.text || '', tile, { minusH: p.sub ? 28 : 0, fill: 0.55, lh: 1.08, cw: 0.55, max: 220 });
+      add(c, big);
       if (p.sub) add(c, h('div', 'dim', p.sub));
     },
   });
@@ -449,7 +453,9 @@
       const day = Math.floor(Date.now() / 864e5);
       const [k, v] = TIPS[(day + st.bump) % TIPS.length];
       add(c, head('TIP OF THE DAY', '💡'));
-      add(c, add(h('div', 'tipt'), h('span', 'k', k), h('span', null, ` ${v}`)));
+      const tt = add(h('div', 'tipt'), h('span', 'k', k), h('span', null, ` ${v}`));
+      W.kit.fitText(tt, `${k} ${v}`, tile, { minusH: 32, fill: 0.62, max: 34 });
+      add(c, tt);
       c.setAttribute('role', 'button');
       c.addEventListener('click', () => { st.bump += 1; rerender(); });
     },
@@ -573,7 +579,10 @@
       c.classList.add('w-hn');
       add(c, head('HACKER NEWS', 'TOP'));
       withFeed(c, extra, 'hn', { count: p.count }, (f) => {
-        f.items.forEach((it, i) => add(c, add(h('div', 'story'), h('span', 'rank', i + 1), add(h('span', 'body'), h('span', 'title', it.title), h('span', 'dim', ` ${it.score} pts · ${it.comments} comments`)))));
+        const box = h('div', 'stories');
+        add(c, box);
+        box.style.setProperty('--n', String(Math.max(1, f.items.length)));
+        f.items.forEach((it, i) => add(box, add(h('div', 'story'), h('span', 'rank', i + 1), add(h('span', 'body'), h('span', 'title', it.title), h('span', 'dim', ` ${it.score} pts · ${it.comments} comments`)))));
       });
     },
   });

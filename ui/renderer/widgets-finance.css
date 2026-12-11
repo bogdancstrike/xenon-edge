@@ -12,7 +12,7 @@
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) { font-variant-numeric: tabular-nums; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-hr { display: flex; align-items: center; gap: .5em; min-width: 0; overflow: hidden; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-sample {
-  flex: none; font-family: var(--mono); font-size: clamp(9px, .46em, 13px); letter-spacing: .14em; line-height: 1.3;
+  flex: none; font-family: var(--mono); font-size: clamp(12px, .46em, 13px); letter-spacing: .14em; line-height: 1.3;
   padding: .1em .55em; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color: var(--warn);
 }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .meta.ok { color: var(--ok); }
@@ -56,12 +56,12 @@
 
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-axis {
   display: flex; justify-content: space-between; gap: 1em; flex: none; min-width: 0; overflow: hidden; white-space: nowrap;
-  font-family: var(--mono); font-size: clamp(9px, .48em, 14px); color: var(--kicker); letter-spacing: .04em;
+  font-family: var(--mono); font-size: clamp(12px, .48em, 14px); color: var(--kicker); letter-spacing: .04em;
 }
 
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-chips { display: flex; gap: .3em; flex: none; min-width: 0; overflow: hidden; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-chip {
-  flex: none; font-family: var(--mono); font-size: clamp(10px, .54em, 16px); letter-spacing: .04em; line-height: 1.3; white-space: nowrap;
+  flex: none; font-family: var(--mono); font-size: clamp(12px, .54em, 16px); letter-spacing: .04em; line-height: 1.3; white-space: nowrap;
   padding: .22em .7em; border-radius: 999px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text2);
 }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-chip.on { background: var(--text); border-color: var(--text); color: var(--card); }
@@ -95,8 +95,8 @@
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-nm { font-size: .7em; color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-px { flex: none; font-family: var(--mono); text-align: right; white-space: nowrap; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-err { flex: 1; min-width: 0; color: var(--warn); font-size: .78em; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-sub { flex: none; font-family: var(--mono); font-size: clamp(10px, .48em, 15px); letter-spacing: .18em; }
-:is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-empty { color: var(--kicker); font-size: clamp(11px, .6em, 18px); }
+:is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-sub { flex: none; font-family: var(--mono); font-size: clamp(12px, .48em, 15px); letter-spacing: .18em; }
+:is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-empty { color: var(--kicker); font-size: clamp(12px, .6em, 18px); }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-two { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.6em; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .3em; }
 
@@ -104,7 +104,7 @@
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4em 1.1em; flex: none; min-width: 0; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-facts.row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-fact { display: flex; flex-direction: column; gap: .08em; min-width: 0; }
-:is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-fk { font-family: var(--mono); font-size: clamp(9px, .45em, 14px); letter-spacing: .16em; color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-fk { font-family: var(--mono); font-size: clamp(12px, .45em, 14px); letter-spacing: .16em; color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-fv { font-family: var(--mono); font-size: clamp(12px, .7em, 22px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-fact.ok .fn-fv { color: var(--ok); }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-fact.hot .fn-fv { color: var(--hot); }
@@ -113,7 +113,7 @@
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-steps { display: flex; gap: .5em; flex: none; flex-wrap: nowrap; overflow: hidden; }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-step {
   display: inline-flex; align-items: center; gap: .3em; flex: none;
-  font-family: var(--mono); font-size: clamp(10px, .54em, 16px); padding: .12em .15em .12em .75em;
+  font-family: var(--mono); font-size: clamp(12px, .54em, 16px); padding: .12em .15em .12em .75em;
   border: 1px solid var(--btn-line); border-radius: 999px;
 }
 :is(.w-fin-quote, .w-fin-watchlist, .w-fin-movers, .w-fin-world-markets, .w-fin-crypto-movers, .w-fin-portfolio, .w-fin-metals, .w-fin-market-hours, .w-fin-converter, .w-fin-budget, .w-fin-spend-log, .w-fin-savings-goal, .w-fin-bills, .w-fin-loan, .w-fin-compound, .w-fin-net-worth, .w-fin-salary, .w-fin-inflation, .w-fin-payday) .fn-step-l { color: var(--kicker); letter-spacing: .12em; margin-right: .2em; }
@@ -131,22 +131,22 @@
 .w-fin-quote .fn-q-body.wide { flex-direction: row; gap: 1.3em; }
 .w-fin-quote .fn-q-info { flex: none; min-width: 0; display: flex; flex-direction: column; gap: .18em; }
 .w-fin-quote .wide .fn-q-info { flex: 0 0 40%; justify-content: center; }
-.w-fin-quote .fn-q-name { font-size: clamp(11px, .58em, 18px); color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-fin-quote .fn-q-name { font-size: clamp(12px, .58em, 18px); color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-quote .fn-q-price { display: flex; align-items: baseline; gap: .35em; min-width: 0; }
 .w-fin-quote .fn-q-v {
   min-width: 0; font-family: var(--mono); font-weight: 500; letter-spacing: -.02em; line-height: 1.02;
   font-size: clamp(20px, min(21cqh, 11cqw), 80px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .w-fin-quote .wide .fn-q-v { font-size: clamp(20px, min(22cqh, 6.2cqw), 80px); }
-.w-fin-quote .fn-q-cur { flex: none; font-family: var(--mono); font-size: clamp(9px, .5em, 15px); color: var(--kicker); letter-spacing: .1em; }
+.w-fin-quote .fn-q-cur { flex: none; font-family: var(--mono); font-size: clamp(12px, .5em, 15px); color: var(--kicker); letter-spacing: .1em; }
 .w-fin-quote .fn-q-chg { display: flex; align-items: baseline; gap: .45em; min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--mono); font-size: clamp(12px, .68em, 22px); }
 .w-fin-quote .fn-arrow { font-size: .7em; }
 .w-fin-quote .fn-q-pct { opacity: .85; }
-.w-fin-quote .fn-q-range { display: flex; gap: .55em; font-family: var(--mono); font-size: clamp(11px, .56em, 17px); white-space: nowrap; }
+.w-fin-quote .fn-q-range { display: flex; gap: .55em; font-family: var(--mono); font-size: clamp(12px, .56em, 17px); white-space: nowrap; }
 .w-fin-quote .fn-q-stats { display: grid; gap: .3em; margin-top: .3em; }
 .w-fin-quote .fn-q-stat {
   display: grid; grid-template-columns: 2.7em auto minmax(1.5em, 1fr) auto; align-items: center; gap: .55em;
-  font-family: var(--mono); font-size: clamp(10px, .5em, 16px); color: var(--text2); white-space: nowrap;
+  font-family: var(--mono); font-size: clamp(12px, .5em, 16px); color: var(--text2); white-space: nowrap;
 }
 .w-fin-quote .fn-q-sl { color: var(--kicker); letter-spacing: .12em; }
 .w-fin-quote .fn-q-side { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .35em; }
@@ -198,7 +198,7 @@
 .w-fin-world-markets .fn-wm-name { min-width: 0; font-size: var(--nf, 14px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
 .w-fin-world-markets .fn-wm-v { font-family: var(--mono); font-weight: 500; color: var(--text); font-size: var(--vf, 18px); line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-world-markets .fn-wm-pct { flex: none; font-family: var(--mono); font-size: calc(var(--nf, 14px) * 1.05); white-space: nowrap; }
-.w-fin-world-markets .fn-wm-err { font-size: clamp(10px, .5em, 15px); color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-fin-world-markets .fn-wm-err { font-size: clamp(12px, .5em, 15px); color: var(--warn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ----------------------------------------------------------- crypto movers */
 
@@ -215,7 +215,7 @@
   font-size: clamp(20px, min(17cqh, 9cqw), 72px);
 }
 .w-fin-portfolio .wide .fn-pf-total { font-size: clamp(20px, min(19cqh, 4.6cqw), 72px); }
-.w-fin-portfolio .fn-pf-line { display: flex; align-items: center; gap: .7em; min-width: 0; overflow: hidden; white-space: nowrap; font-size: clamp(11px, .64em, 20px); }
+.w-fin-portfolio .fn-pf-line { display: flex; align-items: center; gap: .7em; min-width: 0; overflow: hidden; white-space: nowrap; font-size: clamp(12px, .64em, 20px); }
 .w-fin-portfolio .fn-pf-line .fn-pill { font-size: 1em; min-width: 0; }
 .w-fin-portfolio .fn-pf-p { opacity: .85; }
 .w-fin-portfolio .fn-pf-gain { font-family: var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -248,17 +248,17 @@
 .w-fin-metals .m-xpt { --metal: #9FC3DA; }
 .w-fin-metals .m-xpd { --metal: #D9B49A; }
 .w-fin-metals .fn-mt-top { display: flex; align-items: baseline; gap: .5em; min-width: 0; white-space: nowrap; }
-.w-fin-metals .fn-mt-name { font-size: clamp(11px, .6em, 18px); color: var(--text2); overflow: hidden; text-overflow: ellipsis; }
-.w-fin-metals .fn-mt-code { font-family: var(--mono); font-size: clamp(9px, .46em, 14px); color: var(--kicker); letter-spacing: .12em; }
+.w-fin-metals .fn-mt-name { font-size: clamp(12px, .6em, 18px); color: var(--text2); overflow: hidden; text-overflow: ellipsis; }
+.w-fin-metals .fn-mt-code { font-family: var(--mono); font-size: clamp(12px, .46em, 14px); color: var(--kicker); letter-spacing: .12em; }
 .w-fin-metals .fn-mt-v {
   font-family: var(--mono); font-weight: 500; letter-spacing: -.02em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: var(--vf, 24px);
 }
-.w-fin-metals .fn-mt-chg { font-family: var(--mono); font-size: clamp(10px, .55em, 17px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-fin-metals .fn-mt-chg { font-family: var(--mono); font-size: clamp(12px, .55em, 17px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-metals .fn-chart.fn-mt-ch { color: var(--metal); min-height: 1.2em; margin-top: .2em; }
 .w-fin-metals .fn-mt-foot {
   flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 1em; padding-top: .35em; border-top: 1px solid var(--line);
-  font-family: var(--mono); font-size: clamp(10px, .54em, 16px); letter-spacing: .08em;
+  font-family: var(--mono); font-size: clamp(12px, .54em, 16px); letter-spacing: .08em;
 }
 .w-fin-metals .fn-mt-ratio { color: var(--text); }
 
@@ -304,7 +304,7 @@
 .w-fin-converter .fn-cv-disp { flex: 1.25; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .2em; }
 .w-fin-converter .fn-cv-line { display: flex; align-items: center; gap: .55em; min-width: 0; }
 .w-fin-converter .fn-cv-cur {
-  flex: none; font-family: var(--mono); font-size: clamp(11px, .6em, 19px); letter-spacing: .06em;
+  flex: none; font-family: var(--mono); font-size: clamp(12px, .6em, 19px); letter-spacing: .06em;
   padding: .25em .75em; border-radius: 999px; border: 1px solid var(--btn-line); color: var(--text2);
 }
 .w-fin-converter .fn-cv-cur.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -318,10 +318,10 @@
 .w-fin-converter .fn-cv-rule { flex: 1; height: 1px; background: var(--line); }
 .w-fin-converter .fn-cv-swap {
   flex: none; width: 2.1em; height: 2.1em; border-radius: 50%; border: 1px solid var(--btn-line);
-  display: flex; align-items: center; justify-content: center; color: var(--text2); font-size: clamp(10px, .52em, 16px);
+  display: flex; align-items: center; justify-content: center; color: var(--text2); font-size: clamp(12px, .52em, 16px);
 }
 .w-fin-converter .fn-cv-swap:active { background: var(--item); }
-.w-fin-converter .fn-cv-rate { font-family: var(--mono); font-size: clamp(10px, .5em, 16px); color: var(--kicker); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-fin-converter .fn-cv-rate { font-family: var(--mono); font-size: clamp(12px, .5em, 16px); color: var(--kicker); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-converter .fn-keys { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: clamp(3px, 1.2cqmin, 8px); }
 .w-fin-converter .fn-cv.narrow .fn-keys { flex: 1.3; }
 .w-fin-converter .fn-key {
@@ -335,7 +335,7 @@
 .w-fin-converter .fn-cv-all { flex: .85; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .1em; border-left: 1px solid var(--line); padding-left: 1em; overflow: hidden; }
 .w-fin-converter .fn-cv-allrow {
   flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: .7em; padding: .22em .45em; border-radius: 8px;
-  font-family: var(--mono); font-size: clamp(11px, .6em, 19px); white-space: nowrap;
+  font-family: var(--mono); font-size: clamp(12px, .6em, 19px); white-space: nowrap;
 }
 .w-fin-converter .fn-cv-allrow:active { background: var(--item); }
 .w-fin-converter .fn-cv-allc { color: var(--kicker); flex: none; }
@@ -349,7 +349,7 @@
   font-size: clamp(16px, min(12cqh, 6cqw), 46px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .w-fin-budget .fn-bd-of { font-size: .45em; color: var(--kicker); letter-spacing: 0; }
-.w-fin-budget .fn-bd-day { flex: none; font-family: var(--mono); font-size: clamp(10px, .55em, 17px); color: var(--text2); white-space: nowrap; }
+.w-fin-budget .fn-bd-day { flex: none; font-family: var(--mono); font-size: clamp(12px, .55em, 17px); color: var(--text2); white-space: nowrap; }
 .w-fin-budget .fn-bd-list { flex: 1; min-height: 0; display: grid; grid-auto-rows: 1.9em; column-gap: 1.6em; align-content: start; overflow: hidden; font-size: clamp(12px, .72em, 22px); }
 .w-fin-budget .fn-bd-row {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(2.5em, 1.05fr) auto; align-items: center; gap: .75em; min-width: 0;
@@ -361,8 +361,8 @@
 .w-fin-budget .fn-bd-amt { font-family: var(--mono); font-size: .84em; white-space: nowrap; text-align: right; }
 .w-fin-budget .fn-bd-amt.hot { color: var(--hot); }
 .w-fin-budget .fn-bd-steps { flex: none; display: flex; align-items: center; gap: .4em; min-width: 0; overflow: hidden; }
-.w-fin-budget .fn-bd-sel { flex: 1; min-width: 0; font-size: clamp(11px, .6em, 18px); color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-fin-budget .fn-bd-hint { color: var(--kicker); font-size: clamp(11px, .58em, 17px); }
+.w-fin-budget .fn-bd-sel { flex: 1; min-width: 0; font-size: clamp(12px, .6em, 18px); color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-fin-budget .fn-bd-hint { color: var(--kicker); font-size: clamp(12px, .58em, 17px); }
 
 /* ------------------------------------------------------------ spending log */
 
@@ -376,7 +376,7 @@
 .w-fin-spend-log .fn-sp.narrow .fn-sp-today { font-size: clamp(18px, min(12cqh, 11cqw), 60px); }
 .w-fin-spend-log .fn-sp-today.hot { color: var(--hot); }
 .w-fin-spend-log .fn-sp-of { font-size: .4em; color: var(--kicker); letter-spacing: 0; }
-.w-fin-spend-log .fn-sp-tot { flex: none; display: flex; gap: 1.3em; font-family: var(--mono); font-size: clamp(11px, .58em, 18px); white-space: nowrap; overflow: hidden; }
+.w-fin-spend-log .fn-sp-tot { flex: none; display: flex; gap: 1.3em; font-family: var(--mono); font-size: clamp(12px, .58em, 18px); white-space: nowrap; overflow: hidden; }
 .w-fin-spend-log .fn-sp-bars { position: relative; flex: 1; min-height: 1em; display: flex; align-items: flex-end; gap: 3px; margin-top: .2em; }
 .w-fin-spend-log .fn-sp-bar { flex: 1; min-width: 0; border-radius: 3px 3px 1px 1px; background: color-mix(in srgb, var(--text) 20%, transparent); }
 .w-fin-spend-log .fn-sp-bar.today { background: var(--accent); }
@@ -388,8 +388,8 @@
   padding: .15em .4em; border-radius: 12px; background: var(--item); border: 1px solid var(--btn-line);
 }
 .w-fin-spend-log .fn-sp-btn:active { background: color-mix(in srgb, var(--accent) 28%, var(--item)); }
-.w-fin-spend-log .fn-sp-bn { max-width: 100%; font-size: clamp(11px, .6em, 19px); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-.w-fin-spend-log .fn-sp-bv { font-family: var(--mono); font-size: clamp(10px, .5em, 16px); color: var(--kicker); white-space: nowrap; line-height: 1.2; }
+.w-fin-spend-log .fn-sp-bn { max-width: 100%; font-size: clamp(12px, .6em, 19px); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.w-fin-spend-log .fn-sp-bv { font-family: var(--mono); font-size: clamp(12px, .5em, 16px); color: var(--kicker); white-space: nowrap; line-height: 1.2; }
 
 /* ------------------------------------------------------------ savings goal */
 
@@ -402,7 +402,7 @@
   font-size: clamp(18px, min(17cqh, 6.5cqw), 58px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .w-fin-savings-goal .fn-sg-of { font-size: .42em; color: var(--kicker); letter-spacing: 0; }
-.w-fin-savings-goal .fn-sg-line { font-size: clamp(11px, .62em, 19px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-fin-savings-goal .fn-sg-line { font-size: clamp(12px, .62em, 19px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-savings-goal .fn-sg-line.ok { color: var(--ok); }
 .w-fin-savings-goal .fn-sg-line.hot { color: var(--hot); }
 .w-fin-savings-goal .fn-sg-btns { display: flex; gap: .45em; margin-top: .15em; }
@@ -412,7 +412,7 @@
 .w-fin-bills .fn-bl { flex: 1; min-height: 0; display: flex; gap: 1.4em; }
 .w-fin-bills .fn-bl-sum { flex: 0 0 30%; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .55em; padding-right: 1.2em; border-right: 1px solid var(--line); }
 .w-fin-bills .fn-bl-k { display: flex; flex-direction: column; gap: .12em; min-width: 0; }
-.w-fin-bills .fn-bl-k .dim { font-family: var(--mono); font-size: clamp(9px, .45em, 14px); letter-spacing: .16em; }
+.w-fin-bills .fn-bl-k .dim { font-family: var(--mono); font-size: clamp(12px, .45em, 14px); letter-spacing: .16em; }
 .w-fin-bills .fn-bl-big { font-family: var(--mono); font-weight: 500; letter-spacing: -.02em; line-height: 1; font-size: clamp(18px, min(16cqh, 4.2cqw), 54px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-bills .fn-bl-mid { font-family: var(--mono); font-size: clamp(12px, .74em, 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-bills .fn-bl-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -448,7 +448,7 @@
 :is(.w-fin-loan, .w-fin-compound) .wide .fn-ln-pay { font-size: clamp(18px, min(17cqh, 4.4cqw), 58px); }
 :is(.w-fin-loan, .w-fin-compound) .fn-ln-u { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-weight: 400; font-size: .36em; color: var(--kicker); letter-spacing: 0; }
 :is(.w-fin-loan, .w-fin-compound) .fn-ln-side { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .35em; }
-:is(.w-fin-loan, .w-fin-compound) .fn-legend { flex: none; display: flex; gap: 1.1em; font-size: clamp(9px, .5em, 15px); color: var(--kicker); }
+:is(.w-fin-loan, .w-fin-compound) .fn-legend { flex: none; display: flex; gap: 1.1em; font-size: clamp(12px, .5em, 15px); color: var(--kicker); }
 :is(.w-fin-loan, .w-fin-compound) .fn-lg { display: inline-flex; align-items: center; gap: .45em; }
 :is(.w-fin-loan, .w-fin-compound) .fn-lg i { width: .7em; height: .7em; border-radius: 2px; display: inline-block; }
 :is(.w-fin-loan, .w-fin-compound) .fn-yb { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .3em; }
@@ -473,7 +473,7 @@
 }
 .w-fin-net-worth .wide .fn-nw-total { font-size: clamp(20px, min(18cqh, 4.6cqw), 66px); }
 .w-fin-net-worth .fn-nw-total.hot { color: var(--hot); }
-.w-fin-net-worth .fn-nw-ab { display: grid; grid-template-columns: 2.9em minmax(0, 1fr) auto; align-items: center; gap: .6em; font-size: clamp(11px, .6em, 18px); }
+.w-fin-net-worth .fn-nw-ab { display: grid; grid-template-columns: 2.9em minmax(0, 1fr) auto; align-items: center; gap: .6em; font-size: clamp(12px, .6em, 18px); }
 .w-fin-net-worth .fn-nw-abv { font-family: var(--mono); white-space: nowrap; }
 .w-fin-net-worth .fn-nw-ab .fn-fk { font-size: .82em; }
 .w-fin-net-worth .fn-chart.fn-nw-ch { min-height: 1.6em; max-height: 5em; }
@@ -498,7 +498,7 @@
   font-size: clamp(22px, min(25cqh, 9.5cqw), 96px);
 }
 .w-fin-salary .fn-sal-big.live { color: var(--text); }
-.w-fin-salary .fn-sal-sub { flex: none; display: flex; justify-content: space-between; gap: 1em; font-family: var(--mono); font-size: clamp(11px, .58em, 18px); color: var(--text2); white-space: nowrap; overflow: hidden; }
+.w-fin-salary .fn-sal-sub { flex: none; display: flex; justify-content: space-between; gap: 1em; font-family: var(--mono); font-size: clamp(12px, .58em, 18px); color: var(--text2); white-space: nowrap; overflow: hidden; }
 
 /* --------------------------------------------------------------- inflation */
 
@@ -510,7 +510,7 @@
   font-size: clamp(20px, min(16cqh, 7cqw), 62px);
 }
 .w-fin-inflation .fn-inf-y { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-weight: 400; font-size: .38em; color: var(--kicker); letter-spacing: 0; }
-.w-fin-inflation .fn-inf-pct { flex: none; display: flex; align-items: center; gap: .6em; font-size: clamp(11px, .6em, 18px); white-space: nowrap; overflow: hidden; }
+.w-fin-inflation .fn-inf-pct { flex: none; display: flex; align-items: center; gap: .6em; font-size: clamp(12px, .6em, 18px); white-space: nowrap; overflow: hidden; }
 .w-fin-inflation .fn-inf-pct .fn-pill { font-size: 1em; min-width: 0; }
 .w-fin-inflation .fn-inf-bars { flex: 1; min-height: 1.2em; display: flex; align-items: flex-end; gap: 2px; margin-top: .4em; }
 .w-fin-inflation .fn-inf-col { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
@@ -532,7 +532,7 @@
 .w-fin-payday .fn-pd-list { flex: none; display: flex; flex-direction: column; }
 .w-fin-payday .fn-pd-row {
   height: 1.7em; display: flex; align-items: center; justify-content: space-between; gap: .8em; min-width: 0;
-  font-size: clamp(11px, .64em, 20px); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--line) 80%, transparent);
+  font-size: clamp(12px, .64em, 20px); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--line) 80%, transparent);
 }
 .w-fin-payday .fn-pd-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text2); }
 .w-fin-payday .fn-pd-when { flex: none; font-family: var(--mono); color: var(--text2); white-space: nowrap; }

@@ -1333,11 +1333,15 @@
       }
       add(c, head(String(p.title || 'CONTACTS').toUpperCase(), list.length ? String(list.length) : ''));
       if (!list.length) return none(c, 'no contacts', 'add some in the tile’s settings');
-      const rows = clamp(Math.floor(tile.h * 1.7) - 1, 1, 8);
+      const most = clamp(Math.floor(tile.h * 1.7) - 1, 1, 8);
+      const two = tile.w >= 8 && list.length > most;
+      const cap = two ? most * 2 : most;
+      // Rows for the contacts there are (each row grows into the room), never
+      // a list sized for eight with two names at the top.
+      const rows = two ? most : Math.min(most, list.length);
       const box = h('div', 'xa-list');
       box.style.setProperty('--rows', String(rows));
-      box.style.setProperty('--cols', String(tile.w >= 8 && list.length > rows ? 2 : 1));
-      const cap = tile.w >= 8 && list.length > rows ? rows * 2 : rows;
+      box.style.setProperty('--cols', String(two ? 2 : 1));
       for (const [i, x] of list.slice(0, cap).entries()) {
         const row = button('xa-row', null, () => { if (preview || !p.qr) return; st.open = i; st.at = Date.now(); rerender(); setTimeout(rerender, 60100); });
         add(row, h('span', `xa-av xa-c${hashOf(x.name) % 6}`, initials(x.name)),
@@ -1518,8 +1522,11 @@
       } else ({ label, keys, rows } = SHEETS[p.sheet]);
       if (!rows.length) return none(c, 'nothing to show', 'add lines like “Ctrl+S | Save” in the tile’s settings');
       const cols = tile.w >= 9 ? 2 : 1;
-      const per = clamp(Math.floor(tile.h * 2.6) - 1, 1, 14);
-      const pages = Math.ceil(rows.length / (per * cols));
+      const most = clamp(Math.floor(tile.h * 2.6) - 1, 1, 14);
+      const pages = Math.ceil(rows.length / (most * cols));
+      // The same number of rows on every page (the last is never a short
+      // tail), and a short sheet fills the tile with fewer, larger rows.
+      const per = Math.max(Math.min(most, 3), Math.ceil(rows.length / pages / cols));
       const st = state(`cs:${tile.id}`, { bump: 0 });
       const auto = p.seconds > 0 ? Math.floor(Date.now() / (p.seconds * 1000)) : 0;
       const pg = (auto + st.bump) % pages;

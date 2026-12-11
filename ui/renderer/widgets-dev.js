@@ -363,6 +363,7 @@
       const room = wide ? d.IH / d.fs - 1.5 : d.IH / d.fs - 1.5 - 5.2;
       const n = Math.min(next.length, Math.floor(room / 1.5));
       const listEl = h('div', 'dev-runs');
+      listEl.style.setProperty('--n', String(Math.max(1, n)));
       const today = now.toDateString();
       for (const t of next.slice(0, n)) {
         add(listEl, add(h('div', 'dev-run'), h('span', 'dev-rd', t.toDateString() === today ? 'today' : `${WD[t.getDay()]} ${dayMon(t)}`),
@@ -545,8 +546,11 @@
         rerender();
       }), st.clip !== null ? button('pill', 'Clear', () => { st.clip = null; st.msg = ''; rerender(); }) : null);
       if (!r) {
-        add(c, h('div', 'why', st.msg || 'Copy a JWT, JSON, Base64, URL-encoded text or a Unix time, then tap Paste. Nothing pasted is saved.'));
-        add(c, btns);
+        // Nothing pasted yet: one centred block (icon, what it does, Paste)
+        // that takes the whole tile instead of a line of text at the top.
+        add(c, add(h('div', 'empty-state dev-dempty'), h('i', 'fa-solid fa-unlock-keyhole empty-ic'),
+          h('div', 'none', st.msg ? 'Nothing to decode' : 'Paste something to decode'),
+          h('div', 'why', st.msg || 'A JWT, JSON, Base64, URL-encoded text or a Unix time. Nothing pasted is saved.'), btns));
         return;
       }
       const cl = (lo, v, hi) => Math.max(lo, Math.min(hi, v));

@@ -7,7 +7,7 @@
 // tile, no script error in the frame. Every widget is drawn at its default
 // size and at its smallest. Sheets are saved as PNGs for a look by eye.
 //
-//   node tools/widget-audit/audit.js [--out DIR] [--only substring] [--sizes def,min,max]
+//   node tools/widget-audit/audit.js [--out DIR] [--only substr[,substr…]] [--sizes def,min,max]
 //
 // Needs the app running with --remote-debugging-port=9334 (see
 // docs/screenshots/README.md). Draws with sample readings (props.demo), so no
@@ -51,7 +51,7 @@ async function evaluate(expr) {
 const IN_PAGE = String.raw`
 window.__audit = {
   wait: (ms) => new Promise((r) => setTimeout(r, ms)),
-  ids(only) { return Object.keys(EW.registry).filter((k) => !only || k.includes(only)).sort(); },
+  ids(only) { return Object.keys(EW.registry).filter((k) => !only || only.split(',').some((o) => k.includes(o))).sort(); },
   pack(ids, which) {
     const pages = []; let cur = null, x = 0, y = 0, rowH = 0;
     const size = (def) => {
@@ -143,6 +143,80 @@ window.__audit = {
         if (over > worst) { worst = over; culprit = c.tagName.toLowerCase() + (c.className && typeof c.className === 'string' ? '.' + c.className.split(' ')[0] : ''); }
       }
       if (worst > 3) r.problems.push('sticks out ' + Math.round(worst) + 'px (' + culprit + ')');
+      // Text partly hidden by a box inside the card (a pill cut in half). An
+      // ellipsis is a deliberate cut and does not count.
+      const cbox = card.getBoundingClientRect();
+      let cut = '';
+      for (const c of card.querySelectorAll('*')) {
+        if (cut) break;
+        if (![...c.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const cs = getComputedStyle(c);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none' || cs.animationName !== 'none') continue;
+        const b = c.getBoundingClientRect();
+        if (b.width < 2 || b.height < 2) continue;
+        for (let a = c.parentElement; a && a !== card.parentElement; a = a.parentElement) {
+          const ac = getComputedStyle(a);
+          if (ac.animationName !== 'none') break; // a ticker moves its text through the box on purpose
+          if (ac.overflow === 'visible' && ac.overflowX === 'visible' && ac.overflowY === 'visible') continue;
+          if (ac.overflowY === 'auto' || ac.overflowY === 'scroll') break; // a scrolling list is meant to hide rows
+          if (ac.textOverflow === 'ellipsis' || ac.webkitLineClamp !== 'none' || ac.animationName !== 'none') break; // cut on purpose (… or a ticker)
+          const ab = a.getBoundingClientRect();
+          const inside = b.left >= ab.left - 1 && b.right <= ab.right + 1 && b.top >= ab.top - 1 && b.bottom <= ab.bottom + 1;
+          const outside = b.right <= ab.left || b.left >= ab.right || b.bottom <= ab.top || b.top >= ab.bottom;
+          if (!inside && !outside) {
+            const lost = Math.max(ab.left - b.left, b.right - ab.right, ab.top - b.top, b.bottom - ab.bottom);
+            if (lost > Math.max(6, b.height * 0.3)) cut = 'cut off ' + Math.round(lost) + 'px: "' + c.textContent.trim().slice(0, 24) + '"';
+          }
+          break;
+        }
+      }
+      if (cut) r.problems.push(cut);
+      // How much of the tile its content uses: a 24 x 12 grid over the card's
+      // inner box; a cell counts when a piece of content (text, a picture, a
+      // chart, a bar) overlaps it. Containers that span most of the card do
+      // not count, or every tile would look full.
+      const pad = parseFloat(getComputedStyle(card).paddingLeft) || 0;
+      const IX = cbox.left + pad, IY = cbox.top + pad, IW = cbox.width - 2 * pad, IH = cbox.height - 2 * pad;
+      if (IW > 20 && IH > 20 && !/^(spacer|color-block|image|section-label)$/.test(t.plugin) && !card.classList.contains('plugin-card')) {
+        const GX = 24, GY = 12;
+        const hit = Array.from({ length: GY }, () => new Array(GX).fill(false));
+        const mark = (b) => {
+          if (!b || b.width < 1 || b.height < 1) return;
+          const x0 = Math.max(0, Math.floor((b.left - IX) / IW * GX)), x1 = Math.min(GX - 1, Math.floor((b.right - 1 - IX) / IW * GX));
+          const y0 = Math.max(0, Math.floor((b.top - IY) / IH * GY)), y1 = Math.min(GY - 1, Math.floor((b.bottom - 1 - IY) / IH * GY));
+          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) hit[y][x] = true;
+        };
+        const seen = (c) => (c.checkVisibility ? c.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : true);
+        // Text: the boxes of the glyphs themselves, not the block they sit in.
+        const tw = doc.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        const range = doc.createRange();
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+          if (!n.textContent.trim() || !seen(n.parentElement)) continue;
+          range.selectNodeContents(n);
+          for (const b of range.getClientRects()) mark(b);
+        }
+        // Pictures, charts and icons are content at any size; plain boxes
+        // with a fill or an edge (bars, buttons, chips) when not the backdrop.
+        for (const c of card.querySelectorAll('*')) {
+          if (!seen(c)) continue;
+          const b = c.getBoundingClientRect();
+          if (/^(svg|canvas|img|video|i)$/i.test(c.tagName)) { if (!c.closest('svg') || c.tagName.toLowerCase() === 'svg') mark(b); continue; }
+          if (c.closest('svg')) continue;
+          const cs = getComputedStyle(c);
+          const boxy = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0;
+          if (boxy && b.width * b.height <= IW * IH * 0.6) mark(b);
+        }
+        const cells = hit.flat().filter(Boolean).length;
+        r.fill = Math.round(cells / (GX * GY) * 100);
+        // The tallest run of empty rows and the widest run of empty columns.
+        let band = 0, run = 0;
+        for (let y = 0; y < GY; y++) { run = hit[y].some(Boolean) ? 0 : run + 1; band = Math.max(band, run); }
+        let col = 0; run = 0;
+        for (let x = 0; x < GX; x++) { run = hit.some((row) => row[x]) ? 0 : run + 1; col = Math.max(col, run); }
+        r.emptyRows = Math.round(band / GY * 100);
+        r.emptyCols = Math.round(col / GX * 100);
+        if (r.emptyRows >= 40 || r.emptyCols >= 40 || r.fill < 25) r.problems.push('space not used: fill ' + r.fill + '%, empty band ' + Math.max(r.emptyRows, r.emptyCols) + '%');
+      }
       r.text = text.slice(0, 80);
       r.rect = [Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)];
       out.push(r);

@@ -136,6 +136,7 @@
     props: [
       { key: 'style', label: 'Style', type: 'select', default: 'bar', options: [['bar', 'Bar'], ['ring', 'Ring']] },
       { key: 'swap', label: 'Show swap', type: 'bool', default: true },
+      { key: 'graph', label: 'History line (bar style)', type: 'bool', default: true },
     ],
     render(c, { s, props: p }) {
       c.classList.add('w-stat');
@@ -147,6 +148,8 @@
         add(c, add(h('div', 'big'), h('span', null, whole(s.ramPct)), h('span', 'unit', '%')));
         add(c, h('div', 'sub', `${s.ramUsedGiB.toFixed(1)} of ${s.ramTotalGiB.toFixed(0)} GB used`));
         add(c, bar(s.ramPct / 100));
+        // The room left over shows how memory moved over the last minutes.
+        if (p.graph) add(c, add(h('div', 'chart mem-chart'), spark(history('m:ram').slice(-60), 'ram', 100, true)));
       }
       if (p.swap && s.swapTotalGiB > 0)
         add(c, h('div', 'sub dim', `swap ${s.swapUsedGiB.toFixed(1)} / ${s.swapTotalGiB.toFixed(0)} GB`));
@@ -275,8 +278,15 @@
       add(c, head('FANS', s.fanChip || ''));
       const gpuFan = (s.gpus || []).find((g) => g.fanPct >= 0);
       if (!(s.fanRpm >= 0) && !gpuFan) return none(c, 'no fan sensor', 'the board does not report fan speed to Linux');
-      if (s.fanRpm >= 0) add(c, add(h('div', 'big'), h('span', null, whole(s.fanRpm)), h('span', 'unit', ' rpm')));
-      if (gpuFan) add(c, h('div', 'sub', `GPU fan ${Math.round(gpuFan.fanPct)} %`));
+      // The board's fan is the big number when there is one; a GPU-only
+      // machine gets its GPU fan as the big number, not a footnote.
+      if (s.fanRpm >= 0) {
+        add(c, add(h('div', 'big'), h('span', null, whole(s.fanRpm)), h('span', 'unit', ' rpm')));
+        if (gpuFan) add(c, h('div', 'sub', `GPU fan ${Math.round(gpuFan.fanPct)} %`));
+      } else {
+        add(c, add(h('div', 'big'), h('span', null, String(Math.round(gpuFan.fanPct))), h('span', 'unit', ' %')));
+        add(c, h('div', 'sub', gpuFan.fanPct > 0 ? 'GPU fan' : 'GPU fan · resting (0 rpm mode)'));
+      }
     },
   });
 
@@ -332,7 +342,9 @@
       if (s.failedUnits === 0) { add(c, add(h('div', 'ok'), h('span', 'dot'), h('span', null, 'All services OK'))); return; }
       add(c, add(h('div', 'bad'), h('span', 'dot'), h('span', null, `${s.failedUnits} failed`)));
       const list = h('div', 'units');
-      for (const n of (s.failedUnitNames || []).slice(0, 4)) add(list, h('div', 'unit', n));
+      const names = (s.failedUnitNames || []).slice(0, 6);
+      list.style.setProperty('--n', String(Math.max(1, names.length)));
+      for (const n of names) add(list, h('div', 'unit', n.replace(/\.service$/, '')));
       add(c, list);
     },
   });

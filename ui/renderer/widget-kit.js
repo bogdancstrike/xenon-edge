@@ -138,9 +138,16 @@
   }
 
   // A tile with no source says so. Nothing here invents a plausible figure.
+  // Nothing to show (no battery, service off, empty list): one block that
+  // takes the tile's free space, with the widget's own icon, what is missing
+  // and why, so the tile reads as deliberate rather than broken or empty.
   function none(card, what, why) {
-    add(card, h('div', 'none', what));
-    if (why) add(card, h('div', 'why', why));
+    const box = h('div', 'empty-state');
+    const ic = card && card.dataset ? card.dataset.icon : '';
+    if (ic && /^[a-z0-9 -]+$/.test(ic)) box.append(h('i', `${ic} empty-ic`));
+    add(box, h('div', 'none', what));
+    if (why) add(box, h('div', 'why', why));
+    add(card, box);
     return card;
   }
 
@@ -428,9 +435,30 @@
     return tileState.get(id);
   }
 
+  // ------------------------------------------------------------- fit text
+  // The font size at which `text` fills a tile's free box: large for a
+  // short line, smaller for a long one, never under 12 px. The box is the
+  // tile less its padding, less what else the tile shows (o.minusH / o.minusW
+  // in px). o.fill is how much of the box the text should cover (0..1).
+  function fitText(el, text, tile, o = {}) {
+    const px = tile && tile.px;
+    const W0 = px ? px.width : (tile ? tile.w * 77 : 300);
+    const H0 = px ? px.height : (tile ? tile.h * 54 : 108);
+    const pad = 2 * Math.min(22, Math.max(8, 0.18 * Math.min(W0, H0)));
+    const Wb = Math.max(40, W0 - pad - (o.minusW || 0));
+    const Hb = Math.max(16, H0 - pad - (o.minusH || 0));
+    const n = Math.max(4, String(text || '').length);
+    const lh = o.lh || 1.3;
+    let fs = Math.sqrt((Wb * Hb * (o.fill || 0.6)) / ((o.cw || 0.5) * lh * n));
+    fs = Math.min(fs, Hb / lh, o.max || 72);
+    el.style.fontSize = `${Math.max(o.min || 12, fs).toFixed(1)}px`;
+    el.style.lineHeight = String(lh);
+    return el;
+  }
+
   W.kit = {
     h, add, pad, fixed, button, svg, spark, ring, bar, none, head, slider, toggle, confirmButton, icon,
-    skeleton, failed, staleChip, withFeed, plainReason,
+    skeleton, failed, staleChip, withFeed, plainReason, fitText,
     whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
     history, sample, METRICS, metricOptions, metricValueText, state,
   };
