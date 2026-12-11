@@ -138,6 +138,111 @@
       "default": false
     },
     {
+      "key": "showLike",
+      "label": "Like button",
+      "type": "bool",
+      "group": "Show",
+      "default": true
+    },
+    {
+      "key": "npLayout",
+      "label": "Layout",
+      "type": "select",
+      "group": "Now playing",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Fit the tile"
+        ],
+        [
+          "side",
+          "Cover beside the text"
+        ],
+        [
+          "stack",
+          "Cover above the text"
+        ],
+        [
+          "poster",
+          "Cover fills the tile"
+        ]
+      ]
+    },
+    {
+      "key": "viz",
+      "label": "Moving bars along the bottom",
+      "type": "bool",
+      "group": "Now playing",
+      "default": false
+    },
+    {
+      "key": "barPrev",
+      "label": "Previous button",
+      "type": "bool",
+      "group": "Mini player",
+      "default": true
+    },
+    {
+      "key": "barProgress",
+      "label": "Progress line",
+      "type": "bool",
+      "group": "Mini player",
+      "default": true
+    },
+    {
+      "key": "queueNow",
+      "label": "Song playing at the top",
+      "type": "bool",
+      "group": "Up next",
+      "default": true
+    },
+    {
+      "key": "rows",
+      "label": "Rows",
+      "type": "select",
+      "group": "Up next",
+      "default": "comfy",
+      "options": [
+        [
+          "comfy",
+          "Roomy"
+        ],
+        [
+          "compact",
+          "Compact"
+        ]
+      ]
+    },
+    {
+      "key": "tileSize",
+      "label": "Cover size",
+      "type": "select",
+      "group": "Playlists",
+      "default": "m",
+      "options": [
+        [
+          "s",
+          "Small"
+        ],
+        [
+          "m",
+          "Medium"
+        ],
+        [
+          "l",
+          "Large"
+        ]
+      ]
+    },
+    {
+      "key": "listSub",
+      "label": "Song count",
+      "type": "bool",
+      "group": "Playlists",
+      "default": true
+    },
+    {
       "key": "webApi",
       "label": "Use my Spotify account for like, queue and playlists",
       "type": "bool",
@@ -197,6 +302,145 @@
       "type": "action",
       "name": "spotify.control",
       "reason": "To like songs, start playlists and skip ahead in the queue"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "now",
+      "name": "Spotify · Now playing",
+      "icon": "fa-solid fa-compact-disc",
+      "description": "The song playing, big: cover, title, a seek bar and the buttons. Fits any shape; tap the top line to move playback to another device.",
+      "size": {
+        "min": [
+          2,
+          2
+        ],
+        "def": [
+          5,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "artShape",
+        "accent",
+        "textSize",
+        "npLayout",
+        "viz",
+        "eq",
+        "showBrand",
+        "showAlbum",
+        "showLike",
+        "showShuffle",
+        "showRepeat",
+        "remaining",
+        "webApi",
+        "demo"
+      ],
+      "defaults": {
+        "theme": "art",
+        "viz": true
+      }
+    },
+    {
+      "id": "bar",
+      "name": "Spotify · Mini player",
+      "icon": "fa-solid fa-circle-play",
+      "description": "One slim row: cover, song and artist, previous, play and next, with a thin progress line.",
+      "size": {
+        "min": [
+          2,
+          1
+        ],
+        "def": [
+          5,
+          1
+        ],
+        "max": [
+          16,
+          2
+        ]
+      },
+      "props": [
+        "theme",
+        "artShape",
+        "accent",
+        "textSize",
+        "eq",
+        "showAlbum",
+        "showLike",
+        "barPrev",
+        "barProgress",
+        "webApi",
+        "demo"
+      ],
+      "defaults": {}
+    },
+    {
+      "id": "queue",
+      "name": "Spotify · Up next",
+      "icon": "fa-solid fa-list-ol",
+      "description": "The songs coming up in your queue; tap one to skip ahead to it. Needs your Spotify account (Premium to skip).",
+      "size": {
+        "min": [
+          3,
+          2
+        ],
+        "def": [
+          4,
+          4
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "artShape",
+        "accent",
+        "textSize",
+        "eq",
+        "queueNow",
+        "rows",
+        "webApi",
+        "demo"
+      ],
+      "defaults": {}
+    },
+    {
+      "id": "lists",
+      "name": "Spotify · Playlists",
+      "icon": "fa-solid fa-layer-group",
+      "description": "Your playlists as covers; tap one to play it. Needs your Spotify account (Premium to start playback).",
+      "size": {
+        "min": [
+          3,
+          2
+        ],
+        "def": [
+          6,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "textSize",
+        "tileSize",
+        "listSub",
+        "webApi",
+        "demo"
+      ],
+      "defaults": {}
     }
   ]
 }

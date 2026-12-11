@@ -2,7 +2,9 @@
 // tab on music.youtube.com or the desktop app). When the desktop app's API
 // Server plugin is on, like/dislike and the queue come from it; with a Google
 // account signed in (Plugins page), like/dislike and your playlists come from
-// YouTube itself, in the browser too.
+// YouTube itself, in the browser too. The plugin's other widgets (props.view:
+// now, bar, queue, lists) are drawn by views.js from the same data; the full
+// tile (no view) is the kit player.
 'use strict';
 
 const LOGO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M10.2 9.2v5.6l4.6-2.8z" fill="#fff"/></svg>';
@@ -13,6 +15,34 @@ const yt = { reachable: false, authed: false, like: null, queue: [], queueIdx: [
 // song playing (looked up once per song).
 const gy = { st: null, key: '', rating: null, err: '' };
 const accountOn = () => !!(gy.st && gy.st.authenticated);
+const VIEW = () => (edgeline.props() || {}).view || 'full';
+let mp = null;        // the kit player (full tile) or the views (other widgets)
+const art = (i) => (window.EdgeViews ? window.EdgeViews.sampleArt(i) : '');
+
+// Sample data for previews and the "Sample track" setting.
+function sample() {
+  const queue = [['Paper Lanterns', 'Mira Okafor'], ['Night Bus', 'Tallow & Pine'], ['Undertow', 'Lumen'], ['Copper Sky', 'Ines Calder'],
+    ['Saltwater', 'The Low Hums'], ['Afterimage', 'Nova Reyes'], ['Field Notes', 'Harbor Lights'], ['Wildflower Radio', 'June Avery']]
+    .map(([title, artist], i) => ({ title, artist, art: art(i + 2) }));
+  const lists = [['Liked music', '342 songs'], ['Sunday Morning', '41 songs'], ['Focus Flow', '88 songs'], ['Throwbacks', '120 songs'],
+    ['Gym Energy', '57 songs'], ['Rainy Day', '33 songs'], ['Indie Finds', '64 songs'], ['Late Night Jazz', '29 songs']]
+    .map(([title, sub], i) => ({ title, sub, art: art(i + 5) }));
+  return { like: 'like', canDislike: true, queue, lists, listsTitle: 'Your playlists', listsOpen: true };
+}
+
+// What the views say when the queue or the playlists cannot be shown.
+function hints() {
+  const props = mp ? mp.props() : {};
+  let queue = 'Nothing is lined up after this song.';
+  if (props.useApi === false) queue = 'Turn on "Use the desktop app\'s API" in this widget\'s settings to see the queue.';
+  else if (yt.reachable && !yt.authed) queue = 'Approve Xenon-Edge in the YouTube Music app to see the queue.';
+  else if (!yt.reachable) queue = 'The queue comes from the YouTube Music desktop app: turn on its API Server plugin.';
+  let lists = 'No playlists in your account yet.';
+  if (accountOn()) lists = gy.st.error || lists;
+  else if (gy.st && gy.st.authorizing) lists = 'Finish signing in with Google in your browser.';
+  else lists = 'Sign in with Google on the Plugins page to see your playlists.';
+  return { queue, lists };
+}
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function pick(players, props) {
@@ -30,8 +60,7 @@ function pick(players, props) {
   return best(players, (p) => EdgeMediaPlayer.BROWSERS.test(p.player) && !(p.url && !/music\.youtube\.com/i.test(p.url)));
 }
 
-const mp = EdgeMediaPlayer.mount({
-  el: document.getElementById('app'),
+const config = {
   brand: { name: 'YouTube Music', color: '#ff0033', gradient: ['#5c0a17', '#0f0f0f'], logo: LOGO },
   pick,
   emptyTitle: 'YouTube Music is not playing',
@@ -39,22 +68,20 @@ const mp = EdgeMediaPlayer.mount({
   demo: { title: 'Golden Hour Loop', artist: 'Sora Vale', album: 'Coastlines' },
   extras() {
     const cur = mp && mp.current();
-    if (cur && cur.demo) {
-      return { like: 'like', canDislike: true, queue: [{ title: 'Paper Lanterns', artist: 'Mira Okafor' }, { title: 'Night Bus', artist: 'Tallow & Pine' }, { title: 'Undertow', artist: 'Lumen' }] };
-    }
+    if (cur && cur.demo) return sample();
+    const out = baseExtras();
+    if (VIEW() === 'full') return out;
+    // The views also say why something is missing, and offer the app's
+    // "Connect" where it helps; playlists open in YouTube Music.
     const lists = accountOn() ? gy.st.playlists || [] : [];
-    if (apiOn()) {
-      return {
-        like: yt.like, canDislike: true, queue: yt.queue, lists, listsTitle: 'Your playlists',
-        note: !yt.authed && yt.reachable ? 'Approve Xenon-Edge in the YouTube Music app to see the queue and like songs.' : '',
-      };
-    }
-    if (accountOn()) return { like: gy.rating || 'none', canDislike: true, lists, listsTitle: 'Your playlists', note: gy.err };
-    return {};
+    const connect = mp && mp.props().useApi !== false && yt.reachable && !yt.authed
+      ? { label: yt.busy ? 'Waiting for the app…' : 'Connect to the app', busy: yt.busy } : null;
+    return Object.assign({ lists, listsTitle: 'Your playlists' }, out, { listsOpen: true, hint: hints(), connect, note: VIEW() === 'lists' ? '' : out.note });
   },
   onExtra(kind, i) {
     const cur = mp.current();
-    if (cur && cur.demo) return;
+    if (kind === 'connect') { if (!yt.busy && !(cur && cur.demo)) connect(); return null; }
+    if (cur && cur.demo) return null;
     if (kind === 'lists') return edgeline.call('youtube.openList', { index: i }).catch((e) => edgeline.toast(e.message || String(e)));
     if ((kind === 'like' || kind === 'dislike') && !apiOn() && accountOn()) {
       // A second tap on the same thumb takes the rating back.
@@ -65,10 +92,26 @@ const mp = EdgeMediaPlayer.mount({
     }
     if (kind === 'like') return post('/api/v1/like').then(refreshExtras);
     if (kind === 'dislike') return post('/api/v1/dislike').then(refreshExtras);
-    if (kind === 'queue') return send('PATCH', '/api/v1/queue', { index: yt.queueIdx[i] }).then(refreshExtras);
+    if (kind === 'queue') {
+      return send('PATCH', '/api/v1/queue', { index: yt.queueIdx[i] }).then(refreshExtras)
+        .catch((e) => edgeline.toast(e.message || String(e)));
+    }
     return null;
   },
-});
+};
+
+// The account extras as the full tile has always shown them.
+function baseExtras() {
+  const lists = accountOn() ? gy.st.playlists || [] : [];
+  if (apiOn()) {
+    return {
+      like: yt.like, canDislike: true, queue: yt.queue, lists, listsTitle: 'Your playlists',
+      note: !yt.authed && yt.reachable ? 'Approve Xenon-Edge in the YouTube Music app to see the queue and like songs.' : '',
+    };
+  }
+  if (accountOn()) return { like: gy.rating || 'none', canDislike: true, lists, listsTitle: 'Your playlists', note: gy.err };
+  return {};
+}
 
 const apiOn = () => mp && mp.props().useApi !== false && yt.reachable && yt.authed;
 
@@ -87,6 +130,7 @@ const post = (p, body) => send('POST', p, body).catch((e) => edgeline.toast(e.me
 async function connect() {
   // Asks the app for a key: with "Authorize at first" the app shows a dialog.
   yt.busy = true; syncChip();
+  if (mp) mp.refresh();
   try {
     const r = await edgeline.fetch(`${API}/auth/xenon-edge`, { method: 'POST' });
     if (r.status === 200) {
@@ -117,7 +161,10 @@ function queueRows(raw) {
 }
 
 async function refreshExtras() {
+  if (!mp) return;
   const props = mp.props();
+  // The playlists widget needs nothing from the app.
+  if (VIEW() === 'lists') { mp.refresh(); return; }
   if (props.useApi === false) { yt.reachable = false; syncChip(); mp.refresh(); return; }
   try {
     if (!yt.asked) { yt.asked = true; yt.authed = await edgeline.secrets.has('ytm'); }
@@ -141,6 +188,8 @@ async function refreshExtras() {
 // With the account on and no desktop app API, look up the song once.
 function syncAccount() {
   const cur = mp.current();
+  // The queue and playlists widgets show no rating: no need to search for it.
+  if (VIEW() === 'queue' || VIEW() === 'lists') return;
   if (!accountOn() || apiOn() || !cur || cur.demo || !cur.title) return;
   const key = `${cur.artist || ''}|${cur.title}`;
   if (key === gy.key) return;
@@ -157,15 +206,25 @@ chip.hidden = true;
 document.body.appendChild(chip);
 chip.addEventListener('click', () => { if (!yt.busy) connect(); });
 function syncChip() {
+  if (!mp) return;
   const big = window.innerHeight >= 170 && window.innerWidth >= 420;
-  chip.hidden = !(big && mp.props().useApi !== false && yt.reachable && !yt.authed && !(mp.current() || {}).demo);
+  const where = VIEW() === 'full' || VIEW() === 'now';   // the queue widget has its own button
+  chip.hidden = !(where && big && mp.props().useApi !== false && yt.reachable && !yt.authed && !(mp.current() || {}).demo);
   chip.innerHTML = yt.busy ? '<b></b>Waiting for the app…' : '<b></b>Connect to the app';
 }
 
 edgeline.ready(() => {
+  const full = VIEW() === 'full';
+  const opts = Object.assign({ el: document.getElementById('app') }, config);
+  mp = full ? EdgeMediaPlayer.mount(opts) : EdgeViews.mount(opts);
+  mp.refresh();
   edgeline.subscribe('youtube', (s) => { const was = accountOn(); gy.st = s; if (!was && accountOn()) gy.key = ''; syncAccount(); mp.refresh(); });
   refreshExtras();
   setInterval(() => { if (edgeline.visible() !== false) refreshExtras(); }, 4000);
-  edgeline.onProps(() => refreshExtras());
+  edgeline.onProps(() => {
+    // A tile turned into another kind of widget: start over as that one.
+    if ((VIEW() === 'full') !== full) { location.reload(); return; }
+    refreshExtras();
+  });
 });
 window.addEventListener('resize', syncChip);
