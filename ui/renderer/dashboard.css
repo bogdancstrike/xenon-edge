@@ -1497,3 +1497,40 @@ body.portrait .sh-tiles { grid-template-columns: repeat(2, 1fr); }
 .sh-col > .sh-foot { margin-top: auto; }
 body.portrait .sh-head { flex-wrap: wrap; }
 body.portrait .sh-tab span { display: none; }
+
+/* Sound output: one big button per device, the one in use lit */
+.w-soundout { gap: clamp(6px, 2.4cqmin, 12px); }
+.so-row { display: flex; gap: clamp(6px, 2cqmin, 12px); flex: 1; min-height: 0; }
+.so-dev {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: .6em; cursor: pointer;
+  padding: clamp(6px, 2.4cqmin, 14px) clamp(8px, 2.6cqmin, 16px); border-radius: 14px; font-size: clamp(12px, .78em, 24px);
+  background: var(--item); border: 1px solid var(--item-line); color: var(--text);
+  transition: background .18s, border-color .18s, transform .08s, box-shadow .18s;
+}
+.so-dev:active { transform: scale(.97); }
+.so-dev .so-ic {
+  flex: none; display: grid; place-items: center; width: 2.2em; height: 2.2em; border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 8%, transparent); font-size: 1.05em; color: var(--muted, var(--text));
+}
+.so-dev .so-txt { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.so-dev .so-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.so-dev .so-kind { font-size: .75em; opacity: .6; white-space: nowrap; }
+.so-dev.on {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--item));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 20px -10px var(--accent);
+}
+.so-dev.on .so-ic { background: var(--accent); color: #fff; }
+.so-dev.on .so-kind { opacity: .9; color: var(--accent); }
+.w-soundout .so-vol { flex: none; }
+.w-soundout.compact { justify-content: center; }
+.so-cycle {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em; cursor: pointer;
+  background: none; border: 0; color: var(--text); font-size: clamp(12px, .8em, 26px);
+}
+.so-cycle > i { font-size: 2em; color: var(--accent); }
+.so-cycle .so-cl { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-cycle .so-next { font-size: .72em; opacity: .55; }
+.so-cycle:active { transform: scale(.96); }
+/* narrow tiles stack the devices */
+@container (max-aspect-ratio: 2/1) { .so-row { flex-direction: column; } .so-dev { flex: 1 1 0; } }

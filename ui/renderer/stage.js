@@ -709,9 +709,9 @@
     { id: 'fun-games', name: 'Fun & Games', skin: 'neon', desc: 'Dice, a coin, the magic 8-ball, a scoreboard and a joke.', tiles: [
       T('dice', 0, 0, 4, 3, { count: 2 }), T('coin-flip', 4, 0, 3, 3), T('magic-8', 7, 0, 3, 3), T('random-pick', 10, 0, 6, 3),
       T('scoreboard', 0, 3, 6, 3), T('counter', 6, 3, 3, 3), T('dad-joke', 9, 3, 7, 3)] },
-    { id: 'media-music', name: 'Media & Music', skin: 'ember', desc: 'Now playing, big, with a record and a visualizer.', tiles: [
-      T('now-playing', 0, 0, 8, 4), T('track-card', 8, 0, 4, 4), T('clock', 12, 0, 4, 3, { uptime: false }), T('weather', 12, 3, 4, 3),
-      T('visualizer', 0, 4, 8, 2), T('media-controls', 8, 4, 4, 2)] },
+    { id: 'media-music', name: 'Media & Music', skin: 'ember', bg: { id: 'bokeh', speed: 1, dim: 30 }, desc: 'Now playing, big, the record, a visualizer, the mixer and one-tap sound output.', tiles: [
+      T('now-playing', 0, 0, 8, 4), T('track-card', 8, 0, 4, 4), T('volume-mixer', 12, 0, 4, 4),
+      T('visualizer', 0, 4, 4, 2, { title: false }), T('sound-output', 4, 4, 8, 2), T('microphone', 12, 4, 4, 2, { level: false })] },
     // ------------------------------------------------------------ calm
     { id: 'wellbeing', name: 'Wellbeing', skin: 'sage', desc: 'A breathing guide, habits, water and a goal.', tiles: [
       T('breathe', 0, 0, 5, 6), T('habits', 5, 0, 6, 4), T('water', 11, 0, 5, 4),

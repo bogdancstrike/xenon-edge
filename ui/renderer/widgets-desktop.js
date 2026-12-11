@@ -426,6 +426,87 @@
     },
   });
 
+  // ---- Sound output: switch speakers / monitor / headset with one tap.
+  // A device's icon and short name are guessed from its name; the owner can
+  // rename (`HyperX = Headset`) or hide (`IEC958`) devices, one per line.
+  function outputKind(name) {
+    const n = String(name || '').toLowerCase();
+    if (/headset|headphone|earbud|airpods|buds|hyperx|arctis|cloud|wh-|wf-|kraken|virtuoso|hs\d/.test(n)) return ['fa-solid fa-headphones', 'Headset'];
+    if (/hdmi|displayport|\bdp\b|monitor|display|tv\b|nvidia|ga10|ad10|tu10|navi|radeon|xeneon/.test(n)) return ['fa-solid fa-display', 'Monitor'];
+    if (/bluetooth|bt\b|a2dp/.test(n)) return ['fa-brands fa-bluetooth-b', 'Bluetooth'];
+    if (/usb|dac|interface|focusrite|scarlett|motu|audient/.test(n)) return ['fa-solid fa-sliders', 'USB audio'];
+    if (/iec958|spdif|optical|digital/.test(n)) return ['fa-solid fa-wave-square', 'Digital out'];
+    return ['fa-solid fa-volume-high', 'Speakers'];
+  }
+  function outputShort(name) {
+    let n = String(name || '').replace(/\s+/g, ' ').trim();
+    n = n.replace(/\b(Analog|Digital) Stereo\b/gi, '').replace(/\bHigh Definition Audio Controller\b/gi, '')
+      .replace(/\bAudio Controller\b/gi, '').replace(/\bWireless\b/gi, 'Wireless').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+    return n || name;
+  }
+  function outputRules(text) {
+    const rename = [], hide = [];
+    for (const line of String(text || '').split('\n')) {
+      const l = line.trim();
+      if (!l) continue;
+      const m = l.split('=');
+      if (m.length >= 2 && m[0].trim()) rename.push([m[0].trim().toLowerCase(), m.slice(1).join('=').trim()]);
+      else hide.push(l.toLowerCase());
+    }
+    return { rename, hide };
+  }
+  W.define({
+    id: 'sound-output', name: 'Sound output', category: 'media', icon: 'fa-solid fa-headphones-simple', system: ['audio'],
+    desc: 'Switch between speakers, monitor and headset with one tap; the device in use is lit, with its volume.',
+    size: { min: [1, 1], def: [6, 2], max: [16, 4] },
+    props: [
+      { key: 'volume', label: 'Volume slider', type: 'bool', default: true },
+      { key: 'title', label: 'Title', type: 'text', default: 'SOUND OUTPUT', placeholder: 'none' },
+      { key: 'rules', label: 'Rename or hide devices', type: 'textarea', default: '',
+        placeholder: 'HyperX = Headset\nGA102 = Monitor\nIEC958          (a line without = hides devices matching it)' },
+    ],
+    render(c, { props: p, act, extra, tile }) {
+      c.classList.add('w-ds', 'w-soundout');
+      const a = sys(extra, 'audio');
+      if (!ready(c, a, 'Audio')) return;
+      const { rename, hide } = outputRules(p.rules);
+      const devs = (a.sinks || []).filter((d) => !hide.some((x) => String(d.name).toLowerCase().includes(x)) || d.default)
+        .map((d) => {
+          const [ic, kind] = outputKind(d.name);
+          const r = rename.find(([m]) => String(d.name).toLowerCase().includes(m));
+          // A GPU's audio is the monitor it feeds: name it that way.
+          const port = /hdmi/i.test(d.name) ? 'HDMI' : /displayport|\bdp\b/i.test(d.name) ? 'DisplayPort' : '';
+          const auto = kind === 'Monitor' && port ? `Monitor (${port})` : outputShort(d.name);
+          return { ...d, ic, label: r ? r[1] : auto, kind: r ? '' : kind };
+        });
+      const cur = devs.find((d) => d.default) || devs[0];
+      const pick = (d) => { if (!d.default) { for (const x of devs) x.default = x === d; run(act, tile, 'audio.setDefault', { id: d.id }); } };
+      // A small tile is one button that steps to the next device.
+      if ((tile.w || 6) * (tile.h || 2) <= 2 || devs.length === 1) {
+        c.classList.add('compact');
+        const next = devs.length > 1 ? devs[(devs.indexOf(cur) + 1) % devs.length] : null;
+        add(c, add(button('so-cycle', null, () => next && pick(next)),
+          icon(cur ? cur.ic : 'fa-solid fa-volume-xmark'), h('span', 'so-cl', cur ? cur.label : 'No output'),
+          next ? h('span', 'so-next', `tap: ${next.label}`) : null));
+        errorLine(c, tile);
+        return;
+      }
+      if (p.title) add(c, head(p.title));
+      const row = h('div', 'so-row');
+      for (const d of devs) {
+        add(row, add(button(`so-dev${d.default ? ' on' : ''}`, null, () => pick(d)),
+          add(h('span', 'so-ic'), icon(d.ic)),
+          add(h('span', 'so-txt'), h('span', 'so-name', d.label), h('span', 'so-kind', d.default ? 'in use' : d.kind))));
+      }
+      if (!devs.length) add(row, h('div', 'why', 'No output devices'));
+      add(c, row);
+      if (p.volume && a.output && a.output.id && (tile.h || 2) >= 2) {
+        add(c, volumeRow(a.output, act, tile, { target: 'output', iconOn: 'fa-solid fa-volume-high', iconOff: 'fa-solid fa-volume-xmark', cls: 'so-vol' }));
+      }
+      errorLine(c, tile);
+    },
+  });
+
   W.define({
     id: 'microphone', name: 'Microphone', category: 'desktop', icon: 'fa-solid fa-microphone', system: ['audio'],
     desc: 'A big mute button for the microphone in use, with its level.',
