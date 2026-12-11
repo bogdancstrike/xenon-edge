@@ -901,6 +901,17 @@
       T('timer', 10, 4, 6, 2, { presets: '1, 2, 3', label: 'REST' })] },
   );
 
+  // One look for every ready-made page, the look of System, System Monitor and
+  // Media: the Night skin, solid dark cards over a near-black background.
+  // Canvas pages keep their own colour blocks.
+  W.DARK_BGS = [{ id: 'obsidian', speed: 0.5 }, { id: 'black', dim: 60 }, { id: 'carbon', speed: 0.5 }, { id: 'midnight', speed: 0.5 }];
+  W.TEMPLATES.forEach((t, i) => {
+    t.skin = 'night';
+    if (t.layout === 'canvas') return;
+    t.bg = { ...W.DARK_BGS[i % W.DARK_BGS.length] };
+    delete t.look;
+  });
+
   W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['control', 'Desktop control'], ['calm', 'Calm'], ['canvas', 'Canvas']];
   const GROUP_OF = {
     'command-center': 'everyday', 'morning-brief': 'everyday', markets: 'everyday', 'weather-sky': 'everyday', launchpad: 'everyday', 'morning-coffee': 'everyday', kitchen: 'everyday', 'macro-deck': 'everyday',
