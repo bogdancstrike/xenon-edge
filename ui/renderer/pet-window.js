@@ -12,7 +12,18 @@
     onStatus: (st) => api.petStatus(st),
   });
   window.petEngine = engine;   // for the developer tools and tests
-  api.onPetConfig((cfg) => engine.setConfig(cfg));
+  // A pet or duo this window has never heard of means the app's files were
+  // updated under it: reload once to pick up the new cast instead of showing
+  // a stand-in.
+  const knows = (cfg) => {
+    const P = window.EdgePet, custom = (cfg.customPets || []).map((d) => String(d.id || '').toLowerCase());
+    return (!cfg.character || P.CHARACTERS[cfg.character] || custom.includes(cfg.character)) && (!cfg.combo || P.COMBO_BY_ID[cfg.combo]);
+  };
+  api.onPetConfig((cfg) => {
+    if (!knows(cfg) && !sessionStorage.getItem('pet-reloaded')) { sessionStorage.setItem('pet-reloaded', '1'); location.reload(); return; }
+    engine.setConfig(cfg);
+  });
+  setTimeout(() => sessionStorage.removeItem('pet-reloaded'), 30000);
   api.onPetCommand((c) => engine.command(c.name, c.arg));
   api.onPetPointer((p) => { window.lastPointer = p; engine.pointer(p && p.inside ? p.x : null, p && p.inside ? p.y : null); });
   // Touch on the panel (Theme mode: the agent owns the digitizer and sends

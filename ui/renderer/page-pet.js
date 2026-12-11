@@ -413,9 +413,16 @@ function petControls() {
     el('div', { class: 'petp-duos' }, duoCards),
     combo ? el('div', { class: 'petp-blurb' },
       el('div', {}, combo.blurb),
-      el('div', { class: 'petp-moves' }, el('span', { class: 'petp-label' }, 'Scenes (they play these on their own; tap to start one now)'),
-        el('div', { class: 'petp-move-row' }, Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0).map((k) =>
-          el('button', { class: 'chip petp-move', onclick: () => petCommand('scene', k) }, SCENE_LABELS[k] || k)))),
+      (() => {
+        const mine = Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0);
+        const more = Object.keys(SCENE_LABELS).filter((k) => !mine.includes(k));
+        const chip = (k) => el('button', { class: 'chip petp-move', title: 'Play it now, on the panel and here', onclick: () => petCommand('scene', k) }, el('i', { class: 'fa-solid fa-play' }), SCENE_LABELS[k] || k);
+        return el('div', { class: 'petp-moves' },
+          el('span', { class: 'petp-label' }, `Their scenes (${mine.length}): they play these on their own; tap one to play it now`),
+          el('div', { class: 'petp-move-row' }, mine.map(chip)),
+          el('span', { class: 'petp-label', style: 'margin-top:8px' }, `More scenes (${more.length}): any duo can act these out when you ask`),
+          el('div', { class: 'petp-move-row' }, more.map(chip)));
+      })(),
       el('div', { class: 'petp-custom-acts' }, UI.Btn('Back to one pet', { small: true, icon: 'fa-solid fa-paw', onclick: () => petSet({ combo: '' }, true) }))) : null);
   left.append(sectionHead('Duos', { count: P.COMBOS.length, note: combo ? `${combo.name} is on the panel. Choose any single pet above to go back to one.` : 'Two pets together on the panel, each living its own life, now and then acting out a scene.' }), duoCard);
 

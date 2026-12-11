@@ -164,7 +164,10 @@
   // ---------------------------------------------------------------- director
   // a, b: engines (EdgePetEngine.create). Runs until stop().
   P.createDirector = function createDirector(combo, a, b, opts = {}) {
-    let stopped = false, busy = false, timer = 0;
+    let stopped = false, busy = false, timer = 0, cut = false;
+    // Inside a scene every pause can be cut short, so a scene you tap starts
+    // right away even while another one is playing.
+    const sleep = (ms) => new Promise((res, rej) => setTimeout(() => (cut || stopped ? rej(new Error('cut')) : res()), ms));
     const cast = { A: a, B: b };
     const W = () => a.where().W || 1000;
     const can = () => [a, b].every((e) => { const w = e.where(); return !w.asleep && !w.hidden && !w.held && !w.airborne; });
@@ -300,9 +303,15 @@
       async rest() { await meet(1.2); a.command('emote', 'sit'); b.command('emote', 'sit'); a.command('line', pick(['*sigh* Nice.', 'Good company.'])); await sleep(3500); },
     };
 
-    async function run(name) {
-      if (busy || stopped || !SCENES[name]) return;
-      busy = true;
+    async function run(name, force) {
+      if (stopped || !SCENES[name]) return;
+      if (busy) {
+        if (!force) return;
+        cut = true;
+        for (let i = 0; i < 40 && busy; i++) await new Promise((r) => setTimeout(r, 50));
+      }
+      cut = false; busy = true;
+      if (force) { for (const e of [a, b]) if (e.where().asleep) e.command('wake'); }
       a.command('direct', true); b.command('direct', true);
       try { await SCENES[name](); } catch (e) { /* a pet was picked up, put to sleep… */ }
       a.command('direct', false); b.command('direct', false);
@@ -322,7 +331,8 @@
     }
     next();
     return {
-      scene: (name) => run(name || pick(Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0))),
+      scene: (name) => run(name || pick(Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0)), true),
+      allScenes: () => Object.keys(SCENES),
       busy: () => busy,
       scenes: () => Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0 && SCENES[k]),
       stop() { stopped = true; clearTimeout(timer); a.command('direct', false); b.command('direct', false); },
