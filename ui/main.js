@@ -1898,6 +1898,38 @@ ipcMain.handle('app-info', () => ({
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // Crash guard: a window whose page dies is written to crash.log and loaded
+  // again (at most three times a minute, so a page that dies on load does not
+  // loop). Without this, a crashed panel stayed black with no trace.
+  const crashLog = (line) => {
+    try {
+      const f = path.join(app.getPath('userData'), 'crash.log');
+      try { if (fs.statSync(f).size > 256 * 1024) fs.renameSync(f, `${f}.1`); } catch { /* none yet */ }
+      fs.appendFileSync(f, `${new Date().toISOString()} ${line}\n`);
+    } catch { /* never let logging crash us */ }
+  };
+  process.on('uncaughtExceptionMonitor', (e) => crashLog(`main: uncaught ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`));
+  app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit') crashLog(`process ${d.type} gone: ${d.reason} (exit ${d.exitCode})`); });
+  app.on('web-contents-created', (_e, wc) => {
+    const recent = [];
+    wc.on('render-process-gone', (_ev, d) => {
+      let where = '';
+      try { where = wc.getURL().replace(/^.*\/renderer\//, '').split('?')[0]; } catch { /* gone */ }
+      crashLog(`page ${where || '?'} gone: ${d.reason} (exit ${d.exitCode})`);
+      if (quitting || d.reason === 'clean-exit' || wc.isDestroyed()) return;
+      const now = Date.now();
+      while (recent.length && now - recent[0] > 60000) recent.shift();
+      if (recent.length >= 3) { crashLog(`page ${where} not reloaded: crashed 3 times in a minute`); return; }
+      recent.push(now);
+      setTimeout(() => { if (!wc.isDestroyed()) wc.reload(); }, 800);
+    });
+    wc.on('unresponsive', () => {
+      let where = '';
+      try { where = wc.getURL().replace(/^.*\/renderer\//, '').split('?')[0]; } catch { /* gone */ }
+      crashLog(`page ${where} unresponsive`);
+    });
+  });
+
   app.on('second-instance', () => {
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();

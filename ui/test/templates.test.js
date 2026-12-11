@@ -27,7 +27,15 @@ for (const tpl of W.TEMPLATES) {
   assert.strictEqual(new Set(page.tiles.map((t) => t.id)).size, page.tiles.length, `${tpl.id}: tile ids`);
   for (const t of page.tiles) {
     const where = `${tpl.id}/${t.plugin}`;
-    if (t.plugin.startsWith('plugin:')) assert.ok(bundled.includes(t.plugin.slice(7)), `${where}: not a bundled plugin`);
+    if (t.plugin.startsWith('plugin:')) {
+      // "plugin:<id>" or one of its widgets, "plugin:<id>#<widget>"
+      const [pid, view] = t.plugin.slice(7).split('#');
+      assert.ok(bundled.includes(pid), `${where}: not a bundled plugin`);
+      if (view) {
+        const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'bundled-plugins', pid, 'manifest.json'), 'utf8'));
+        assert.ok((m.widgets || []).some((w) => w.id === view), `${where}: the plugin has no widget "${view}"`);
+      }
+    }
     else assert.ok(W.registry[t.plugin], `${where}: unknown widget`);
     assert.ok(t.x >= 0 && t.y >= 0 && t.x + t.w <= cols && t.y + t.h <= rows, `${where}: outside the page`);
     if (!W.registry[t.plugin]) continue;

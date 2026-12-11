@@ -77,6 +77,19 @@
         size: m.size, props: (m.props || []).map(editorType), persistent: true, plugin: m,
         sync: (el, tile, ctx) => sync(m, el, tile, ctx),
       });
+      // The plugin's other widgets: views of the same page ("plugin:id#view").
+      for (const w of m.widgets || []) {
+        const vid = `${wid}#${w.id}`;
+        keep.add(vid);
+        const shown = Array.isArray(w.props) ? (m.props || []).filter((p) => w.props.includes(p.key)) : (m.props || []);
+        const defaults = w.defaults || {};
+        W.define({
+          id: vid, name: w.name, desc: w.description || m.description || '', view: w.id,
+          category: 'plugins', icon: w.icon || 'fa-solid fa-puzzle-piece', iconUrl: m.iconUrl || '',
+          size: w.size || m.size, props: shown.map((p) => editorType(p.key in defaults ? { ...p, default: defaults[p.key] } : p)),
+          persistent: true, plugin: m, sync: (el, tile, ctx) => sync(m, el, tile, ctx),
+        });
+      }
     }
     for (const id of Object.keys(W.registry)) {
       if (id.startsWith('plugin:') && !keep.has(id)) {
@@ -144,6 +157,7 @@
   function cleanProps(def, tile) {
     const p = W.propsOf(def, tile.props);
     for (const k of Object.keys(p)) if (k.startsWith('_')) delete p[k];
+    if (def.view) p.view = def.view;
     return p;
   }
 
@@ -284,7 +298,7 @@
   }
 
   function mount(m, el, tile, ctx) {
-    const def = W.registry[`plugin:${m.id}`];
+    const def = W.registry[tile.plugin] || W.registry[`plugin:${m.id}`]; // the tile's widget: the plugin or one of its views
     const card = document.createElement('div');
     card.className = 'card plugin-card';
     const frame = document.createElement('iframe');
@@ -314,7 +328,7 @@
     let rec = el._pf;
     if (rec && (rec.id !== m.id || rec.reload || rec.preview !== !!ctx.preview)) { el._unmount(); rec = null; }
     if (!rec) { mount(m, el, tile, ctx); return; }
-    const def = W.registry[`plugin:${m.id}`];
+    const def = W.registry[tile.plugin] || W.registry[`plugin:${m.id}`]; // the tile's widget: the plugin or one of its views
     rec.manifest = m;
     rec.act = (kind, payload) => ctx.act(kind, payload, tile);
     const props = cleanProps(def, tile);

@@ -27,9 +27,13 @@ work stands.
 
 | Task | State | Notes |
 |---|---|---|
-| Fix stalls and blinking previews: redraws keep live previews in place (patch), hidden previews are not fed, the panel page menu stays loaded | done |
-| Remove the Help card from Home | done |
-| Discord plugin: six more widgets | doing |
+| Fix stalls and blinking previews: redraws keep live previews in place (patch), hidden previews are not fed, the panel page menu stays loaded | done | `app.js` patch(), `page-preview.js`, `page-menu.js` |
+| Remove the Help card from Home | done | `page-home.js` |
+| Crash guard: a crashed window is logged to crash.log and reloaded (max 3/min) | done | `main.js` |
+| Every plugin gets 4–5 widgets (Spotify, YouTube Music, Slack, Docker, Notes, Codenotch) | doing | |
+| More built-in widgets: Tools & fun +9, Web & feeds +11, Notes & info +6, Desktop +2, Controls +4, System +3, Time +1; 10 AI and 10 software-engineering widgets | pending | |
+| Dashboard page strip right-click menu (Add to Profile…) | pending | |
+| Discord plugin: seven more widgets (voice call, now speaking, voice controls, quick join, messages, channel view, call status); manifest `widgets` key for any plugin | done | `plugin-host/manifest.js`, `plugin-frames.js`, `bundled-plugins/dev.edgeline.discord` |
 | Pet: turntable preview, right-click menus, pet builder, desk buddy, moments, photo booth, trophies | done | `page-pet-builder.js`, `page-pet-life.js`, `pet-life.js`; review in docs/PET.md |
 | Pet: duo reactions, 340 chats, tenth duo (Studio session), matching outfits, bubbles that never overlap | done | `pet-chats.js`, `P.reactions` in `pet-combos.js` |
 | Pet ideas backlog (calendar, weather, mini-games, diary, animal builder) | pending | docs/PET.md › Ideas for next |

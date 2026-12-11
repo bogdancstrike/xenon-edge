@@ -1462,7 +1462,7 @@ const PLUGIN_NAMES = { spotify: 'Spotify', ytmusic: 'YouTube Music', slack: 'Sla
 // The plugins a template uses, as small badges under its description.
 function edTplPlugins(tpl) {
   const names = [...new Set(tpl.tiles.map((t) => t.plugin).filter((p) => p.startsWith('plugin:dev.edgeline.'))
-    .map((p) => PLUGIN_NAMES[p.slice(20)] || p.slice(20)))];
+    .map((p) => p.slice(20).replace(/#.*$/, '')).map((p) => PLUGIN_NAMES[p] || p))];
   if (tpl.tiles.some((t) => t.plugin === 'launcher')) names.push('Launcher');
   return names.length ? el('div', { class: 'ed-tpl-plugins' }, ...names.map((n) => el('span', {}, n))) : null;
 }

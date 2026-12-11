@@ -278,6 +278,26 @@ ok('serving: CSP, injection, translation, traversal', () => {
     assert.deepStrictEqual(found, [2, 3], 'validate flags the undeclared control and read');
     n++;
   }
+  // One plugin, several widgets: ids checked, settings filtered to known keys.
+  {
+    const base = { id: 'dev.example.multi', name: 'Multi', version: '1.0.0', api: '1', entry: 'index.html',
+      props: [{ key: 'theme', type: 'select', options: [['a', 'A'], ['b', 'B']] }, { key: 'big', type: 'bool' }] };
+    const ok = M.validate({ ...base, widgets: [
+      { id: 'mini', name: 'Multi · Mini', size: { min: [2, 1], def: [3, 1], max: [6, 2] }, props: ['theme', 'nope'], defaults: { big: true, nope: 1 } },
+      { id: 'wide', name: 'Multi · Wide' },
+    ] });
+    assert.deepStrictEqual(ok.errors, []);
+    assert.deepStrictEqual(ok.manifest.widgets.map((w) => w.id), ['mini', 'wide']);
+    assert.deepStrictEqual(ok.manifest.widgets[0].props, ['theme']);
+    assert.deepStrictEqual(ok.manifest.widgets[0].defaults, { big: true });
+    assert.deepStrictEqual(ok.manifest.widgets[0].size.def, [3, 1]);
+    assert.deepStrictEqual(ok.manifest.widgets[1].size, ok.manifest.size, 'a widget without a size takes the plugin\'s');
+    assert.ok(M.validate({ ...base, widgets: [{ id: 'Bad Id' }] }).errors.length);
+    assert.ok(M.validate({ ...base, widgets: [{ id: 'x' }, { id: 'x' }] }).errors.length);
+    assert.ok(M.validate({ ...base, widgets: 'x' }).errors.length);
+    assert.deepStrictEqual(M.validate(base).manifest.widgets, []);
+    n++;
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`plugin-host: ${n} checks passed`);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -83,3 +83,4 @@ data, not a real account.
 | `backgrounds-gallery.png` | The page editor's Background gallery: 26 animated backgrounds in four groups |
 | `backgrounds-panel.png` | One page with Purple haze, Synthwave, Aurora and Clouds (glass cards) |
 | `settings-romanian.png` | The window in Romanian (Settings › Appearance › Language) |
+| `discord-widgets.png` | The Discord plugin's smaller widgets with sample data: Voice call, Now speaking, Voice controls, Quick join, Messages, Channel view, Call status |

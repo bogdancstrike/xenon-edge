@@ -210,6 +210,23 @@ function validate(m, hasFile = () => true) {
     permissions.push(q);
   });
 
+  // More than one widget from one plugin: each is a view of the same page
+  // (the tile tells the plugin which, as the "view" setting), with its own
+  // name, size, the settings it shows and their defaults.
+  const widgets = [];
+  if (m.widgets !== undefined && !Array.isArray(m.widgets)) errors.push('widgets: must be a list');
+  (Array.isArray(m.widgets) ? m.widgets : []).slice(0, 16).forEach((w, i) => {
+    const wid = String((w && w.id) || '');
+    if (!/^[a-z0-9-]{1,24}$/.test(wid)) { errors.push(`widgets[${i}]: the id must be 1-24 lowercase letters, digits or dashes`); return; }
+    if (widgets.some((x) => x.id === wid)) { errors.push(`widgets[${i}]: "${wid}" appears twice`); return; }
+    const known = (k) => props.some((p) => p.key === k);
+    const out = { id: wid, name: String(w.name || wid).slice(0, 60), description: String(w.description || '').slice(0, 300), size: sizeFrom(w.size ? w : m) };
+    if (w.icon) out.icon = String(w.icon).slice(0, 60);
+    if (Array.isArray(w.props)) out.props = w.props.map(String).filter(known);
+    if (w.defaults && typeof w.defaults === 'object') out.defaults = Object.fromEntries(Object.entries(w.defaults).filter(([k]) => known(k)));
+    widgets.push(out);
+  });
+
   const manifest = {
     id, name: String(m.name || id).slice(0, 60), version: String(m.version || '0.0.0'),
     description: String(m.description || '').slice(0, 400), author: String(m.author || '').slice(0, 80),
@@ -220,6 +237,7 @@ function validate(m, hasFile = () => true) {
     // "plugin": every tile of the plugin shares one store (a notebook shown
     // in several tiles); default "tile": each tile has its own.
     storageScope: m.storage && m.storage.scope === 'plugin' ? 'plugin' : 'tile',
+    widgets,
   };
   if (m.icue) manifest.icue = m.icue;
   return { manifest, errors, warnings };

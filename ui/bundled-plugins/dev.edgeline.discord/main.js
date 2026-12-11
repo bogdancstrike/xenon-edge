@@ -20,6 +20,8 @@ const ui = {
   sheet: null,              // { kind: 'user'|'voice', id }
   armLeave: 0,
   seen: null,
+  lastSpk: null,            // { id, at }: the last person heard (Now speaking)
+  pickGuild: null,          // Channel view: the server whose channels are listed
 };
 const secs = new Map();
 let layoutKey = '';
@@ -29,6 +31,9 @@ let layoutKey = '';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeImg = (u) => (typeof u === 'string' && /^(edgeline-plugin:\/\/kit\/discord\/|data:image\/svg\+xml,)/.test(u) ? u : '');
 const attr = (o) => esc(JSON.stringify(o));
+// Which of the plugin's widgets this tile is (manifest "widgets"): the full
+// Command Center, or one part of it on its own.
+const VIEW = () => props.view || 'full';
 const isDemo = () => !!props.demo || (edgeline.isPreview() && !(live && live.authenticated));
 const S = () => (isDemo() ? (demo || (demo = JSON.parse(JSON.stringify(window.DEMO)))) : live);
 
@@ -100,6 +105,7 @@ function demoAct(action, p) {
     case 'discord.volume': if (p.input != null) v.settings.inputVolume = p.input; if (p.output != null) v.settings.outputVolume = p.output; break;
     case 'discord.noise': v.settings.noiseSuppression = !!p.on; break;
     case 'discord.notifications.read': st.notifications.unread = 0; break;
+    case 'discord.notifications.clear': st.notifications.unread = 0; st.notifications.items = []; break;
     default:
   }
   render();
@@ -199,11 +205,28 @@ function shell() {
   const { size, vert } = sizeClass();
   const setup = !st || !st.authenticated;
   const panes = panesFor(size);
-  const key = [size, vert, setup, panes.join(','), ui.tab, ui.lowerTab, props.priority].join('|');
+  const view = VIEW();
+  const key = [view, size, vert, setup, panes.join(','), ui.tab, ui.lowerTab, props.priority].join('|');
   if (key === layoutKey) return { size, vert, setup, panes };
   layoutKey = key;
   secs.clear();
-  if (setup) { app.innerHTML = '<div class="setup" data-sec="setup"></div>'; return { size, vert, setup, panes }; }
+  if (setup) {
+    app.innerHTML = view === 'status' ? '<div class="mini pane" data-sec="setup"></div>' : '<div class="setup" data-sec="setup"></div>';
+    return { size, vert, setup, panes };
+  }
+  if (view !== 'full') {
+    const one = (sec, cls = '') => `<div class="shell v-one" style="grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)"><div class="pane ${cls}" data-sec="${sec}"></div></div>`;
+    app.innerHTML = {
+      voice: one('stage', 'stage v-voice'),
+      speaker: one('spot', 'v-spot'),
+      controls: one('controls', 'v-controls'),
+      channels: one('join', 'v-join'),
+      messages: one('inbox', 'v-inbox'),
+      chat: `<div class="shell v-chat" style="grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)"><div class="chatpick" data-sec="chatpick"></div><div class="pane" data-sec="chat"></div></div>`,
+      status: '<div class="mini pane" data-sec="mini"></div>',
+    }[view] || one('stage', 'stage');
+    return { size, vert, setup, panes };
+  }
   if (size === 's') { app.innerHTML = '<div class="mini pane" data-sec="mini"></div>'; return { size, vert, setup, panes }; }
   if (size === 'm') {
     const main = { call: 'stage', nav: 'nav', chat: 'chat' }[ui.tab] || 'stage';
@@ -340,7 +363,8 @@ function stageSection(st) {
   const members = ch ? participants(st) : [];
   const n = members.length;
   const membersSig = members.map((m) => [m.id, m.name, m.mute, m.deaf, m.localMute, m.volume, m.video, m.stream, safeImg(m.avatar)].join(':')).join('|');
-  const sig = JSON.stringify([ch && ch.id, ch && ch.name, membersSig, me, v.locked, ui.armLeave > Date.now(), props.showTimer, props.showUnavailable, props.cardStyle, ui.favs.length, innerWidth, innerHeight]);
+  const sig = JSON.stringify([ch && ch.id, ch && ch.name, membersSig, me, v.locked, ui.armLeave > Date.now(), props.showTimer, props.showUnavailable, props.cardStyle, props.showBar, ui.favs.length, innerWidth, innerHeight]);
+  const bar = VIEW() !== 'voice' || props.showBar;
   section('stage', sig, () => {
     if (!ch) {
       const favVoice = ui.favs.filter((f) => f.kind === 'voice').slice(0, 8);
@@ -348,13 +372,13 @@ function stageSection(st) {
         <div><div class="big" style="font-weight:800;font-size:1.15em">Not in a voice channel</div>
         <div class="note" style="padding:.3em 0 0">Pick a channel to join${favVoice.length ? ', or tap a favourite' : ' from the list'}.</div></div>
         ${favVoice.length ? `<div class="quick">${favVoice.map((f) => `<button data-act="join" data-a="${attr({ id: f.id })}">${icon('speaker')}${esc(f.name)}</button>`).join('')}</div>` : ''}
-      </div>${controlBar(st, me, false)}`;
+      </div>${bar ? controlBar(st, me, false) : ''}`;
     }
     // Avatar size: the largest that fits every card in the room's area.
     const pane = app.querySelector('[data-sec="stage"]');
     const base = parseFloat(getComputedStyle(document.body).fontSize) || 16;
     const W = (pane ? pane.clientWidth : innerWidth) / base - 1.6;
-    const H = (pane ? pane.clientHeight : innerHeight) / base - (v.locked ? 9.5 : 7.6);
+    const H = (pane ? pane.clientHeight : innerHeight) / base - (v.locked ? 1.9 : 0) - (bar ? 7.6 : 3.4);
     let pav = 2.2;
     for (let cols = 1; cols <= Math.max(1, n); cols++) {
       const rows = Math.ceil(Math.max(1, n) / cols);
@@ -373,7 +397,7 @@ function stageSection(st) {
           <span class="nm">${esc(m.name)}</span>
           ${!m.isMe && m.volume !== 100 ? `<span class="vol">${m.volume}%</span>` : ''}
         </button>`).join('')}</div>
-      ${controlBar(st, me, true)}`;
+      ${bar ? controlBar(st, me, true) : ''}`;
   });
 }
 
@@ -411,6 +435,7 @@ function chatSection(st) {
       : `${icon('hash')}<span class="grow">${esc(t.channel.name)}</span><span class="sub">${esc(t.channel.guildName || '')}</span>
          <button class="iconbtn" data-act="openText" data-a="${attr({ ch: t.channel.id })}" title="Open in Discord">${icon('open')}</button>`}
       ${t.channel ? `<div class="seg"><button class="${view === 'channel' ? 'on' : ''}" data-act="chatView" data-a="${attr({ v: 'channel' })}">#</button><button class="${view === 'inbox' ? 'on' : ''}" data-act="chatView" data-a="${attr({ v: 'inbox' })}">${icon('bell')}</button></div>` : ''}</div>`;
+    if (view === 'inbox' && VIEW() === 'chat' && !t.channel) return `<div class="empty"><div>${icon('hash')}<br>Pick a channel above to read it here, live.</div></div>`;
     if (view === 'inbox') return head + inboxList(st);
     const show = props.showMessageText !== false;
     let prev = null;
@@ -446,11 +471,167 @@ function miniSection(st) {
     ${ch ? `<button class="cb end ${ui.armLeave > Date.now() ? 'arm' : ''}" data-act="leave">${icon('hang')}</button>` : ''}`);
 }
 
+// ------------------------------------------------------------------ the smaller widgets
+
+function callHead(st, extra = '') {
+  const v = st.voice || {};
+  const ch = v.channel;
+  if (!ch) return `<div class="pane-head">${icon('speaker')}<span class="grow">Not in a voice channel</span>${extra}</div>`;
+  return `<div class="pane-head">${icon('speaker')}<span class="grow">${esc(ch.name)}</span>
+    ${ch.guildName && innerWidth > 420 ? `<span class="sub">${esc(ch.guildName)}</span>` : ''}
+    ${props.showTimer !== false && v.joinedAt ? `<span class="timer" data-since="${v.joinedAt}">${dur(Date.now() - v.joinedAt)}</span>` : ''}${extra}</div>`;
+}
+
+function idleBlock(st, sub) {
+  const favVoice = ui.favs.filter((f) => f.kind === 'voice').slice(0, 6);
+  return `<div class="idle"><div class="ring">${icon('head')}</div>
+    <div><div class="big" style="font-weight:800;font-size:1.1em">Not in a voice channel</div>
+    <div class="note" style="padding:.3em 0 0">${esc(sub)}</div></div>
+    ${favVoice.length ? `<div class="quick">${favVoice.map((f) => `<button data-act="join" data-a="${attr({ id: f.id })}">${icon('speaker')}${esc(f.name)}</button>`).join('')}</div>` : ''}</div>`;
+}
+
+// Now speaking: whoever talks, big; the last voice heard when it is quiet.
+function spotSection(st) {
+  const v = st.voice || {};
+  const ch = v.channel;
+  const members = ch ? participants(st) : [];
+  const talking = new Set(st.speaking || []);
+  const now = members.filter((m) => talking.has(m.id) && !m.mute && !m.deaf).slice(0, 3);
+  if (now.length) ui.lastSpk = { id: now[0].id, at: Date.now() };
+  const last = !now.length && ui.lastSpk ? members.find((m) => m.id === ui.lastSpk.id) : null;
+  const quietFor = last ? Math.floor((Date.now() - ui.lastSpk.at) / 1000) : 0;
+  const strip = props.spotStrip !== false && innerHeight > 200;
+  const sig = JSON.stringify([ch && ch.id, ch && ch.name, now.map((m) => m.id), last && last.id, last && Math.min(60, Math.floor(quietFor / 10)),
+    members.map((m) => [m.id, m.mute, m.deaf, safeImg(m.avatar)].join(':')).join('|'), strip, props.showTimer, innerWidth, innerHeight]);
+  section('spot', sig, () => {
+    if (!ch) return idleBlock(st, 'The person talking shows here, big.');
+    const base = parseFloat(getComputedStyle(document.body).fontSize) || 16;
+    const W = innerWidth / base - 1.6;
+    const H = innerHeight / base - (strip ? 7.4 : 4.4);
+    const n = Math.max(1, now.length);
+    const size = Math.max(2.4, Math.min(H - 2.4, W / n - 2.2, 11));
+    const person = (m, on) => `<div class="spot-p ${on ? 'on' : 'past'}" data-uid="${esc(m.id)}" style="--sz:${size.toFixed(2)}em">
+        ${avatar(m)}<div class="spot-name">${esc(m.name)}${on ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : ''}</div>
+        ${on ? '' : `<div class="spot-sub">${quietFor < 5 ? 'just now' : quietFor < 60 ? `${quietFor} s ago` : `${Math.floor(quietFor / 60)} min ago`}</div>`}</div>`;
+    const body = now.length
+      ? `<div class="spot-now n${now.length}">${now.map((m) => person(m, true)).join('')}</div>`
+      : last
+        ? `<div class="spot-now quiet">${person(last, false)}</div>`
+        : `<div class="spot-now quiet"><div class="spot-q">${icon('mic')}<span>Quiet in here</span></div></div>`;
+    return `${callHead(st, `<span class="sub">${members.length} ${members.length === 1 ? 'person' : 'people'}</span>`)}${body}
+      ${strip ? `<div class="spot-strip">${members.map((m) => `<span class="spot-mini" data-uid="${esc(m.id)}" title="${esc(m.name)}">${avatar(m)}</span>`).join('')}</div>` : ''}`;
+  });
+}
+
+// Voice controls: big buttons, and the sliders of the voice settings sheet.
+function controlsSection(st) {
+  const a = document.activeElement;
+  if (a && app.contains(a) && a.type === 'range') return;     // dragging: keep the slider
+  const v = st.voice || {};
+  const ch = v.channel;
+  const s = v.settings || {};
+  const me = selfFlags(st);
+  const ping = v.connection && v.connection.ping;
+  const armed = ui.armLeave > Date.now();
+  const wide = innerWidth > innerHeight * 1.7 && innerWidth > 520;
+  const sliders = props.ctlSliders !== false && (wide ? innerHeight > 110 : innerHeight > 230);
+  const sig = JSON.stringify([ch && ch.id, ch && ch.name, me, s.inputVolume, s.outputVolume, s.noiseSuppression, v.locked, armed, props.showPing !== false && ping, sliders, wide, props.showTimer, innerWidth, innerHeight]);
+  section('controls', sig, () => {
+    const btn = (act, on, ic, label, cls = '') => `<button class="big ${on ? 'active' : ''} ${cls}" data-act="${act}" ${v.locked ? 'disabled' : ''}>${icon(ic)}<span>${label}</span></button>`;
+    return `<div class="ctl ${wide ? 'wide' : ''}">
+      <div class="ctl-head"><span class="dot ${ch ? 'on' : ''}"></span><b>${ch ? esc(ch.name) : 'Not in a call'}</b>
+        ${ch && v.joinedAt && props.showTimer !== false ? `<span class="timer" data-since="${v.joinedAt}">${dur(Date.now() - v.joinedAt)}</span>` : ''}
+        <span class="spacer"></span>
+        ${props.showPing !== false && ch && ping != null ? `<span class="chip ${ping < 80 ? 'good' : ping > 180 ? 'bad' : ''}">${icon('wifi')}${esc(ping)} ms</span>` : ''}</div>
+      ${v.locked ? `<div class="lockmsg">${icon('lock')}Another app controls voice settings right now.</div>` : ''}
+      <div class="ctl-body">
+        <div class="ctl-btns">
+          ${btn('mute', me.mute, me.mute ? 'micOff' : 'mic', me.mute ? 'Unmute' : 'Mute')}
+          ${btn('deaf', me.deaf, me.deaf ? 'headOff' : 'head', me.deaf ? 'Undeafen' : 'Deafen')}
+          ${ch ? `<button class="big end ${armed ? 'arm' : ''}" data-act="leave">${icon('hang')}<span>${armed ? 'Tap again' : 'Leave'}</span></button>` : ''}
+        </div>
+        ${sliders ? `<div class="ctl-sl">
+          <div class="row"><label>${icon('mic')}Mic</label><input type="range" min="0" max="100" step="1" value="${s.inputVolume ?? 100}" data-k="inVol" ${v.locked ? 'disabled' : ''}><span class="val">${s.inputVolume ?? '–'}%</span></div>
+          <div class="row"><label>${icon('volume')}Output</label><input type="range" min="0" max="200" step="1" value="${s.outputVolume ?? 100}" data-k="outVol" ${v.locked ? 'disabled' : ''}><span class="val">${s.outputVolume ?? '–'}%</span></div>
+          <div class="row"><label>${icon('sliders')}Noise suppression</label><button class="tog ${s.noiseSuppression ? 'on' : ''}" data-act="noise" data-a="${attr({ on: !s.noiseSuppression })}"></button>
+            <span class="spacer"></span><button class="iconbtn" data-act="voiceSheet" title="Devices and more">${icon('gear')}</button></div>
+        </div>` : ''}
+      </div></div>`;
+  });
+}
+
+// Quick join: voice channels as tiles with who is inside.
+function joinSection(st) {
+  const guilds = st.guilds || [];
+  const v = st.voice || {};
+  const cur = v.channel && v.channel.id;
+  if (!ui.rail || ui.rail === 'inbox') ui.rail = (v.channel && v.channel.guildId) || (ui.favs.some((f) => f.kind === 'voice') ? 'fav' : (guilds[0] && guilds[0].id)) || 'fav';
+  const sel = ui.rail;
+  const data = ui.chan[sel];
+  if (sel !== 'fav' && !data) setTimeout(() => loadChannels(sel), 0);
+  const list = sel === 'fav'
+    ? ui.favs.filter((f) => f.kind === 'voice').map((f) => ({ id: f.id, name: f.name, kind: 'voice', members: [], guildName: f.guildName }))
+    : ((data && data.list) || []).filter((c) => c.kind === 'voice');
+  const g = guilds.find((x) => x.id === sel);
+  const sig = JSON.stringify([sel, data && data.at, data && data.loading, data && data.error, ui.favs.map((f) => f.id).join(), cur,
+    cur ? v.members.map((m) => m.id).join() : '', guilds.map((x) => x.id).join(), ui.armLeave > Date.now(), innerWidth]);
+  section('join', sig, () => {
+    const armed = ui.armLeave > Date.now();
+    const tile = (c) => {
+      const here = c.id === cur;
+      const who = here ? participants(st) : (c.members || []);
+      const fav = { id: c.id, name: c.name, kind: 'voice', guildId: c.guildId || (g && g.id), guildName: c.guildName || (g && g.name) };
+      return `<button class="jt ${here ? 'on' : ''}" data-act="join" data-a="${attr({ id: c.id })}">
+        <div class="jt-top">${icon('speaker')}<b>${esc(c.name)}</b>
+          <span class="star ${isFav(c.id) ? 'on' : ''}" data-act="star" data-a="${attr(fav)}">${icon(isFav(c.id) ? 'starOn' : 'star')}</span></div>
+        <div class="jt-who">${who.slice(0, 5).map((m) => `<span data-uid="${esc(m.id)}">${avatar(m)}</span>`).join('')}${who.length > 5 ? `<span class="more">+${who.length - 5}</span>` : ''}</div>
+        <div class="jt-foot">${here ? `${icon('check')}You are here` : who.length ? `${who.length} inside · Join` : sel === 'fav' ? 'Join' : 'Empty · Join'}</div></button>`;
+    };
+    return `<div class="pane-head">${icon('speaker')}<span class="grow">${sel === 'fav' ? 'Favourite channels' : esc(g ? g.name : 'Voice channels')}</span>
+        ${data && data.loading ? '<span class="spin"></span>' : ''}
+        ${cur ? `<button class="chipbtn end ${armed ? 'arm' : ''}" data-act="leave">${icon('hang')}${armed ? 'Tap again' : 'Leave'}</button>` : ''}</div>
+      <div class="quick pick">
+        <button class="${sel === 'fav' ? 'on' : ''}" data-act="rail" data-a="${attr({ id: 'fav' })}">${icon('star')}Favourites</button>
+        ${guilds.map((x) => `<button class="${sel === x.id ? 'on' : ''}" data-act="rail" data-a="${attr({ id: x.id })}">${esc(x.name)}</button>`).join('')}</div>
+      <div class="scroll"><div class="jgrid">${list.map(tile).join('')}</div>
+        ${data && data.error ? `<div class="note err">${esc(data.error)}</div>` : ''}
+        ${!list.length && !(data && data.loading) ? `<div class="note">${sel === 'fav' ? 'Star a voice channel (pick a server above) to keep it here.' : 'No voice channels you can see here.'}</div>` : ''}</div>`;
+  });
+}
+
+// Messages: the inbox on its own.
+function inboxSection(st) {
+  const n = st.notifications || { items: [], unread: 0 };
+  const sig = JSON.stringify([n.items.length, n.items[0] && n.items[0].id, n.unread, props.showMessageText, Math.floor(Date.now() / 60000)]);
+  section('inbox', sig, () => `<div class="pane-head">${icon('bell')}<span class="grow">Messages</span>
+      ${n.unread ? `<span class="badge inline">${n.unread > 99 ? '99+' : n.unread} new</span>` : ''}
+      ${n.unread ? `<button class="iconbtn" data-act="markRead" title="Mark as read">${icon('check')}</button>` : ''}
+      ${n.items.length ? `<button class="iconbtn" data-act="clearNotes" title="Clear the list">${icon('x')}</button>` : ''}</div>
+    ${inboxList(st)}`);
+}
+
+// Channel view: favourites and servers to pick a text channel from.
+function chatPickSection(st) {
+  const guilds = st.guilds || [];
+  const sel = ui.pickGuild;
+  const data = sel && ui.chan[sel];
+  if (sel && !data) setTimeout(() => loadChannels(sel), 0);
+  const cur = st.text && st.text.channel && st.text.channel.id;
+  const chans = sel ? ((data && data.list) || []).filter((c) => c.kind !== 'voice') : ui.favs.filter((f) => f.kind !== 'voice');
+  const sig = JSON.stringify([sel, data && data.at, data && data.loading, ui.favs.map((f) => f.id).join(), cur, guilds.map((g) => g.id).join(), innerHeight > 260]);
+  section('chatpick', sig, () => `<div class="quick pick">
+      <button class="${!sel ? 'on' : ''}" data-act="pickGuild" data-a="${attr({ id: null })}">${icon('star')}Favourites</button>
+      ${guilds.map((g) => `<button class="${sel === g.id ? 'on' : ''}" data-act="pickGuild" data-a="${attr({ id: g.id })}">${esc(g.name)}</button>`).join('')}</div>
+    ${innerHeight > 260 || !cur ? `<div class="quick pick chans">${chans.map((c) => `<button class="${cur === c.id ? 'on' : ''}" data-act="text" data-a="${attr({ id: c.id, name: c.name })}">${icon('hash')}${esc(c.name)}</button>`).join('')}
+      ${!chans.length ? `<span class="note" style="padding:.2em .3em">${sel ? (data && data.loading ? 'Loading…' : 'No text channels here.') : 'Pick a server, or star text channels in the Command Center.'}</span>` : ''}</div>` : ''}`);
+}
+
 function setupSection(st, size) {
   const configured = !!(st && st.configured);
   const running = !!(st && st.running);
   const authed = !!(st && st.authenticated);
-  const sig = JSON.stringify([configured, running, authed, st && st.authorizing, st && st.error, size]);
+  const sig = JSON.stringify([configured, running, authed, st && st.authorizing, st && st.error, size, VIEW(), innerWidth, innerHeight]);
+  if (VIEW() === 'status' || (VIEW() !== 'full' && (innerHeight < 230 || innerWidth < 360))) size = 's';
   section('setup', sig, () => {
     const steps = [
       [configured, 'Add your Discord app in EdgeLine', 'EdgeLine › Plugins › Discord Command Center › Set up'],
@@ -521,7 +702,7 @@ function throttled(key, fn) {
   else if (!p.timer) p.timer = setTimeout(run, 90);
 }
 
-sheetEl.addEventListener('input', (e) => {
+document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.type !== 'range') return;
   const v = Number(t.value);
@@ -531,10 +712,10 @@ sheetEl.addEventListener('input', (e) => {
   if (t.dataset.k === 'inVol') throttled('in', () => call('discord.volume', { input: v }).catch(() => {}));
   if (t.dataset.k === 'outVol') throttled('out', () => call('discord.volume', { output: v }).catch(() => {}));
 });
-sheetEl.addEventListener('change', (e) => {
+document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.k === 'device') call('discord.device', { side: t.dataset.side, id: t.value }).catch(() => {});
-  if (t.type === 'range') setTimeout(drawSheet, 300);
+  if (t.type === 'range') { setTimeout(drawSheet, 300); setTimeout(() => { if (document.activeElement === t) t.blur(); render(); }, 400); }
 });
 sheetEl.addEventListener('click', (e) => { if (e.target === sheetEl) closeSheet(); });
 
@@ -582,13 +763,21 @@ function onAct(act, a, el) {
       ui.chatView = 'channel';
       if (sizeClass().size === 'm') ui.tab = 'chat';
       if (sizeClass().size === 'v') ui.lowerTab = 'chat';
-      if (isDemo()) { render(); return; }
+      if (isDemo()) {
+        const ch = Object.values(window.DEMO_CHANNELS).flat().find((c) => c.id === a.id);
+        if (ch) st.text.channel = { id: ch.id, name: ch.name, guildName: st.text.channel ? st.text.channel.guildName : '' };
+        render();
+        return;
+      }
       call('discord.read', { channelId: a.id }).catch(() => {});
       break;
     }
     case 'openText': call('discord.open', { channelId: a.ch }).then(() => toast('Opened in Discord')).catch(() => {}); break;
     case 'openNote': if (a.ch) call('discord.open', { channelId: a.ch }).then(() => toast('Opened in Discord')).catch(() => {}); break;
     case 'star': toggleFav(a); break;
+    case 'markRead': call('discord.notifications.read').catch(() => {}); break;
+    case 'clearNotes': call('discord.notifications.clear').catch(() => {}); break;
+    case 'pickGuild': ui.pickGuild = a.id || null; if (a.id) loadChannels(a.id); render(); break;
     case 'user': openSheet('user', a.id); break;
     case 'voiceSheet': openSheet('voice'); break;
     case 'close': closeSheet(); break;
@@ -653,6 +842,19 @@ function draw() {
   const st = S();
   const { size, setup } = shell();
   if (setup) { setupSection(st, size); return; }
+  const view = VIEW();
+  if (view !== 'full') {
+    if (view === 'voice') stageSection(st);
+    else if (view === 'speaker') spotSection(st);
+    else if (view === 'controls') controlsSection(st);
+    else if (view === 'channels') joinSection(st);
+    else if (view === 'messages') inboxSection(st);
+    else if (view === 'chat') { chatPickSection(st); chatSection(st); }
+    else if (view === 'status') miniSection(st);
+    applySpeaking(st);
+    if (ui.sheet) drawSheet();
+    return;
+  }
   if (size === 's') miniSection(st);
   else {
     topSection(st, size);
@@ -667,6 +869,7 @@ function draw() {
 
 setInterval(() => {
   for (const t of app.querySelectorAll('.timer[data-since]')) t.textContent = dur(Date.now() - Number(t.dataset.since));
+  if (VIEW() === 'speaker' && app.querySelector('.spot-p.past')) render();
   // Voice occupancy of the listed server goes stale; refresh it now and then.
   const sel = ui.rail;
   if (sel && ui.chan[sel] && Date.now() - ui.chan[sel].at > 20000 && app.querySelector('[data-sec="nav"]') && edgeline.visible() !== false) loadChannels(sel, true);
@@ -678,6 +881,7 @@ setInterval(() => {
   const ids = demo.voice.members.filter((m) => !m.mute && !m.isMe).map((m) => m.id);
   demo.speaking = ids.filter(() => Math.random() < 0.35);
   applySpeaking(demo);
+  if (VIEW() === 'speaker') render();
 }, 900);
 
 addEventListener('resize', () => { layoutKey = ''; render(); });
@@ -694,6 +898,7 @@ edgeline.ready(async () => {
     if (before && d && before.authenticated === d.authenticated && JSON.stringify({ ...before, speaking: 0, at: 0, voice: { ...before.voice, members: before.voice.members.map((m) => ({ ...m, speaking: 0 })) } })
       === JSON.stringify({ ...d, speaking: 0, at: 0, voice: { ...d.voice, members: d.voice.members.map((m) => ({ ...m, speaking: 0 })) } })) {
       applySpeaking(d);
+      if (VIEW() === 'speaker') render();
       return;
     }
     render();

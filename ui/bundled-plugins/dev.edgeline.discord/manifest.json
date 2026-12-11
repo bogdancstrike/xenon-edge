@@ -1,11 +1,11 @@
 {
   "id": "dev.edgeline.discord",
   "name": "Discord Command Center",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": "1",
   "author": "EdgeLine",
   "license": "GPL-3.0-or-later",
-  "description": "Your Discord call, servers and messages on the panel: who is talking, mute and deafen, per-person volume, one-tap join and leave, favourite channels, a live channel view and message pop-ups. Talks to the Discord app on this computer through its local RPC. Not affiliated with Discord.",
+  "description": "Your Discord call, servers and messages on the panel: who is talking, mute and deafen, per-person volume, one-tap join and leave, favourite channels, a live channel view and message pop-ups. Eight widgets: the Command Center and seven smaller ones (voice call, now speaking, voice controls, quick join, messages, channel view, call status). Talks to the Discord app on this computer through its local RPC. Not affiliated with Discord.",
   "category": "social",
   "entry": "index.html",
   "icon": "icon.svg",
@@ -219,6 +219,27 @@
       "default": "#23a55a"
     },
     {
+      "key": "showBar",
+      "label": "Mute, deafen and leave under the people",
+      "type": "bool",
+      "group": "Call",
+      "default": false
+    },
+    {
+      "key": "spotStrip",
+      "label": "Everyone in the call along the bottom",
+      "type": "bool",
+      "group": "Call",
+      "default": true
+    },
+    {
+      "key": "ctlSliders",
+      "label": "Volume sliders and noise suppression",
+      "type": "bool",
+      "group": "Call",
+      "default": true
+    },
+    {
       "key": "showTimer",
       "label": "Call timer",
       "type": "bool",
@@ -310,6 +331,239 @@
     {
       "type": "storage",
       "reason": "To remember your favourite channels"
+    }
+  ],
+  "widgets": [
+    {
+      "id": "voice",
+      "name": "Discord · Voice call",
+      "icon": "fa-solid fa-users",
+      "description": "Everyone in your voice channel, with speaking rings and mute and deafen badges. Tap a person for their volume.",
+      "size": {
+        "min": [
+          3,
+          2
+        ],
+        "def": [
+          6,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "gradA",
+        "gradB",
+        "surface",
+        "textSize",
+        "avatarShape",
+        "speakColor",
+        "cardStyle",
+        "showTimer",
+        "showBar",
+        "confirmLeave",
+        "demo"
+      ]
+    },
+    {
+      "id": "speaker",
+      "name": "Discord · Now speaking",
+      "icon": "fa-solid fa-microphone-lines",
+      "description": "A spotlight on whoever is talking right now, big enough to read across the room; the last speaker when it is quiet.",
+      "size": {
+        "min": [
+          3,
+          2
+        ],
+        "def": [
+          5,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "gradA",
+        "gradB",
+        "surface",
+        "textSize",
+        "avatarShape",
+        "speakColor",
+        "spotStrip",
+        "showTimer",
+        "demo"
+      ]
+    },
+    {
+      "id": "controls",
+      "name": "Discord · Voice controls",
+      "icon": "fa-solid fa-sliders",
+      "description": "Big mute, deafen and leave buttons, microphone and output volume, noise suppression and your ping.",
+      "size": {
+        "min": [
+          3,
+          1
+        ],
+        "def": [
+          6,
+          2
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "gradA",
+        "gradB",
+        "surface",
+        "textSize",
+        "ctlSliders",
+        "showPing",
+        "confirmLeave",
+        "demo"
+      ]
+    },
+    {
+      "id": "channels",
+      "name": "Discord · Quick join",
+      "icon": "fa-solid fa-door-open",
+      "description": "Voice channels as big tiles with who is inside; tap one to join, star the ones you use most.",
+      "size": {
+        "min": [
+          4,
+          2
+        ],
+        "def": [
+          8,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "gradA",
+        "gradB",
+        "surface",
+        "textSize",
+        "avatarShape",
+        "speakColor",
+        "confirmLeave",
+        "demo"
+      ]
+    },
+    {
+      "id": "messages",
+      "name": "Discord · Messages",
+      "icon": "fa-solid fa-bell",
+      "description": "Mentions and direct messages Discord notifies you about; tap one to open it in Discord.",
+      "size": {
+        "min": [
+          3,
+          2
+        ],
+        "def": [
+          5,
+          3
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "gradA",
+        "gradB",
+        "surface",
+        "textSize",
+        "avatarShape",
+        "speakColor",
+        "popups",
+        "popupSeconds",
+        "showMessageText",
+        "demo"
+      ]
+    },
+    {
+      "id": "chat",
+      "name": "Discord · Channel view",
+      "icon": "fa-solid fa-hashtag",
+      "description": "A text channel, live, with your favourite channels and servers to switch between.",
+      "size": {
+        "min": [
+          4,
+          2
+        ],
+        "def": [
+          7,
+          4
+        ],
+        "max": [
+          16,
+          6
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "gradA",
+        "gradB",
+        "surface",
+        "textSize",
+        "avatarShape",
+        "speakColor",
+        "showMessageText",
+        "demo"
+      ]
+    },
+    {
+      "id": "status",
+      "name": "Discord · Call status",
+      "icon": "fa-solid fa-phone",
+      "description": "A slim bar: the channel you are in, the people, the call time, mute, deafen and hang up.",
+      "size": {
+        "min": [
+          3,
+          1
+        ],
+        "def": [
+          5,
+          1
+        ],
+        "max": [
+          16,
+          2
+        ]
+      },
+      "props": [
+        "theme",
+        "accent",
+        "gradA",
+        "gradB",
+        "surface",
+        "textSize",
+        "avatarShape",
+        "speakColor",
+        "showTimer",
+        "confirmLeave",
+        "demo"
+      ]
     }
   ]
 }

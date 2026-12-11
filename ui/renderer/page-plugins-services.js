@@ -238,7 +238,7 @@
 
   window.ServiceSetup = {
     statusFor(pluginId) {
-      switch (String(pluginId || '').replace(/^plugin:/, '')) {
+      switch (String(pluginId || '').replace(/^plugin:/, '').replace(/#.*$/, '')) {
         case 'dev.edgeline.spotify': return statusOf('spotify', true);
         case 'dev.edgeline.slack': return statusOf('slack', false);
         case 'dev.edgeline.ytmusic': return statusOf('youtube', true);
@@ -247,7 +247,7 @@
       }
     },
     cardFor(pluginId) {
-      switch (String(pluginId || '').replace(/^plugin:/, '')) {
+      switch (String(pluginId || '').replace(/^plugin:/, '').replace(/#.*$/, '')) {
         case 'dev.edgeline.spotify': return spotifyCard();
         case 'dev.edgeline.slack': return slackCard();
         case 'dev.edgeline.ytmusic': return youtubeCard();

@@ -703,9 +703,12 @@
     { id: 'streaming', name: 'Streaming', skin: 'neon', desc: 'Stream timer, upload, encoder load, chat and music.', tiles: [
       T('stopwatch', 0, 0, 4, 3), T('net-graph', 4, 0, 6, 3), T('plugin:dev.edgeline.discord', 10, 0, 6, 6),
       T('cpu', 0, 3, 4, 3), T('gpu', 4, 3, 3, 3), T('now-playing', 7, 3, 3, 3)] },
-    { id: 'discord-focus', name: 'Discord Focus', skin: 'night', desc: 'Voice channel front and centre.', tiles: [
-      T('plugin:dev.edgeline.discord', 0, 0, 12, 6, { priority: 'call' }),
-      T('notifications', 12, 0, 4, 6)] },
+    { id: 'discord-focus', name: 'Discord Focus', skin: 'night', desc: 'The call big, who is talking, your controls, quick join and your messages.', tiles: [
+      T('plugin:dev.edgeline.discord#voice', 0, 0, 7, 4),
+      T('plugin:dev.edgeline.discord#speaker', 7, 0, 4, 4, { spotStrip: false }),
+      T('plugin:dev.edgeline.discord#messages', 11, 0, 5, 4),
+      T('plugin:dev.edgeline.discord#controls', 0, 4, 7, 2, { ctlSliders: true }),
+      T('plugin:dev.edgeline.discord#channels', 7, 4, 9, 2)] },
     { id: 'fun-games', name: 'Fun & Games', skin: 'neon', desc: 'Dice, a coin, the magic 8-ball, a scoreboard and a joke.', tiles: [
       T('dice', 0, 0, 4, 3, { count: 2 }), T('coin-flip', 4, 0, 3, 3), T('magic-8', 7, 0, 3, 3), T('random-pick', 10, 0, 6, 3),
       T('scoreboard', 0, 3, 6, 3), T('counter', 6, 3, 3, 3), T('dad-joke', 9, 3, 7, 3)] },
@@ -934,7 +937,7 @@
       ...(tpl.bg ? { bg: { speed: 1, dim: 0, ...tpl.bg } } : {}),
       ...(tpl.look ? { look: { ...tpl.look } } : {}),
       ...(tpl.layout === 'canvas' ? { layout: 'canvas', grid: { cols: W.CANVAS.cols, rows: W.CANVAS.rows } } : { grid: { cols: 16, rows: 6 } }),
-      tiles: tpl.tiles.map((t, i) => ({ id: `${t.plugin.replace(/^plugin:(?:[a-z0-9-]+\.)*/, '').slice(0, 26)}-${i + 1}`, plugin: t.plugin, x: t.x, y: t.y, w: t.w, h: t.h,
+      tiles: tpl.tiles.map((t, i) => ({ id: `${t.plugin.replace(/^plugin:(?:[a-z0-9-]+\.)*/, '').replace('#', '-').slice(0, 26)}-${i + 1}`, plugin: t.plugin, x: t.x, y: t.y, w: t.w, h: t.h,
         props: JSON.parse(JSON.stringify(t.props || {})) })),
     };
   };
