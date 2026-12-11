@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 270+ widgets and 54 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 280+ widgets and 54 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -94,7 +94,8 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-- **276 widgets in 13 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
+- **281 widgets in 13 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
+  - *Calendars (ICS, webcal, GNOME/Evolution; no sign-in):* the next meeting as a countdown with a Join button for Meet, Zoom, Teams and Webex that pulses as it nears and flashes when it starts, an agenda grouped by day in each calendar's colour, today as a timeline of blocks, the week ahead, and free time with the next focus block. Recurring events, time zones and moved or cancelled meetings are handled; events never leave the machine.
   - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
   - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, and gauges, graphs and big numbers for any reading.
   - *Media & controls:* now playing, a track card with a spinning record, synced lyrics, internet radio, podcasts, sleep sounds, an album poster, recently played, every player at once, a waveform, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
@@ -508,7 +509,7 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 276 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
+| Dashboard: grid and canvas editor, 281 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
 | Media library: photo, GIF, video and slideshow wallpapers | ✅ done |
 | iCUE parity (M7): tile pictures and glass, style strip, sensor and clock-face galleries, slideshow, video, web and YouTube tiles, four new widget categories | 🚧 in progress ([plan](docs/ICUE-RESEARCH.md)) |
 | Time Tracker: time per app category, Companion shell extension | ✅ done |
