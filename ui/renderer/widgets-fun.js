@@ -599,7 +599,9 @@
         const ev = f.events[st.i % Math.max(1, f.events.length)];
         if (!ev) return none(c, 'nothing today');
         add(c, head('ON THIS DAY', String(ev.year)));
-        add(c, h('div', 'txt', ev.text));
+        const txt = h('div', 'txt', ev.text);
+        W.kit.fitText(txt, ev.text, tile, { minusH: 30, fill: 0.6, max: 90, share: 0.92 });
+        add(c, txt);
         c.setAttribute('role', 'button');
         c.addEventListener('click', () => { st.i += 1; rerender(); });
         return c;

@@ -1746,3 +1746,12 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
 .w-stopwatch .big, .w-timer .big { font-size: clamp(22px, min(46cqh, 16cqw), 260px); }
 .w-timer .pill, .w-stopwatch .pill { font-size: clamp(13px, min(8cqh, 3cqw), 32px); padding: .4em .9em; }
 @container (max-height: 130px) { .w-unix .iso { display: none; } }
+/* On this day: the event measured to fill the tile. */
+.w-otd .txt.fit-text { display: block; align-content: center; -webkit-line-clamp: unset; }
+/* Water: glasses grow with the tile. */
+.w-water .glasses i { width: min(30cqh, 8.5cqw); border-width: max(2px, .4cqh); }
+.w-water .btns .pill { font-size: clamp(13px, min(8cqh, 3cqw), 30px); padding: .35em 1em; }
+/* Volume strip: icon, slider and value sized from the tile. */
+.w-volume .ds-vol { font-size: clamp(14px, min(30cqh, 4cqw), 56px); }
+.w-volume .ds-vol .slider { height: clamp(10px, 14cqh, 34px); }
+.w-volume .ds-vol .slider .knob { width: clamp(14px, 22cqh, 50px); }

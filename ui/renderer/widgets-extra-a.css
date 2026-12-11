@@ -493,3 +493,11 @@
 /* Grow with the tile (large sizes). */
 .w-reaction-time .xa-hint, .w-reaction-time .xa-foot { font-size: clamp(12px, min(7cqh, 2.4cqw), 28px); }
 .w-reaction-time .xa-msg { font-size: clamp(18px, min(20cqh, 8cqw), 120px); }
+/* Contacts and display sliders grow with large tiles. */
+.w-contact-card .xa-av { max-height: none; font-size: clamp(12px, min(9cqh, 3cqw), 44px); }
+.w-contact-card .xa-name { font-size: clamp(12px, min(11cqh, 3.6cqw), 52px); }
+.w-contact-card .xa-txt > :not(.xa-name) { font-size: clamp(12px, min(7cqh, 2.4cqw), 32px); }
+.w-display-sliders .xa-srow { max-height: none; }
+.w-display-sliders .xa-lab { font-size: clamp(12px, min(14cqh, 3cqw), 44px); }
+.w-display-sliders .xa-srow .slider { height: clamp(10px, 10cqh, 34px); }
+.w-display-sliders .xa-srow .slider .knob { width: clamp(14px, 16cqh, 52px); }
