@@ -98,7 +98,8 @@ const DOCS = [
       ['p', 'The panel shows one page at a time; you can have up to 32. The strip at the top of the Dashboard page shows them all as live thumbnails. The page marked LIVE is the one on the panel.'],
       ['dl', [
         ['Edit a page', 'Click its thumbnail. Editing does not change what the panel shows, so you can rework a page in peace.'],
-        ['Deploy it', 'Show on panel (or double-click the thumbnail) makes it the panel’s page. To flip pages by touch, bind a swipe to “next dashboard page” under Touch → Gestures; on Home, Next page and the page buttons do the same.'],
+        ['Deploy it', 'Show on panel (or double-click the thumbnail) makes it the panel’s page. On the panel, swipe sideways with two fingers to flip through the running profile’s pages (fingers moving left show the next one); dots at the bottom show where you are. The tray menu’s Page submenu, Home’s Next page, Page Up / Page Down here and `edgeline pages next|prev|set <id>` do the same.'],
+        ['Input lock', 'Stops the desktop mouse from pressing anything on the panel while the dashboard is up, so a pointer that drifts onto the Edge cannot change a page or press a button. Touch keeps working. Turn it on for every page in Settings → Dashboard on the panel, or per page in the editor (Default / On / Off). The pointer can still move onto the panel; keeping it out entirely needs the GNOME companion, which is not built yet.'],
         ['New page', 'The “New page” card opens the gallery: 23 ready-made pages, a blank grid or a blank canvas. Grid pages: Command Center, Morning Brief, Productivity, Planner, System Monitor, Developer, Coding & AI, Gaming, Streaming, Discord Focus, Fun & Games, Media & Music, Wellbeing, Space, Macro Deck, Minimal Clock, Ambient and Night. Canvas pages (marked Canvas): Glass Cockpit, Poster, Studio, Zen and Dock, with see-through tiles over a colour background. A template is copied, so change anything.'],
         ['Rename, reorder, copy, delete', 'Name field under the preview; the arrows, copy and bin buttons next to Show on panel. Delete asks for a second click, and the last page cannot be deleted.'],
         ['Flip while editing', 'Page Up / Page Down.'],
@@ -445,6 +446,7 @@ const DOCS = [
         ['Dim when idle', 'Darkens the dashboard (to the level you choose) after some minutes without a touch or a mouse move over it. A touch wakes it. This dims the picture, not the backlight: use Auto brightness on the Picture page for that.'],
         ['Night dimming', 'Darker between two times you choose (for example 22:00 to 07:00).'],
         ['Burn-in protection', 'Moves the whole dashboard by a pixel or two every three minutes.'],
+        ['Input lock', 'The mouse cannot press anything on the panel in dashboard mode; touch still works. Pages can override it in the editor.'],
         ['Hide the mouse pointer', 'Over the dashboard only.'],
         ['Tap sound', 'A soft click for every finger on the panel, at a volume you set.'],
       ]],

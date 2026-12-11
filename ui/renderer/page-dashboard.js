@@ -843,7 +843,24 @@ function edPageSettings() {
         el('select', { class: 'input', onchange: (e) => setGrid('cols', Number(e.target.value)) },
           ...range(4, 16).map((n) => el('option', { value: n, selected: n === page.grid.cols || null }, `${n} columns`))),
         el('select', { class: 'input', onchange: (e) => setGrid('rows', Number(e.target.value)) },
-          ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))))));
+          ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))))),
+    edInputLockField(page));
+}
+
+// Input lock for this page: follow the global setting, or force it on or off.
+function edInputLockField(page) {
+  const globalOn = !!(ed.doc && ed.doc.defaults && ed.doc.defaults.inputLock === true);
+  const cur = typeof page.inputLock === 'boolean' ? (page.inputLock ? 'on' : 'off') : 'default';
+  const set = (v) => edMutPage((p) => { p.inputLock = v === 'default' ? null : v === 'on'; });
+  const btn = (v, label, title) => el('button', { class: `seg-btn${cur === v ? ' on' : ''}`, title, onclick: () => set(v) }, label);
+  const effective = EW.inputLockFor(ed.doc, page);
+  return el('div', { class: 'ed-field' }, el('span', {}, 'Input lock'),
+    el('div', { class: 'ed-inline' },
+      el('div', { class: 'seg' },
+        btn('default', `Default (${globalOn ? 'on' : 'off'})`, 'Use the setting from Settings → Dashboard on the panel'),
+        btn('on', 'On', 'The mouse cannot press anything on this page; touch still works'),
+        btn('off', 'Off', 'The mouse works on this page')),
+      el('span', { class: 'ed-dim' }, effective ? 'mouse clicks ignored on the panel' : 'mouse works on the panel')));
 }
 
 // ------------------------------------------------------------------ palette

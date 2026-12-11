@@ -237,6 +237,27 @@ function startupCard() {
       { note: prefs().closeAction === 'quit' ? 'Closing the window quits Xenon-Edge and takes the dashboard off the panel.' : 'Closing hides the window; the dashboard and the agent keep running.', last: true }));
 }
 
+// The global input lock lives in the pages document (defaults.inputLock), so
+// the panel and every page see the same value.
+const lockUi = { on: null, loading: false };
+function inputLockToggle() {
+  if (lockUi.on === null && !lockUi.loading) {
+    lockUi.loading = true;
+    api.call('pages.get').then((d) => { lockUi.on = !!(d.defaults && d.defaults.inputLock); lockUi.loading = false; render(); })
+      .catch(() => { lockUi.loading = false; });
+  }
+  return toggle(!!lockUi.on, async () => {
+    for (let tries = 0; tries < 3; tries++) {
+      const d = await api.call('pages.get');
+      const rev = d.rev; delete d.rev;
+      d.defaults = { ...(d.defaults || {}), inputLock: !lockUi.on };
+      try { await api.call('pages.set', { doc: d, baseRev: rev }); lockUi.on = d.defaults.inputLock; break; }
+      catch (err) { if (!/conflict/.test(err.message)) { lockUi.error = err.message; break; } }
+    }
+    render();
+  });
+}
+
 function panelCard() {
   const p = prefs();
   return setCard('fa-solid fa-display', 'Dashboard on the panel', 'applies live',
@@ -249,6 +270,10 @@ function panelCard() {
     p.nightDim ? settingRow('Night hours', el('div', { style: 'display:flex;align-items:center;gap:8px' }, prefTime('nightFrom'), 'to', prefTime('nightTo'))) : null,
     p.nightDim ? settingRow('Night brightness', prefSlider('nightLevel', 5, 90, 5, pctTxt)) : null,
     settingRow('Burn-in protection', prefToggle('pixelShift'), { note: 'Shifts the whole dashboard by a pixel or two every few minutes.' }),
+    settingRow('Input lock', inputLockToggle(), {
+      note: 'In dashboard mode the mouse cannot press anything on the panel; touch still works. Pages can override this in the editor. '
+        + 'The pointer can still move onto the panel (mouse not confined: that needs the GNOME companion), only its clicks are ignored.'
+        + (lockUi.error ? ` Could not save: ${lockUi.error}` : '') }),
     settingRow('Hide the mouse pointer', prefToggle('hideCursor'), { note: 'Over the dashboard only.' }),
     settingRow('Tap sound', prefToggle('tapSound'), { note: 'A soft click on every tap on the panel.', last: !p.tapSound }),
     p.tapSound ? settingRow('Tap volume', prefSlider('tapVolume', 0, 100, 5, pctTxt), { last: true }) : null);

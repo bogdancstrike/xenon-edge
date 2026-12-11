@@ -126,6 +126,48 @@ function setTileProps(tile, patch) {
   apply().catch(() => apply().catch(() => {}));
 }
 
+// Input lock (M2): in Theme mode the panel can ignore the desktop mouse, so a
+// pointer drifting onto the Edge cannot press anything. Touch still works:
+// its clicks are synthetic (not isTrusted), and touch on plugin frames is
+// injected while body.injecting is set. Without the GNOME companion the
+// pointer is not kept out, only its clicks are dropped.
+function applyInputLock() {
+  if (PREVIEW) return;
+  const page = (pagesDoc.pages || []).find((p) => p.id === pagesDoc.active);
+  document.body.classList.toggle('input-locked', !!(W.inputLockFor && W.inputLockFor(pagesDoc, page)));
+}
+if (!PREVIEW) {
+  const swallow = (e) => {
+    if (!e.isTrusted || !document.body.classList.contains('input-locked') || document.body.classList.contains('injecting')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu', 'wheel'])
+    window.addEventListener(t, swallow, { capture: true, passive: false });
+}
+
+// Page dots: a moment's reminder of where this page sits in the running
+// profile, after any page change (swipe, menu, hotkey, rotation).
+let dotsTimer = null;
+function showPageDots() {
+  if (PREVIEW) return;
+  const ids = W.runningPages ? W.runningPages(pagesDoc) : (pagesDoc.pages || []).map((p) => p.id);
+  if (ids.length < 2) return;
+  let box = document.getElementById('pageDots');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'pageDots';
+    document.body.append(box);
+  }
+  const names = new Map((pagesDoc.pages || []).map((p) => [p.id, p.name]));
+  box.replaceChildren(
+    ...ids.map((id) => { const d = document.createElement('i'); if (id === pagesDoc.active) d.className = 'on'; return d; }),
+    Object.assign(document.createElement('span'), { textContent: names.get(pagesDoc.active) || '' }));
+  box.classList.add('show');
+  clearTimeout(dotsTimer);
+  dotsTimer = setTimeout(() => box.classList.remove('show'), 1600);
+}
+
 function act(kind, payload, tile) {
   if (PREVIEW) return Promise.resolve({ ok: true, preview: true });
   const call = (m, p) => api.call(m, p).catch(() => {});
@@ -246,6 +288,7 @@ async function start() {
     lastNeeds = '';
   } catch { /* the status handler will retry on reconnect */ }
   render();
+  applyInputLock();
 }
 
 if (PREVIEW) {
@@ -282,9 +325,12 @@ if (PREVIEW) {
       PF.push({ sensors });
       render();
     } else if (msg.event === 'pages') {
+      const was = pagesDoc && pagesDoc.active;
       pagesDoc = msg.data;
       PF.push({ pages: pagesDoc });
       render();
+      applyInputLock();
+      if (was && pagesDoc.active !== was) showPageDots();
     } else if (msg.event === 'ddc') {
       ddc = msg.data;
       PF.push({ ddc });

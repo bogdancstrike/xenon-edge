@@ -917,3 +917,21 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .w-dice .die { box-sizing: border-box; flex: none; }
 .w-water .glasses { flex-wrap: nowrap; } .w-water .glasses i { width: min(14cqh, 8.5cqw); flex: 0 1 auto; min-width: 4px; }
 .w-water .glasses { align-items: center; }
+
+/* Page dots after a page change (M2 4.3) */
+#pageDots {
+  position: fixed; left: 50%; bottom: 3.5vh; z-index: 900;
+  display: flex; align-items: center; gap: 1.1vh; padding: 1.2vh 2.2vh;
+  border-radius: 99px; background: rgba(10, 12, 18, .72); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 6px 24px rgba(0, 0, 0, .4);
+  transform: translate(-50%, 140%); opacity: 0; pointer-events: none;
+  transition: transform .28s cubic-bezier(.2, .9, .3, 1.2), opacity .2s;
+}
+#pageDots.show { transform: translate(-50%, 0); opacity: 1; }
+#pageDots i { width: 1.3vh; height: 1.3vh; border-radius: 50%; background: rgba(255, 255, 255, .28); transition: all .25s; }
+#pageDots i.on { width: 3.6vh; border-radius: 99px; background: var(--accent, #FF5B1E); }
+#pageDots span { margin-left: .8vh; font: 600 2.4vh/1 system-ui, sans-serif; color: #E8EAED; letter-spacing: .02em; }
+body.reduce-motion #pageDots { transition: opacity .2s; }
+
+/* Input lock: plugin frames take no mouse; touch injection lifts it briefly. */
+body.input-locked:not(.injecting) .pf-frame { pointer-events: none; }

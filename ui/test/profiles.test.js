@@ -32,4 +32,11 @@ assert.strictEqual(W.profileId('My Profile!', ['my-profile']), 'my-profile-2');
 const full = { version: 1, pages: Array.from({ length: 31 }, (_, i) => page(`p${i}`)) };
 W.addPresetProfiles(full);
 assert.ok(full.pages.length <= 32);
+
+// input lock: the page's own setting wins, else the global default, else off
+assert.strictEqual(W.inputLockFor({}, { inputLock: null }), false);
+assert.strictEqual(W.inputLockFor({ defaults: { inputLock: true } }, { inputLock: null }), true);
+assert.strictEqual(W.inputLockFor({ defaults: { inputLock: true } }, { inputLock: false }), false);
+assert.strictEqual(W.inputLockFor({ defaults: { inputLock: false } }, { inputLock: true }), true);
+assert.strictEqual(W.inputLockFor({ defaults: { inputLock: 'yes' } }, {}), false);
 console.log('profiles: all cases pass');

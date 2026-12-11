@@ -70,6 +70,13 @@
     return list.length ? list : all;
   };
 
+  // Input lock for a page: its own setting when it has one, else the global
+  // default (doc.defaults.inputLock), else off.
+  W.inputLockFor = function inputLockFor(doc, page) {
+    if (page && typeof page.inputLock === 'boolean') return page.inputLock;
+    return !!(doc && doc.defaults && doc.defaults.inputLock === true);
+  };
+
   W.runningProfile = function runningProfile(doc) {
     return (doc.profiles || []).find((p) => p.id === doc.profile && p.enabled !== false) || null;
   };

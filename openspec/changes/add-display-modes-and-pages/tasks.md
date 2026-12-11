@@ -6,22 +6,22 @@
 - [ ] 1.3 Decide the primary back end (portal-only or portal plus companion poll). Record it in ADR-002 as "Validated"
 
 ## 2. Agent: mode controller
-- [ ] 2.1 `ModeController` with the ordered enter and leave sequences. RPCs `mode.get`, `mode.set`, `mode.toggle`; event `mode` (AC-2.1)
+- [x] 2.1 `ModeController` with the ordered enter and leave sequences. RPCs `mode.get`, `mode.set`, `mode.toggle`; event `mode` (AC-2.1) (`mode.get/set/toggle`; the UI opens the stage, the agent grabs touch; a client's mode is released when it disconnects)
 - [ ] 2.2 Persist and restore the startup mode policy
-- [ ] 2.3 Input-lock resolution (global default plus page override) wired to the companion barriers or the stage's ignore-mouse fallback (AC-2.7)
+- [x] 2.3 Input-lock resolution (global default plus page override) wired to the companion barriers or the stage's ignore-mouse fallback (AC-2.7) (fallback only: `defaults.inputLock` + `page.inputLock`, the stage drops trusted mouse input and plugin frames take no pointer while touch still works; barriers wait for the M1b companion)
 
 ## 3. Agent: hotkey engine
 - [ ] 3.1 Pure `HotkeyMachine` (injected clock) with exhaustive script tests: tap, hold, hold plus advance, Esc, timeout, autorepeat (AC-2.1 to AC-2.4)
 - [ ] 3.2 `PortalBackend` (QtDBus): CreateSession, BindShortcuts, Activated and Deactivated
 - [ ] 3.3 `CompanionPollBackend`
 - [ ] 3.4 `X11Backend` (Tier 3)
-- [ ] 3.5 CLI: `edgeline hotkey down|up`, `edgeline mode toggle|theme|desktop`, `edgeline pages menu|next|prev|set <id>`
+- [~] 3.5 CLI: `edgeline hotkey down|up`, `edgeline mode toggle|theme|desktop`, `edgeline pages menu|next|prev|set <id>` (partial: `mode`, `pages list|next|prev|set|menu` done; `hotkey down|up` waits for the agent-side HotkeyMachine)
 - [ ] 3.6 Settings: combo recorder, threshold slider, ring delay, back-end status line, GNOME conflict detection and rebind (AC-2.5, AC-2.6)
 
 ## 4. Pages
 - [x] 4.1 JSON Schema `pages.schema.json`. `Pages` store with atomic writes. RPCs `pages.list/get/set/activate/create/delete/reorder`; event `pages` (done as `pages.get/set/activate` + `pages` event; create/delete/reorder go through `pages.set` with `baseRev` conflict detection; `layout: grid|canvas` added)
 - [x] 4.2 Migration from `panel-prefs.json` (AC-2.8) (from `panel.json`: theme, page, hidden tiles)
-- [ ] 4.3 Two-finger horizontal swipe changes page. Page dots overlay (partial: any gesture can be bound to dashboard-page-next/previous; no default binding or dots yet)
+- [x] 4.3 Two-finger horizontal swipe changes page. Page dots overlay (partial: any gesture can be bound to dashboard-page-next/previous; no default binding or dots yet) (`stageTwoFingerSwipe` in stage-touch.js with tests; dots on every page change; tested on the virtual panel)
 
 ## 5. Stage
 - [ ] 5.1 Stage window (Xwayland ozone, class `edgeline-stage`), placement through the companion or Electron bounds
@@ -32,18 +32,18 @@
 - [ ] 5.6 Hold-progress ring overlay
 
 ## 6. Control window
-- [ ] 6.1 Themes/Pages tab: **Theme mode / Desktop mode toggle**, input-lock toggle (global and per page) with its effective-state text, page list with add, rename, reorder and delete, and a skin per page (AC-2.12)
-- [ ] 6.2 Tray: "Theme mode" switch and "Page" submenu
+- [x] 6.1 Themes/Pages tab: **Theme mode / Desktop mode toggle**, input-lock toggle (global and per page) with its effective-state text, page list with add, rename, reorder and delete, and a skin per page (AC-2.12) (Dashboard page: mode switch, page strip, editor page settings with skin and input lock; global lock in Settings)
+- [x] 6.2 Tray: "Theme mode" switch and "Page" submenu ("Dashboard on panel" switch and a Page submenu of the running profile)
 
 ## 7. Verification
 - [ ] 7.1 Playwright: picker flows driven through `edgeline hotkey down/up` with a fake clock
 - [ ] 7.2 Hardware sign-off on Ubuntu 26.04: AC-2.1 to AC-2.12
 
 ## Page templates and personal pages (owner request, 2026-12-10)
-- [ ] T.1 Template format (a `pages.schema.json` page plus name, description, thumbnail) and a bundled `templates/` directory with 12 templates (AC-2.14)
-- [ ] T.2 `pages.addFromTemplate`, `pages.create`, `pages.duplicate`, `pages.rename`, `pages.reorder`, `pages.delete` RPCs (agent is the single writer) (AC-2.13, AC-2.15)
-- [ ] T.3 Gallery in the page picker and in the control window, with live thumbnails; placeholders for plugins that are missing (AC-2.13)
-- [ ] T.4 Personal page settings: skin, grid, input-lock override; tile editing comes with the M3 layout editor (AC-2.15)
+- [x] T.1 Template format (a `pages.schema.json` page plus name, description, thumbnail) and a bundled `templates/` directory with 12 templates (AC-2.14) (23 templates in `renderer/stage.js` `W.TEMPLATES`, 5 of them canvas; thumbnails are live previews; `test/templates.test.js`)
+- [x] T.2 `pages.addFromTemplate`, `pages.create`, `pages.duplicate`, `pages.rename`, `pages.reorder`, `pages.delete` RPCs (agent is the single writer) (AC-2.13, AC-2.15) (all through `pages.set` with `baseRev`: the agent validates and is the single writer)
+- [x] T.3 Gallery in the page picker and in the control window, with live thumbnails; placeholders for plugins that are missing (AC-2.13) (control window gallery with live previews; the panel's page menu draws tile maps)
+- [x] T.4 Personal page settings: skin, grid, input-lock override; tile editing comes with the M3 layout editor (AC-2.15)
 
 ## Profiles and the Alt+` hold (owner request, 2026-12-11)
 - [x] P.1 `profiles` + `profile` in the pages document; agent validation, normalise, `runningPages`; `stepPage` inside the running profile (unit tests) (AC-2.17)

@@ -39,7 +39,7 @@ let trayHintShown = false;
 
 // A small mirror of agent state, kept only so the tray menu can show what is
 // currently true without a round trip every time it is opened.
-const agentState = { touchMode: null, profiles: [], activeProfile: '', blanked: false };
+const agentState = { touchMode: null, profiles: [], activeProfile: '', blanked: false, pages: [], activePage: '' };
 let sock = null;
 let buffer = '';
 let nextId = 1;
@@ -801,9 +801,19 @@ function buildTrayMenu() {
   if (!connected) {
     items.push({ label: 'Agent not running', enabled: false });
   } else {
-    // No touch mode switch here. Touch is parked as coming soon: the Touch
-    // page is greyed out and the panel stays in Ripple only, so the tray must
-    // not offer a way around that.
+    items.push({
+      label: 'Page',
+      enabled: agentState.pages.length > 0,
+      submenu: agentState.pages.length
+        ? agentState.pages.map((pg) => ({
+            label: pg.name,
+            type: 'radio',
+            checked: agentState.activePage === pg.id,
+            click: () => rpc('pages.activate', { id: pg.id }).catch(() => {}),
+          }))
+        : [{ label: 'No pages', enabled: false }],
+    });
+
     items.push({
       label: 'Profile',
       enabled: agentState.profiles.length > 0,
@@ -899,6 +909,10 @@ function noteAgentEvent(msg) {
     refreshProfilesForTray();
     dirty = true;
   }
+  if (msg.event === 'pages' && d.pages) {
+    setTrayPages(d);
+    dirty = true;
+  }
   if (dirty) refreshTray();
 }
 
@@ -913,9 +927,21 @@ async function refreshProfilesForTray() {
   refreshTray();
 }
 
+// The tray's Page submenu: the running profile's pages, in its order (all
+// pages when no profile runs), as the panel's swipe and page menu step them.
+function setTrayPages(doc) {
+  const byId = new Map((doc.pages || []).map((p) => [p.id, p]));
+  const pr = (doc.profiles || []).find((p) => p.id === doc.profile && p.enabled !== false);
+  let ids = pr ? (pr.pages || []).filter((id) => byId.has(id)) : [];
+  if (!ids.length) ids = [...byId.keys()];
+  agentState.pages = ids.map((id) => ({ id, name: byId.get(id).name || id }));
+  agentState.activePage = doc.active || '';
+}
+
 async function primeTrayState() {
   try {
     const all = await rpc('state.all');
+    if (all.pages) setTrayPages(all.pages);
     agentState.touchMode = (all.touch || {}).mode || null;
     const d6 = ((all.ddc || {}).values || {}).d6;
     agentState.blanked = d6 ? d6.value !== 1 : false;

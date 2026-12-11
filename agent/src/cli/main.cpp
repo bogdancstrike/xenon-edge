@@ -11,6 +11,7 @@
 #include "cli/TouchTools.h"
 
 #include <QCoreApplication>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -160,6 +161,7 @@ static void printUsage(std::FILE* out, const char* argv0)
         "  perf [--sample N]   agent loop lag, CPU, memory and spawn count\n"
         "  mode [toggle|dashboard|desktop]\n"
         "                      switch between desktop and dashboard (Alt+` press)\n"
+        "  pages list|next|prev|set <id>   the running profile's pages\n"
         "  pages menu [hide]   the page menu on the panel (Alt+` held)\n"
         "  watch [<event>...]  print pushed events as JSON lines until interrupted\n"
         "\nDirect hardware inspection (no agent needed):\n"
@@ -629,18 +631,65 @@ static int cmdMode(int argc, char** argv)
     return 0;
 }
 
-// `edgeline pages menu [hide]`: the page menu on the panel, as a held Alt+`
-// shows it (for other shortcuts and scripts).
+// `edgeline pages ...`: the panel's pages from scripts and other shortcuts.
+//   list            the running profile's pages, the shown one marked
+//   next | prev     step through them, as a two-finger swipe does
+//   set <id>        show one page
+//   menu [hide]     the page menu on the panel, as a held Alt+` shows it
 static int cmdPages(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
-    if (argc < 3 || std::strcmp(argv[2], "menu") != 0) {
-        std::fprintf(stderr, "usage: %s pages menu [hide]\n", argv[0]);
+    const char* sub = argc >= 3 ? argv[2] : "";
+    const auto usage = [&] {
+        std::fprintf(stderr, "usage: %s pages list | next | prev | set <id> | menu [hide]\n", argv[0]);
         return 64;
+    };
+    xen::RpcClient::Reply rep;
+    if (std::strcmp(sub, "menu") == 0) {
+        const bool hide = argc >= 4 && std::strcmp(argv[3], "hide") == 0;
+        rep = xen::RpcClient::call(QStringLiteral("pages.menu"), QJsonObject{ { QStringLiteral("show"), !hide } });
+    } else if (std::strcmp(sub, "next") == 0 || std::strcmp(sub, "prev") == 0) {
+        rep = xen::RpcClient::call(QStringLiteral("pages.activate"),
+                                   QJsonObject{ { QStringLiteral("step"), std::strcmp(sub, "next") == 0 ? 1 : -1 } });
+    } else if (std::strcmp(sub, "set") == 0 && argc >= 4) {
+        rep = xen::RpcClient::call(QStringLiteral("pages.activate"),
+                                   QJsonObject{ { QStringLiteral("id"), QString::fromLocal8Bit(argv[3]) } });
+    } else if (std::strcmp(sub, "list") == 0) {
+        rep = xen::RpcClient::call(QStringLiteral("pages.get"));
+        if (!rep.ok)
+            return failRpc(rep);
+        const QJsonObject& d = rep.result;
+        const QString active = d.value(QStringLiteral("active")).toString();
+        QHash<QString, QString> names;
+        QStringList all;
+        for (const QJsonValue& v : d.value(QStringLiteral("pages")).toArray()) {
+            const QJsonObject p = v.toObject();
+            names.insert(p.value(QStringLiteral("id")).toString(), p.value(QStringLiteral("name")).toString());
+            all << p.value(QStringLiteral("id")).toString();
+        }
+        QStringList ids;
+        QString profileName;
+        const QString running = d.value(QStringLiteral("profile")).toString();
+        for (const QJsonValue& v : d.value(QStringLiteral("profiles")).toArray()) {
+            const QJsonObject pr = v.toObject();
+            if (pr.value(QStringLiteral("id")).toString() != running || pr.value(QStringLiteral("enabled")) == QJsonValue(false))
+                continue;
+            profileName = pr.value(QStringLiteral("name")).toString();
+            for (const QJsonValue& id : pr.value(QStringLiteral("pages")).toArray())
+                if (names.contains(id.toString()))
+                    ids << id.toString();
+        }
+        if (ids.isEmpty()) {
+            ids = all;
+            profileName.clear();
+        }
+        std::printf("%s\n", profileName.isEmpty() ? "all pages" : qPrintable(QStringLiteral("profile: ") + profileName));
+        for (const QString& id : ids)
+            std::printf("%s %-16s %s\n", id == active ? "*" : " ", qPrintable(id), qPrintable(names.value(id)));
+        return 0;
+    } else {
+        return usage();
     }
-    const bool hide = argc >= 4 && std::strcmp(argv[3], "hide") == 0;
-    const auto rep = xen::RpcClient::call(QStringLiteral("pages.menu"),
-                                          QJsonObject{ { QStringLiteral("show"), !hide } });
     if (!rep.ok)
         return failRpc(rep);
     return 0;

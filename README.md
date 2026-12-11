@@ -127,6 +127,8 @@ More of what the panel can look like:
 - **Profiles** are collections of pages, for example *Everyday*, *Gaming*, *Work*, *Streaming* and *Night* (five come preconfigured). Name them, pick an icon and colour, choose and order their pages, and turn pages on or off.
 - **Alt+`** (press) switches the Edge between your desktop and the dashboard, from anywhere.
 - **Alt+`** (hold) opens a touch menu on the panel to jump to any page of the current profile.
+- **Two-finger swipe** sideways on the panel flips to the next or previous page; dots show where you are. The tray menu has a Page submenu too.
+- **Input lock** (globally or per page) stops the desktop mouse from pressing anything on the panel while touch keeps working.
 
 <img src="docs/screenshots/control-profiles.png" alt="Profiles page" width="100%">
 
@@ -295,6 +297,7 @@ edgeline status                  # panel, DDC and touch at a glance
 edgeline set backlight 60        # any picture value
 edgeline profile save Movie      # picture profiles: list | save | apply | delete
 edgeline mode toggle             # desktop <-> dashboard (what Alt+` does)
+edgeline pages next              # also: prev | set <id> | list
 edgeline pages menu              # the page menu on the panel
 edgeline call pages.get          # any agent method, JSON in and out
 edgeline watch touch.point       # stream events as JSON lines
