@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: edgeline-plugin:; media-src 'self' blob: edgeline-plugin:; frame-src 'self' file: edgeline-plugin:;">
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: edgeline-plugin:; media-src 'self' blob: edgeline-plugin: https:; frame-src 'self' file: edgeline-plugin:;">
 <title>EdgeLine dashboard</title>
 <!-- The panel has its own palette and its own typeface and does not follow the
      control window's four themes, so styles.css is deliberately not loaded. -->
@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="widgets-finance.css">
 <link rel="stylesheet" href="widgets-health.css">
 <link rel="stylesheet" href="widgets-space.css">
+<link rel="stylesheet" href="widgets-media2.css">
+<link rel="stylesheet" href="widgets-web2.css">
 <link rel="stylesheet" href="backgrounds.css">
 </head>
 <body>
@@ -46,6 +48,8 @@
 <script src="widgets-finance.js"></script>
 <script src="widgets-health.js"></script>
 <script src="widgets-space.js"></script>
+<script src="widgets-media2.js"></script>
+<script src="widgets-web2.js"></script>
 <script src="backgrounds.js"></script>
 <script src="stage.js"></script>
 <script src="profile-presets.js"></script>
