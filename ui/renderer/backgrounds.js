@@ -184,9 +184,13 @@
     const ctx = cv.getContext('2d', { alpha: false });
     const draw = DRAW[id](ctx, w, h, rnd(7));
     let raf = 0, last = 0, on = false;
+    let seen = false;
     const frame = (t) => {
       raf = 0;
       if (!on) return;
+      // A thumbnail the editor has redrawn away: stop for good.
+      if (cv.isConnected) seen = true;
+      else if (seen) { handle.dispose(); return; }
       // 30 fps at most: skip frames until 33 ms have passed.
       if (t - last >= 33) {
         const dt = last ? Math.min(0.1, (t - last) / 1000) : 0.033;
@@ -238,15 +242,19 @@
     if (def.kind === 'canvas') el._bg = canvasBg(el, def.id, bg.speed, false);
   };
 
-  // A thumbnail for the gallery: CSS ones animate on hover, canvases show a frame.
+  // A thumbnail for the gallery: it moves (faster than on a page, so the
+  // motion reads at this size), unless Reduce motion is on.
   W.backgroundThumb = function backgroundThumb(id) {
+    const still = typeof document !== 'undefined' && document.body
+      && (document.body.classList.contains('reduce-motion')
+        || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
     const def = W.BACKGROUNDS.find((x) => x.id === id);
     const el = W.makeBackground({ id, speed: 1, dim: 0 });
     if (!el) return null;
     el.classList.add('pbg-thumb');
     if (def.kind === 'canvas') {
       // Drawn once the thumbnail is in the page and has a size.
-      requestAnimationFrame(() => { if (el.isConnected) el._bg = canvasBg(el, id, 1, true); });
+      requestAnimationFrame(() => { if (el.isConnected) el._bg = canvasBg(el, id, 3, still); });
     }
     return el;
   };

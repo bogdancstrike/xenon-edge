@@ -98,6 +98,12 @@
 /* Paused: the panel is hidden, Reduce motion, Low power or on battery. */
 html.bg-paused .pbg, html.bg-paused .pbg *, html.bg-paused .pbg *::before { animation-play-state: paused !important; }
 
-/* Gallery thumbnails: still until hovered. */
-.pbg-thumb, .pbg-thumb *, .pbg-thumb *::before { animation-play-state: paused !important; }
-.bg-opt:hover .pbg-thumb, .bg-opt:hover .pbg-thumb *, .bg-opt:hover .pbg-thumb *::before { animation-play-state: running !important; }
+/* Gallery thumbnails: they move, four times the page's pace so the drift
+   reads at this size; a hovered one twice as fast again. Still with Reduce
+   motion. */
+.pbg-thumb { --pbg-speed: 4 !important; }
+.bg-opt:hover .pbg-thumb { --pbg-speed: 8 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pbg-thumb, .pbg-thumb *, .pbg-thumb *::before { animation-play-state: paused !important; }
+}
+body.reduce-motion .pbg-thumb, body.reduce-motion .pbg-thumb *, body.reduce-motion .pbg-thumb *::before { animation-play-state: paused !important; }

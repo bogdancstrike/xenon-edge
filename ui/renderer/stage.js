@@ -842,6 +842,13 @@
 
   // ------------------------------------------------------------- containers
   W.TEMPLATES.push(
+    { id: 'docker', name: 'Docker', skin: 'ocean', bg: { id: 'ocean' }, desc: 'Everything Docker on one dark page: the overview, live containers, Compose projects and the health checks, with CPU, RAM and GPU beside them.', tiles: [
+      T('plugin:dev.edgeline.docker', 0, 0, 6, 6, { tab: 'overview', theme: 'abyss' }),
+      T('plugin:dev.edgeline.docker', 6, 0, 6, 3, { tab: 'containers', theme: 'abyss' }),
+      T('plugin:dev.edgeline.docker', 6, 3, 3, 3, { tab: 'compose', theme: 'abyss' }),
+      T('plugin:dev.edgeline.docker', 9, 3, 3, 3, { tab: 'diagnostics', theme: 'abyss' }),
+      T('cpu', 12, 0, 4, 2, { graph: true }), T('memory', 12, 2, 4, 2, { style: 'ring', swap: true }),
+      T('gpu', 12, 4, 4, 2, { graph: true })] },
     { id: 'docker-host', name: 'Docker Host', skin: 'ocean', desc: 'Docker Monitor (containers, Compose, storage, logs, health and alerts) beside what the machine is spending: CPU, RAM and GPU, live and as history.', tiles: [
       T('plugin:dev.edgeline.docker', 0, 0, 10, 6, { tab: 'overview' }),
       T('cpu', 10, 0, 3, 2, { graph: true }), T('memory', 13, 0, 3, 2, { style: 'ring', swap: true }),
@@ -854,6 +861,21 @@
       T('graph', 11, 4, 5, 2, { metric: 'gpu', label: 'GPU', span: '120' })] },
   );
 
+  // Dark templates without a background of their own get a slow, soft one
+  // in their skin's colours (a page that feels alive without catching the
+  // eye). Light templates and the canvas compositions keep a still ground.
+  const COZY_BG = {
+    'command-center': 'black', 'system-monitor': 'ocean', developer: 'mono', 'coding-ai': 'carbon',
+    streaming: 'haze', 'discord-focus': 'midnight', 'fun-games': 'neon', 'media-music': 'ember',
+    'macro-deck': 'ocean', 'youtube-music': 'sunset', 'team-hub': 'mono', launchpad: 'nebula',
+    'pc-health': 'mono', 'gpu-lab': 'haze', 'quick-settings': 'midnight', 'audio-desk': 'nebula',
+    sysadmin: 'carbon', 'power-session': 'black', 'screen-time': 'midnight', 'docker-host': 'ocean',
+    'docker-ops': 'mono',
+  };
+  for (const t of W.TEMPLATES)
+    if (!t.bg && COZY_BG[t.id]) t.bg = { id: COZY_BG[t.id], speed: 0.5 };
+  W.COZY_BG = COZY_BG;
+
   // The gallery's groups, in order; a template's group is set here so the
   // list above stays readable.
   W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['control', 'Desktop control'], ['calm', 'Calm'], ['canvas', 'Canvas']];
@@ -862,7 +884,7 @@
     productivity: 'work', planner: 'work', 'screen-time': 'work', 'slack-hq': 'work', 'deep-work': 'work', 'world-office': 'work', 'team-hub': 'work', 'ai-pair': 'work', 'coding-ai': 'work', developer: 'work',
     'media-music': 'music', 'music-lounge': 'music', 'youtube-music': 'music', 'listening-party': 'music',
     gaming: 'play', streaming: 'play', 'discord-focus': 'play', 'fun-games': 'play', 'game-night': 'play', 'creator-studio': 'play',
-    'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine', 'docker-host': 'machine', 'docker-ops': 'machine',
+    'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine', 'docker': 'machine', 'docker-host': 'machine', 'docker-ops': 'machine',
     'quick-settings': 'control', 'network-hub': 'control', 'audio-desk': 'control', sysadmin: 'control', 'power-session': 'control',
     wellbeing: 'calm', space: 'calm', 'minimal-clock': 'calm', ambient: 'calm', night: 'calm',
   };
