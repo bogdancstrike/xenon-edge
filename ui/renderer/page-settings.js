@@ -4,15 +4,11 @@
 
 /** One row of the settings list: label on the left, control on the right. */
 function settingRow(label, control, opts = {}) {
-  return el('div', {
-    style: 'display:flex;justify-content:space-between;align-items:center;gap:16px;'
-         + 'padding:9px 16px;font-size:13.5px;color:var(--text2);'
-         + (opts.last ? '' : 'border-bottom:1px solid var(--sunken);'),
-  },
-    el('div', { style: 'display:flex;flex-direction:column;gap:2px;min-width:150px;flex:1 1 auto' },
-      el('div', {}, label),
-      opts.note ? el('div', { style: 'font-size:11.5px;color:var(--text5);line-height:1.35' }, opts.note) : null),
-    control);
+  return el('div', { class: 'set-row' },
+    el('div', { class: 'set-row-text' },
+      el('div', { class: 'set-row-label' }, label),
+      opts.note ? el('div', { class: 'set-row-note' }, opts.note) : null),
+    el('div', { class: 'set-row-ctl' }, control));
 }
 
 const valueText = (text, colour) =>
@@ -50,7 +46,7 @@ function updatesCard() {
   const badgeText = available ? 'update available' : checking ? 'checking'
     : u.state === 'failed' ? 'check failed' : 'up to date';
 
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:9px' },
+  return el('div', { class: 'card xk-card' },
     el('div', { style: 'display:flex;align-items:center;gap:12px;flex-wrap:wrap' },
       el('div', { class: 'card-kicker' }, 'UPDATES'),
       el('div', {
@@ -135,10 +131,7 @@ function panelScreenCard() {
     : panel.isEdge && panel.area === 'full' ? `The dashboard fills the XENEON EDGE, and touch belongs to it while it shows.${panel.how === 'guessed' ? ' (The Edge was guessed from its size: the agent could not name the monitors.)' : ''}`
     : panel.area === 'window' ? `The dashboard opens as a normal window${panel.isEdge ? ' on the Edge' : ` on ${panel.label}`}: move it, resize it, put it on any screen.`
     : `The dashboard covers ${panel.area === 'full' ? 'all of' : `a ${panel.width}×${panel.height} strip at the ${panel.area} of`} ${panel.isEdge ? 'the Edge' : panel.label}. The mouse works on it as usual.`;
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:14px' },
-    el('div', {},
-      el('div', { class: 'card-title' }, 'Dashboard screen'),
-      el('div', { class: 'card-sub' }, 'No XENEON EDGE? Any monitor can show the dashboard: a small bar display, a second monitor, a strip of your main one, or a window.')),
+  return el('div', { class: 'card xk-card' },
     el('div', { class: 'ps-grid' },
       screenBtn('auto', 'Automatic', 'the XENEON EDGE when connected, else a window on the main screen', auto),
       displays.map((d) => screenBtn(d.id, d.edge ? 'XENEON EDGE' : d.label,
@@ -427,9 +420,10 @@ function backupCard() {
 
 PAGES.settings = (host) => {
   fill(host,
-    pageHead('Settings'),
+    pageHeadBar('Settings', 'THE APP, THE PANEL AND YOUR MACHINE'),
+    sectionHead('Dashboard screen', { note: 'No XENEON EDGE? Any monitor can show the dashboard: a small bar display, a second monitor, a strip of your main one, or a window.' }),
     panelScreenCard(),
-    el('div', { style: 'height:var(--gap-section)' }),
+    sectionHead('Preferences'),
     el('div', { class: 'set-grid' },
       appearanceCard(),
       panelCard(),

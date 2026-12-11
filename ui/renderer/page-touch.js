@@ -102,26 +102,19 @@ function calibrationCard() {
 
 function touchTestCard() {
   const points = [...touchUi.points.values()];
-  const streaming = !!state.touch.streaming;
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:8px' },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, 'TOUCH TEST'),
-      el('div', { style: 'margin-left:auto;font-size:12px;color:var(--text4)' },
-        `${points.length} contact${points.length === 1 ? '' : 's'}`)),
-    el('div', {
-      style: 'aspect-ratio:2560/720;border-radius:8px;background:var(--sidebar);'
-           // Shorter while the page is not live: the "coming soon" banner above
-           // takes that height, and the window is a fixed 760 with no scrolling.
-           + 'border:1px solid var(--border);position:relative;max-height:120px;overflow:hidden',
-    },
-      ...points.map((p) => el('div', {
-        style: `position:absolute;left:${(p.nx * 100).toFixed(2)}%;top:${(p.ny * 100).toFixed(2)}%;`
-             + 'width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;'
-             + 'border:2px solid var(--accent);opacity:.9',
-      }))),
-    el('div', { class: 'mono', style: 'display:flex;gap:20px;font-size:11.5px;color:var(--text4)' },
-      el('div', {}, points.length ? `x ${Math.round(points[0].nx * 2560)}` : 'x —'),
-      el('div', {}, points.length ? `y ${Math.round(points[0].ny * 720)}` : 'y —')));
+  const g = touchUi.lastGesture && Date.now() - touchUi.lastGesture.at < 4000 ? touchUi.lastGesture : null;
+  return el('div', { class: 'card tc-test' },
+    el('div', { class: 'tc-test-area' },
+      el('div', { class: 'tc-test-grid' }),
+      !points.length ? el('div', { class: 'tc-test-hint' }, icon('fa-regular fa-hand-pointer', 'margin-right:8px'), 'Touch the Edge: every finger shows here') : null,
+      ...points.map((p, i) => el('div', {
+        class: 'tc-dot', style: `left:${(p.nx * 100).toFixed(2)}%;top:${(p.ny * 100).toFixed(2)}%`,
+      }, String(i + 1)))),
+    el('div', { class: 'tc-test-foot mono' },
+      el('span', {}, `${points.length} contact${points.length === 1 ? '' : 's'}`),
+      el('span', {}, points.length ? `x ${Math.round(points[0].nx * 2560)}  y ${Math.round(points[0].ny * 720)}` : 'x —  y —'),
+      el('span', { class: 'ed-spacer' }),
+      g ? el('span', { class: 'tc-last' }, icon('fa-solid fa-bolt', 'margin-right:6px'), (g.name || g.gesture || 'gesture').replace(/-/g, ' ')) : null));
 }
 
 // The gestures the recogniser produces, in the order they are worth binding.
@@ -170,66 +163,55 @@ function comingSoon(text) {
     el('span', {}, text));
 }
 
+const GESTURE_ICONS = {
+  'swipe-left': 'fa-solid fa-arrow-left', 'swipe-right': 'fa-solid fa-arrow-right', 'swipe-up': 'fa-solid fa-arrow-up', 'swipe-down': 'fa-solid fa-arrow-down',
+  'two-finger-swipe-left': 'fa-solid fa-angles-left', 'two-finger-swipe-right': 'fa-solid fa-angles-right',
+  'two-finger-tap': 'fa-solid fa-hand-peace', 'three-finger-tap': 'fa-solid fa-hand',
+  'long-press': 'fa-solid fa-hand-pointer', 'pinch-in': 'fa-solid fa-down-left-and-up-right-to-center', 'pinch-out': 'fa-solid fa-up-right-and-down-left-from-center',
+};
+// What the panel does without any binding (see Documentation › Panel gestures).
+const BUILTIN_GESTURES = [
+  ['fa-solid fa-angles-left', 'Two or three fingers sideways', 'next or previous page, following the fingers'],
+  ['fa-solid fa-arrow-right-to-bracket', 'Swipe in from the left edge', 'back to the page shown before'],
+  ['fa-solid fa-arrow-right-from-bracket', 'Swipe in from the right edge', 'forward again'],
+  ['fa-solid fa-arrow-down', 'Swipe down from the top edge', 'quick settings (swipe up to close)'],
+  ['fa-solid fa-hand-pointer', 'Tap and drag', 'press buttons, drag sliders, scroll lists'],
+];
+
+function gestureRow(g, bindings, actions, on) {
+  const v = bindings[g] || 'none';
+  return el('div', { class: `tc-g${v !== 'none' ? ' bound' : ''}` },
+    el('span', { class: 'tc-g-ic' }, icon(GESTURE_ICONS[g] || 'fa-solid fa-hand')),
+    el('span', { class: 'tc-g-name' }, g.replace(/-/g, ' ')),
+    el('select', {
+      class: 'input tc-g-sel', 'aria-label': `Action for ${g.replace(/-/g, ' ')}`,
+      disabled: !on || !state.connected || null,
+      onchange: (e) => saveTouchCfg((c) => {
+        c.gestures = c.gestures || {};
+        c.gestures.bindings = { ...(c.gestures.bindings || {}) };
+        c.gestures.bindings[g] = e.target.value;
+      }),
+    }, ...Object.entries(actions).map(([id, label]) => el('option', { value: id, selected: v === id || null }, label))));
+}
+
 function gesturesCard() {
   const cfg = touchCfg();
   const live = touchFeaturesLive();
   const on = live && !!(cfg.gestures && cfg.gestures.enabled);
   const bindings = (cfg.gestures && cfg.gestures.bindings) || {};
   const actions = cfg.availableActions || { none: 'do nothing' };
-  const bound = GESTURE_NAMES.filter((g) => bindings[g] && bindings[g] !== 'none').length;
-
-  return el('div', { class: 'card', style: `padding:var(--card-pad);display:flex;flex-direction:column;gap:8px;${live ? '' : 'opacity:.55'}` },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, 'GESTURES'),
-      el('div', { style: 'margin-left:auto;font-size:12.5px;color:var(--text4)' },
-        `${bound} bound`),
-      el('button', {
-        class: `toggle${on ? ' on' : ''}`,
-        disabled: !live || !state.connected,
-        title: on ? 'Turn gestures off' : 'Recognise gestures while Xenon-Edge owns touch',
-        onclick: () => saveTouchCfg((c) => {
-          c.gestures = c.gestures || {};
-          c.gestures.enabled = !on;
-        }),
-      }, el('div', { class: 'knob' }))),
-
-    el('div', { style: `display:flex;flex-direction:column;gap:2px;${on ? '' : 'opacity:.45;'}` },
-      ...GESTURE_NAMES.slice(0, PRIMARY_GESTURES).map((g, i, shown) => el('div', {
-        style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0'
-             + (i < shown.length - 1 ? ';border-bottom:1px solid var(--border)' : ''),
-      },
-        el('div', { style: 'font-size:13.5px;color:var(--text2)' }, g.replace(/-/g, ' ')),
-        el('select', {
-          style: 'background:var(--sunken);border:1px solid var(--border2);border-radius:12px;'
-               + 'padding:3px 10px;color:var(--text3);font-family:inherit;font-size:12.5px;outline:none',
-          disabled: !on || !state.connected,
-          onchange: (e) => saveTouchCfg((c) => {
-            c.gestures = c.gestures || {};
-            c.gestures.bindings = { ...(c.gestures.bindings || {}) };
-            c.gestures.bindings[g] = e.target.value;
-          }),
-        }, ...Object.entries(actions).map(([id, label]) =>
-          el('option', { value: id, selected: (bindings[g] || 'none') === id || null }, label)))))),
-
-    el('div', { style: 'display:flex;align-items:center;gap:12px' },
-      el('button', {
-        class: 'btn btn-small',
-        style: 'border-style:dashed',
-        disabled: !live,
-        onclick: () => { touchUi.gesturesOpen = true; render(); },
-      }, `Show ${GESTURE_NAMES.length - PRIMARY_GESTURES} more`),
-      // Bindings below the fold would otherwise be invisible.
-      (() => {
-        const hidden = GESTURE_NAMES.slice(PRIMARY_GESTURES)
-          .filter((g) => bindings[g] && bindings[g] !== 'none').length;
-        return hidden
-          ? el('div', { style: 'font-size:12px;color:var(--text4)' }, `${hidden} more bound`)
-          : null;
-      })()),
-
-    comingSoon(live
-      ? 'Gestures act while the dashboard is on the panel (Xenon-Edge owns touch). In Desktop mode a touch is a normal click.'
-      : 'Needs access to the touch controller: see Troubleshooting in Documentation.'));
+  return el('div', { class: `tc-gest${live ? '' : ' dim'}` },
+    el('div', { class: 'card tc-builtin' },
+      el('div', { class: 'card-kicker' }, 'ALWAYS ON THE PANEL'),
+      ...BUILTIN_GESTURES.map(([ic, name, what]) => el('div', { class: 'tc-b' },
+        el('span', { class: 'tc-g-ic' }, icon(ic)),
+        el('div', {}, el('div', { class: 'tc-b-name' }, name), el('div', { class: 'tc-b-what' }, what))))),
+    el('div', { class: `card tc-bind${on ? '' : ' off'}` },
+      el('div', { class: 'tc-bind-head' },
+        el('div', { class: 'card-kicker' }, 'YOUR BINDINGS'),
+        el('span', { class: 'card-sub' }, on ? 'A binding wins over the built-in meaning.' : 'Switch gestures on to bind them to actions.')),
+      el('div', { class: 'tc-g-grid' }, ...GESTURE_NAMES.map((g) => gestureRow(g, bindings, actions, on))),
+      !live ? unavailableNote('Needs access to the touch controller: see Troubleshooting in Documentation.') : null));
 }
 
 function lockZoneCard() {
@@ -241,70 +223,23 @@ function lockZoneCard() {
   const pct = Math.round((z.fraction || 0.4) * 100);
   const side = z.side || 'right';
 
-  // A picture of which band is reserved, at panel proportions.
-  const band = el('div', {
-    style: 'height:44px;border-radius:7px;background:var(--sunken);position:relative;overflow:hidden',
-  },
-    on ? el('div', {
-      style: `position:absolute;top:0;bottom:0;${
-        side === 'left' ? `left:0;width:${pct}%`
-        : side === 'right' ? `right:0;width:${pct}%`
-        : side === 'top' ? `left:0;right:0;top:0;height:${pct}%`
-        : `left:0;right:0;bottom:0;height:${pct}%`};`
-           + 'background:repeating-linear-gradient(45deg,var(--border2) 0 6px,transparent 6px 12px);'
-           + `border-${side === 'right' ? 'left' : side === 'left' ? 'right' : side === 'top' ? 'bottom' : 'top'}:2px solid var(--accent);`
-           + 'display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--text2)',
-    }, 'ignored')
-      : el('div', {
-          style: 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;'
-               + 'font-size:11.5px;color:var(--text5)',
-        }, 'whole panel accepts touch'));
-
-  return el('div', { class: 'card', style: `padding:var(--card-pad);display:flex;flex-direction:column;gap:8px;${live ? '' : 'opacity:.55'}` },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, 'LOCK ZONE'),
-      el('div', { style: 'margin-left:auto;font-size:12.5px;color:var(--text4)' }, on ? `${pct}%` : 'off'),
-      el('button', {
-        class: `toggle${on ? ' on' : ''}`,
-        disabled: !live || !state.connected,
-        title: on ? 'Turn the lock zone off' : 'Ignore touches that start in a band of the panel',
-        onclick: () => saveTouchCfg((c) => {
-          c.lockZone = { ...(c.lockZone || {}), enabled: !on, side, fraction: (z.fraction || 0.4) };
-        }),
-      }, el('div', { class: 'knob' }))),
-
-    el('div', { class: 'card-sub' },
-      'Ignore touches in a chosen band, so a resting palm cannot fire anything.'),
+  const band = el('div', { class: 'tc-zone' },
+    on ? el('div', { class: `tc-zone-band ${side}`, style: side === 'left' || side === 'right' ? `width:${pct}%` : `height:${pct}%` }, 'ignored')
+      : el('div', { class: 'tc-zone-none' }, 'The whole panel accepts touch'));
+  return el('div', { class: `card tc-lock${live ? '' : ' dim'}` },
     band,
-
-    el('div', { style: `display:flex;align-items:center;gap:12px;flex-wrap:wrap;${on ? '' : 'opacity:.45;'}` },
-      el('div', { style: 'font-size:13px;color:var(--text3)' }, 'Edge'),
-      ...LOCK_SIDES.map((sd) => el('button', {
-        class: `chip${side === sd ? ' on' : ''}`,
-        style: 'padding:4px 11px;border-radius:12px;font-size:12.5px',
-        disabled: !on || !state.connected,
-        onclick: () => saveTouchCfg((c) => {
-          c.lockZone = { ...(c.lockZone || {}), side: sd, enabled: true,
-                         fraction: z.fraction || 0.4 };
-        }),
-      }, sd)),
+    el('div', { class: `tc-lock-ctl${on ? '' : ' off'}` },
+      el('div', { class: 'seg' }, ...LOCK_SIDES.map((sd) => el('button', {
+        class: `seg-btn${side === sd ? ' on' : ''}`, disabled: !on || !state.connected || null,
+        onclick: () => saveTouchCfg((c) => { c.lockZone = { ...(c.lockZone || {}), side: sd, enabled: true, fraction: z.fraction || 0.4 }; }),
+      }, sd[0].toUpperCase() + sd.slice(1)))),
       el('input', {
-        type: 'range', min: '5', max: '90', value: String(pct),
-        style: 'flex:1;min-width:120px',
-        'data-default': '40',
-        title: 'Double-click the knob to reset',
-        disabled: !on || !state.connected,
-        onchange: (e) => saveTouchCfg((c) => {
-          c.lockZone = { ...(c.lockZone || {}), enabled: true, side,
-                         fraction: Number(e.target.value) / 100 };
-        }),
-      })),
-
-    // A touch can only be thrown away while the agent owns the device: in
-    // Desktop mode the compositor has already acted on it.
-    comingSoon(live
-      ? 'Touches that start in the band are ignored while the dashboard is on the panel.'
-      : 'Needs access to the touch controller: see Troubleshooting in Documentation.'));
+        type: 'range', min: '5', max: '90', value: String(pct), class: 'tc-lock-range', 'data-default': '40',
+        title: 'Double-click the knob to reset', disabled: !on || !state.connected || null,
+        onchange: (e) => saveTouchCfg((c) => { c.lockZone = { ...(c.lockZone || {}), enabled: true, side, fraction: Number(e.target.value) / 100 }; }),
+      }),
+      el('span', { class: 'mono tc-lock-pct' }, `${pct}%`)),
+    !live ? unavailableNote('Needs access to the touch controller: see Troubleshooting in Documentation.') : null);
 }
 
 // Every gesture and its binding, in a dialog. The card shows only the few most
@@ -376,43 +311,26 @@ function ownershipCard() {
   const t = state.touch || {};
   const ev = t.evdev || {};
   const dash = t.displayMode === 'theme';
-  const mapped = t.gnomeMapping || '';
-  const chip = (label, onState) => el('div', {
-    style: 'padding:4px 11px;border-radius:13px;font-size:12px;'
-         + (onState ? 'background:var(--accent);color:var(--on-accent)' : 'border:1px solid var(--border2);color:var(--text3)'),
-  }, label);
-  const modeBtn = (label, theme, hint) => el('button', {
-    class: `chip${dash === theme ? ' on' : ''}`,
-    style: 'padding:6px 14px;border-radius:15px;font-size:13px',
-    title: hint,
-    disabled: !state.connected || !state.app.edgePresent,
-    onclick: async () => {
-      if (dash === theme) return;
-      try { await api.dashboard(theme); } catch (err) { touchUi.error = err.message; }
-      render();
-    },
-  }, label);
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:10px' },
-    el('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
-      el('div', { class: 'card-kicker' }, 'WHO OWNS TOUCH'),
-      el('div', { style: 'margin-left:auto;display:flex;gap:8px' },
-        modeBtn('Desktop', false, 'The panel is a normal touchscreen for your desktop'),
-        modeBtn('Dashboard', true, 'Show the dashboard; Xenon-Edge takes over touch'))),
-    el('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
-      chip(ev.available ? 'digitizer open' : 'no digitizer', !!ev.available),
-      chip(t.owner === 'agent' ? 'Xenon-Edge owns touch' : 'desktop owns touch', t.owner === 'agent'),
-      mapped ? chip('desktop touch mapped to the Edge', true) : null,
-      ev.node ? el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text4)' },
-        `${ev.node}${ev.contacts ? ` · ${ev.contacts} down` : ''}`) : null),
-    el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px' },
-      el('div', { style: 'font-size:12.5px;line-height:1.5;color:var(--text3)' },
-        el('b', { style: 'color:var(--text2);font-weight:500' }, 'Desktop. '),
-        'The Edge is an ordinary touchscreen: tap, scroll and drag like on a phone. Xenon-Edge maps it to the Edge, '
-        + 'so a touch never lands on your other monitor.'),
-      el('div', { style: 'font-size:12.5px;line-height:1.5;color:var(--text3)' },
-        el('b', { style: 'color:var(--text2);font-weight:500' }, 'Dashboard. '),
-        'Xenon-Edge owns touch: taps press dashboard buttons, gestures run their actions, the lock zone applies, '
-        + 'and nothing reaches the desktop. If Xenon-Edge stops, touch returns to the desktop at once.')),
+  const mode = (theme, ic, title, text) => el('button', {
+    class: `card tc-mode${dash === theme ? ' on' : ''}`, 'aria-pressed': dash === theme ? 'true' : 'false',
+    disabled: !state.connected || !state.app.edgePresent || null,
+    onclick: async () => { if (dash === theme) return; try { await api.dashboard(theme); } catch (err) { touchUi.error = err.message; } render(); },
+  },
+    el('span', { class: 'tc-mode-ic' }, icon(ic)),
+    el('span', { class: 'tc-mode-txt' },
+      el('span', { class: 'tc-mode-title' }, title, dash === theme ? el('span', { class: 'tc-now' }, 'now') : null),
+      el('span', { class: 'tc-mode-text' }, text)));
+  const stat = (ok, ic, label, value) => el('div', { class: `tc-stat${ok ? ' ok' : ''}` },
+    icon(ic), el('div', {}, el('div', { class: 'tc-stat-label' }, label), el('div', { class: 'tc-stat-value' }, value)));
+  return el('div', {},
+    el('div', { class: 'tc-modes' },
+      mode(false, 'fa-solid fa-display', 'Desktop', 'The Edge is an ordinary touchscreen: tap, scroll and drag like on a phone. Touch is mapped to the Edge, so it never lands on your other monitor.'),
+      mode(true, 'fa-solid fa-table-cells-large', 'Dashboard', 'Xenon-Edge owns touch: taps press dashboard buttons, gestures run their actions, the lock zone applies, and nothing reaches the desktop. If Xenon-Edge stops, touch returns to the desktop at once.')),
+    el('div', { class: 'tc-stats' },
+      stat(!!ev.available, 'fa-solid fa-microchip', 'Touch controller', ev.available ? `${ev.name || 'digitizer'}` : 'not found'),
+      stat(!!ev.node, 'fa-solid fa-plug', 'Device', ev.node ? `${ev.node}${ev.contacts ? ` · ${ev.contacts} down` : ''}` : '—'),
+      stat(t.owner === 'agent', 'fa-solid fa-hand', 'Who owns touch', t.owner === 'agent' ? 'Xenon-Edge (dashboard)' : 'the desktop'),
+      stat(!!t.gnomeMapping, 'fa-solid fa-arrows-to-dot', 'Desktop mapping', t.gnomeMapping ? 'mapped to the Edge' : 'not mapped')),
     ev.error && !ev.available ? unavailableNote(ev.error) : null);
 }
 
@@ -428,22 +346,35 @@ PAGES.touch = (host) => {
   ensureTouchSubscription();
   const ev = (state.touch && state.touch.evdev) || {};
   const x11 = touchIsX11();
+  const cfg = touchCfg();
+  const live = touchFeaturesLive();
+  const gOn = live && !!(cfg.gestures && cfg.gestures.enabled);
+  const z = cfg.lockZone || {};
+  const zOn = live && !!z.enabled;
+  const bound = GESTURE_NAMES.filter((g) => ((cfg.gestures && cfg.gestures.bindings) || {})[g] && cfg.gestures.bindings[g] !== 'none').length;
+  const sw = (on, title, fn) => el('button', { class: `toggle${on ? ' on' : ''}`, role: 'switch', 'aria-checked': on ? 'true' : 'false', title,
+    disabled: !live || !state.connected || null, onclick: fn }, el('div', { class: 'knob' }));
   fill(host,
-    pageHead('Touch', ev.available ? `${(ev.node || '').replace('/dev/input/', '').toUpperCase()} · ${ev.name || 'DIGITIZER'}`
-      : 'NO DIGITIZER'),
-    touchUi.error
-      ? el('div', { class: 'banner warn', style: 'margin:0 0 12px' },
-          icon('fa-solid fa-triangle-exclamation'), el('span', {}, touchUi.error))
-      : null,
+    pageHeadBar('Touch', ev.available ? `${(ev.node || '').replace('/dev/input/', '').toUpperCase()} · ${ev.name || 'DIGITIZER'}` : 'NO DIGITIZER',
+      el('button', { class: 'btn', onclick: () => { setTab('docs'); setTimeout(() => { const d = document.getElementById('doc-gestures'); if (d) d.scrollIntoView(); }, 300); } },
+        icon('fa-solid fa-book', 'margin-right:8px'), 'All gestures')),
+    touchUi.error ? el('div', { class: 'banner warn', style: 'margin:0 0 12px' }, icon('fa-solid fa-triangle-exclamation'), el('span', {}, touchUi.error)) : null,
+    sectionHead('Mode', { note: 'Who the Edge’s touch belongs to. Alt+` switches too.' }),
     ownershipCard(),
-    el('div', { style: 'height:var(--gap-section)' }),
-    el('div', { style: 'display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-bottom:var(--gap-section)' },
-      gesturesCard(), lockZoneCard()),
-    touchTestCard(),
-    // The xinput pointer modes and matrix calibration only exist on X11.
-    x11 ? el('div', { style: 'height:var(--gap-section)' }) : null,
-    x11 ? el('div', { class: 'card-kicker', style: 'margin:0 0 8px' }, 'X11 POINTER MODES') : null,
-    x11 ? el('div', { style: 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:var(--gap-section)' },
-      ...TOUCH_MODES.map(modeCard)) : null,
+    sectionHead('Gestures', { count: bound || null, note: 'The panel’s own gestures, and your bindings for the rest.',
+      actions: [el('span', { class: 'sec-state' }, gOn ? 'On' : 'Off'), sw(gOn, gOn ? 'Turn gestures off' : 'Recognise gestures while Xenon-Edge owns touch',
+        () => saveTouchCfg((c) => { c.gestures = c.gestures || {}; c.gestures.enabled = !gOn; }))] }),
+    gesturesCard(),
+    el('div', { class: 'tc-two' },
+      el('div', {},
+        sectionHead('Lock zone', { note: 'Ignore touches that start in a band of the panel.', actions: [el('span', { class: 'sec-state' }, zOn ? 'On' : 'Off'), sw(zOn, zOn ? 'Turn the lock zone off' : 'Ignore touches that start in a band of the panel',
+          () => saveTouchCfg((c) => { c.lockZone = { ...(c.lockZone || {}), enabled: !zOn, side: z.side || 'right', fraction: z.fraction || 0.4 }; }))] }),
+        lockZoneCard()),
+      el('div', {},
+        sectionHead('Touch test', { note: 'Live contacts from the touch controller.' }),
+        touchTestCard())),
+    x11 ? sectionHead('X11 pointer modes') : null,
+    x11 ? el('div', { style: 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px' }, ...TOUCH_MODES.map(modeCard)) : null,
+    x11 ? el('div', { style: 'height:16px' }) : null,
     x11 ? calibrationCard() : null);
 };

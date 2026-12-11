@@ -148,12 +148,8 @@ function petBuild() {
   const where = el('div', { class: 'petp-where' }, '');
 
   petUi.root = el('div', { class: 'petp' },
-    el('div', { class: 'petp-head' },
-      el('div', {},
-        el('div', { class: 'petp-title' }, 'Pet'),
-        el('div', { class: 'petp-sub' }, 'A little companion that lives on your dashboard. Poke it, pet it, carry it around, feed it, play ball or hide and seek.')),
-      el('div', { class: 'petp-head-right' }, where,
-        toggle(!!cfg.enabled, () => { petSet({ enabled: !petUi.cfg.enabled }); petBuild(); }, { lg: true }))),
+    pageHeadBar('Pet', 'A COMPANION ON YOUR DASHBOARD', where,
+      toggle(!!cfg.enabled, () => { petSet({ enabled: !petUi.cfg.enabled }); petBuild(); }, { lg: true })),
     el('div', { class: 'card petp-stage' },
       el('div', { class: 'petp-stage-sky' }, stage),
       el('div', { class: 'petp-stage-foot' },
@@ -171,9 +167,8 @@ function petBuild() {
           act('fa-solid fa-moon', 'Sleep', 'sleep'),
           act('fa-solid fa-sun', 'Wake', 'wake')),
         el('div', { class: 'petp-mood' }, feeling, el('div', { class: 'petp-bars' }, petUi.bars), friend, statsLine))),
-    el('div', { class: 'petp-grid' },
-      el('div', { class: 'petp-col', id: 'petp-left' }),
-      el('div', { class: 'petp-col', id: 'petp-right' })));
+    el('div', { id: 'petp-left' }),
+    el('div', { id: 'petp-right' }));
   petUi.feelingEl = feeling; petUi.statsEl = statsLine; petUi.whereEl = where; petUi.friendEl = friend;
 
   const host = document.getElementById('page-pet');
@@ -235,8 +230,7 @@ function petControls() {
         el('span', { class: `petp-g ${c.gender}`, title: c.gender === 'f' ? 'Female' : 'Male' }, c.gender === 'f' ? '♀' : '♂')),
       el('div', { class: 'petp-char-kind' }, c.kind));
   }));
-  const chooseCard = el('div', { class: 'card petp-card' },
-    el('div', { class: 'petp-card-title' }, `Choose your pet (${P.ORDER.length})`),
+  const chooseCard = el('div', { class: 'card petp-card petp-choose' },
     gallery,
     el('div', { class: 'petp-blurb' },
       el('div', {}, ch.blurb),
@@ -260,7 +254,7 @@ function petControls() {
       onchange: () => petControls(),
     }), label);
   const lookCard = el('div', { class: 'card petp-card' },
-    el('div', { class: 'petp-card-title' }, 'Looks'),
+    el('div', { class: 'card-kicker' }, 'LOOKS'),
     el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Name'),
       el('input', {
         class: 'petp-input', type: 'text', maxlength: 24, placeholder: ch.name, value: cfg.name || '',
@@ -279,7 +273,7 @@ function petControls() {
   // Personality
   const pct = (v) => `${v}%`;
   const persCard = el('div', { class: 'card petp-card' },
-    el('div', { class: 'petp-card-title' }, 'Personality'),
+    el('div', { class: 'card-kicker' }, 'PERSONALITY'),
     petSlider('Playful', 'playful', 0, 100, 1, pct, 'Runs, dances, chases the cursor and plays ball more.'),
     petSlider('Lazy', 'lazy', 0, 100, 1, pct, 'Sits around and naps more.'),
     petSlider('Grumpy', 'grumpy', 0, 100, 1, pct, 'Loses patience with pokes sooner and sulks longer.'),
@@ -300,7 +294,7 @@ function petControls() {
     onchange: (e) => { const m = /^(\d{1,2}):(\d{2})$/.exec(e.target.value.trim()); if (m && +m[1] < 24 && +m[2] < 60) petSet({ [key]: `${m[1].padStart(2, '0')}:${m[2]}` }); else e.target.value = petUi.cfg[key]; },
   });
   const behCard = el('div', { class: 'card petp-card petp-list' },
-    el('div', { class: 'petp-card-title', style: 'padding:14px 16px 6px' }, 'Behaviour'),
+    el('div', { class: 'card-kicker' }, 'BEHAVIOUR'),
     petToggleRow('Speech bubbles', 'bubbles', 'Little lines when it wakes, gets poked, eats, gets bored…'),
     petToggleRow('Effects', 'effects', 'Hearts, notes, z’s, steam, crumbs and stars.'),
     petToggleRow('Follows the cursor', 'followCursor', 'Watches the mouse with its eyes and sometimes walks over to it.'),
@@ -315,13 +309,14 @@ function petControls() {
 
   // Where
   const whereCard = el('div', { class: 'card petp-card' },
-    el('div', { class: 'petp-card-title' }, 'Where it lives'),
+    el('div', { class: 'card-kicker' }, 'WHERE IT LIVES'),
     el('div', { class: 'petp-note' }, 'On the dashboard only. It comes out when the dashboard opens (Alt+` or the Dashboard page) and goes home when the panel goes back to Desktop mode, so it never gets in the way of your desktop. It walks along the bottom of the panel; a tap on the pet goes to the pet, not to the tile underneath.'),
     el('div', { class: 'petp-howto' },
       ['Tap: poke (too many pokes and it gets cross)', 'Double tap: special move', 'Rub back and forth: pet it', 'Drag: pick it up · fling: throw it', 'Treat and Ball: feed it and play'].map((t) => el('div', {}, t))));
 
-  fill(left, chooseCard, lookCard);
-  fill(right, persCard, behCard, whereCard);
+  fill(left, sectionHead('Choose a pet', { count: P.ORDER.length, note: 'Each has its own walk, jump, special move and temper.' }), chooseCard);
+  fill(right, sectionHead('Make it yours', { note: 'Looks, personality and what it reacts to. Changes apply at once.' }),
+    el('div', { class: 'petp-grid' }, lookCard, persCard, el('div', { class: 'petp-col' }, behCard, whereCard)));
 }
 
 PAGES.pet = (host) => {

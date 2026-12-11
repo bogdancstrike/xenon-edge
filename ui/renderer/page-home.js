@@ -125,7 +125,7 @@ function homeQuick() {
     class: `home-action${on ? ' on' : ''}`, onclick, disabled: disabled || null,
   }, el('div', { class: 'home-action-icon' }, icon(ic)),
     el('div', {}, el('div', { class: 'home-action-label' }, label), el('div', { class: 'home-action-sub' }, sub)));
-  return el('div', { class: 'card home-quick' },
+  return el('div', { class: 'card xk-card home-quick' },
     el('div', { class: 'card-kicker' }, 'QUICK ACTIONS'),
     el('div', { class: 'home-actions' },
       big(open ? 'fa-solid fa-toggle-on' : 'fa-solid fa-toggle-off', open ? 'Dashboard on' : 'Dashboard off', 'Alt+` anywhere',
@@ -165,7 +165,7 @@ function homeGlance() {
     el('div', { class: 'home-g-value' }, value, unit ? el('span', {}, unit) : null),
     el('div', { class: 'home-g-sub' }, sub || ''),
     pct != null ? el('div', { class: 'home-g-bar' }, el('i', { style: `width:${Math.max(0, Math.min(100, pct))}%` })) : null);
-  return el('div', { class: 'card home-glance' },
+  return el('div', { class: 'card xk-card home-glance' },
     el('div', { class: 'home-glance-head' },
       el('div', { class: 'card-kicker' }, `THIS MACHINE${s.hostName ? ` · ${s.hostName.toUpperCase()}` : ''}`),
       el('div', { class: 'home-dim' }, `up ${up}`)),
@@ -182,7 +182,7 @@ function homeGlance() {
 function homePages() {
   const doc = typeof ed !== 'undefined' ? ed.doc : null;
   if (!doc) return null;
-  return el('div', { class: 'card home-pages' },
+  return el('div', { class: 'card xk-card home-pages' },
     el('div', { class: 'home-glance-head' },
       el('div', { class: 'card-kicker' }, 'PANEL PAGES'),
       el('button', { class: 'btn btn-small', onclick: () => { setTab('dashboard'); ed.gallery = true; edBump(); render(); } },
@@ -204,7 +204,7 @@ function homePages() {
 function homeProfiles() {
   const doc = typeof ed !== 'undefined' ? ed.doc : null;
   const list = ((doc && doc.profiles) || []).filter((p) => p.enabled !== false);
-  return el('div', { class: 'card home-profiles' },
+  return el('div', { class: 'card xk-card home-profiles' },
     el('div', { class: 'home-glance-head' },
       el('div', { class: 'card-kicker' }, 'PROFILES'),
       el('button', { class: 'btn btn-small', onclick: () => setTab('profiles') }, 'Manage')),
@@ -218,23 +218,19 @@ function homeProfiles() {
 
 // The panel's built-in gestures, by name; Documentation explains each.
 function homeGestures() {
-  const g = (ic, name, what) => el('div', { class: 'home-gesture' },
-    el('span', { class: 'home-gesture-ic' }, icon(ic)),
-    el('div', {}, el('div', { class: 'home-action-label' }, name), el('div', { class: 'home-action-sub' }, what)));
-  return el('div', { class: 'card home-gestures' },
-    el('div', { class: 'card-kicker' }, 'PANEL GESTURES'),
-    g('fa-solid fa-arrows-left-right', 'Three-finger swipe', 'next / previous page'),
-    g('fa-solid fa-arrow-right-from-bracket fa-flip-horizontal', 'Edge swipe from the left', 'back to the last page'),
+  const g = (ic, title, sub) => UI.ListItem({ icon: ic, title, sub });
+  return UI.Card({ kicker: 'PANEL GESTURES', cls: 'home-gestures',
+    actions: UI.Btn('All gestures', { small: true, icon: 'fa-solid fa-book', onclick: () => { setTab('docs'); setTimeout(() => { const t = document.getElementById('doc-gestures'); if (t) t.scrollIntoView({ block: 'start' }); }, 120); } }) },
+    g('fa-solid fa-arrows-left-right', 'Two- or three-finger swipe', 'next / previous page'),
+    g('fa-solid fa-arrow-right-to-bracket', 'Swipe in from the left edge', 'back to the last page'),
     g('fa-solid fa-arrow-down', 'Swipe down from the top', 'quick settings'),
-    g('fa-solid fa-hand-pointer', 'Tap, drag, scroll', 'buttons, sliders, plugin lists'),
-    el('button', { class: 'btn btn-small', style: 'margin-top:6px', onclick: () => { setTab('docs'); setTimeout(() => { const t = document.getElementById('doc-gestures'); if (t) t.scrollIntoView({ block: 'start' }); }, 120); } },
-      icon('fa-solid fa-book', 'margin-right:6px'), 'All gestures'));
+    g('fa-solid fa-hand-pointer', 'Tap, drag, scroll', 'buttons, sliders, plugin lists'));
 }
 
 function homeHelp() {
   const link = (ic, label, sub, onclick) => el('button', { class: 'home-link', onclick },
     icon(ic), el('div', {}, el('div', { class: 'home-action-label' }, label), el('div', { class: 'home-action-sub' }, sub)));
-  return el('div', { class: 'card home-help' },
+  return el('div', { class: 'card xk-card home-help' },
     el('div', { class: 'card-kicker' }, 'HELP'),
     link('fa-solid fa-book', 'Documentation', 'every feature, how to set it up', () => setTab('docs')),
     link('fa-brands fa-github', 'Project on GitHub', 'bogdancstrike/xenon-edge', () => api.openExternal(REPO)),
