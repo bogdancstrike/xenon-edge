@@ -613,8 +613,8 @@
   });
 
   W.define({
-    id: 'nasa-apod', name: 'NASA picture of the day', category: 'web', icon: 'fa-solid fa-user-astronaut',
-    desc: 'NASA’s astronomy picture of the day, with its title.',
+    id: 'nasa-apod', name: 'Picture of the day', category: 'web', icon: 'fa-solid fa-user-astronaut',
+    desc: 'NASA’s astronomy picture of the day, or Wikimedia Commons’ when NASA does not answer.',
     size: { min: [3, 2], def: [6, 4], max: [16, 6] },
     props: [{ key: 'caption', label: 'Title', type: 'bool', default: true }],
     render(c, { props: p, extra }) {
@@ -624,7 +624,7 @@
         const img = h('img');
         img.src = f.image;
         add(c, img);
-        if (p.caption) add(c, h('div', 'caption', f.title));
+        if (p.caption) add(c, h('div', 'caption', `${f.title}${f.source ? ` · ${f.source}` : ''}`));
         return c;
       });
     },

@@ -88,7 +88,7 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
   - *Media & controls:* now playing, a track card with a spinning record, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
   - *Tools & fun:* counter, dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker, goal progress, magic 8-ball.
   - *Words & decoration:* notes, to-do, quotes, headlines, a ticker, stickers, colour blocks, section labels, upcoming dates, tip of the day, pictures.
-  - *Web & feeds (no accounts):* weather, exchange rates, crypto prices, air quality, GitHub repository stats, Hacker News, on this day, dad jokes, NASA's picture of the day, site ping.
+  - *Web & feeds (no accounts):* weather, exchange rates, crypto prices, air quality, GitHub repository stats, Hacker News, on this day, dad jokes, a picture of the day (NASA or Wikimedia Commons), site ping.
 - **Grid or canvas.** Tiles snap to a 16×6 grid with even gutters, or go anywhere on a free canvas with smart alignment guides and layers.
 - **Move and resize** with the mouse (eight handles) or the keyboard. Duplicate, delete, undo and redo, and S/M/L/XL presets.
 - **Ten skins** (Night, Ember, Ocean, Neon, OLED, Midnight, Daylight, Porcelain, Sage, Custom), plus per-tile colours, opacity, corners and borders.
@@ -96,9 +96,17 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 
 <img src="docs/screenshots/editor-grid.png" alt="Dashboard editor: live panel preview, a selected tile with resize handles, skins, widget palette with category counts and the tile inspector" width="100%">
 
-| Template gallery: 14 pages ready to go | Canvas: free placement with smart guides |
+| Template gallery: 23 pages ready to go, 5 of them canvas | Canvas: free placement with smart guides |
 | --- | --- |
 | <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
+
+Canvas templates lay see-through tiles over a colour background:
+
+| Glass Cockpit | Poster |
+| --- | --- |
+| <img src="docs/screenshots/template-glass-cockpit.png" alt="Glass Cockpit canvas template"> | <img src="docs/screenshots/template-poster.png" alt="Poster canvas template"> |
+| **Zen** | **Dock** |
+| <img src="docs/screenshots/template-zen.png" alt="Zen canvas template"> | <img src="docs/screenshots/template-dock.png" alt="Dock canvas template"> |
 
 A few of the newer widgets, as the panel shows them:
 
@@ -336,7 +344,7 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 103 widgets, 14 templates, skins | ✅ done |
+| Dashboard: grid and canvas editor, 103 widgets, 23 templates (5 canvas), skins | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
 | Discord, Codenotch, Launcher, Notes & Tasks plugins | ✅ done |

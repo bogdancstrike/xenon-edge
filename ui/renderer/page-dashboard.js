@@ -318,16 +318,22 @@ window.addEventListener('message', (e) => {
       .catch((err) => src.postMessage({ type: 'plugin-reply', rid: m.rid, result: { ok: false, error: err.message } }, '*'));
     return;
   }
+  // Web data and weather: answered for any of our previews (the stage and the
+  // gallery thumbnails), to the frame that asked.
+  if ((m.type === 'need-feed' || m.type === 'need-weather') && e.source) {
+    const ours = [...document.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source && /dashboard\.html\?preview/.test(f.src));
+    if (!ours) return;
+    const src = e.source;
+    if (m.type === 'need-feed') {
+      api.feed(String(m.name || ''), m.params || {}).then((value) => src.postMessage({ type: 'state', feeds: { [m.key]: value } }, '*')).catch(() => {});
+    } else {
+      const key = `${(m.city || '').trim().toLowerCase()}|${m.units}`;
+      api.weather({ city: m.city, units: m.units }).then((value) => src.postMessage({ type: 'state', weather: { [key]: value } }, '*')).catch(() => {});
+    }
+    return;
+  }
   if (!ed.frame || e.source !== ed.frame.contentWindow) return;
   if (m.type === 'preview-ready') { ed.frameReady = true; edSyncPreview(true); }
-  if (m.type === 'need-feed') {
-    api.feed(String(m.name || ''), m.params || {}).then((value) => edPost({ type: 'state', feeds: { [m.key]: value } })).catch(() => {});
-  }
-  if (m.type === 'need-weather') {
-    const key = `${(m.city || '').trim().toLowerCase()}|${m.units}`;
-    api.weather({ city: m.city, units: m.units }).then((value) => edPost({ type: 'state', weather: { [key]: value } }))
-      .catch(() => {});
-  }
 });
 
 // ------------------------------------------------------------- the overlay
@@ -1139,8 +1145,8 @@ function edGallery() {
           const page = EW.pageFromTemplate(tpl, ids);
           return el('div', { class: 'ed-tpl', onclick: () => add(page) },
             thumb(page),
-            el('div', { class: 'ed-tpl-name' }, tpl.name),
-            el('div', { class: 'ed-dim' }, tpl.desc));
+            el('div', { class: 'ed-tpl-name' }, tpl.name, tpl.layout === 'canvas' ? el('span', { class: 'ed-tpl-badge' }, 'Canvas') : null),
+            el('div', { class: 'ed-dim' }, tpl.desc.replace(/^Canvas: (.)/, (_, ch) => ch.toUpperCase())));
         }))));
 }
 

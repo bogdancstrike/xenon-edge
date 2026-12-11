@@ -80,16 +80,26 @@ const FEEDS = {
     const r = await getJson('https://icanhazdadjoke.com/', { Accept: 'application/json' });
     return { text: r.joke };
   },
+  // NASA's picture of the day; its shared demo key is often over quota, so
+  // Wikimedia Commons' picture of the day stands in when NASA does not answer.
   async apod() {
-    const r = await getJson('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY', null, 25000);
-    let image = '';
-    if (r.media_type === 'image' && /^https:\/\//.test(r.url || '')) {
-      const img = await fetch(r.url, { signal: AbortSignal.timeout(15000) });
-      const type = img.headers.get('content-type') || '';
-      const buf = Buffer.from(await img.arrayBuffer());
-      if (img.ok && /^image\/(jpeg|png|gif|webp)$/.test(type) && buf.length < 6 * 1024 * 1024) image = `data:${type};base64,${buf.toString('base64')}`;
-    }
-    return { title: r.title, date: r.date, image, copyright: (r.copyright || '').trim() };
+    try {
+      const r = await getJson('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY', null, 12000);
+      if (r.media_type === 'image') {
+        const image = await inlineImage(r.url);
+        if (image) return { title: r.title, date: r.date, image, copyright: (r.copyright || '').trim(), source: 'NASA' };
+      }
+    } catch { /* fall through to Commons */ }
+    const d = new Date();
+    const ymd = `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
+    const f = await getJson(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${ymd}`);
+    const im = f.image || {};
+    const src = (im.thumbnail && im.thumbnail.source) || (im.image && im.image.source) || '';
+    const image = await inlineImage(src);
+    if (!image) throw new Error('no picture today');
+    const title = String((im.description && im.description.text) || im.title || 'Picture of the day').replace(/<[^>]*>/g, '').replace(/^File:/, '').slice(0, 200);
+    const artist = String((im.artist && im.artist.text) || '').replace(/<[^>]*>/g, '').trim().slice(0, 80);
+    return { title, date: ymd.replace(/\//g, '-'), image, copyright: artist, source: 'Wikimedia Commons' };
   },
   async ping(p) {
     const host = clean(p.host, 80).replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -103,6 +113,14 @@ const FEEDS = {
     }
   },
 };
+
+async function inlineImage(url) {
+  if (!/^https:\/\//.test(url || '')) return '';
+  const img = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'Xenon-Edge dashboard' } });
+  const type = (img.headers.get('content-type') || '').split(';')[0];
+  const buf = Buffer.from(await img.arrayBuffer());
+  return img.ok && /^image\/(jpeg|png|gif|webp)$/.test(type) && buf.length < 6 * 1024 * 1024 ? `data:${type};base64,${buf.toString('base64')}` : '';
+}
 
 const memo = new Map();
 async function feed(name, params) {

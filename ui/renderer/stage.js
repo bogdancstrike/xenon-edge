@@ -291,60 +291,97 @@
   // ---------------------------------------------------------- the gallery
 
   const T = (plugin, x, y, w, h2, props) => ({ plugin, x, y, w, h: h2, props: props || {} });
+  // Canvas templates place tiles on the 320 x 90 lattice (8 px units).
+  const C = (plugin, x, y, w, h2, props) => ({ plugin, x, y, w, h: h2, props: props || {} });
+  // A see-through tile for canvas pages laid over a colour block.
+  const glass = (props, opacity = 22) => ({ ...props, _opacity: opacity, _border: false });
   W.TEMPLATES = [
-    { id: 'command-center', name: 'Command Center', skin: 'night', desc: 'System and media overview.', tiles: [
-      T('clock', 0, 0, 4, 3), T('cpu', 4, 0, 4, 2), T('gpu', 8, 0, 4, 2), T('notifications', 12, 0, 4, 6),
-      T('memory', 4, 2, 4, 2), T('network', 8, 2, 4, 2), T('now-playing', 0, 3, 4, 3),
-      T('power', 4, 4, 4, 2), T('storage', 8, 4, 4, 2)] },
-    { id: 'system-monitor', name: 'System Monitor', skin: 'ocean', desc: 'Every sensor, dense.', tiles: [
-      T('cpu', 0, 0, 5, 2), T('cpu-cores', 5, 0, 6, 2), T('gpu', 11, 0, 5, 2),
-      T('memory', 0, 2, 3, 2, { style: 'ring' }), T('cpu-temp', 3, 2, 2, 2), T('gpu-temp', 5, 2, 2, 2),
-      T('load', 7, 2, 3, 2), T('disk-io', 10, 2, 3, 2), T('network', 13, 2, 3, 2),
-      T('processes', 0, 4, 5, 2, { count: 3 }), T('storage', 5, 4, 4, 2), T('power', 9, 4, 4, 2), T('failed-units', 13, 4, 3, 2)] },
-    { id: 'media-music', name: 'Media & Music', skin: 'ember', desc: 'Now playing, big.', tiles: [
-      T('now-playing', 0, 0, 10, 4), T('clock', 10, 0, 6, 3, { uptime: false }), T('weather', 10, 3, 6, 3),
-      T('media-controls', 0, 4, 5, 2), T('notifications', 5, 4, 5, 2, { clear: false })] },
-    { id: 'gaming', name: 'Gaming', skin: 'neon', desc: 'GPU and CPU, Discord voice, Steam.', tiles: [
-      T('gpu', 0, 0, 4, 3), T('cpu', 4, 0, 4, 3), T('plugin:dev.edgeline.discord', 8, 0, 4, 6), T('steam-library', 12, 0, 4, 4),
-      T('gpu-temp', 0, 3, 2, 3), T('cpu-temp', 2, 3, 2, 3), T('memory', 4, 3, 4, 3, { style: 'ring' }),
-      T('clock', 12, 4, 4, 2, { date: false, uptime: false, label: '' })] },
-    { id: 'streaming', name: 'Streaming', skin: 'neon', desc: 'Upload, encoder load, stream timer.', tiles: [
-      T('obs-control', 0, 0, 6, 4), T('clock', 6, 0, 4, 2, { uptime: false, date: false }),
-      T('graph', 10, 0, 6, 2, { metric: 'netTx', label: 'Upload' }),
-      T('cpu', 6, 2, 5, 2), T('gpu', 11, 2, 5, 2),
-      T('plugin:dev.edgeline.discord', 0, 4, 6, 2), T('now-playing', 6, 4, 6, 2), T('stopwatch', 12, 4, 4, 2)] },
-    { id: 'coding-ai', name: 'Coding & AI', skin: 'night', desc: 'Codenotch: AI allowances, live sessions with auto-continue, and the machine.', tiles: [
-      T('plugin:dev.edgeline.codenotch', 0, 0, 16, 4, { layout: 'board' }),
-      T('plugin:dev.edgeline.codenotch', 0, 4, 4, 2, { layout: 'single', provider: 'busiest', showWidgets: false }),
-      T('cpu', 4, 4, 4, 2), T('memory', 8, 4, 4, 2), T('clock', 12, 4, 4, 2, { uptime: false })] },
-    { id: 'productivity', name: 'Productivity', skin: 'daylight', desc: 'Tasks, calendar, focus timer.', tiles: [
+    // ------------------------------------------------------------ everyday
+    { id: 'command-center', name: 'Command Center', skin: 'night', desc: 'The time, every sensor at a glance, music and alerts.', tiles: [
+      T('flip-clock', 0, 0, 4, 2, { seconds: false }), T('weather', 0, 2, 4, 2), T('health', 0, 4, 4, 2),
+      T('sparklines', 4, 0, 5, 4), T('track-card', 9, 0, 3, 4), T('notifications', 12, 0, 4, 6),
+      T('media-mini', 4, 4, 5, 2), T('metric-bars', 9, 4, 3, 2, { show_vram: false, show_disk: false, show_cpuTemp: false, show_gpuTemp: false })] },
+    { id: 'morning-brief', name: 'Morning Brief', skin: 'daylight', desc: 'Weather, headlines, markets and a thought for the day.', tiles: [
+      T('flip-clock', 0, 0, 5, 2, { seconds: false }), T('weather', 0, 2, 5, 4, { days: 3 }),
+      T('hacker-news', 5, 0, 6, 4, { count: 6 }), T('currency', 5, 4, 3, 2), T('crypto', 8, 4, 3, 2),
+      T('on-this-day', 11, 0, 5, 3), T('quote', 11, 3, 5, 3)] },
+    { id: 'productivity', name: 'Productivity', skin: 'daylight', desc: 'Tasks, calendar, a focus timer and your habits.', tiles: [
       T('clock', 0, 0, 4, 3, { uptime: false }), T('calendar', 0, 3, 4, 3), T('plugin:dev.edgeline.notes', 4, 0, 5, 6, { view: 'tasks' }),
-      T('pomodoro', 9, 0, 3, 3), T('weather', 12, 0, 4, 3), T('countdown', 9, 3, 3, 3),
-      T('plugin:dev.edgeline.notes', 12, 3, 4, 3, { view: 'board' })] },
+      T('pomodoro', 9, 0, 3, 3), T('weather', 12, 0, 4, 3), T('habits', 9, 3, 4, 3), T('water', 13, 3, 3, 3)] },
     { id: 'planner', name: 'Planner', skin: 'daylight', desc: 'To-do lists, notes and a sticky-note board.', tiles: [
       T('plugin:dev.edgeline.notes', 0, 0, 6, 6, { view: 'tasks', sort: 'due' }),
       T('plugin:dev.edgeline.notes', 6, 0, 6, 6, { view: 'board' }),
       T('clock', 12, 0, 4, 2, { uptime: false }), T('plugin:dev.edgeline.notes', 12, 2, 4, 4, { view: 'notes' })] },
+    // ------------------------------------------------------------ machine
+    { id: 'system-monitor', name: 'System Monitor', skin: 'ocean', desc: 'Every sensor, dense.', tiles: [
+      T('cpu', 0, 0, 5, 2), T('cpu-cores', 5, 0, 6, 2), T('gpu', 11, 0, 5, 2),
+      T('memory', 0, 2, 3, 2, { style: 'ring' }), T('vram', 3, 2, 2, 2), T('cpu-temp', 5, 2, 2, 2), T('gpu-temp', 7, 2, 2, 2),
+      T('net-graph', 9, 2, 4, 2), T('disk-graph', 13, 2, 3, 2),
+      T('processes', 0, 4, 5, 2, { count: 3 }), T('storage', 5, 4, 4, 2), T('power', 9, 4, 3, 2), T('temps', 12, 4, 4, 2)] },
+    { id: 'developer', name: 'Developer', skin: 'night', desc: 'Your repository, Hacker News, uptime checks and the machine.', tiles: [
+      T('github-repo', 0, 0, 4, 3, { repo: 'bogdancstrike/xenon-edge' }),
+      T('ping', 0, 3, 4, 1, { host: 'github.com' }), T('ping', 0, 4, 4, 1, { host: 'ubuntu.com' }), T('ping', 0, 5, 4, 1, { host: 'cloudflare.com' }),
+      T('hacker-news', 4, 0, 6, 6, { count: 8 }),
+      T('cpu', 10, 0, 3, 2), T('memory', 13, 0, 3, 2), T('sparklines', 10, 2, 6, 4)] },
+    { id: 'coding-ai', name: 'Coding & AI', skin: 'night', desc: 'Codenotch: AI allowances, live sessions with auto-continue, and the machine.', tiles: [
+      T('plugin:dev.edgeline.codenotch', 0, 0, 16, 4, { layout: 'board' }),
+      T('plugin:dev.edgeline.codenotch', 0, 4, 4, 2, { layout: 'single', provider: 'busiest', showWidgets: false }),
+      T('cpu', 4, 4, 4, 2), T('github-repo', 8, 4, 4, 2, { repo: 'bogdancstrike/xenon-edge' }), T('clock', 12, 4, 4, 2, { uptime: false })] },
+    // ------------------------------------------------------------ play
+    { id: 'gaming', name: 'Gaming', skin: 'neon', desc: 'GPU and CPU gauges, temperatures and Discord voice.', tiles: [
+      T('speedometer', 0, 0, 4, 3, { metric: 'gpu', label: 'GPU' }), T('speedometer', 4, 0, 4, 3, { metric: 'cpu', label: 'CPU' }),
+      T('plugin:dev.edgeline.discord', 8, 0, 4, 6), T('flip-clock', 12, 0, 4, 2, { seconds: false }),
+      T('gpu-temp', 0, 3, 2, 3), T('cpu-temp', 2, 3, 2, 3), T('vram', 4, 3, 2, 3), T('memory', 6, 3, 2, 3, { style: 'ring' }),
+      T('net-graph', 12, 2, 4, 2), T('media-controls', 12, 4, 4, 2)] },
+    { id: 'streaming', name: 'Streaming', skin: 'neon', desc: 'Stream timer, upload, encoder load, chat and music.', tiles: [
+      T('stopwatch', 0, 0, 4, 3), T('net-graph', 4, 0, 6, 3), T('plugin:dev.edgeline.discord', 10, 0, 6, 6),
+      T('cpu', 0, 3, 4, 3), T('gpu', 4, 3, 3, 3), T('now-playing', 7, 3, 3, 3)] },
     { id: 'discord-focus', name: 'Discord Focus', skin: 'night', desc: 'Voice channel front and centre.', tiles: [
       T('plugin:dev.edgeline.discord', 0, 0, 12, 6, { priority: 'call' }),
       T('notifications', 12, 0, 4, 6)] },
+    { id: 'fun-games', name: 'Fun & Games', skin: 'neon', desc: 'Dice, a coin, the magic 8-ball, a scoreboard and a joke.', tiles: [
+      T('dice', 0, 0, 4, 3, { count: 2 }), T('coin-flip', 4, 0, 3, 3), T('magic-8', 7, 0, 3, 3), T('random-pick', 10, 0, 6, 3),
+      T('scoreboard', 0, 3, 6, 3), T('counter', 6, 3, 3, 3), T('dad-joke', 9, 3, 7, 3)] },
+    { id: 'media-music', name: 'Media & Music', skin: 'ember', desc: 'Now playing, big, with a record and a visualizer.', tiles: [
+      T('now-playing', 0, 0, 8, 4), T('track-card', 8, 0, 4, 4), T('clock', 12, 0, 4, 3, { uptime: false }), T('weather', 12, 3, 4, 3),
+      T('visualizer', 0, 4, 8, 2), T('media-controls', 8, 4, 4, 2)] },
+    // ------------------------------------------------------------ calm
+    { id: 'wellbeing', name: 'Wellbeing', skin: 'sage', desc: 'A breathing guide, habits, water and a goal.', tiles: [
+      T('breathe', 0, 0, 5, 6), T('habits', 5, 0, 6, 4), T('water', 11, 0, 5, 4),
+      T('goal', 5, 4, 6, 2, { label: 'Steps', current: 4200, target: 10000, step: 500 }), T('interval-timer', 11, 4, 5, 2)] },
+    { id: 'space', name: 'Space', skin: 'midnight', desc: 'The picture of the day, the moon and the sun.', tiles: [
+      T('nasa-apod', 0, 0, 10, 6), T('moon-phase', 10, 0, 6, 3), T('sun-times', 10, 3, 6, 3)] },
     { id: 'macro-deck', name: 'Macro Deck', skin: 'ocean', desc: 'Launch buttons, media and brightness.', tiles: [
-      T('launcher', 0, 0, 12, 4), T('profiles', 12, 0, 4, 3), T('page-switcher', 12, 3, 4, 1),
-      T('media-controls', 0, 4, 6, 2), T('brightness', 6, 4, 6, 2), T('desktop-button', 12, 4, 4, 2)] },
+      T('launcher', 0, 0, 12, 4), T('profiles', 12, 0, 4, 3), T('page-dots', 12, 3, 4, 1),
+      T('media-controls', 0, 4, 4, 2), T('brightness-presets', 4, 4, 5, 2), T('night-mode', 9, 4, 3, 2), T('desktop-button', 12, 4, 4, 2)] },
     { id: 'minimal-clock', name: 'Minimal Clock', skin: 'oled', desc: 'Just the time.', tiles: [
       T('clock', 3, 1, 10, 4, { label: '', uptime: false })] },
-    { id: 'ambient', name: 'Ambient', skin: 'ember', desc: 'A picture, the time and the weather.', tiles: [
-      T('image', 0, 0, 10, 6), T('clock', 10, 0, 6, 3, { uptime: false, label: '' }), T('weather', 10, 3, 6, 3)] },
-    { id: 'night', name: 'Night', skin: 'midnight', desc: 'Dim, large clock, a dimmer at hand.', tiles: [
-      T('clock', 0, 0, 10, 6, { seconds: false, uptime: false, label: '' }), T('date', 10, 0, 6, 3),
-      T('brightness', 10, 3, 6, 3, { step: 5 })] },
-    { id: 'classic-system', name: 'Classic System', skin: 'night', desc: 'The original system page.', tiles: [
-      T('clock', 0, 0, 4, 4), T('cpu', 4, 0, 4, 2), T('gpu', 8, 0, 4, 2), T('notifications', 12, 0, 4, 6),
-      T('memory', 4, 2, 3, 2), T('disk-io', 7, 2, 2, 2), T('network', 9, 2, 3, 2),
-      T('now-playing', 0, 4, 7, 2), T('power', 7, 4, 5, 2)] },
-    { id: 'classic-media', name: 'Classic Media', skin: 'night', desc: 'The original media page.', tiles: [
-      T('clock', 0, 0, 4, 4), T('now-playing', 4, 0, 8, 4), T('notifications', 12, 0, 4, 6),
-      T('memory', 0, 4, 4, 2), T('network', 4, 4, 4, 2), T('power', 8, 4, 4, 2)] },
+    { id: 'ambient', name: 'Ambient', skin: 'ember', desc: 'A new picture every day, the time and the weather.', tiles: [
+      T('nasa-apod', 0, 0, 10, 6, { caption: false }), T('clock', 10, 0, 6, 3, { uptime: false, label: '' }), T('weather', 10, 3, 6, 3)] },
+    { id: 'night', name: 'Night', skin: 'midnight', desc: 'Dim, a large clock, the moon and a dimmer at hand.', tiles: [
+      T('clock', 0, 0, 8, 6, { seconds: false, uptime: false, label: '' }), T('moon-phase', 8, 0, 4, 3), T('date', 12, 0, 4, 3),
+      T('brightness', 8, 3, 5, 3, { step: 5 }), T('night-mode', 13, 3, 3, 3)] },
+    // ------------------------------------------------------------ canvas
+    { id: 'glass-cockpit', name: 'Glass Cockpit', skin: 'night', layout: 'canvas', desc: 'Canvas: big gauges and thermometers over a glow.', tiles: [
+      C('color-block', 0, 0, 320, 90, { kind: 'radial', a: '#2a1660', b: '#05060a', animate: true }),
+      C('speedometer', 8, 6, 74, 78, glass({ metric: 'cpu', label: 'CPU' })), C('speedometer', 86, 6, 74, 78, glass({ metric: 'gpu', label: 'GPU' })),
+      C('flip-clock', 166, 6, 90, 40, glass({ seconds: false })), C('multi-stat', 166, 50, 90, 34, glass({})),
+      C('thermometer', 262, 6, 24, 78, glass({ metric: 'cpuTemp' })), C('thermometer', 290, 6, 24, 78, glass({ metric: 'gpuTemp' }))] },
+    { id: 'poster', name: 'Poster', skin: 'ember', layout: 'canvas', desc: 'Canvas: a big headline, a sticker and the time on a gradient.', tiles: [
+      C('color-block', 0, 0, 320, 90, { kind: 'linear', a: '#ff5b1e', b: '#7b2ff7', animate: true }),
+      C('headline', 14, 8, 180, 52, glass({ text: 'Make it happen', sub: 'one tile at a time', style: 'plain', _text: '#ffffff' }, 0)),
+      C('sticker', 200, 6, 56, 56, glass({ emoji: '🚀', motion: 'bob' }, 0)), C('clock', 262, 8, 50, 40, glass({ uptime: false, date: false, label: '', _text: '#ffffff' })),
+      C('quote', 14, 64, 240, 20, glass({ _text: '#ffffff' })), C('weather', 262, 52, 50, 32, glass({ _text: '#ffffff' }))] },
+    { id: 'studio', name: 'Studio', skin: 'neon', layout: 'canvas', desc: 'Canvas: the record, the track and a full-width visualizer.', tiles: [
+      C('track-card', 8, 4, 70, 46), C('now-playing', 82, 4, 160, 46), C('flip-clock', 246, 4, 66, 46, { seconds: false }),
+      C('visualizer', 0, 54, 320, 36, { bars: 64, title: false })] },
+    { id: 'zen', name: 'Zen', skin: 'sage', layout: 'canvas', desc: 'Canvas: breathe, the time in words and the moon.', tiles: [
+      C('color-block', 0, 0, 320, 90, { kind: 'radial', a: '#1f3b2d', b: '#0b1410', animate: true }),
+      C('word-clock', 10, 18, 110, 54, glass({ _text: '#e6f2ea', _accent: '#8fd3a8' }, 0)), C('breathe', 124, 6, 72, 78, glass({ _text: '#e6f2ea' }, 0)),
+      C('moon-phase', 200, 18, 110, 54, glass({ _text: '#e6f2ea' }, 0))] },
+    { id: 'dock', name: 'Dock', skin: 'oled', layout: 'canvas', desc: 'Canvas: a launcher dock under the time, date and weather.', tiles: [
+      C('flip-clock', 8, 4, 110, 48, { seconds: false }), C('date', 122, 4, 76, 48), C('weather', 202, 4, 110, 48),
+      C('launcher', 40, 58, 240, 28, { layout: 'dock', style: 'glass', labels: 'hidden' })] },
   ];
 
   // A template as a fresh page of the user's own (pages spec: templates are
@@ -353,7 +390,8 @@
     let id = tpl.id;
     for (let n = 2; takenIds.includes(id); n++) id = `${tpl.id}-${n}`;
     return {
-      id, name: tpl.name, skin: tpl.skin, orientation: 'landscape', grid: { cols: 16, rows: 6 }, inputLock: null,
+      id, name: tpl.name, skin: tpl.skin, orientation: 'landscape', inputLock: null,
+      ...(tpl.layout === 'canvas' ? { layout: 'canvas', grid: { cols: W.CANVAS.cols, rows: W.CANVAS.rows } } : { grid: { cols: 16, rows: 6 } }),
       tiles: tpl.tiles.map((t, i) => ({ id: `${t.plugin.replace(/^plugin:(?:[a-z0-9-]+\.)*/, '').slice(0, 26)}-${i + 1}`, plugin: t.plugin, x: t.x, y: t.y, w: t.w, h: t.h,
         props: JSON.parse(JSON.stringify(t.props || {})) })),
     };

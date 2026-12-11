@@ -45,3 +45,8 @@ data, not a real account.
 | `widgets-tools.png` | Dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker |
 | `widgets-words.png` | Goal progress, magic 8-ball, quote, headline, ticker, sticker, colour block, section label |
 | `widgets-web.png` | Upcoming dates, tip of the day, exchange rates, crypto, air quality, sunrise and sunset, GitHub repository, Hacker News |
+| `template-glass-cockpit.png` | Canvas template Glass Cockpit: gauges and thermometers over a glow |
+| `template-poster.png` | Canvas template Poster: headline, sticker and the time on a gradient |
+| `template-zen.png` | Canvas template Zen: the time in words, a breathing guide and the moon |
+| `template-dock.png` | Canvas template Dock: a launcher dock under the time, date and weather |
+| `editor-template-gallery.png` | The "Add a page" gallery: 23 templates with live thumbnails, canvas ones marked |

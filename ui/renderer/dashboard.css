@@ -915,3 +915,5 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .w-habits .hhead .kicker { flex: 1; }
 .w-joke .mark { font-size: 1em; line-height: 1; vertical-align: baseline; margin-right: .35em; }
 .w-dice .die { box-sizing: border-box; flex: none; }
+.w-water .glasses { flex-wrap: nowrap; } .w-water .glasses i { width: min(14cqh, 8.5cqw); flex: 0 1 auto; min-width: 4px; }
+.w-water .glasses { align-items: center; }
