@@ -235,9 +235,21 @@ function which(cmd) {
   return null;
 }
 
-// The terminal to show a script's output in, with how it takes a command.
+// The terminal to show a script's output in, with how it takes a command:
+// the one the user chose, in the order Linux desktops record that choice.
+//  1. $TERMINAL, when set (a common convention; takes -e).
+//  2. Debian / Ubuntu's x-terminal-emulator alternative (update-alternatives,
+//     what "default terminal" means there); every terminal's wrapper takes
+//     `-e command args...`.
+//  3. xdg-terminal-exec (GNOME's default-terminal launcher; the command
+//     follows its options).
+//  4. A list of common terminals, for systems with none of those.
 function terminal() {
-  const opts = [['ptyxis', ['--']], ['kgx', ['--']], ['gnome-terminal', ['--']], ['konsole', ['-e']], ['xfce4-terminal', ['-x']], ['x-terminal-emulator', ['-e']], ['xterm', ['-e']]];
+  const env = String(process.env.TERMINAL || '').trim();
+  if (env && /^[\w./+-]+$/.test(env) && which(env)) return { cmd: env, pre: ['-e'] };
+  if (which('x-terminal-emulator')) return { cmd: 'x-terminal-emulator', pre: ['-e'] };
+  if (which('xdg-terminal-exec')) return { cmd: 'xdg-terminal-exec', pre: [] };
+  const opts = [['ptyxis', ['--']], ['kgx', ['--']], ['gnome-terminal', ['--']], ['tilix', ['-x']], ['konsole', ['-e']], ['xfce4-terminal', ['-x']], ['kitty', []], ['alacritty', ['-e']], ['xterm', ['-e']]];
   for (const [cmd, pre] of opts) if (which(cmd)) return { cmd, pre };
   return null;
 }
@@ -252,10 +264,20 @@ function childEnv() {
   return env;
 }
 
+// Started apps must not keep Xenon-Edge's own files and sockets open (a
+// terminal once held on to the window's debugging port): a small bash shim
+// closes every inherited descriptor above 2, then becomes the program.
+const CLOSE_FDS = 'for f in /proc/$$/fd/*; do n=${f##*/}; case $n in 0|1|2) ;; *) eval "exec $n>&-" 2>/dev/null ;; esac; done; exec "$@"';
+
 function detached(cmd, args, opts = {}) {
   return new Promise((resolve) => {
     let child;
-    try { child = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: opts.cwd || HOME, env: childEnv() }); }
+    const viaShim = !!which('bash');
+    try {
+      child = viaShim
+        ? spawn('bash', ['-c', CLOSE_FDS, 'xe-launch', cmd, ...args], { detached: true, stdio: 'ignore', cwd: opts.cwd || HOME, env: childEnv() })
+        : spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: opts.cwd || HOME, env: childEnv() });
+    }
     catch (err) { resolve({ ok: false, error: err.message }); return; }
     let done = false;
     child.on('error', (err) => { if (!done) { done = true; resolve({ ok: false, error: err.message }); } });
@@ -280,6 +302,18 @@ async function launch(spec, ctx) {
     const id = target.endsWith('.desktop') ? target : `${target}.desktop`;
     if (!findDesktop(id)) return { ok: false, error: `${id} is not installed` };
     return detached('gtk-launch', [id]);
+  }
+  if (kind === 'dir') {
+    // A directory opens in the user's file manager (gio follows the default
+    // handler for folders; xdg-open is the fallback).
+    if (!target) return { ok: false, error: 'no directory chosen' };
+    const dir = target === '~' ? HOME : target.startsWith('~/') ? path.join(HOME, target.slice(2)) : target;
+    if (!path.isAbsolute(dir)) return { ok: false, error: 'the directory must be a full path' };
+    let st = null;
+    try { st = fs.statSync(dir); } catch { /* missing */ }
+    if (!st) return { ok: false, error: `${target} does not exist` };
+    if (!st.isDirectory()) return { ok: false, error: `${target} is not a directory` };
+    return which('gio') ? detached('gio', ['open', dir]) : detached('xdg-open', [dir]);
   }
   if (kind === 'script' || kind === 'command') {
     if (!target) return { ok: false, error: 'nothing to run' };

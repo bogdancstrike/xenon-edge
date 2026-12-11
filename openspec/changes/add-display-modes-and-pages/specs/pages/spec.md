@@ -21,6 +21,26 @@ In Theme mode, a two-finger horizontal swipe on the stage SHALL change to the ne
 - **WHEN** the user swipes right with two fingers on page 2 of 3
 - **THEN** page 1 becomes active within 200 ms
 
+#### Scenario: AC-2.20 The page follows the fingers
+- **WHEN** the user drags two or three fingers sideways on the panel and lets go before an eighth of the width without a flick
+- **THEN** the page moves with the fingers while they move and springs back to its place, and the active page does not change
+- **AND** past that distance (or with a flick) the page slides out, the next page slides in, and the change is animated rather than instant (not animated with Reduce motion)
+
+### Requirement: Edge gestures and quick settings
+In Theme mode, a one-finger swipe in from the left edge SHALL go back to the previously shown page and one from the right edge forward again. A swipe down from anywhere along the top edge SHALL open a quick settings sheet that follows the finger; it SHALL have Controls, Media, Dashboards and Xenon-Edge tabs, switching tabs SHALL NOT close it, and a swipe up, a tap outside, the chevron or Escape SHALL close it. Settings SHALL offer a quick settings button in the panel's top-right corner, off by default. A gesture the user bound on the Touch page SHALL take precedence over its built-in meaning.
+
+#### Scenario: AC-2.21 Back from the edge
+- **WHEN** the user moves from page A to page B and then swipes in from the left edge
+- **THEN** page A is shown again
+
+#### Scenario: AC-2.22 Quick settings from the top
+- **WHEN** the user swipes down from the top edge, taps the Xenon-Edge tab and then a switch on it
+- **THEN** the sheet opens, the tab changes without closing the sheet, and the switch acts (for example the pet appears on the panel)
+
+#### Scenario: AC-2.23 Quick settings button
+- **WHEN** the user turns on Settings › Quick settings button
+- **THEN** the dashboard keeps rendering normally and shows a button in its top-right corner that opens the same sheet
+
 ### Requirement: Page template gallery
 The system SHALL ship at least ten preconfigured page templates, and the user SHALL be able to add any of them as a new page. Templates are read-only. Adding one copies it into the user's own pages, where it can be edited freely. A template whose plugin is not installed or not yet available SHALL show that tile as a placeholder naming the missing plugin, never as an empty gap. Bundled templates: Command Center (system and media overview), System Monitor, Media & Music, Gaming (stats, Discord voice, Steam), Streaming, Coding & AI (AI usage rings, agent sessions, approvals), Productivity (tasks, calendar, clock), Discord Focus, Macro Deck, Minimal Clock, Ambient (clock, weather, background art), and Night (dimmed, large clock).
 

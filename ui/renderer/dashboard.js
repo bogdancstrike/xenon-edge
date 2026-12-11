@@ -332,6 +332,9 @@ async function start() {
     const all = await api.call('state.all');
     sensors = all.sensors || {};
     if (all.pages) pagesDoc = all.pages;
+    if (window.EdgePager && pagesDoc.active) window.EdgePager.active = pagesDoc.active;
+    // Gestures bound on the Touch page win over the panel's own.
+    window.edgeTouchBindings = (all.touchConfig && all.touchConfig.gestures && all.touchConfig.gestures.bindings) || {};
     W.kit.sample(sensors);
     ddc = await api.call('ddc.state').catch(() => null);
     PF.setList(await api.pluginsList().catch(() => []));
@@ -392,7 +395,10 @@ if (PREVIEW) {
       PF.push({ pages: pagesDoc });
       render();
       applyInputLock();
-      if (was && pagesDoc.active !== was) showPageDots();
+      if (was && pagesDoc.active !== was) {
+        showPageDots();
+        if (window.EdgePager) window.EdgePager.arrived(was, pagesDoc.active, W.runningPages ? W.runningPages(pagesDoc) : []);
+      }
     } else if (msg.event === 'ddc') {
       ddc = msg.data;
       PF.push({ ddc });
@@ -484,6 +490,7 @@ const dashPrefs = (() => {
     bgTick();
     if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
     document.body.classList.toggle('hide-cursor', !!p.hideCursor);
+    document.body.classList.toggle('has-shade-gear', !!p.shadeGear);
     document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
     if (!p.pixelShift) document.body.style.transform = '';
     rotateAt = Date.now() + (p.rotateSec || 0) * 1000;

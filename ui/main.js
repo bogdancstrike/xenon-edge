@@ -810,6 +810,40 @@ ipcMain.handle('pet-set', (e, next) => {
   syncPetWindow();
   return cfg;
 });
+// The panel's quick settings: a short, fixed list of what the dashboard may
+// change on its own (everything else stays with the control window).
+ipcMain.handle('panel-quick', (e, op, arg) => {
+  if (!dashWindow || dashWindow.isDestroyed() || e.sender !== dashWindow.webContents) return null;
+  switch (String(op)) {
+    case 'state': {
+      const pet = petConfig();
+      const ap = appPrefs();
+      return { pet: !!pet.enabled, petName: pet.character || '', hideCursor: !!ap.hideCursor, tapSound: !!ap.tapSound };
+    }
+    case 'pet': {
+      const cfg = { ...petConfig(), enabled: !!arg };
+      writeJson(petFile('pet.json'), cfg);
+      if (petWindow && !petWindow.isDestroyed()) petWindow.webContents.send('pet-config', cfg);
+      syncPetWindow();
+      notify('pet-config', cfg);
+      return { ok: true, pet: cfg.enabled };
+    }
+    case 'pref': {
+      const key = String((arg && arg.key) || '');
+      if (!['hideCursor', 'tapSound'].includes(key)) return { ok: false, error: 'not a panel setting' };
+      setAppPrefs({ [key]: !!arg.value });
+      return { ok: true };
+    }
+    case 'open-app': {
+      showMainWindow();
+      const tab = String(arg || '');
+      if (tab && /^[a-z]{2,20}$/.test(tab) && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-tab', tab);
+      return { ok: true };
+    }
+    default: return { ok: false, error: 'unknown' };
+  }
+});
+
 ipcMain.handle('pet-command', (e, name, arg) => {
   if (!fromControl(e)) return false;
   if (!petWindow || petWindow.isDestroyed()) return false;
@@ -1228,6 +1262,15 @@ ipcMain.handle('launcher-pick-script', async (e) => {
   const file = r.filePaths[0];
   launcherApprovals().add(launcher.approvalKey({ kind: 'script', target: file }));
   return file;
+});
+
+// A directory for a launcher button that opens it in the file manager.
+ipcMain.handle('launcher-pick-dir', async (e, start) => {
+  if (!mainWindow || e.sender !== mainWindow.webContents) return null;
+  const from = typeof start === 'string' && start.startsWith('/') && fs.existsSync(start) ? start : os.homedir();
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Choose a directory', defaultPath: from, properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return r.filePaths[0];
 });
 
 ipcMain.handle('bookmark-sources', () => launcher.bookmarkSources());
@@ -1887,6 +1930,9 @@ if (!app.requestSingleInstanceLock()) {
   // Not app.quit(): with a tray the app deliberately outlives its windows.
   app.on('window-all-closed', () => { if (!tray) app.quit(); });
   app.on('before-quit', () => { quitting = true; });
+  // Logging out or shutting down ends Xenon-Edge with a signal; that is not
+  // the user leaving dashboard mode either, so it quits the same way.
+  for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => { quitting = true; app.quit(); });
   app.on('before-quit', () => {
     if (reconnectTimer) clearTimeout(reconnectTimer);
     if (sock) sock.destroy();

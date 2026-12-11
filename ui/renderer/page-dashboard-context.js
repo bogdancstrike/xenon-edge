@@ -27,7 +27,7 @@ function edReplaceTile(id, plugin) {
   }
   const keep = Object.fromEntries(Object.entries(t.props || {}).filter(([k]) => k.startsWith('_')));
   edMutTile(id, (x) => { x.plugin = plugin; x.props = keep; x.x = spot.x; x.y = spot.y; x.w = w; x.h = h; })
-    .then((ok) => { if (ok) { ed.sel = id; ed.tab = 'widgets'; edBump(); render(); } });
+    .then((ok) => { if (ok) { ed.sel = id; ed.tab = 'inspect'; edBump(); render(); } });
 }
 
 // Lays every tile out again in reading order, packed from the top left at
@@ -139,7 +139,7 @@ function edContextMenu(e) {
     const name = def ? def.name : (EW.PLUGIN_NAMES[t.plugin] || t.plugin);
     const i = page.tiles.indexOf(t);
     contextMenu(e.clientX, e.clientY, [
-      { label: 'Settings', icon: 'fa-solid fa-sliders', onclick: () => { ed.sel = t.id; edSetTab('widgets'); } },
+      { label: 'Settings', icon: 'fa-solid fa-sliders', onclick: () => { ed.sel = t.id; edSetTab('inspect'); } },
       { label: 'Preview', icon: 'fa-regular fa-eye', onclick: () => edPreviewWidget(t.plugin, { props: t.props || {}, tileId: t.id, size: EW.isCanvas(page) ? null : { w: t.w, h: t.h } }) },
       { label: 'Replace with…', icon: 'fa-solid fa-right-left', onclick: () => edPicker({ title: `REPLACE ${name.toUpperCase()} WITH`, current: t.plugin, onPick: (p) => edReplaceTile(t.id, p) }) },
       { label: 'Duplicate', icon: 'fa-regular fa-copy', hint: 'Ctrl+D', onclick: () => edDuplicateTile(t.id) },

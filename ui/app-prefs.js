@@ -8,7 +8,7 @@ const APP_PREFS_DEFAULTS = Object.freeze({
   // At start: 'desktop', 'dashboard' or 'last' (as it was left; lastDashboard).
   startMode: '', lastDashboard: false,
   rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55,
-  pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40,
+  pixelShift: false, hideCursor: false, shadeGear: false, tapSound: false, tapVolume: 40,
   // The panel's orientation: 'auto' (follow the screen), 'landscape' or 'portrait'.
   panelOrientation: 'auto',
   // Animated page backgrounds: 'on', 'battery' (still on battery power) or 'off' (always still).
@@ -56,11 +56,14 @@ function mergeAppPrefs(current, patch) {
   return next;
 }
 
-// What the panel shows when Xenon-Edge starts. Settings saved before the
-// policy existed only have openDashboardAtStart.
+// What the panel shows when Xenon-Edge starts. Unless the user picked
+// Desktop or Dashboard, it is whatever it showed when Xenon-Edge last exited
+// (lastDashboard is saved on every switch). Settings saved before the policy
+// existed may only have openDashboardAtStart.
+function startModeOf(p) { return p.startMode || (p.openDashboardAtStart ? 'dashboard' : 'last'); }
 function startsInDashboard(p) {
-  const mode = p.startMode || (p.openDashboardAtStart ? 'dashboard' : 'desktop');
+  const mode = startModeOf(p);
   return mode === 'dashboard' || (mode === 'last' && !!p.lastDashboard);
 }
 
-module.exports = { APP_PREFS_DEFAULTS, mergeAppPrefs, startsInDashboard };
+module.exports = { APP_PREFS_DEFAULTS, mergeAppPrefs, startsInDashboard, startModeOf };

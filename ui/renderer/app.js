@@ -364,6 +364,8 @@ async function boot() {
   if (state.app.startTab) state.tab = state.app.startTab;
   try { applyAppPrefsUi(state.appPrefs = await api.appPrefsGet()); } catch { /* older main */ }
   if (api.onAppPrefs) api.onAppPrefs((p) => { state.appPrefs = p; applyAppPrefsUi(p); if (state.tab === 'settings') render(); });
+  // The panel's quick settings can ask for a page of this window.
+  if (api.onOpenTab) api.onOpenTab((tab) => { if (document.querySelector(`.nav-item[data-tab="${tab}"]`)) setTab(tab); });
   const st = await api.connected();
   state.connected = st.connected;
   if (st.connected) await refreshAll();

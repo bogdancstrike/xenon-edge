@@ -20,7 +20,8 @@
     script: { label: 'Script', icon: 'fa-solid fa-file-code' },
     command: { label: 'Command', icon: 'fa-solid fa-terminal' },
     group: { label: 'Multi-launch', icon: 'fa-solid fa-layer-group' },
-    folder: { label: 'Folder', icon: 'fa-solid fa-folder' },
+    dir: { label: 'Directory', icon: 'fa-solid fa-folder-open' },
+    folder: { label: 'Button folder', icon: 'fa-solid fa-folder' },
     action: { label: 'Xenon-Edge action', icon: 'fa-solid fa-bolt' },
   };
   const ACTIONS = {

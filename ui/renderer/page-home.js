@@ -216,6 +216,21 @@ function homeProfiles() {
       : el('div', { class: 'home-dim' }, 'A profile is a collection of pages: the panel steps through the running one. Make one on the Profiles page.'));
 }
 
+// The panel's built-in gestures, by name; Documentation explains each.
+function homeGestures() {
+  const g = (ic, name, what) => el('div', { class: 'home-gesture' },
+    el('span', { class: 'home-gesture-ic' }, icon(ic)),
+    el('div', {}, el('div', { class: 'home-action-label' }, name), el('div', { class: 'home-action-sub' }, what)));
+  return el('div', { class: 'card home-gestures' },
+    el('div', { class: 'card-kicker' }, 'PANEL GESTURES'),
+    g('fa-solid fa-arrows-left-right', 'Three-finger swipe', 'next / previous page'),
+    g('fa-solid fa-arrow-right-from-bracket fa-flip-horizontal', 'Edge swipe from the left', 'back to the last page'),
+    g('fa-solid fa-arrow-down', 'Swipe down from the top', 'quick settings'),
+    g('fa-solid fa-hand-pointer', 'Tap, drag, scroll', 'buttons, sliders, plugin lists'),
+    el('button', { class: 'btn btn-small', style: 'margin-top:6px', onclick: () => { setTab('docs'); setTimeout(() => { const t = document.getElementById('doc-gestures'); if (t) t.scrollIntoView({ block: 'start' }); }, 120); } },
+      icon('fa-solid fa-book', 'margin-right:6px'), 'All gestures'));
+}
+
 function homeHelp() {
   const link = (ic, label, sub, onclick) => el('button', { class: 'home-link', onclick },
     icon(ic), el('div', {}, el('div', { class: 'home-action-label' }, label), el('div', { class: 'home-action-sub' }, sub)));
@@ -269,5 +284,5 @@ PAGES.home = (host) => {
       el('div', { class: 'home-stats' }, ...homeStatuses()),
       el('div', { class: 'home-cols' },
         el('div', { class: 'home-col' }, homeQuick(), homePages()),
-        el('div', { class: 'home-col' }, homeGlance(), homeProfiles(), homeHelp()))));
+        el('div', { class: 'home-col' }, homeGlance(), homeProfiles(), homeGestures(), homeHelp()))));
 };

@@ -1325,8 +1325,18 @@ function edCanvasNumbers(t) {
 function edInspector() {
   const t = edTile();
   if (!t) {
+    const page = edPage();
+    const tiles = (page && page.tiles) || [];
     return el('div', { class: 'card ed-inspector' },
-      el('div', { class: 'card-kicker' }, 'SELECTED TILE'),
+      el('div', { class: 'card-kicker' }, 'WIDGET SETTINGS'),
+      tiles.length ? el('div', { class: 'ed-pick-tiles' },
+        el('div', { class: 'ed-dim', style: 'margin-bottom:8px' }, 'Pick a widget on this page, or click one on the panel above:'),
+        el('div', { class: 'ed-pick-row' }, ...tiles.map((x) => {
+          const d = edDef(x);
+          return el('button', { class: 'chip', onclick: () => { ed.sel = x.id; edBump(); render(); } },
+            d ? edWidgetIcon(d) : icon('fa-solid fa-puzzle-piece', 'margin-right:6px'),
+            el('span', {}, d ? d.name : (EW.PLUGIN_NAMES[x.plugin] || x.plugin)));
+        }))) : null,
       el('div', { class: 'ed-hint' },
         el('p', {}, 'Click a tile on the panel above to change its settings and looks.'),
         el('ul', {},
@@ -1345,6 +1355,8 @@ function edInspector() {
       el('div', { class: 'ed-spacer' }),
       el('button', { class: 'icon-btn', title: 'Duplicate (Ctrl+D)', onclick: () => edDuplicateTile(t.id) }, icon('fa-regular fa-copy')),
       el('button', { class: 'icon-btn danger', title: 'Remove (Delete)', onclick: () => edDeleteTile(t.id) }, icon('fa-regular fa-trash-can'))),
+    el('div', { class: 'ed-ins-cols' },
+    el('div', { class: 'ed-ins-col' },
     el('div', { class: 'ed-sec' }, EW.isCanvas(edPage()) ? 'Position and size' : 'Size'),
     EW.isCanvas(edPage()) ? edCanvasNumbers(t) : el('div', { class: 'ed-row' }, el('span', {}, `${t.w} × ${t.h} cells at column ${t.x + 1}, row ${t.y + 1}`)),
     edSizePresets(t, def),
@@ -1355,9 +1367,10 @@ function edInspector() {
       el('button', { class: 'btn btn-small', title: 'Send to back ([)', onclick: () => edLayer(t.id, 'back') }, icon('fa-solid fa-angles-down', 'margin-right:6px'), 'Back')) : null,
     ...edAccount(t),
     def && def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
-    ...(def ? edFields(def, t) : []),
+    ...(def ? edFields(def, t) : [])),
+    el('div', { class: 'ed-ins-col' },
     el('div', { class: 'ed-sec' }, 'Personalization'),
-    ...edLooks(t));
+    ...edLooks(t))));
 }
 
 // ------------------------------------------------------------------ gallery
@@ -1584,7 +1597,10 @@ function edBuild() {
   };
   new ResizeObserver(() => edDrawOverlay()).observe(overlay);
   const part = (name) => (ed.parts[name] = el('div', { class: `ed-part-${name}` }));
-  ed.cols = el('div', { class: 'ed-cols', role: 'tabpanel', id: 'ed-panel-widgets', 'aria-labelledby': 'ed-tab-widgets' }, part('palette'), part('inspector'));
+  // Each tab gets the full width: Widgets (the palette) and Widget settings
+  // (the selected tile) are separate panels.
+  ed.cols = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-widgets', 'aria-labelledby': 'ed-tab-widgets' }, part('palette'));
+  ed.inspectBox = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-inspect', 'aria-labelledby': 'ed-tab-inspect' }, part('inspector'));
   ed.sourcesBox = el('div', { class: 'ed-sources', role: 'tabpanel', id: 'ed-panel-sources', 'aria-labelledby': 'ed-tab-sources' }, part('sources'));
   ed.root = el('div', { class: 'ed' },
     part('header'), part('banner'), part('pages'),
@@ -1592,6 +1608,7 @@ function edBuild() {
     part('tabs'),
     part('settings'),
     ed.cols,
+    ed.inspectBox,
     ed.sourcesBox,
     part('gallery'));
   ed.parts.settings.setAttribute('role', 'tabpanel');
@@ -1605,7 +1622,8 @@ const ED_TABS = [
   ['page', 'Page', 'fa-regular fa-file'],
   ['look', 'Look', 'fa-solid fa-palette'],
   ['background', 'Background', 'fa-solid fa-mountain-sun'],
-  ['sources', 'Data sources', 'fa-solid fa-sliders'],
+  ['sources', 'Data sources', 'fa-solid fa-database'],
+  ['inspect', 'Widget settings', 'fa-solid fa-sliders'],
 ];
 function edSetTab(id) { ed.tab = id; edBump(); render(); }
 function edTabs() {
@@ -1618,17 +1636,19 @@ function edTabs() {
   return el('div', { class: 'ed-tabs', role: 'tablist', 'aria-label': 'Editor sections' },
     ...ED_TABS.map(([id, label, ic]) => el('button', {
       class: `ed-tab${ed.tab === id ? ' on' : ''}`, role: 'tab', id: `ed-tab-${id}`,
-      'aria-selected': ed.tab === id ? 'true' : 'false', 'aria-controls': id === 'widgets' || id === 'sources' ? `ed-panel-${id}` : 'ed-panel-settings',
+      'aria-selected': ed.tab === id ? 'true' : 'false', 'aria-controls': ['widgets', 'sources', 'inspect'].includes(id) ? `ed-panel-${id}` : 'ed-panel-settings',
       tabindex: ed.tab === id ? '0' : '-1',
       onclick: () => edSetTab(id),
       onkeydown: (e) => { if (e.key === 'ArrowRight') go(e, 1); else if (e.key === 'ArrowLeft') go(e, -1); },
-    }, icon(ic, 'margin-right:8px'), label)));
+    }, icon(ic, 'margin-right:8px'), label,
+      id === 'inspect' && edTile() ? el('span', { class: 'ed-tab-badge' }, (edDef(edTile()) || {}).name || '') : null)));
 }
 function edShowTab() {
   const t = ed.tab;
   ed.parts.settings.hidden = !(t === 'page' || t === 'look' || t === 'background');
   ed.parts.settings.id = 'ed-panel-settings';
   if (ed.cols) ed.cols.hidden = t !== 'widgets';
+  if (ed.inspectBox) ed.inspectBox.hidden = t !== 'inspect';
   if (ed.sourcesBox) ed.sourcesBox.hidden = t !== 'sources';
 }
 
@@ -1665,9 +1685,13 @@ function edRebuild(only) {
   const p = ed.parts;
   const page = edPage();
   const want = (n) => !only || only === n;
-  // Picking a tile on the preview shows its settings.
-  if (ed.sel && ed.sel !== ed.lastSel) ed.tab = 'widgets';
+  // Picking a tile on the preview (or dropping a new one) shows its settings.
+  if (ed.sel && ed.sel !== ed.lastSel) ed.tab = 'inspect';
   ed.lastSel = ed.sel;
+  // A redraw must not move the window: hold the page's height while the new
+  // content is shorter, so the scroll position stays where it was.
+  const sc = ed.root.closest('main');
+  const top = sc ? sc.scrollTop : 0;
   if (p.tabs) { fill(p.tabs, edTabs()); edShowTab(); }
   if (want('header')) fill(p.header, edHeader());
   if (want('banner')) fill(p.banner,
@@ -1694,7 +1718,28 @@ function edRebuild(only) {
   if (want('gallery')) fill(p.gallery, edGallery());
   const stage = ed.root.querySelector('.ed-stage');
   if (stage) stage.classList.toggle('portrait', !!ed.portrait);
+  if (sc) edHoldScroll(sc, top);
   if (!only) { edDrawOverlay(); edSyncPreview(true); }
+}
+
+// The spare room added below the editor so a redraw does not pull the window
+// up; it melts away as the user scrolls up past it.
+function edHoldScroll(sc, top) {
+  const pad = parseFloat(ed.root.style.paddingBottom) || 0;
+  const content = sc.scrollHeight - pad;
+  const need = Math.max(0, Math.ceil(top + sc.clientHeight - content));
+  if (need !== pad) ed.root.style.paddingBottom = need ? `${need}px` : '';
+  if (Math.abs(sc.scrollTop - top) > 1) sc.scrollTop = top;
+  if (!ed.scrollHooked) {
+    ed.scrollHooked = true;
+    sc.addEventListener('scroll', () => {
+      const p = parseFloat(ed.root.style.paddingBottom) || 0;
+      if (!p) return;
+      const c = sc.scrollHeight - p;
+      const n = Math.max(0, Math.ceil(sc.scrollTop + sc.clientHeight - c));
+      if (n < p) ed.root.style.paddingBottom = n ? `${n}px` : '';
+    }, { passive: true });
+  }
 }
 
 // The panel turned (or was turned back): follow it, unless a view was picked.

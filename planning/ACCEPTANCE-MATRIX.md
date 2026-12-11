@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 171
+Total acceptance criteria: 175
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -51,6 +51,10 @@ Total acceptance criteria: 171
 | AC-2.17 | M2 | `add-display-modes-and-pages` | pages | Profiles are collections of pages | Paging inside a profile | Auto | Not started |
 | AC-2.18 | M2 | `add-display-modes-and-pages` | pages | Profiles are collections of pages | Starter profiles | Auto | Not started |
 | AC-2.19 | M2 | `add-display-modes-and-pages` | pages | Profiles are collections of pages | Ready-made profile | Auto | Not started |
+| AC-2.20 | M2 | `add-display-modes-and-pages` | pages | Swipe between pages | The page follows the fingers | Auto | Not started |
+| AC-2.21 | M2 | `add-display-modes-and-pages` | pages | Edge gestures and quick settings | Back from the edge | Auto | Not started |
+| AC-2.22 | M2 | `add-display-modes-and-pages` | pages | Edge gestures and quick settings | Quick settings from the top | Auto | Not started |
+| AC-2.23 | M2 | `add-display-modes-and-pages` | pages | Edge gestures and quick settings | Quick settings button | Auto | Not started |
 | AC-2b.1 | M2b | `add-any-monitor` | any-monitor | Picture control on any DDC/CI monitor | Choosing another monitor | Auto | Not started |
 | AC-2b.2 | M2b | `add-any-monitor` | any-monitor | Picture control on any DDC/CI monitor | The choice survives a reboot | Auto | Not started |
 | AC-2b.3 | M2b | `add-any-monitor` | any-monitor | Dashboard on any screen | No Edge | Auto | Not started |

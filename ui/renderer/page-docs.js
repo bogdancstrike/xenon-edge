@@ -98,7 +98,7 @@ const DOCS = [
       ['p', 'The panel shows one page at a time; you can have up to 32. The strip at the top of the Dashboard page shows them all as live thumbnails. The page marked LIVE is the one on the panel.'],
       ['dl', [
         ['Edit a page', 'Click its thumbnail. Editing does not change what the panel shows, so you can rework a page in peace.'],
-        ['Deploy it', 'Show on panel (or double-click the thumbnail) makes it the panel’s page. On the panel, swipe sideways with two fingers to flip through the running profile’s pages (fingers moving left show the next one); dots at the bottom show where you are. The tray menu’s Page submenu, Home’s Next page, Page Up / Page Down here and `edgeline pages next|prev|set <id>` do the same.'],
+        ['Deploy it', 'Show on panel (or double-click the thumbnail) makes it the panel’s page. On the panel, swipe sideways with two or three fingers to flip through the running profile’s pages (fingers moving left show the next one; the page follows your fingers and slides into place); dots at the bottom show where you are. See Panel gestures for the full list. The tray menu’s Page submenu, Home’s Next page, Page Up / Page Down here and `edgeline pages next|prev|set <id>` do the same.'],
         ['Input lock', 'Stops the desktop mouse from pressing anything on the panel while the dashboard is up, so a pointer that drifts onto the Edge cannot change a page or press a button. Touch keeps working. Turn it on for every page in Settings → Dashboard on the panel, or per page in the editor (Default / On / Off). The pointer can still move onto the panel; keeping it out entirely needs the GNOME companion, which is not built yet.'],
         ['New page', 'The “New page” card opens the gallery: 40 ready-made pages, a blank grid or a blank canvas. The chips along the top filter by group (Everyday, Work, Music, Play, Machine, Calm, Canvas, each with its count); the search box finds a template by name, widget or plugin (try “spotify” or “slack”). Badges under a template name the plugins it uses. Canvas pages (marked Canvas) lay see-through tiles over a colour background. A template is copied, so change anything.'],
         ['Pages with plugins', 'Music Lounge and DJ Booth (Spotify), YouTube Music, Listening Party (Spotify beside Discord voice), Slack HQ, Deep Work, World Office and Team Hub (Slack, Discord), AI Pair (Codenotch), Launchpad and Creator Studio (launch buttons), Kitchen and Planner (Notes & Tasks), Game Night (Discord, Spotify and the GPU). A plugin that needs an account shows its setup steps on the tile and in the editor until it is connected.'],
@@ -517,6 +517,34 @@ const DOCS = [
       ]],
       ['h', 'Porting an iCUE widget'],
       ['p', 'Usually nothing to do: import the .icuewidget or its folder. Its x-icue-property meta tags become settings, x-icue-groups become headings, and plugins.Sensorsdataprovider, Mediadataprovider and Notificationsprovider (the number of notifications waiting) work as in iCUE. To go further, add edgeline.* calls; Xenon-Edge sets window.edgeline in iCUE widgets too.'],
+    ],
+  },
+  {
+    id: 'gestures', icon: 'fa-solid fa-hand', title: 'Panel gestures',
+    blocks: [
+      ['p', 'With the dashboard on the panel, Xenon-Edge owns touch and understands these gestures. They work the same with a mouse where a mouse makes sense (clicks, the quick settings button, Escape).'],
+      ['dl', [
+        ['Tap', 'Presses a button, switch or tile: everything that a click does with the mouse. A short pulse shows where the tap landed.'],
+        ['Drag a slider', 'Volume, brightness and every other slider follow your finger; the value is applied as you move and once more when you let go.'],
+        ['Scroll inside a plugin', 'One finger dragged up or down in a plugin tile (Discord channels and messages, Notes, Docker logs…) scrolls it, as on a phone.'],
+        ['Two- or three-finger swipe left / right', 'Next / previous page of the running profile. The page follows your fingers while they move; let go past about an eighth of the width (or flick) and it slides on to the next page, otherwise it springs back.'],
+        ['Swipe in from the left edge', 'Back: the page you were on before (like a phone’s back gesture). Start within a finger’s width of the left edge. A small arrow appears and turns orange once letting go will go back.'],
+        ['Swipe in from the right edge', 'Forward: undoes a Back.'],
+        ['Swipe down from the top edge', 'Opens quick settings (the control center). Start anywhere along the top edge, corners included, and pull down; the sheet follows your finger and opens once it is about half way.'],
+        ['Swipe up on quick settings', 'Closes it. Tapping outside the sheet, the chevron, or pressing Escape does the same.'],
+        ['Alt + `', 'From the keyboard, anywhere: a short press switches between Desktop and Dashboard; holding it shows the page menu on the panel.'],
+      ]],
+      ['h', 'Quick settings'],
+      ['p', 'The control center has four tabs; switching tabs never closes it.'],
+      ['dl', [
+        ['Controls', 'Wi-Fi, Bluetooth, Do Not Disturb, Night Light, microphone and power mode switches; volume and brightness sliders; the sound output device; Back to desktop and Lock.'],
+        ['Media', 'What is playing, with cover, progress (drag it to seek where the player allows), previous / play-pause / next, shuffle and repeat; system and player volume; a chip per player when several are open.'],
+        ['Dashboards', 'The running profile’s pages (tap one to show it), every enabled profile (tap to run it), previous / next page and Edit pages, which opens the Dashboard editor in the Xenon-Edge window.'],
+        ['Xenon-Edge', 'Auto brightness, whether the mouse may enter the panel, input lock, the pet, the mouse pointer and tap sound; brightness and contrast; buttons that open Xenon-Edge and its Settings.'],
+      ]],
+      ['p', 'Settings → Dashboard → Quick settings button adds a button in the panel’s top-right corner that opens the same sheet, for mouse users or when the top edge is hard to reach.'],
+      ['h', 'Your own gesture bindings'],
+      ['p', 'Touch → Gestures binds gestures to actions of your choice. A binding you set there wins over the built-in meaning above: bind “three-finger swipe left” to, say, Next track and it no longer changes the page.'],
     ],
   },
   {

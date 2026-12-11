@@ -93,6 +93,15 @@ function edLauncherEditor(def, p, tile) {
     if (kind === 'folder') Object.assign(base, { label: 'Folder', items: [] });
     if (kind === 'group') Object.assign(base, { label: 'Start my apps', items: [], delay: 400 });
     if (kind === 'command') Object.assign(base, { label: 'Command', target: '' });
+    if (kind === 'dir') {
+      api.launcherPickDir().then((dir) => {
+        if (!dir) return;
+        const label = dir.split('/').filter(Boolean).pop() || 'Home';
+        save((l) => { l.push({ ...base, label, target: dir }); });
+        li.open = base.id;
+      });
+      return;
+    }
     if (kind === 'script') {
       api.launcherPickScript().then((file) => {
         if (!file) return;
@@ -106,7 +115,7 @@ function edLauncherEditor(def, p, tile) {
     save((l) => { l.push(base); });
     li.open = base.id;
   };
-  const kindsHere = inGroup ? ['app', 'url', 'script', 'command', 'action'] : ['app', 'url', 'script', 'command', 'action', 'group', 'folder'];
+  const kindsHere = inGroup ? ['app', 'url', 'dir', 'script', 'command', 'action'] : ['app', 'url', 'dir', 'script', 'command', 'action', 'group', 'folder'];
 
   return el('div', { class: 'li-ed' },
     crumbs.length ? el('div', { class: 'li-crumbs' },
@@ -134,6 +143,7 @@ function liRow(it, i, n, save) {
   const summary = it.kind === 'folder' || it.kind === 'group' ? `${(it.items || []).length} inside`
     : it.kind === 'app' ? ((li.apps || []).find((a) => a.id === it.target) || {}).name || it.target || 'choose an app'
       : it.kind === 'action' ? (LK().ACTIONS[it.target] || {}).label || it.target
+        : it.kind === 'dir' ? (it.target || 'choose a directory').replace(/^\/home\/[^/]+/, '~')
         : it.target || '';
   return el('div', { class: `li-row${open ? ' open' : ''}` },
     el('div', { class: 'li-row-head', onclick: () => { li.open = open ? '' : it.id; edBump(); render(); } },
@@ -168,6 +178,14 @@ function liItemForm(it, upd, ok) {
       parts.push(row('Open with', el('select', { class: 'input', onchange: (e) => upd({ browser: e.target.value }) },
         el('option', { value: '' }, 'Default browser'),
         ...browsers.map((b) => el('option', { value: b.id, selected: b.id === it.browser || null }, b.name)))));
+      break;
+    case 'dir':
+      parts.push(row('Directory', el('div', { class: 'ed-inline' },
+        el('input', { class: 'input mono', value: it.target || '', placeholder: '~/Documents',
+          onchange: (e) => upd({ target: e.target.value.trim() }) }),
+        el('button', { class: 'btn btn-small', onclick: () => api.launcherPickDir(it.target).then((d) => { if (d) upd({ target: d, ...(!it.label || it.label === 'Directory' ? { label: d.split('/').filter(Boolean).pop() || 'Home' } : {}) }); }) },
+          icon('fa-regular fa-folder-open', 'margin-right:6px'), 'Choose…'))));
+      parts.push(el('div', { class: 'ed-dim' }, 'Tapping it on the panel opens this directory in your file manager.'));
       break;
     case 'script':
       parts.push(row('File', el('div', { class: 'ed-inline' },

@@ -260,7 +260,7 @@ function startupCard() {
     settingRow('Start in the tray', prefToggle('startHidden'), { note: 'Even when you open it yourself: no window until you click the tray icon.' }),
     settingRow('Panel at start', el('select', { class: 'set-select', onchange: (e) => setPref({ startMode: e.target.value }) },
       [['desktop', 'Desktop'], ['dashboard', 'Dashboard'], ['last', 'As I left it']].map(([v, label]) => {
-        const cur = prefs().startMode || (prefs().openDashboardAtStart ? 'dashboard' : 'desktop');
+        const cur = prefs().startMode || (prefs().openDashboardAtStart ? 'dashboard' : 'last');
         return el('option', { value: v, selected: cur === v || null }, label);
       })),
       { note: 'What the Edge shows when Xenon-Edge starts: your desktop, the dashboard, or whichever it was showing when you last switched.' }),
@@ -371,6 +371,7 @@ function panelCard() {
         + (lockUi.error ? ` Could not save: ${lockUi.error}` : '') }),
     mouseEntersRow(),
     settingRow('Hide the mouse pointer', prefToggle('hideCursor'), { note: 'Over the dashboard only.' }),
+    settingRow('Quick settings button', prefToggle('shadeGear'), { note: 'A button in the top-right corner of the dashboard that opens quick settings. Swiping down from the top edge opens them too.' }),
     settingRow('Tap sound', prefToggle('tapSound'), { note: 'A soft click on every tap on the panel.', last: !p.tapSound }),
     p.tapSound ? settingRow('Tap volume', prefSlider('tapVolume', 0, 100, 5, pctTxt), { last: true }) : null);
 }
@@ -416,7 +417,7 @@ function backupCard() {
       el('button', { class: 'btn btn-small', onclick: () => api.openConfigFolder() }, icon('fa-solid fa-folder-open', 'margin-right:7px'), 'Open the settings folder'),
       el('button', {
         class: 'btn btn-small',
-        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'desktop', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery', language: 'en' }); },
+        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'last', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery', language: 'en' }); },
       }, icon('fa-solid fa-rotate-left', 'margin-right:7px'), 'Reset to defaults')),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
     el('div', { class: 'set-msg' }, 'The export holds these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it.'),

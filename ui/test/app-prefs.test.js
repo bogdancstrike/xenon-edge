@@ -27,6 +27,9 @@ t('unknown keys are dropped', () => {
 t('empty accent means the theme’s own', () => assert.strictEqual(mergeAppPrefs({ accent: '#123456' }, { accent: '' }).accent, ''));
 t('start mode policy', () => {
   assert.strictEqual(startsInDashboard(mergeAppPrefs({}, {})), false);
+  // No choice made: as it was when Xenon-Edge last exited.
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({}, { lastDashboard: true })), true);
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({}, { lastDashboard: false })), false);
   assert.strictEqual(startsInDashboard(mergeAppPrefs({ openDashboardAtStart: true }, {})), true);      // older settings
   assert.strictEqual(startsInDashboard(mergeAppPrefs({}, { startMode: 'dashboard' })), true);
   assert.strictEqual(startsInDashboard(mergeAppPrefs({ openDashboardAtStart: true }, { startMode: 'desktop' })), false);

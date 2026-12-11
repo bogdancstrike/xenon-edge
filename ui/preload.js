@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('edgeline', {
   launcherApprove: (spec) => ipcRenderer.invoke('launcher-approve', spec),
   launcherApproved: (spec) => ipcRenderer.invoke('launcher-approved', spec),
   launcherPickScript: () => ipcRenderer.invoke('launcher-pick-script'),
+  launcherPickDir: (start) => ipcRenderer.invoke('launcher-pick-dir', start),
   bookmarkSources: () => ipcRenderer.invoke('bookmark-sources'),
   bookmarksRead: (id) => ipcRenderer.invoke('bookmarks-read', id),
   shortcutSet: (on) => ipcRenderer.invoke('shortcut-set', on),
@@ -121,6 +122,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   panelScreenSet: (v) => ipcRenderer.invoke('panel-screen-set', v),
   petGet: () => ipcRenderer.invoke('pet-get'),
   petSet: (cfg) => ipcRenderer.invoke('pet-set', cfg),
+  panelQuick: (op, arg) => ipcRenderer.invoke('panel-quick', op, arg),
+  onOpenTab: (cb) => ipcRenderer.on('open-tab', (_e, tab) => cb(tab)),
   petCommand: (name, arg) => ipcRenderer.invoke('pet-command', name, arg),
   onPetStatus: (cb) => ipcRenderer.on('pet-status', (_e, v) => cb(v)),
 });
