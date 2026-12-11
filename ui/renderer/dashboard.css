@@ -1575,3 +1575,8 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
 #board.tiles-enter > [data-tile] { animation: tile-in .46s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 26ms); }
 @keyframes tile-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #board.tiles-enter > [data-tile] { animation: none; } }
+/* A plugin tile until its plugin first speaks (plugin-frames.js starting). */
+.pf-starting { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; padding: var(--tile-pad, min(22px, 18cqmin));
+  background: var(--card); border-radius: inherit; transition: opacity .25s ease; }
+.pf-starting.done { opacity: 0; pointer-events: none; }
+.pf-starting.failed { background: var(--card); }

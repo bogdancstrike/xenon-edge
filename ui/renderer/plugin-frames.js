@@ -212,6 +212,7 @@
 
   function onMessage(rec, m) {
     if (!m || typeof m !== 'object') return;
+    if (rec.starting) started(rec);
     const manifest = rec.manifest;
     const reply = (id, ok, value, error) => send(rec, { t: 'reply', id, ok, value, error });
     // At most 50 requests a second per tile; the rest are dropped and logged once.
@@ -316,6 +317,7 @@
     frame.addEventListener('load', () => connect(rec));
     frame.src = frameUrl(m, tile, props, ctx.preview);
     card.append(frame);
+    starting(rec);
     W.personalise(card, tile.props || {});
     el.replaceChildren(card);
     el._pf = rec;
@@ -351,6 +353,41 @@
     }
   }
 
+  // ------------------------------------------------------------ starting up
+  // Until the plugin first speaks, its tile shows the same skeleton as any
+  // tile waiting for data; if it never does, a plain "did not start" with
+  // Try again (which reloads just that frame) instead of a blank card.
+  function starting(rec) {
+    const K = W.kit;
+    const cover = document.createElement('div');
+    cover.className = 'pf-starting';
+    K.skeleton(cover, 2);
+    rec.card.append(cover);
+    rec.starting = cover;
+    clearTimeout(rec.startTimer);
+    rec.startTimer = setTimeout(() => {
+      if (rec.starting !== cover) return;
+      cover.replaceChildren();
+      cover.classList.add('failed');
+      K.failed(cover, `${rec.manifest.name} did not start`, 'It may be busy or broken. Its log on the Plugins page has details.', () => {
+        cover.remove();
+        rec.starting = null;
+        clearBusy(rec);
+        rec.beat = Date.now();
+        rec.frame.src = rec.frame.src;
+        starting(rec);
+      });
+    }, 10000);
+  }
+  function started(rec) {
+    clearTimeout(rec.startTimer);
+    const c = rec.starting;
+    rec.starting = null;
+    if (!c) return;
+    c.classList.add('done');
+    setTimeout(() => c.remove(), 260);
+  }
+
   // ---------------------------------------------------------------- busy tiles
 
   function clearBusy(rec) {
@@ -379,7 +416,7 @@
   setInterval(() => {
     const now = Date.now();
     for (const rec of PF.records) {
-      if (!rec.port || rec.busy || document.hidden) continue;
+      if (!rec.port || rec.busy || rec.starting || document.hidden) continue;
       if (now - rec.beat > 5000) markBusy(rec);
     }
   }, 1000);
