@@ -19,7 +19,7 @@ function el(tag, attrs = {}, ...children) {
     if (k === 'class') node.className = v;
     else if (k === 'style') node.style.cssText = v;
     else if (k === 'html') node.innerHTML = v;
-    else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+    else if (k.startsWith('on') && typeof v === 'function') onEv(node, k.slice(2), v);
     else if (k === 'dataset') Object.assign(node.dataset, v);
     else node.setAttribute(k, v);
   }
@@ -37,6 +37,89 @@ const $ = (sel) => document.querySelector(sel);
 function fill(node, ...children) {
   node.replaceChildren(...children.flat().filter(Boolean));
   return node;
+}
+
+// Handlers given to el() go through one listener per event type, so patch()
+// can hand a kept element the handlers of the element it stands for.
+function evDispatch(e) { const f = this.__on && this.__on[e.type]; if (f) return f.call(this, e); }
+function onEv(node, type, fn) {
+  if (!node.__on) node.__on = Object.create(null);
+  if (!(type in node.__on)) node.addEventListener(type, evDispatch);
+  node.__on[type] = fn;
+}
+
+// patch(node, ...children): like fill(), but keeps the elements already there
+// and changes only what differs. An iframe moved in the document reloads, and
+// a page full of live previews rebuilt on every change blinks and stalls, so
+// pages with frames redraw with this. Children are matched by data-key (or
+// data-keep), the rest by position and tag. Focus, scroll and input state
+// survive. Elements built outside el() carry their state in __data.
+const patchKey = (n) => (n.nodeType === 1 ? (n.getAttribute('data-keep') || n.getAttribute('data-key') || '') : '');
+function patchInto(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return b;
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return a; }
+  const keep = b.getAttribute('data-keep');
+  if (keep) return a.getAttribute('data-keep') === keep ? a : b;
+  if (a.getAttribute('data-key') !== b.getAttribute('data-key')) return b;
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  if (a.__on) for (const t in a.__on) if (!b.__on || !(t in b.__on)) a.__on[t] = null;
+  if (b.__on) for (const t in b.__on) onEv(a, t, b.__on[t]);
+  if (b.__data !== undefined) a.__data = b.__data;
+  patchKids(a, [...b.childNodes]);
+  if (document.activeElement !== a) {
+    if (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') {
+      if (a.value !== b.value) a.value = b.value;
+      if (a.checked !== b.checked) a.checked = b.checked;
+    } else if (a.tagName === 'SELECT' && a.selectedIndex !== b.selectedIndex) a.selectedIndex = b.selectedIndex;
+  }
+  return a;
+}
+function patchKids(parent, kids) {
+  const old = [...parent.childNodes];
+  const byKey = new Map();
+  const free = [];
+  for (const n of old) { const k = patchKey(n); if (k) byKey.set(k, n); else free.push(n); }
+  let fi = 0;
+  const used = new Set();
+  const next = kids.map((b) => {
+    const k = patchKey(b);
+    let a = null;
+    if (k) { a = byKey.get(k) || null; byKey.delete(k); }
+    else {
+      while (fi < free.length && free[fi].nodeName !== b.nodeName) fi++;
+      if (fi < free.length) a = free[fi++];
+    }
+    const n = a ? patchInto(a, b) : b;
+    used.add(n);
+    return n;
+  });
+  for (const n of old) if (!used.has(n)) n.remove();
+  let ref = parent.firstChild;
+  for (const n of next) {
+    if (n === ref) { ref = ref.nextSibling; continue; }
+    parent.insertBefore(n, ref);
+  }
+}
+function patch(node, ...children) {
+  patchKids(node, children.flat().filter((c) => c !== null && c !== undefined && c !== false)
+    .map((c) => (c.nodeType ? c : document.createTextNode(String(c)))));
+  return node;
+}
+
+// A node that must not leave the document between redraws (a live frame):
+// the node itself while it is off screen, a stand-in while it is on. patch()
+// keeps the one on screen and drops the stand-in; after a fill() the stand-in
+// is swapped for the node (which then reloads, as before).
+function liveNode(node, key) {
+  node.setAttribute('data-keep', key);
+  if (!node.isConnected) return node;
+  const ph = document.createElement(node.tagName);
+  ph.setAttribute('data-keep', key);
+  ph.className = node.className;
+  const heal = () => { if (ph.isConnected) ph.replaceWith(node); };
+  queueMicrotask(() => { if (ph.isConnected) heal(); else requestAnimationFrame(heal); });
+  return ph;
 }
 
 // ---------------------------------------------------------------- state

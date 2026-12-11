@@ -11,7 +11,9 @@
   const bridge = window.edgeline;
   if (!bridge || !bridge.onPageMenu || new URLSearchParams(location.search).has('preview')) return;
 
-  let root = null;
+  let root = null;      // the menu while it is open
+  let kept = null;      // the menu, kept (hidden) between presses
+  let dropTimer = 0;
   let hideTimer = 0;
   let doc = null;
   const IDLE_MS = 9000;
@@ -35,7 +37,12 @@
     const r = root;
     root = null;
     r.classList.remove('show');
-    setTimeout(() => r.remove(), 220);
+    // Hidden, not removed: its previews stay loaded, so the next press shows
+    // them at once instead of loading every page again. Dropped after a while
+    // unused, to give the memory back.
+    setTimeout(() => { if (root !== r) r.style.visibility = 'hidden'; }, 220);
+    clearTimeout(dropTimer);
+    dropTimer = setTimeout(() => { if (root !== r) { r.remove(); if (kept === r) kept = null; } }, 5 * 60 * 1000);
     if (tell) bridge.pageMenuClosed();
   }
 
@@ -145,9 +152,16 @@
   async function show() {
     try { doc = await bridge.call('pages.get'); } catch { return; }
     if (!root) {
-      root = el('div', 'pm-root', el('div', 'pm-panel'));
-      root.addEventListener('click', (e) => { if (e.target === root) hide(true); });
-      document.body.append(root);
+      clearTimeout(dropTimer);
+      if (kept && kept.isConnected) {
+        root = kept;
+        root.style.visibility = '';
+      } else {
+        root = kept = el('div', 'pm-root', el('div', 'pm-panel'));
+        const r = root;
+        r.addEventListener('click', (e) => { if (e.target === r && root === r) hide(true); });
+        document.body.append(r);
+      }
       requestAnimationFrame(() => root && root.classList.add('show'));
     }
     draw();

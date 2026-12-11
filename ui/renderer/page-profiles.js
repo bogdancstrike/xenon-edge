@@ -182,7 +182,7 @@ function pfPageRow(pr, id, i) {
   const page = pfPage(id);
   if (!page) return null;
   const skin = (EWP.SKINS || []).find((s) => s.id === page.skin);
-  return el('div', { class: `pf-page${ed.doc.active === id && ed.doc.profile === pr.id ? ' live' : ''}` },
+  return el('div', { class: `pf-page${ed.doc.active === id && ed.doc.profile === pr.id ? ' live' : ''}`, 'data-key': `row:${id}` },
     el('span', { class: 'pf-num' }, String(i + 1)),
     el('span', { class: 'pf-skin', style: `background:${skin ? skin.accent : 'var(--accent)'}` }),
     el('span', { class: 'pf-pname' }, page.name),
@@ -215,7 +215,7 @@ function pfCard(pr) {
       else e.target.value = pr.name;
     },
   });
-  return el('div', { class: `card pf-card${running ? ' running' : ''}${pr.enabled === false ? ' off' : ''}`, 'data-id': pr.id, style: `--c:${pr.color || '#FF5B1E'}`,
+  return el('div', { class: `card pf-card${running ? ' running' : ''}${pr.enabled === false ? ' off' : ''}`, 'data-id': pr.id, 'data-key': `pf:${pr.id}`, style: `--c:${pr.color || '#FF5B1E'}`,
     oncontextmenu: (e) => { if (e.target.closest('input, select')) return; e.preventDefault(); const b = e.currentTarget.querySelector('.pf-actions .more-btn'); if (b) b.click(); } },
     el('div', { class: 'pf-head' },
       pfIconTile(pr, true),
@@ -234,7 +234,7 @@ function pfCard(pr) {
       if (!p) return null;
       const live = ed.doc.active === id && running;
       return el('button', {
-        class: 'pf-prev', title: running ? `Show ${p.name} on the panel` : `Edit ${p.name}`,
+        class: 'pf-prev', 'data-key': `pv:${id}`, title: running ? `Show ${p.name} on the panel` : `Edit ${p.name}`,
         onclick: () => (running ? edCommit((doc) => { doc.active = id; }, { noUndo: true }) : pfEditPage(id)),
       }, pfMini(p, live, pr.id), el('span', { class: 'pf-prev-name' }, el('b', {}, String(i + 1)), p.name));
     }), pr.pages.length > 6 ? el('span', { class: 'pf-chip more' }, `+${pr.pages.length - 6}`) : null,
@@ -314,8 +314,9 @@ PAGES.profiles = (host) => {
   const list = pfProfiles();
   const running = EWP.runningProfile(ed.doc);
   const missing = EWP.PROFILE_PRESETS.filter((p) => !list.some((x) => x.id === p.id));
-  const scroll = host.scrollTop;
-  fill(host,
+  // patch, not fill: the live previews stay where they are instead of
+  // reloading on every change.
+  patch(host,
     pageHeadBar('Profiles', 'COLLECTIONS OF PAGES',
       missing.length ? el('button', { class: 'btn', onclick: () => pfAddPresets(missing.map((m) => m.id)) },
         icon('fa-solid fa-wand-magic-sparkles', 'margin-right:8px'), `Add all ready-made (${missing.length})`) : null,
@@ -335,5 +336,4 @@ PAGES.profiles = (host) => {
       !list.length ? el('div', { class: 'card pv-empty' }, 'No profiles. Every page is in rotation. Make one, or add a ready-made one below.') : null),
     pfReadyMade(missing),
     pfSnapshots());
-  host.scrollTop = scroll;
 };

@@ -227,16 +227,6 @@ function homeGestures() {
     g('fa-solid fa-hand-pointer', 'Tap, drag, scroll', 'buttons, sliders, plugin lists'));
 }
 
-function homeHelp() {
-  const link = (ic, label, sub, onclick) => el('button', { class: 'home-link', onclick },
-    icon(ic), el('div', {}, el('div', { class: 'home-action-label' }, label), el('div', { class: 'home-action-sub' }, sub)));
-  return el('div', { class: 'card xk-card home-help' },
-    el('div', { class: 'card-kicker' }, 'HELP'),
-    link('fa-solid fa-book', 'Documentation', 'every feature, how to set it up', () => setTab('docs')),
-    link('fa-brands fa-github', 'Project on GitHub', 'bogdancstrike/xenon-edge', () => api.openExternal(REPO)),
-    link('fa-regular fa-flag', 'Report a problem', 'open an issue', () => api.openExternal(`${REPO}/issues/new`)));
-}
-
 PAGES.home = (host) => {
   if (!homeUi.displayAsked && state.connected) {
     homeUi.displayAsked = true;
@@ -280,5 +270,5 @@ PAGES.home = (host) => {
       el('div', { class: 'home-stats' }, ...homeStatuses()),
       el('div', { class: 'home-cols' },
         el('div', { class: 'home-col' }, homeQuick(), homePages()),
-        el('div', { class: 'home-col' }, homeGlance(), homeProfiles(), homeGestures(), homeHelp()))));
+        el('div', { class: 'home-col' }, homeGlance(), homeProfiles(), homeGestures()))));
 };

@@ -849,14 +849,14 @@ function edPagesBar() {
       const skin = EW.SKINS.find((s) => s.id === p.skin) || EW.SKINS[0];
       return el('div', {
         class: `ed-pcard${p.id === page.id ? ' editing' : ''}${p.id === doc.active ? ' live' : ''}`,
-        'data-page': p.id, title: p.id === page.id ? 'Editing this page' : 'Edit this page',
+        'data-page': p.id, 'data-key': `pc:${p.id}`, title: p.id === page.id ? 'Editing this page' : 'Edit this page',
         role: 'option', tabindex: '0', 'aria-selected': p.id === page.id ? 'true' : 'false',
         'aria-label': `${p.name}, page ${i + 1}${p.id === doc.active ? ', on the panel' : ''}`,
         onkeydown: (e) => { if (e.key === 'Enter') edSelectPage(p.id); else if (e.key === ' ') { e.preventDefault(); edDeploy(p.id); } },
         onclick: () => edSelectPage(p.id),
         ondblclick: () => edDeploy(p.id),
       },
-        el('div', { class: 'ed-pthumb', style: `background:${skin.bg}` }, t.frame,
+        el('div', { class: 'ed-pthumb', style: `background:${skin.bg}` }, liveNode(t.frame, `thumb:${p.id}`),
           p.id === doc.active ? el('span', { class: 'ed-live' }, el('i'), 'LIVE') : null,
           el('span', { class: 'ed-pnum' }, String(i + 1))),
         el('div', { class: 'ed-pname' }, p.name),
@@ -866,7 +866,11 @@ function edPagesBar() {
       el('div', { class: 'ed-pthumb empty' }, icon('fa-solid fa-plus')),
       el('div', { class: 'ed-pname' }, 'New page'),
       el('div', { class: 'ed-pmeta' }, 'template or blank')));
-  const scrollBy = (d) => strip.scrollBy({ left: d * strip.clientWidth * 0.8, behavior: 'smooth' });
+  // The strip on screen (a redraw keeps the old one and drops this one).
+  const scrollBy = (d, e) => {
+    const s = (e && e.currentTarget.parentElement.querySelector('.ed-strip')) || strip;
+    s.scrollBy({ left: d * s.clientWidth * 0.8, behavior: 'smooth' });
+  };
   return el('div', { class: 'ed-pages-wrap' },
     el('div', { class: 'ed-pages-head' },
       el('div', { class: 'card-kicker' }, `PAGES · ${doc.pages.length}`),
@@ -891,9 +895,9 @@ function edPagesBar() {
         { label: doc.pages.length < 2 ? 'Delete (the last page stays)' : 'Delete page…', icon: 'fa-regular fa-trash-can', danger: true, disabled: doc.pages.length < 2, onclick: remove },
       ], { label: `More actions for page ${page.name}` })),
     el('div', { class: 'ed-strip-wrap' },
-      el('button', { class: 'ed-strip-nav l', title: 'Scroll left', 'aria-label': 'Scroll pages left', onclick: () => scrollBy(-1) }, icon('fa-solid fa-chevron-left')),
+      el('button', { class: 'ed-strip-nav l', title: 'Scroll left', 'aria-label': 'Scroll pages left', onclick: (e) => scrollBy(-1, e) }, icon('fa-solid fa-chevron-left')),
       strip,
-      el('button', { class: 'ed-strip-nav r', title: 'Scroll right', 'aria-label': 'Scroll pages right', onclick: () => scrollBy(1) }, icon('fa-solid fa-chevron-right'))));
+      el('button', { class: 'ed-strip-nav r', title: 'Scroll right', 'aria-label': 'Scroll pages right', onclick: (e) => scrollBy(1, e) }, icon('fa-solid fa-chevron-right'))));
 }
 
 function edPageSettings() {
@@ -1657,7 +1661,7 @@ function edRebuild(only) {
       el('button', { class: 'icon-btn', style: 'margin-left:auto', onclick: () => { ed.error = ''; edBump(); render(); } }, '✕')) : null,
     ed.note ? el('div', { class: 'banner' }, icon('fa-solid fa-circle-info'), el('span', {}, ed.note)) : null);
   if (!page) return;
-  if (want('pages')) { fill(p.pages, edPagesBar()); edFeedThumbs(); }
+  if (want('pages')) { patch(p.pages, edPagesBar()); edFeedThumbs(); }
   if (want('settings') && !edHolding(p.settings)) fill(p.settings, edPageSettings());
   if (want('palette') && !(only !== 'palette' && p.palette.contains(document.activeElement))) {
     const search = p.palette.querySelector('.ed-search');

@@ -27,6 +27,9 @@ work stands.
 
 | Task | State | Notes |
 |---|---|---|
+| Fix stalls and blinking previews: redraws keep live previews in place (patch), hidden previews are not fed, the panel page menu stays loaded | done |
+| Remove the Help card from Home | done |
+| Discord plugin: six more widgets | doing |
 | Pet: turntable preview, right-click menus, pet builder, desk buddy, moments, photo booth, trophies | done | `page-pet-builder.js`, `page-pet-life.js`, `pet-life.js`; review in docs/PET.md |
 | Pet: duo reactions, 340 chats, tenth duo (Studio session), matching outfits, bubbles that never overlap | done | `pet-chats.js`, `P.reactions` in `pet-combos.js` |
 | Pet ideas backlog (calendar, weather, mini-games, diary, animal builder) | pending | docs/PET.md › Ideas for next |

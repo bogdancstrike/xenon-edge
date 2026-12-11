@@ -118,6 +118,9 @@
     i.setAttribute('aria-hidden', 'true');
     b.append(i);
     if (opts.text) { const s = document.createElement('span'); s.textContent = opts.text; b.append(s); }
+    // Kept on the button, so a redraw that keeps the button (patch) can give
+    // it the newest items.
+    b.__data = { items, opts };
     let viaKeyboard = false;
     b.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { viaKeyboard = true; if (e.key === 'ArrowDown') { e.preventDefault(); b.click(); } }
@@ -125,7 +128,7 @@
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (open && open.button === b) { closeMenu(false); viaKeyboard = false; return; }
-      openMenu(b, items, { ...opts, viaKeyboard: viaKeyboard || e.detail === 0 });
+      openMenu(b, b.__data.items, { ...b.__data.opts, viaKeyboard: viaKeyboard || e.detail === 0 });
       viaKeyboard = false;
     });
     return b;

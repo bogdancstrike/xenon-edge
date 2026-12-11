@@ -29,9 +29,17 @@
     }, '*');
   }
 
+  // Only frames on screen get the newest readings: a page that is not showing
+  // (Profiles while you are elsewhere) costs nothing.
   function feed() {
     let any = false;
-    for (const t of frames.values()) { if (t.frame.isConnected) { any = true; post(t, true); } }
+    for (const t of frames.values()) {
+      if (!t.frame.isConnected) continue;
+      any = true;
+      if (t.wrap.checkVisibility && !t.wrap.checkVisibility({ visibilityProperty: true })) { t.stale = true; continue; }
+      post(t, true);
+      t.stale = false;
+    }
     if (!any && timer) { clearInterval(timer); timer = 0; }
   }
 
@@ -55,8 +63,9 @@
     const skin = skins && (skins.find((s) => s.id === page.skin) || skins[0]);
     if (skin) t.wrap.style.background = skin.bg;
     if (!timer) timer = setInterval(feed, 2000);
-    requestAnimationFrame(() => post(t, false));
-    return t.wrap;
+    requestAnimationFrame(() => post(t, !!t.stale));
+    // The panel's page menu has no patch(); there the frame itself goes back.
+    return typeof root.liveNode === 'function' ? root.liveNode(t.wrap, `pv:${key}`) : t.wrap;
   }
 
   root.PagePreview = {

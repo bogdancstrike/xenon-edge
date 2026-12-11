@@ -496,11 +496,11 @@ select.input { padding-right: 6px; }
 .home-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 /* home cards use .xk-card (ui kit) */
 .home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.home-action, .home-page, .home-link {
+.home-action, .home-page {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; text-align: left; cursor: pointer;
   border: 1px solid var(--border); background: var(--sunken); color: var(--text); font: inherit;
 }
-.home-action:hover:not(:disabled), .home-page:hover, .home-link:hover { border-color: var(--accent); }
+.home-action:hover:not(:disabled), .home-page:hover { border-color: var(--accent); }
 .home-action:disabled { opacity: .45; cursor: not-allowed; }
 .home-action.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--sunken)); }
 .home-action-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: var(--card); color: var(--accent); font-size: 15px; flex: none; }
@@ -525,7 +525,6 @@ select.input { padding-right: 6px; }
 .home-page-sw span { position: absolute; left: 4px; top: 4px; right: 12px; bottom: 4px; border-radius: 2px; }
 .home-page-sw i { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 5px; border-radius: 2px; }
 
-.home-link i { width: 20px; text-align: center; color: var(--accent); }
 @media (max-width: 1150px) { .home-cols { grid-template-columns: 1fr; } .home-glance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* page strip */
