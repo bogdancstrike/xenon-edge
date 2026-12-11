@@ -34,6 +34,6 @@
 - [x] 6.3 `touch_replay` test driver that feeds the gesture engine with the original timestamps
 
 ## 7. Verification
-- [ ] 7.1 CI: perf job runs the agent under Xvfb with fake ddcutil and asserts AC-0.2 and AC-0.3
+- [x] 7.1 CI: perf job runs the agent under Xvfb with fake ddcutil and asserts AC-0.2 and AC-0.3 (`.github/workflows/ci.yml`: agent build + ctest, AC-0.3 and AC-0.2 (30 s) and the AC-0.1 soak under xvfb-run with the fake ddcutil; UI tests; spec checker. First run green in 3 min)
 - [x] 7.2 Signal soak: 100 SIGTERM cycles with 5 streaming clients (AC-0.1)
 - [x] 7.3 Display table tests for AC-0.5

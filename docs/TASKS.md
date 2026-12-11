@@ -6,7 +6,7 @@ work stands.
 
 ## Where things stand
 
-- **Now:** the remaining specs: M0 CI + HARDWARE.md next.
+- **Now:** the remaining specs: M0 is complete; next the M3 design-system rest, then M4 providers/bus in the agent.
 - **Last done:** XI2 reader fixes (M0 4.1 to 4.3) and CI (M0 7.1). Before that: `docs/HARDWARE.md` (M0 5.2). Before that: the UI finds the Edge by the agent's identity (M0 5.3). Before that: `edgeline touch doctor` (M1 4.3), `edgeline touch record` (M0 6.2) and `edgeline touch replay`, tested on the virtual panel (M1 suite 26/26). Before that: page templates remade: 23 (was 14), 18 grid + 5 canvas (Glass Cockpit, Poster, Studio, Zen, Dock with see-through tiles), all using the new widgets; Canvas badge in the gallery; picture of the day falls back to Wikimedia Commons when NASA's demo key is over quota; `ui/test/templates.test.js` checks every template (widgets exist, fit, no grid overlap, size limits, presets). Before that: 103 widgets (was 43): 60 new across time, system, media, controls, a new Tools & fun group and a new Web & feeds group (named sources only, through `ui/feeds.js`). Before that: rich Settings page (M3.4): accent colour, interface size, compact sidebar, reduce motion; dashboard page cycling, idle and night dimming, burn-in shift, hidden pointer, tap sound; start in tray, dashboard at start, first page, close action; export/import of settings, pet, pages and profiles. Before that: new app logo. Before that: pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
   (build the .deb + install with apt; replaces install-dev.sh); the .deb is built locally into `build/` (not committed); repo made public;
   any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
@@ -17,7 +17,7 @@ work stands.
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** a Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
+- **Next, in order:** (M0 done) a Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
 
@@ -113,7 +113,7 @@ work stands.
 | 6.1 `touch-replay/v1` format | done | `core/TouchReplay` |
 | 6.2 `edgeline touch record` | done | evdev source, kernel timestamps, refuses during the dashboard's grab; plus `touch replay` |
 | 6.3 `touch_replay` test driver | done | synthetic fixture; real recordings come with M1 |
-| 7.1 CI perf job | pending | |
+| 7.1 CI perf job | done | GitHub Actions: agent (build, tests, AC-0.2/0.3 perf, AC-0.1 soak under Xvfb), UI tests, spec checker; green |
 | 7.2 Signal soak test (100 x SIGTERM, 5 clients) | done | `ctest -L slow` |
 | 7.3 Display table tests | done | real EDIDs |
 | 2.6 (extra) MprisWatcher: blocking D-Bus reads on every sensor tick | done | ListNames + GetAll async, controls sent without waiting; unit test + fake MPRIS player end to end |
@@ -152,7 +152,7 @@ Counted from `openspec/changes/*/tasks.md` (done / open):
 
 | Change | Done | Open | Notes |
 |---|---|---|---|
-| M0 harden-agent-runtime | 0 | 24 | several items already built (NVML sensors, spawn counter, perf probe, soak scripts) but not ticked; CI, HARDWARE.md, budgets |
+| M0 harden-agent-runtime | 24 | 0 | done: every task ticked; CI green (agent, perf AC-0.2/0.3, soak AC-0.1, UI, specs) |
 | M1 add-evdev-touch-ownership | 18 | 5 | real-finger sign-offs (controller off USB): fixtures (1.3), thresholds (3.2), replay suite (3.3), grab with a finger down (1.2), hardware soak (6.2) |
 | M1b add-gnome-shell-companion | 0 | 15 | not started |
 | M2 add-display-modes-and-pages | 7 | 26 | much is built (pages, modes, templates, profiles) but tasks not ticked; review and tick |
