@@ -18,7 +18,7 @@
   const DEFAULTS = {
     character: 'mochi', name: '', palette: '', colors: null, accessory: 'auto', size: 110, speed: 100,
     playful: 60, lazy: 40, grumpy: 30, chatty: 55,
-    bubbles: true, bubbleSize: 15, nightSleep: true, sleepFrom: '23:00', sleepTo: '07:00',
+    bubbles: true, bubbleSize: 15, nightSleep: false, sleepFrom: '23:00', sleepTo: '07:00',
     reactMusic: true, reactHeat: true, heatC: 85, followCursor: true, throwable: true, specials: true, effects: true,
   };
 
@@ -65,6 +65,7 @@
 
     let cfg = { ...DEFAULTS, ...(opts.config || {}) };
     let directed = false;   // a combo scene is moving this pet
+    let outfit = (opts.config && opts.config.outfit) || '';   // characters with a wardrobe
     if (P.registerAll) P.registerAll(cfg.customPets);
     let svg = null;
     let W = 0, H = 0, ground = 0;
@@ -112,9 +113,11 @@
       const id = charId();
       const ch = P.CHARACTERS[id];
       const accessory = cfg.accessory === 'auto' ? (ch.accessory || 'none') : cfg.accessory;
-      flip.innerHTML = P.svgFor(id, accessory);
+      const ward = (P.WARDROBES && P.WARDROBES[id]) || [];
+      if (ch.wardrobe && !ward.includes(outfit)) outfit = ward.includes(cfg.outfit) ? cfg.outfit : ward[0];
+      flip.innerHTML = P.svgFor(id, accessory, outfit);
       svg = flip.firstElementChild;
-      svg.classList.add(`g-${ch.gait || 'trot'}`);
+      svg.classList.add(`g-${ch.gait || 'trot'}`); if (ch.hair) svg.classList.add(`hair-${ch.hair}`); if (ch.human) svg.classList.add('human');
       const pal = P.paletteFor(id, disguise ? {} : cfg);
       for (const k of ['c1', 'c2', 'c3']) svg.style.setProperty(`--${k}`, pal[k]);
       b.size = clamp(Number(cfg.size) || 110, 50, 260);
@@ -186,7 +189,7 @@
       const top = petTop();
       for (let i = 0; i < n; i++) {
         const p = el('div', `pfx pfx-${kind}`);
-        p.textContent = { z: 'z', heart: '♥', bigheart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', hic: 'hic!' }[kind] || '';
+        p.textContent = { z: 'z', heart: '♥', bigheart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', hic: 'hic!', tooth: '🦷', brush: '🪥', coffee: '☕', duck: '🦆', phone: '📱', bug: '🐞', check: '✅', cam: '📸' }[kind] || '';
         const ox = opts2.x != null ? opts2.x : b.x + rand(-b.size * 0.25, b.size * 0.25) + (kind === 'z' ? b.size * 0.22 * b.facing : 0);
         const oy = opts2.y != null ? opts2.y : top + b.size * (kind === 'sweat' ? 0.3 : kind === 'crumb' ? 0.55 : 0.12) + rand(-6, 6);
         p.style.left = `${ox}px`; p.style.top = `${oy}px`;
@@ -213,9 +216,39 @@
       if (Math.abs(x - b.x) < b.size) x = clamp(b.x + (Math.random() < 0.5 ? -1 : 1) * rand(b.size, b.size * 3), margin, W - margin);
       return x;
     }
+    // A new look: a spin in a puff of sparkles, then the new outfit.
+    function changeOutfit(to) {
+      const ward = (P.WARDROBES && P.WARDROBES[charId()]) || [];
+      if (!ward.length) return start('happy', 600);
+      const next = ward.includes(to) ? to : pick(ward.filter((o) => o !== outfit));
+      const announce = () => {
+        const o = P.OUTFIT_BY_ID[next];
+        bubble.textContent = pick([`${o.label}!`, `New look: ${o.label.toLowerCase()} ✨`, `How about ${o.label.toLowerCase()}?`]);
+        bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 2400;
+      };
+      if (!to && chance(45)) {
+        // Behind a folding screen: it appears, she disappears behind it, the
+        // screen wobbles, clothes fly over the top, and out she comes.
+        const scr = el('div', 'pfx-dressing');
+        scr.style.left = `${b.x - b.size * 0.55}px`; scr.style.width = `${b.size * 1.1}px`; scr.style.height = `${b.size * 0.9}px`;
+        scr.style.bottom = `${H - ground}px`;
+        stage.append(scr);
+        later(500, () => { wrap.style.visibility = 'hidden'; scr.classList.add('busy'); });
+        for (let i = 0; i < 3; i++) later(800 + i * 380, () => puff('spark', 1, { x: b.x + rand(-b.size * 0.3, b.size * 0.3), y: ground - b.size * 0.95, always: true }));
+        later(2300, () => { outfit = next; rebuild(); wrap.style.visibility = ''; scr.classList.remove('busy'); scr.classList.add('gone'); announce(); status(); });
+        later(2900, () => scr.remove());
+        return start('idle', 2600, () => start('pose', 1300));
+      }
+      puff('spark', 6, { orbit: b.size * 0.5, gap: 50, always: true });
+      puff('smoke', 4, { gap: 40, always: true });
+      later(420, () => { outfit = next; rebuild(); announce(); status(); });
+      return start('twirl', 1300, () => start('pose', 1300));
+    }
+
     function choose() {
       const t = now();
       if (directed) return start('idle', 300);
+      if (P.CHARACTERS[charId()].wardrobe && !cfg.outfit && chance((P.WARDROBE_RATE || {})[charId()] || 4)) return changeOutfit();
       // Needs first.
       if (inNight() && mood.energy < 85 && chance(70)) return start('yawn', 1600, () => start('sleep', rand(60000, 240000)));
       if (mood.energy < 18) return start('yawn', 1600, () => start('sleep', rand(40000, 120000)));
@@ -227,6 +260,9 @@
       const hour = new Date().getHours();
       if (hour === 12 && mood.fullness < 70 && chance(12)) { say('lunch', { force: true }); return start('look', 2200); }
       if (t - lastAte < 60000 && chance(10)) { lastAte = 0; return start('hiccup', 3600); }
+      // Bored for too long: it gives up and sleeps for two or three minutes
+      // (playing with it wakes it, like any sleep).
+      if (t - lastTouch > 150000 && mood.fun < 25 && chance(40)) { say('bored', { force: true }); return start('bored', 3500, () => start('yawn', 1600, () => start('sleep', rand(120000, 180000)))); }
       if (t - lastTouch > 90000 && mood.fun < 40 && chance(50)) { say('bored'); return start('bored', rand(6000, 12000)); }
       if (ball && chance(70)) return start('chase', 0);
       if (cfg.followCursor && cursor && t - cursor.t < 3000 && chance(30 + cfg.playful * 0.3)) return start('walkTo', 0, null, { target: clamp(cursor.x, b.size * 0.6, W - b.size * 0.6), follow: true });
@@ -568,6 +604,58 @@
           puff('star', 5, { orbit: b.size * 0.5, gap: 110, always: true });
           for (let i = 0; i < 8; i++) later(200 + i * 140, () => puff(i % 2 ? 'spark' : 'heart', 1, { ...at(0.55 + rand(-0.2, 0.6), rand(-0.3, 0.4)), always: true }));
           return start('magic', 2000);
+        case 'photo': {
+          // The pro shot: down on one knee, a burst of three frames, a look at the screen.
+          const say2 = (t, ms) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + ms; };
+          setFace({ mouth: 'flat', eyes: 'half' }, 1800); say2(pick(['Hold it… hold it…', 'Chin up a little…', 'Golden hour, go!']), 1400);
+          for (let i = 0; i < 3; i++) later(900 + i * 260, () => puff('flash', 1, { ...at(0.3, 0.42), always: true }));
+          later(2000, () => { setFace({ mouth: 'grin', eyes: 'happy' }, 1500); say2(pick(['📸 Perfect!', 'That\'s the one.', 'Cover shot!']), 1600); puff('cam', 1, { ...at(0.1, 0.1), always: true }); });
+          return start('crouch', 800, () => start('snap', 1400, () => start('happy', 1200)));
+        }
+        case 'coffee':
+          // Fuel: a cup, a slow sip, steam, then the eyes open properly.
+          setFace({ mouth: 'flat', eyes: 'half' }, 1600); talk('coffee', 60);
+          puff('coffee', 1, { ...at(0.35, 0.55), always: true });
+          for (let i = 0; i < 3; i++) later(300 + i * 350, () => puff('smoke', 1, { ...at(0.35, 0.45), always: true }));
+          later(1700, () => { setFace({ mouth: 'grin', eyes: 'happy' }, 1200); puff('spark', 2, { gap: 80, always: true }); });
+          return start('sit', 2900);
+        case 'debug': {
+          // Rubber-duck debugging: explain the bug to a duck until the duck solves it.
+          const say2 = (t, ms, angry) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); if (angry) bubble.classList.add('angry'); bubbleUntil = now() + ms; };
+          puff('duck', 1, { ...at(0.55, 0.75), always: true });
+          setFace({ mouth: 'flat', brow: 'angry' }, 1500); say2(pick(['So, duck. This loop…', 'Why is it undefined?!', 'It works on my machine…']), 1500, true);
+          later(800, () => puff('bug', 1, { ...at(0.2, 0.2), always: true }));
+          later(1500, () => { puff('q', 1, { always: true }); });
+          later(2300, () => { setFace({ mouth: 'open', eyes: 'wide' }, 900); puff('bang', 1, { always: true }); say2(pick(['OH. Off by one.', 'A missing await!', 'Thanks, duck.']), 1500); });
+          later(3100, () => { setFace({ mouth: 'grin', eyes: 'happy' }, 1200); puff('check', 1, { ...at(0, 0.1), always: true }); });
+          return start('idle', 2300, () => start('happy', 1300));
+        }
+        case 'dentist': {
+          // Dr. Mia: a giant toothbrush, a sparkling tooth, a floss lecture, a gold star.
+          const say2 = (t, ms) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + ms; };
+          setFace({ mouth: 'grin', eyes: 'happy' }, 3600);
+          say2(pick(['Open wide! 🦷', 'Say "aaah"…', 'Time for your check-up!']), 1500);
+          puff('tooth', 1, { ...at(0.5, 0.25), always: true });
+          for (let i = 0; i < 4; i++) later(500 + i * 260, () => puff('brush', 1, { ...at(0.45 + (i % 2) * 0.12, 0.3), always: true }));
+          later(1600, () => { puff('spark', 5, { ...at(0.5, 0.25), gap: 70, always: true }); say2(pick(['Sparkly clean ✨', 'Floss. Every. Day.', 'Twice a day, two minutes!']), 1600); });
+          later(3000, () => { puff('star', 2, { orbit: b.size * 0.35, always: true }); say2(pick(['No cavities! ⭐', 'Perfect smile 😁', 'See you in six months!']), 1500); });
+          return start('magic', 1500, () => start('peace', 1500, () => start('happy', 900)));
+        }
+        case 'selfie': {
+          // Phone up at arm's length, a peace sign, a flash, a quick check.
+          setFace({ mouth: 'grin', eyes: 'happy', blush: 'love' }, 2200); talk('selfie', 70);
+          puff('phone', 1, { ...at(0.55, 0.15), always: true });
+          later(700, () => puff('flash', 1, { ...at(0.55, 0.2), always: true }));
+          later(1300, () => puff('heart', 2, { gap: 120, always: true }));
+          return start('peace', 1800, () => start('pose', 1000));
+        }
+        case 'catwalk': {
+          // Down the runway and back: a confident strut, a turn, a pose at the end.
+          const far = clamp(b.x + b.facing * b.size * 2.2, b.size * 0.6, W - b.size * 0.6);
+          const home = b.x;
+          setFace({ mouth: 'smile', eyes: 'half' }, 3000); talk('catwalk', 50);
+          return start('walkTo', 0, () => { puff('spark', 2, { gap: 80, always: true }); start('hairflip', 1100, () => start('walkTo', 0, () => start('pose', 1400), { target: home })); }, { target: far });
+        }
         case 'snap':
           // A photo: camera up, a flash at the lens.
           later(500, () => puff('flash', 1, { ...at(0.3, 0.36), always: true }));
@@ -917,7 +1005,7 @@
       const t = now();
       if (t - statusAt < 1000) return;
       statusAt = t;
-      opts.onStatus({ mood: { ...mood }, stats: { ...stats }, action: act.name, feeling: feeling(), asleep: act.name === 'sleep' });
+      opts.onStatus({ mood: { ...mood }, stats: { ...stats }, action: act.name, feeling: feeling(), asleep: act.name === 'sleep', outfit });
     }
     function feeling() {
       if (act.name === 'sleep') return 'Sleeping';
@@ -1027,6 +1115,8 @@
         const petsChanged = JSON.stringify(old.customPets || []) !== JSON.stringify(cfg.customPets || []);
         if (petsChanged && P.registerAll) P.registerAll(cfg.customPets);
         if (old.character !== cfg.character) disguise = null;
+        if (old.character !== cfg.character) outfit = cfg.outfit || '';
+        else if ((old.outfit || '') !== (cfg.outfit || '') && cfg.outfit) { changeOutfit(cfg.outfit); }
         if (petsChanged || old.character !== cfg.character || old.palette !== cfg.palette || old.accessory !== cfg.accessory
           || JSON.stringify(old.colors) !== JSON.stringify(cfg.colors) || old.size !== cfg.size || old.bubbleSize !== cfg.bubbleSize) {
           rebuild(); resize();
@@ -1066,6 +1156,7 @@
           case 'dance': if (!wakeUp(false)) { say('dance', { force: true }); start('dance', 8000); } return undefined;
           case 'special': if (!wakeUp(false)) special(); return undefined;
           case 'move': if (!wakeUp(false)) signature(arg); return undefined;
+          case 'outfit': if (!wakeUp(false)) changeOutfit(arg); return undefined;
           // For a combo's director (two pets acting together).
           case 'direct': directed = !!arg; if (!directed && act.name === 'idle') act.until = 1; return undefined;
           case 'walk': if (!wakeUp(false)) start('walkTo', 0, null, { target: clamp(Number(arg), b.size * 0.6, W - b.size * 0.6) }); return undefined;

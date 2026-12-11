@@ -10,8 +10,12 @@
 .pet-stage.contained { position: relative; inset: auto; }
 .pet-wrap { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: grab; will-change: transform; touch-action: none; -webkit-user-select: none; user-select: none; }
 .pet-wrap.dragging { cursor: grabbing; }
-.pet-flip { width: 100%; height: 100%; transition: transform .16s ease; }
-.pet-flip.left { transform: scaleX(-1); }
+.pet-wrap { perspective: 520px; }
+/* Turning around is a rotation, not a mirror flip: the sprite swings round
+   through its edge, faster for small pets. */
+.pet-flip { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .34s cubic-bezier(.45, .05, .3, 1); }
+.pet-flip.left { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .pet-flip { transition: none; } }
 .pet { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
 
 /* Fills */
@@ -507,3 +511,81 @@
 @keyframes pet-groovearm { 0%, 100% { transform: rotate(-150deg); } 50% { transform: rotate(-30deg); } }
 @keyframes pet-groovehead { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-4deg); } }
 @keyframes pet-groovetail { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+
+/* ---- the dressing screen ---- */
+.pfx-dressing { position: absolute; z-index: 6; pointer-events: none; transform-origin: 50% 100%;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 33.3%, rgba(0,0,0,.18) 33.3% calc(33.3% + 1px), transparent 0 66.6%, rgba(0,0,0,.18) 66.6% calc(66.6% + 1px), transparent 0),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 6px, transparent 6px 12px),
+    linear-gradient(#F4D6E0, #E3B6C6);
+  border: 3px solid #8A5A3C; border-bottom-width: 0; border-radius: 10px 10px 0 0;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: pfx-dress-in .4s cubic-bezier(.2,.9,.3,1.3) both; }
+.pfx-dressing::before, .pfx-dressing::after { content: ''; position: absolute; bottom: -4px; width: 6px; height: 8px; background: #8A5A3C; border-radius: 2px; }
+.pfx-dressing::before { left: 6%; } .pfx-dressing::after { right: 6%; }
+.pfx-dressing.busy { animation: pfx-dress-wobble .5s ease-in-out infinite; }
+.pfx-dressing.gone { animation: pfx-dress-out .5s ease-in both; }
+@keyframes pfx-dress-in { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pfx-dress-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+@keyframes pfx-dress-out { to { transform: scaleY(0); opacity: 0; } }
+
+/* ---- long hair: pivots at the crown, side locks sway on their own, and it
+   follows what the body does (lags a walk, streams back in a run, lifts in a
+   jump, flares in a spin, whips in a hair flip). ---- */
+.pet.hair-long .pet-tail { transform-origin: 50% 0%; animation: pet-hair 3.6s ease-in-out infinite; }
+.pet.hair-long .pet-earL, .pet.hair-long .pet-earR { transform-origin: 50% 0%; }
+.pet.hair-long .pet-earL { animation: pet-lockL 3.1s ease-in-out infinite; }
+.pet.hair-long .pet-earR { animation: pet-lockR 3.4s ease-in-out -.7s infinite; }
+.pet.hair-long.a-walk .pet-tail, .pet.hair-long.a-sulk .pet-tail { animation: pet-hairwalk .92s ease-in-out -.12s infinite; }
+.pet.hair-long.g-sway.a-walk .pet-tail { animation: pet-hairwalk 1.68s ease-in-out -.2s infinite; }
+.pet.hair-long.a-walk .pet-earL, .pet.hair-long.a-walk .pet-earR { animation: pet-lockL .92s ease-in-out -.3s infinite; }
+.pet.hair-long.a-run .pet-tail, .pet.hair-long.a-play .pet-tail, .pet.hair-long.a-fly .pet-tail { animation: pet-hairstream .3s ease-in-out infinite; }
+.pet.hair-long.a-run .pet-earL, .pet.hair-long.a-run .pet-earR, .pet.hair-long.a-fly .pet-earL, .pet.hair-long.a-fly .pet-earR { animation: pet-lockstream .3s ease-in-out infinite; }
+.pet.hair-long.a-hairflip .pet-tail { animation: pet-hairflip 1.2s cubic-bezier(.3,.7,.4,1) both; }
+.pet.hair-long.a-hairflip .pet-earL, .pet.hair-long.a-hairflip .pet-earR { animation: pet-lockflip 1.2s cubic-bezier(.3,.7,.4,1) both; }
+.pet.hair-long.a-twirl .pet-tail { animation: pet-hairflare .65s ease-in-out infinite; }
+.pet.hair-long.a-twirl .pet-earL, .pet.hair-long.a-twirl .pet-earR { animation: pet-lockflare .65s ease-in-out infinite; }
+.pet.hair-long.a-dance .pet-tail, .pet.hair-long.a-groove .pet-tail, .pet.hair-long.a-shimmy .pet-tail, .pet.hair-long.a-happy .pet-tail { animation: pet-hairbounce .31s ease-in-out infinite alternate; }
+.pet.hair-long.a-dance .pet-earL, .pet.hair-long.a-groove .pet-earL, .pet.hair-long.a-dance .pet-earR, .pet.hair-long.a-groove .pet-earR { animation: pet-lockL .31s ease-in-out infinite alternate; }
+.pet.hair-long.a-fall .pet-tail, .pet.hair-long.a-dangle .pet-tail, .pet.hair-long.a-leap .pet-tail, .pet.hair-long.a-hop .pet-tail { animation: pet-hairlift .5s ease-out both; }
+.pet.hair-long.a-sleep .pet-tail, .pet.hair-long.a-sleep .pet-earL, .pet.hair-long.a-sleep .pet-earR, .pet.hair-long.a-meditate .pet-tail { animation: none; }
+.pet.hair-long.a-angry .pet-tail { animation: pet-hairbounce .14s linear infinite alternate; }
+@keyframes pet-hair { 0%, 100% { transform: skewX(-1.6deg) rotate(-.8deg); } 50% { transform: skewX(2.2deg) rotate(1deg); } }
+@keyframes pet-hairwalk { 0%, 100% { transform: skewX(-3deg) rotate(1.6deg) scaleY(1); } 25% { transform: skewX(1deg) scaleY(.985); } 50% { transform: skewX(4deg) rotate(-1.8deg) scaleY(1); } 75% { transform: skewX(0deg) scaleY(1.01); } }
+@keyframes pet-hairstream { 0%, 100% { transform: skewX(16deg) rotate(-9deg) scaleY(.93); } 50% { transform: skewX(20deg) rotate(-12deg) scaleY(.9); } }
+@keyframes pet-hairflip { 0% { transform: none; } 22% { transform: skewX(-20deg) rotate(14deg) scaleY(.88); } 48% { transform: skewX(24deg) rotate(-22deg) scaleY(.84); } 72% { transform: skewX(-6deg) rotate(6deg) scaleY(1.02); } 88% { transform: skewX(2deg) rotate(-2deg); } 100% { transform: none; } }
+@keyframes pet-hairflare { 0%, 100% { transform: scaleX(1.22) scaleY(.9) skewX(10deg); } 50% { transform: scaleX(1.28) scaleY(.88) skewX(-10deg); } }
+@keyframes pet-hairbounce { from { transform: skewX(-4deg) scaleY(1.02); } to { transform: skewX(5deg) scaleY(.95); } }
+@keyframes pet-hairlift { from { transform: none; } to { transform: scaleY(.84) skewX(6deg) translateY(-2%); } }
+@keyframes pet-lockL { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+@keyframes pet-lockR { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-4deg); } }
+@keyframes pet-lockstream { 0%, 100% { transform: rotate(14deg) skewX(10deg); } 50% { transform: rotate(18deg) skewX(12deg); } }
+@keyframes pet-lockflip { 0% { transform: none; } 30% { transform: rotate(-18deg); } 55% { transform: rotate(22deg); } 80% { transform: rotate(-4deg); } 100% { transform: none; } }
+@keyframes pet-lockflare { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+@media (prefers-reduced-motion: reduce) { .pet.hair-long .pet-tail, .pet.hair-long .pet-earL, .pet.hair-long .pet-earR { animation: none !important; } }
+
+/* ---- people (Bog, Mia and friends): a fringe that bounces, a head that
+   turns in depth, 3D spins ---- */
+.pet .pet-hairtop { transform-box: fill-box; transform-origin: 50% 100%; }
+.pet.human.a-walk .pet-hairtop { animation: pet-fringe .46s ease-in-out -.1s infinite; }
+.pet.human.g-sway.a-walk .pet-hairtop { animation: pet-fringe .84s ease-in-out -.1s infinite; }
+.pet.human.a-run .pet-hairtop, .pet.human.a-play .pet-hairtop, .pet.human.a-fly .pet-hairtop { animation: pet-fringewind .26s ease-in-out infinite; }
+.pet.human.a-dance .pet-hairtop, .pet.human.a-groove .pet-hairtop, .pet.human.a-happy .pet-hairtop { animation: pet-fringe .31s ease-in-out infinite alternate; }
+.pet.human.a-fall .pet-hairtop, .pet.human.a-dangle .pet-hairtop { animation: pet-fringeup .4s ease-out both; }
+.pet.human.a-hairflip .pet-hairtop { animation: pet-fringeflip 1.2s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes pet-fringe { 0%, 100% { transform: scaleY(1) skewX(0); } 50% { transform: scaleY(.95) skewX(-2.4deg); } }
+@keyframes pet-fringewind { 0%, 100% { transform: skewX(-9deg) scaleY(.94); } 50% { transform: skewX(-12deg) scaleY(.92); } }
+@keyframes pet-fringeup { to { transform: scaleY(1.08) translateY(-3%); } }
+@keyframes pet-fringeflip { 0%, 100% { transform: none; } 30% { transform: skewX(10deg); } 55% { transform: skewX(-14deg) scaleY(.94); } 80% { transform: skewX(3deg); } }
+
+/* The head turns: the face slides toward the edge and narrows, like a 3/4 view. */
+.pet.human.a-look .pet-head, .pet.human.a-snap .pet-head, .pet.human.a-wink .pet-head { animation: pet-headturn 1.5s ease-in-out both; }
+@keyframes pet-headturn { 0%, 100% { transform: none; } 30%, 70% { transform: translateX(4%) scaleX(.9) rotate(2deg); } }
+
+/* Spins are real turns in depth. */
+.pet.human.a-twirl { animation: pet-spin3d .62s cubic-bezier(.45,.05,.3,1) 2; }
+.pet.human.a-twirl .pet-all { animation: none; }
+@keyframes pet-spin3d { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+/* Idle: a slow weight shift and a breath, so people never stand frozen. */
+.pet.human.a-idle .pet-all, .pet.human.a-pose .pet-all { animation: pet-weight 4.8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes pet-weight { 0%, 100% { transform: rotate(0) scaleY(1); } 25% { transform: rotate(-1.2deg) scaleY(1.008); } 50% { transform: rotate(0) scaleY(.995); } 75% { transform: rotate(1.2deg) scaleY(1.008); } }
+@media (prefers-reduced-motion: reduce) { .pet.human, .pet.human * { animation: none !important; } }

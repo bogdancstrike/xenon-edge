@@ -15,9 +15,9 @@
   P.COMBOS = [
     {
       id: 'photoshoot', name: 'Photo shoot', icon: 'fa-solid fa-camera',
-      cast: ['dan', 'mia'],
+      cast: ['bog', 'mia'],
       blurb: 'Bog is a photographer and a software engineer; Mia is a model and a dancer. He shoots, she poses; she dances while he ships to prod, breaks it and fixes it. He directs, she poses, they argue about lighting.',
-      scenes: { photo: 5, closeup: 3, devday: 3, talk: 3, dance: 3, highfive: 1, showoff: 2, selfie: 2, chase: 1, bow: 1 },
+      scenes: { photo: 5, closeup: 3, devday: 3, checkup: 2, talk: 3, dance: 3, highfive: 1, showoff: 2, selfie: 2, bow: 1 },
       lines: {
         photo: [[['A', 'Give me fierce!'], ['B', 'Darling, I AM fierce.']], [['A', 'Chin up… perfect!'], ['B', 'My good side, please.']], [['A', 'Work it, work it!'], ['B', 'Like this?'], ['A', 'Magnifique!']]],
         closeup: [[['A', 'Closer… closer…'], ['B', 'Not the nose!']], [['A', 'Hold that smile!'], ['B', 'Cheeeese~']]],
@@ -25,6 +25,8 @@
         chase: [[['B', 'No more photos!'], ['A', 'Just one more!']]],
         selfie: [[['B', 'Selfie time!'], ['A', 'Squeeze in!']]],
         devday: [[['B', 'Still coding?'], ['A', 'One small fix, then photos.']], [['B', 'Is it Friday deploy day?'], ['A', 'Every day is deploy day.']]],
+        checkup: [[['B', 'When did you last floss?'], ['A', '…Define “last”.']], [['B', 'Open wide, Bog.'], ['A', 'Is this a photo shoot or a check-up?']]],
+        checkupok: [[['B', 'No cavities. Good boy.'], ['A', 'I want a sticker.']], [['B', 'Perfect smile ✨'], ['A', 'Now smile for MY camera.']]],
         devfix: [[['B', 'My hero ♥'], ['A', 'Senior engineer things.']], [['B', 'Told you you’d fix it~'], ['A', 'Photos now. Promise.']]],
         dance: [[['B', 'Watch this, darling~'], ['A', 'Hold that… *click*']]],
         showoff: [[['B', 'Watch this pose.'], ['A', 'Hold it, hold it!']]],
@@ -232,6 +234,12 @@
         b.command('walk', a.where().x + (b.where().x > a.where().x ? 1 : -1) * a.where().size * 0.9); await arrive(4000); face();
         b.command('emote', 'love'); await sleep(900); await dialog('devfix', 1300);
       },
+      async checkup() {
+        // Dr. Mia checks Bog's teeth.
+        await meet(0.8); await dialog('checkup', 1300);
+        move(b, 'dentist'); a.command('emote', 'surprised'); await sleep(3600);
+        a.command('emote', 'happy'); await dialog('checkupok', 1300);
+      },
       async highfive() {
         await meet(0.9); await dialog('highfive', 800);
         move(a, 'peace'); move(b, 'peace'); await sleep(500);
@@ -297,12 +305,13 @@
   // One pet or a combo on a stage, behind the same face as one engine.
   // opts: contained, state, onShape(rects), onStatus(st), director (default true).
   P.createCast = function createCast(stage, cfg, opts = {}) {
-    let pets = [], director = null, comboId = '';
+    let pets = [], director = null, comboId = '', nearTimer = null, wasNear = true, nearAt = 0;
     const shapes = [];
     const layer = () => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0'; stage.append(d); return d; };
-    const castConfig = (c, id, i) => ({ ...c, character: id, palette: '', colors: null, accessory: 'auto', name: '', ...((P.CHARACTERS[id] || {}).traits || {}), _seat: i });
+    const castConfig = (c, id, i) => ({ ...c, character: id, palette: '', colors: null, accessory: 'auto', name: '', outfit: '', ...((P.CHARACTERS[id] || {}).traits || {}), _seat: i });
     function build(c) {
       if (director) { director.stop(); director = null; }
+      clearInterval(nearTimer); nearTimer = null;
       pets.forEach((e) => e.destroy());
       stage.replaceChildren(); pets = []; shapes.length = 0;
       const combo = c.combo && P.COMBO_BY_ID[c.combo];
@@ -317,6 +326,25 @@
         }));
       });
       if (combo && opts.director !== false) director = P.createDirector(combo, pets[0], pets[1], opts.directorGaps || {});
+      // Put the two together (drag one next to the other, or they wander
+      // close) and they are glad of it: they turn to each other, hearts, a line.
+      if (combo) {
+        wasNear = true;
+        nearTimer = setInterval(() => {
+          const [a, b] = pets; if (!a || !b) return;
+          const wa = a.where(), wb = b.where();
+          const near = Math.abs(wa.x - wb.x) < Math.max(wa.size, wb.size) * 1.15 && !wa.held && !wb.held && !wa.airborne && !wb.airborne;
+          if (near && !wasNear && !(director && director.busy()) && Date.now() - nearAt > 15000 && !wa.asleep && !wb.asleep) {
+            nearAt = Date.now();
+            a.command('face', wb.x); b.command('face', wa.x);
+            a.command('emote', 'love'); b.command('emote', 'love');
+            const lines = (combo.lines && combo.lines.together) || [[['A', 'There you are!'], ['B', 'Missed you ♥']], [['B', 'Hi, you.'], ['A', 'Hi yourself ♥']], [['A', 'Together again!'], ['B', 'Best team ♥']]];
+            const pair = lines[Math.floor(Math.random() * lines.length)];
+            pair.forEach(([who, t], i) => setTimeout(() => (who === 'A' ? a : b).command('line', t), 300 + i * 1300));
+          }
+          wasNear = near;
+        }, 400);
+      }
     }
     build(cfg);
     return {
@@ -335,7 +363,7 @@
       state() { return pets[0].state(); },
       engines: () => pets,
       director: () => director,
-      destroy() { if (director) director.stop(); pets.forEach((e) => e.destroy()); stage.replaceChildren(); },
+      destroy() { if (director) director.stop(); clearInterval(nearTimer); pets.forEach((e) => e.destroy()); stage.replaceChildren(); },
     };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

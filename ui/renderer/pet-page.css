@@ -140,3 +140,6 @@
 .petp-duo-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 7px; }
 .petp-duo-name i { color: var(--accent); font-size: 12px; }
 #petp-left .sec-head + .card + .sec-head { margin-top: var(--gap-section, 18px); }
+.petp-outfit-cat { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.petp-outfit-l { flex: 0 0 72px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text4); }
+.petp-move.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }

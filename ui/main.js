@@ -389,6 +389,15 @@ function createMainWindow() {
   });
   noWebRtcLeaks(mainWindow);
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  // Developing: a reload of the control window reloads the pet window too, so
+  // both run the same pet files (new characters, duos, outfits).
+  if (!app.isPackaged) {
+    let first = true;
+    mainWindow.webContents.on('did-finish-load', () => {
+      if (first) { first = false; return; }
+      if (petWindow && !petWindow.isDestroyed()) petWindow.webContents.reload();
+    });
+  }
   const prefs = appPrefs();
   const startHidden = process.argv.includes('--hidden') || prefs.startHidden;
   mainWindow.webContents.on('did-finish-load', () => applyAppPrefs());

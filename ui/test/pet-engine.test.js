@@ -63,6 +63,7 @@ global.ResizeObserver = class { observe() {} disconnect() {} };
 global.setTimeout = (f, ms) => { timers.push({ at: clock + (ms || 0), f }); return timers.length; };
 global.clearTimeout = () => {};
 
+require(path.join(__dirname, '..', 'renderer', 'pet-wardrobe.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-characters.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-combos.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-engine.js'));
@@ -105,7 +106,7 @@ test('twenty-four characters, each with five palettes, a personality, a special,
   assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 24, 'every pet has its own special');
   for (const id of P.ORDER) {
     assert.ok(P.GAITS.includes(P.CHARACTERS[id].gait), `${id} has a gait`);
-    assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.length <= 7 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);
+    assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.length <= 10 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);
     assert.ok(P.SPECIALS.includes(P.CHARACTERS[id].special), `${id}'s special is known`);
   }
   for (const id of P.ORDER) {
@@ -263,6 +264,17 @@ test('at least six duos, each with two known pets and ten scenes', () => {
     assert.ok(c.cast.every((id) => P.CHARACTERS[id]), `${c.id} cast`);
     assert.strictEqual(Object.values(c.scenes).filter((v) => v > 0).length, 10, `${c.id} has ten scenes`);
   }
+});
+
+test('wardrobes: Mia has 30+ outfits, Vivi and Hana 10+ each, every one draws, and outfits change', () => {
+  assert.ok(P.WARDROBES.mia.length >= 30 && P.WARDROBES.vivi.length >= 10 && P.WARDROBES.hana.length >= 10);
+  for (const [id, list] of Object.entries(P.WARDROBES))
+    for (const o of list) { const svg = P.svgFor(id, 'none', o); for (const part of ['pet-head', 'pet-body', 'pet-legL', 'pet-armR']) assert.ok(svg.includes(part), `${id}/${o} has ${part}`); }
+  const w = world({ character: 'mia' });
+  advance(2500);
+  w.pet.command('outfit', 'moto');
+  for (let i = 0; i < 300; i++) advance(16);
+  assert.strictEqual(w.statuses[w.statuses.length - 1].outfit, 'moto', 'she is wearing the moto outfit');
 });
 
 test('the tanuki disguises himself as another pet, then turns back', () => {

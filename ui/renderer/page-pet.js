@@ -40,7 +40,11 @@ const PET_MOVES = {
   flex: ['Flex', 'fa-solid fa-dumbbell'], moonwalk: ['Moonwalk', 'fa-solid fa-moon'], shimmy: ['Shimmy', 'fa-solid fa-music'],
   salute: ['Salute', 'fa-solid fa-hand'], kick: ['Kick', 'fa-solid fa-shoe-prints'], sniff: ['Sniff around', 'fa-solid fa-magnifying-glass'],
   loaf: ['Loaf', 'fa-solid fa-bread-slice'], tailflick: ['Tail flick', 'fa-solid fa-feather'], pose: ['Pose', 'fa-solid fa-camera'],
-  fly: ['Fly', 'fa-solid fa-dove'],
+  fly: ['Fly', 'fa-solid fa-dove'], shuriken: ['Shuriken', 'fa-solid fa-star'], firebreath: ['Breathe fire', 'fa-solid fa-fire'],
+  leap: ['Leap', 'fa-solid fa-frog'], swordplay: ['Sword play', 'fa-solid fa-khanda'], magic: ['Magic', 'fa-solid fa-wand-sparkles'],
+  snap: ['Snapshot', 'fa-solid fa-camera'], code: ['Ship it', 'fa-solid fa-laptop-code'], groove: ['Groove', 'fa-solid fa-music'],
+  photo: ['Photo session', 'fa-solid fa-camera-retro'], coffee: ['Coffee', 'fa-solid fa-mug-hot'], debug: ['Rubber duck', 'fa-solid fa-bug'],
+  selfie: ['Selfie', 'fa-solid fa-mobile-screen'], catwalk: ['Catwalk', 'fa-solid fa-person-walking'],
 };
 const PET_GAITS = {
   trot: 'trots', prance: 'prances on light paws', march: 'marches in step', hop: 'hops', sneak: 'sneaks low and quiet', glide: 'glides',
@@ -301,6 +305,17 @@ function petControls() {
         el('div', { class: 'petp-move-row' }, ch.moves.map((m) => el('button', {
           class: 'chip petp-move', title: `Play it now (${ch.name} also does it on its own)`, onclick: () => petCommand('move', m),
         }, el('i', { class: (PET_MOVES[m] || [])[1] || 'fa-solid fa-star' }), (PET_MOVES[m] || [m])[0])))) : null,
+      (ch.wardrobe && P.WARDROBES && P.WARDROBES[ch.id]) ? (() => {
+        const ward = P.WARDROBES[ch.id], cur = cfg.outfit || '';
+        const cats = [['signature', 'Signature'], ...P.OUTFIT_CATS].map(([c, l]) => [l, ward.filter((id) => P.OUTFIT_BY_ID[id].cat === c)]).filter(([, l]) => l.length);
+        const chip = (id, label) => el('button', { class: `chip petp-move${cur === id ? ' on' : ''}`, title: id ? 'Wear this one' : 'She picks, now and then, sometimes behind a dressing screen',
+          onclick: () => { petSet({ outfit: id }, true); if (id) petCommand('outfit', id); } }, label);
+        return el('div', { class: 'petp-moves' },
+          el('span', { class: 'petp-label' }, `Outfits (${ward.length})`),
+          el('div', { class: 'petp-move-row' }, chip('', '✨ Surprise me')),
+          cats.map(([l, ids]) => el('div', { class: 'petp-outfit-cat' }, el('span', { class: 'petp-outfit-l' }, l),
+            el('div', { class: 'petp-move-row' }, ids.map((id) => chip(id, P.OUTFIT_BY_ID[id].label))))));
+      })() : null,
       ch.custom ? el('div', { class: 'petp-custom-acts' },
         UI.Btn('Export', { small: true, icon: 'fa-solid fa-file-export', onclick: () => petExport(ch.id) }),
         UI.Btn('Remove', { small: true, danger: true, icon: 'fa-regular fa-trash-can', onclick: () => { if (confirm(`Remove ${ch.name}? You can import the file again later.`)) petRemove(ch.id); } })) : null,
@@ -372,7 +387,7 @@ function petControls() {
     petToggleRow('Feels the heat', 'reactHeat', 'Sweats and fans itself when the CPU runs hot.',
       cfg.reactHeat ? el('span', { class: 'petp-inline' }, 'above',
         el('input', { class: 'petp-input petp-num', type: 'number', min: 50, max: 105, value: cfg.heatC, onchange: (e) => petSet({ heatC: Math.max(50, Math.min(105, Number(e.target.value) || 85)) }) }), '°C') : null),
-    petToggleRow('Sleeps at night', 'nightSleep', 'Goes to bed in these hours unless you wake it.',
+    petToggleRow('Bedtime', 'nightSleep', 'Off by default: it naps whenever it likes, and sleeps two or three minutes when it gets too bored. On: it also goes to bed in these hours. Play with it to wake it.',
       cfg.nightSleep ? el('span', { class: 'petp-inline' }, timeInput('sleepFrom'), 'to', timeInput('sleepTo')) : null));
 
   // Where
@@ -386,7 +401,7 @@ function petControls() {
     actions: [UI.Btn('Import pet…', { small: true, icon: 'fa-solid fa-file-import', onclick: petImport, title: 'Load a .edgepet file (see Documentation › Pets)' })] }), chooseCard);
   // Duos: two pets that live on the panel together and act out scenes.
   const combo = cfg.combo && P.COMBO_BY_ID[cfg.combo];
-  const SCENE_LABELS = { photo: 'Photo shoot', closeup: 'Close-up', selfie: 'Selfie', duel: 'Duel', bow: 'Bow', chase: 'Tag', talk: 'Chat', dance: 'Dance', highfive: 'High five', showoff: 'Show-off', concert: 'Concert', magic: 'Magic', twirl: 'Twirl together', fly: 'Fly together', snack: 'Snack fight', meditate: 'Meditate', rest: 'Rest' };
+  const SCENE_LABELS = { photo: 'Photo shoot', closeup: 'Close-up', selfie: 'Selfie', duel: 'Duel', bow: 'Bow', chase: 'Tag', talk: 'Chat', dance: 'Dance', highfive: 'High five', showoff: 'Show-off', concert: 'Concert', magic: 'Magic', twirl: 'Twirl together', fly: 'Fly together', snack: 'Snack fight', meditate: 'Meditate', rest: 'Rest', devday: 'Dev day', checkup: 'Dental check-up' };
   const duoCards = P.COMBOS.map((c) => {
     const on = combo && combo.id === c.id;
     return el('button', { class: `petp-duo${on ? ' on' : ''}`, title: c.blurb, onclick: () => { if (!on) petSet({ combo: c.id }, true); } },
