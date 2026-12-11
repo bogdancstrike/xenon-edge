@@ -1198,6 +1198,38 @@ function edInspector() {
 
 // ------------------------------------------------------------------ gallery
 
+// Templates matching the gallery's group chip and search box.
+function edTemplatesShown() {
+  const q = (ed.tplQuery || '').trim().toLowerCase();
+  return EW.TEMPLATES.filter((t) => (!ed.tplGroup || ed.tplGroup === 'all' || t.group === ed.tplGroup)
+    && (!q || `${t.name} ${t.desc} ${t.tiles.map((x) => x.plugin.replace('plugin:dev.edgeline.', '')).join(' ')}`.toLowerCase().includes(q)));
+}
+
+const PLUGIN_NAMES = { spotify: 'Spotify', ytmusic: 'YouTube Music', slack: 'Slack', discord: 'Discord', codenotch: 'Codenotch', notes: 'Notes & Tasks' };
+// The plugins a template uses, as small badges under its description.
+function edTplPlugins(tpl) {
+  const names = [...new Set(tpl.tiles.map((t) => t.plugin).filter((p) => p.startsWith('plugin:dev.edgeline.'))
+    .map((p) => PLUGIN_NAMES[p.slice(20)] || p.slice(20)))];
+  if (tpl.tiles.some((t) => t.plugin === 'launcher')) names.push('Launcher');
+  return names.length ? el('div', { class: 'ed-tpl-plugins' }, ...names.map((n) => el('span', {}, n))) : null;
+}
+
+function edGalleryFilter() {
+  const pick = (g) => { ed.tplGroup = g; edBump(); render(); const gal = document.querySelector('.ed-gallery'); if (gal) gal.scrollTop = 0; };
+  const count = (g) => EW.TEMPLATES.filter((t) => t.group === g).length;
+  const search = el('input', { class: 'input ed-tpl-search', type: 'search', placeholder: 'Search templates, widgets, plugins…', value: ed.tplQuery || '' });
+  search.addEventListener('input', () => {
+    ed.tplQuery = search.value; edBump(); render();
+    const again = document.querySelector('.ed-tpl-search');
+    if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+  });
+  return el('div', { class: 'ed-tpl-filter' },
+    el('button', { class: `chip${!ed.tplGroup || ed.tplGroup === 'all' ? ' on' : ''}`, onclick: () => pick('all') }, `All (${EW.TEMPLATES.length})`),
+    ...EW.TEMPLATE_GROUPS.map(([g, label]) => el('button', { class: `chip${ed.tplGroup === g ? ' on' : ''}`, onclick: () => pick(g) }, `${label} (${count(g)})`)),
+    el('div', { class: 'ed-spacer' }),
+    search);
+}
+
 function edGallery() {
   if (!ed.gallery) return null;
   const close = () => { ed.gallery = false; edBump(); render(); };
@@ -1224,21 +1256,23 @@ function edGallery() {
         el('div', { class: 'ed-dim' }, 'Templates are copied into your pages, where you can change anything.'),
         el('div', { class: 'ed-spacer' }),
         el('button', { class: 'icon-btn', onclick: close }, '✕')),
+      edGalleryFilter(),
       el('div', { class: 'ed-gallery' },
-        el('div', { class: 'ed-tpl blank', onclick: () => add({ id: blankId, name: 'My page', skin: 'night', orientation: 'landscape', grid: { cols: 16, rows: 6 }, inputLock: null, tiles: [] }) },
+        ed.tplGroup && ed.tplGroup !== 'all' || ed.tplQuery ? null : el('div', { class: 'ed-tpl blank', onclick: () => add({ id: blankId, name: 'My page', skin: 'night', orientation: 'landscape', grid: { cols: 16, rows: 6 }, inputLock: null, tiles: [] }) },
           el('div', { class: 'ed-thumb empty' }, icon('fa-solid fa-plus')),
           el('div', { class: 'ed-tpl-name' }, 'Blank grid'),
           el('div', { class: 'ed-dim' }, 'Tiles snap to a 16 × 6 grid.')),
-        el('div', { class: 'ed-tpl blank', onclick: () => add({ id: blankId, name: 'My canvas', skin: 'night', layout: 'canvas', orientation: 'landscape', grid: { cols: EW.CANVAS.cols, rows: EW.CANVAS.rows }, inputLock: null, tiles: [] }) },
+        ed.tplGroup && ed.tplGroup !== 'all' || ed.tplQuery ? null : el('div', { class: 'ed-tpl blank', onclick: () => add({ id: blankId, name: 'My canvas', skin: 'night', layout: 'canvas', orientation: 'landscape', grid: { cols: EW.CANVAS.cols, rows: EW.CANVAS.rows }, inputLock: null, tiles: [] }) },
           el('div', { class: 'ed-thumb empty lattice' }, icon('fa-solid fa-object-group')),
           el('div', { class: 'ed-tpl-name' }, 'Blank canvas'),
           el('div', { class: 'ed-dim' }, 'Place and size widgets freely.')),
-        ...EW.TEMPLATES.map((tpl) => {
+        ...edTemplatesShown().map((tpl) => {
           const page = EW.pageFromTemplate(tpl, ids);
           return el('div', { class: 'ed-tpl', onclick: () => add(page) },
             thumb(page),
             el('div', { class: 'ed-tpl-name' }, tpl.name, tpl.layout === 'canvas' ? el('span', { class: 'ed-tpl-badge' }, 'Canvas') : null),
-            el('div', { class: 'ed-dim' }, tpl.desc.replace(/^Canvas: (.)/, (_, ch) => ch.toUpperCase())));
+            el('div', { class: 'ed-dim' }, tpl.desc.replace(/^Canvas: (.)/, (_, ch) => ch.toUpperCase())),
+            edTplPlugins(tpl));
         }))));
 }
 

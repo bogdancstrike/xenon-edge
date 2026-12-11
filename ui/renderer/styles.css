@@ -790,3 +790,16 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .ed-stage.portrait { aspect-ratio: 720 / 2560; width: auto; height: min(78vh, 1100px); margin: 0 auto; }
 .ed-warn-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px;
   background: color-mix(in srgb, #ffb020 16%, transparent); color: #ffcf70; border: 1px solid color-mix(in srgb, #ffb020 40%, transparent); }
+.ed-tpl-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px 0; }
+.ed-tpl-search { min-width: 260px; }
+.ed-tpl-plugins { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.ed-tpl-plugins span { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text2); }
+.pf-ready { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.pf-ready-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.pf-ready-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 10%, transparent), transparent 60%); }
+.pf-ready-item .btn { margin-left: auto; flex: none; }
+.pf-ready-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.pf-ready-name { font-weight: 600; color: var(--text); }
+.pf-ready-pages { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.pf-ready-pages span { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--item, rgba(255,255,255,.06)); color: var(--text2); }

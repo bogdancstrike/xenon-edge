@@ -23,23 +23,35 @@
   // id, name, icon, colour, pages (template ids, 'discord', or '*' for the
   // pages the user already had).
   W.PROFILE_PRESETS = [
-    { id: 'everyday', name: 'Everyday', icon: 'fa-solid fa-house', color: '#FF5B1E', desc: 'Your own pages.', pages: ['*'] },
-    { id: 'gaming', name: 'Gaming', icon: 'fa-solid fa-gamepad', color: '#C04BFF', desc: 'GPU and CPU, Discord, every sensor.', pages: ['gaming', 'discord', 'system-monitor'] },
-    { id: 'work', name: 'Work', icon: 'fa-solid fa-briefcase', color: '#3FB5FF', desc: 'Tasks and focus, AI agents, launch buttons.', pages: ['productivity', 'coding-ai', 'macro-deck'] },
-    { id: 'streaming', name: 'Streaming', icon: 'fa-solid fa-tower-broadcast', color: '#FF3D6E', desc: 'Stream controls, chat and music.', pages: ['streaming', 'discord', 'media-music'] },
-    { id: 'night', name: 'Night', icon: 'fa-solid fa-moon', color: '#8C6A5E', desc: 'Dim, a big clock, a picture.', pages: ['night', 'minimal-clock', 'ambient'] },
+    { id: 'everyday', starter: true, name: 'Everyday', icon: 'fa-solid fa-house', color: '#FF5B1E', desc: 'Your own pages.', pages: ['*'] },
+    { id: 'gaming', starter: true, name: 'Gaming', icon: 'fa-solid fa-gamepad', color: '#C04BFF', desc: 'GPU and CPU, Discord and music, every sensor.', pages: ['gaming', 'game-night', 'discord', 'system-monitor'] },
+    { id: 'work', starter: true, name: 'Work', icon: 'fa-solid fa-briefcase', color: '#3FB5FF', desc: 'Tasks and focus, Slack, AI agents, launch buttons.', pages: ['productivity', 'slack-hq', 'coding-ai', 'macro-deck'] },
+    { id: 'streaming', starter: true, name: 'Streaming', icon: 'fa-solid fa-tower-broadcast', color: '#FF3D6E', desc: 'Stream controls, scenes, chat and music.', pages: ['creator-studio', 'streaming', 'discord', 'media-music'] },
+    { id: 'night', starter: true, name: 'Night', icon: 'fa-solid fa-moon', color: '#8C6A5E', desc: 'Dim, a big clock, a picture.', pages: ['night', 'minimal-clock', 'ambient'] },
+    { id: 'music', name: 'Music', icon: 'fa-solid fa-music', color: '#2BC48A', desc: 'Spotify, YouTube Music, a DJ booth and a listening party.', pages: ['music-lounge', 'youtube-music', 'dj-booth', 'listening-party'] },
+    { id: 'focus', name: 'Focus', icon: 'fa-solid fa-mug-hot', color: '#7B86FF', desc: 'Deep work, tasks and Slack, nothing else.', pages: ['deep-work', 'focus-flow', 'slack-hq', 'planner'] },
+    { id: 'developer', name: 'Developer', icon: 'fa-solid fa-code', color: '#F0B232', desc: 'AI agents, your repository, launch buttons and the machine.', pages: ['ai-pair', 'coding-ai', 'developer', 'launchpad', 'system-monitor'] },
+    { id: 'team', name: 'Team', icon: 'fa-solid fa-headset', color: '#3FB5FF', desc: 'Slack, Discord and clocks for the whole team.', pages: ['team-hub', 'world-office', 'slack-hq'] },
+    { id: 'home', name: 'Home', icon: 'fa-solid fa-leaf', color: '#E8EAED', desc: 'Morning coffee, the kitchen, music and a calm evening.', pages: ['morning-coffee', 'kitchen', 'music-lounge', 'wellbeing', 'ambient'] },
   ];
 
   // Adds the starter profiles (and the pages they use) that the document does
   // not have yet. Pages that already exist with a template's id are reused.
   // Returns the number of profiles added.
+  // A profile whose new pages would not fit under the page limit is left out
+  // whole (never half-made); their names are in W.presetsSkipped.
+  W.presetsSkipped = [];
   W.addPresetProfiles = function addPresetProfiles(doc, only) {
     if (!Array.isArray(doc.profiles)) doc.profiles = [];
     const own = doc.pages.map((p) => p.id);
     let added = 0;
+    W.presetsSkipped = [];
     for (const pre of W.PROFILE_PRESETS) {
       if (only && !only.includes(pre.id)) continue;
       if (doc.profiles.some((p) => p.id === pre.id)) continue;
+      if (doc.profiles.length >= 16) { W.presetsSkipped.push(pre.name); continue; }
+      const fresh = pre.pages.filter((ref) => ref !== '*' && !doc.pages.some((p) => p.id === ref));
+      if (doc.pages.length + fresh.length > MAX_PAGES) { W.presetsSkipped.push(pre.name); continue; }
       const ids = [];
       for (const ref of pre.pages) {
         if (ref === '*') { ids.push(...own); continue; }
@@ -61,6 +73,8 @@
     if (!doc.profile && doc.profiles.length) doc.profile = doc.profiles[0].id;
     return added;
   };
+
+  W.STARTER_PROFILES = W.PROFILE_PRESETS.filter((p) => p.starter).map((p) => p.id);
 
   // Pages of the running profile, in its order (all pages when there is none).
   W.runningPages = function runningPages(doc) {

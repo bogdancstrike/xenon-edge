@@ -40,7 +40,7 @@
 - [ ] 7.2 Hardware sign-off on Ubuntu 26.04: AC-2.1 to AC-2.12
 
 ## Page templates and personal pages (owner request, 2026-12-10)
-- [x] T.1 Template format (a `pages.schema.json` page plus name, description, thumbnail) and a bundled `templates/` directory with 12 templates (AC-2.14) (23 templates in `renderer/stage.js` `W.TEMPLATES`, 5 of them canvas; thumbnails are live previews; `test/templates.test.js`)
+- [x] T.1 Template format (a `pages.schema.json` page plus name, description, thumbnail) and a bundled `templates/` directory with 12 templates (AC-2.14) (40 templates in `renderer/stage.js` `W.TEMPLATES`, 7 of them canvas, in seven groups; 15 combine widgets with the Spotify, YouTube Music, Slack, Discord, Codenotch, Notes and Launcher plugins; thumbnails are live previews; gallery filter chips with counts and search; `test/templates.test.js`)
 - [x] T.2 `pages.addFromTemplate`, `pages.create`, `pages.duplicate`, `pages.rename`, `pages.reorder`, `pages.delete` RPCs (agent is the single writer) (AC-2.13, AC-2.15) (all through `pages.set` with `baseRev`: the agent validates and is the single writer)
 - [x] T.3 Gallery in the page picker and in the control window, with live thumbnails; placeholders for plugins that are missing (AC-2.13) (control window gallery with live previews; the panel's page menu draws tile maps)
 - [x] T.4 Personal page settings: skin, grid, input-lock override; tile editing comes with the M3 layout editor (AC-2.15)
@@ -48,6 +48,7 @@
 ## Profiles and the Alt+` hold (owner request, 2026-12-11)
 - [x] P.1 `profiles` + `profile` in the pages document; agent validation, normalise, `runningPages`; `stepPage` inside the running profile (unit tests) (AC-2.17)
 - [x] P.2 Five starter profiles from the template gallery, added once (`renderer/profile-presets.js`, `test/profiles.test.js`) (AC-2.18)
+- [x] P.3 Ready-made profiles (Music, Focus, Developer, Team, Home) on the Profiles page, each card listing its pages, added whole or not at all under the page and profile limits; verified by adding Music to a 13-page document (AC-2.19)
 - [x] P.3 Profiles page: create, rename, icon and colour, on/off, add (own page or template), reorder and remove pages, run, duplicate, delete; picture snapshot per profile; title-bar switcher
 - [x] P.4 Press vs hold from key repeats (`ui/shortcut-press.js`, fake-clock tests); page menu on the panel; `pages.menu` RPC and `edgeline pages menu [hide]` (AC-2.16)
 - [x] P.5 Verified on GNOME 50 Wayland with a uinput keyboard: press, 2 s hold from both modes, press-to-close, tap a profile and a page

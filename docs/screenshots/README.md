@@ -49,7 +49,7 @@ data, not a real account.
 | `template-poster.png` | Canvas template Poster: headline, sticker and the time on a gradient |
 | `template-zen.png` | Canvas template Zen: the time in words, a breathing guide and the moon |
 | `template-dock.png` | Canvas template Dock: a launcher dock under the time, date and weather |
-| `editor-template-gallery.png` | The "Add a page" gallery: 23 templates with live thumbnails, canvas ones marked |
+| `editor-template-gallery.png` | The "Add a page" gallery: 40 templates with live thumbnails, group chips with counts, search, canvas ones marked |
 | `skins-light.png` | Six of the light skins on the System page: Paper, Linen, Mint, Sky, Lavender, Peach |
 | `skins-dark.png` | Eight of the dark skins: Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal |
 | `page-looks.png` | Page looks: Neon cards with soft corners; Outline, sharp, tight and mono; Raised, airy and serif on Linen |
@@ -59,3 +59,5 @@ data, not a real account.
 | `editor-account-setup.png` | Spotify account setup inside the widget's settings in the Dashboard editor |
 | `panel-portrait-templates.png` | The Edge turned upright: Command Center, Zen, Poster, Morning Brief and Glass Cockpit, each laid out for portrait automatically |
 | `editor-portrait-view.png` | The Dashboard editor's Portrait view of a page |
+| `editor-template-music.png` | The template gallery filtered to Music, with plugin badges |
+| `profiles-ready-made.png` | Ready-made profiles on the Profiles page: Music, Focus, Developer, Team, Home |

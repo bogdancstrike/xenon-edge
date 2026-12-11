@@ -42,15 +42,43 @@ async function profileAction(fn) {
 function pfSay(msg, bad) { pf.msg = msg; pf.bad = !!bad; render(); }
 
 // The first time EdgeLine sees a document without profiles, it adds the five
-// starter profiles; Everyday holds the pages the user already had.
+// starter profiles; Everyday holds the pages the user already had. The other
+// ready-made profiles are offered on the page, one by one.
 async function pfMigrate() {
   if (pf.migrated || !ed.doc) return;
   pf.migrated = true;
   if (Array.isArray(ed.doc.profiles)) return;
-  await edCommit((doc) => { EWP.addPresetProfiles(doc); }, { noUndo: true });
+  await edCommit((doc) => { EWP.addPresetProfiles(doc, EWP.STARTER_PROFILES); }, { noUndo: true });
 }
 
 const pfProfiles = () => (ed.doc && ed.doc.profiles) || [];
+
+async function pfAddPresets(ids) {
+  const before = pfProfiles().length;
+  const ok = await edCommit((doc) => { EWP.addPresetProfiles(doc, ids); }, { noUndo: true });
+  if (!ok) return;
+  const added = pfProfiles().length - before;
+  const skipped = EWP.presetsSkipped;
+  pfSay(skipped.length
+    ? `${added ? `Added ${added}. ` : ''}No room for ${skipped.join(', ')}: a profile's pages count towards the 32-page limit (16 profiles at most). Delete a few pages, then try again.`
+    : added === 1 ? 'Added. Its pages are copies of the templates, so change anything you like.' : `Added ${added} profiles.`, !!skipped.length);
+}
+
+// Ready-made profiles the user does not have yet: what is in them, and an Add.
+function pfReadyMade(missing) {
+  if (!missing.length) return null;
+  const tplName = (ref) => (ref === '*' ? 'your pages' : ref === 'discord' ? 'Discord' : (EWP.TEMPLATES.find((t) => t.id === ref) || {}).name || ref);
+  return el('div', { class: 'card pf-ready' },
+    el('div', { class: 'card-kicker' }, `READY-MADE PROFILES · ${missing.length}`),
+    el('div', { class: 'card-sub' }, 'Each adds its pages (copies of the templates, yours to change) and a profile that pages through them.'),
+    el('div', { class: 'pf-ready-grid' }, ...missing.map((pre) => el('div', { class: 'pf-ready-item', style: `--c:${pre.color}` },
+      el('div', { class: 'pf-icon', style: `--c:${pre.color}` }, el('i', { class: pre.icon })),
+      el('div', { class: 'pf-ready-body' },
+        el('div', { class: 'pf-ready-name' }, pre.name),
+        el('div', { class: 'card-sub' }, pre.desc),
+        el('div', { class: 'pf-ready-pages' }, ...pre.pages.map((r) => el('span', {}, tplName(r))))),
+      el('button', { class: 'btn btn-small btn-accent', onclick: () => pfAddPresets([pre.id]) }, icon('fa-solid fa-plus', 'margin-right:6px'), 'Add')))));
+}
 const pfPage = (id) => ed.doc.pages.find((p) => p.id === id);
 
 function pfEdit(id, fn, opts) {
@@ -278,12 +306,13 @@ PAGES.profiles = (host) => {
           el('div', { class: 'card-sub' }, 'The panel steps through the running profile’s pages. Hold Alt+` to pick one of them on the panel; a short press switches between desktop and dashboard.'))),
       el('div', { class: 'pv-actions' },
         el('button', { class: 'btn btn-small btn-accent', disabled: list.length >= 16 || null, onclick: pfNew }, icon('fa-solid fa-plus', 'margin-right:6px'), 'New profile'),
-        missing.length ? el('button', { class: 'btn btn-small', onclick: () => edCommit((doc) => { EWP.addPresetProfiles(doc, missing.map((m) => m.id)); }, { noUndo: true }) },
-          icon('fa-solid fa-wand-magic-sparkles', 'margin-right:6px'), `Add starter profiles (${missing.length})`) : null),
+        missing.length ? el('button', { class: 'btn btn-small', onclick: () => pfAddPresets(missing.map((m) => m.id)) },
+          icon('fa-solid fa-wand-magic-sparkles', 'margin-right:6px'), `Add all ready-made (${missing.length})`) : null),
       pf.msg ? el('div', { class: `pv-msg${pf.bad ? ' bad' : ''}` }, pf.msg) : null,
       ed.error ? el('div', { class: 'pv-msg bad' }, ed.error) : null),
     el('div', { class: 'pf-grid' }, ...list.map(pfCard),
-      !list.length ? el('div', { class: 'card pv-empty' }, 'No profiles. Every page is in rotation. Make one, or add the starter profiles.') : null),
+      !list.length ? el('div', { class: 'card pv-empty' }, 'No profiles. Every page is in rotation. Make one, or add a ready-made one below.') : null),
+    pfReadyMade(missing),
     pfSnapshots());
   host.scrollTop = scroll;
 };

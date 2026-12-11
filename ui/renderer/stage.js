@@ -695,6 +695,83 @@
       C('launcher', 40, 58, 240, 28, { layout: 'dock', style: 'glass', labels: 'hidden' })] },
   ];
 
+  // ------------------------------------------------- plugins in the mix
+  const P = (id) => `plugin:dev.edgeline.${id}`;
+  W.TEMPLATES.push(
+    // music
+    { id: 'music-lounge', name: 'Music Lounge', skin: 'forest', desc: 'Spotify, big, with its queue, a visualizer, the time and the weather.', tiles: [
+      T(P('spotify'), 0, 0, 10, 4, { pane: 'both' }), T('clock', 10, 0, 6, 2, { uptime: false, label: '' }), T('weather', 10, 2, 6, 2),
+      T('visualizer', 0, 4, 10, 2, { bars: 48 }), T('day-progress', 10, 4, 6, 2)] },
+    { id: 'youtube-music', name: 'YouTube Music', skin: 'rose', desc: 'YouTube Music on a spinning record, a visualizer and a flip clock.', tiles: [
+      T(P('ytmusic'), 0, 0, 9, 6, { artShape: 'vinyl' }), T('visualizer', 9, 0, 7, 3, { bars: 40 }),
+      T('flip-clock', 9, 3, 4, 3, { seconds: false }), T('weather', 13, 3, 3, 3)] },
+    { id: 'listening-party', name: 'Listening Party', skin: 'midnight', desc: 'Spotify beside your Discord voice channel, with a visualizer and the time.', tiles: [
+      T(P('spotify'), 0, 0, 6, 6, { pane: 'none' }), T(P('discord'), 6, 0, 6, 6, { priority: 'call' }),
+      T('visualizer', 12, 0, 4, 3, { bars: 24, title: false }), T('flip-clock', 12, 3, 4, 3, { seconds: false })] },
+    // work
+    { id: 'slack-hq', name: 'Slack HQ', skin: 'porcelain', desc: 'Your Slack status, mentions and DMs next to tasks, the time and the month.', tiles: [
+      T(P('slack'), 0, 0, 7, 6), T(P('notes'), 7, 0, 5, 6, { view: 'tasks', sort: 'priority', title: 'Today' }),
+      T('clock', 12, 0, 4, 2, { uptime: false }), T('calendar', 12, 2, 4, 4)] },
+    { id: 'deep-work', name: 'Deep Work', skin: 'sage', desc: 'A focus timer, the day so far, tasks, your Slack status and quiet music.', tiles: [
+      T('pomodoro', 0, 0, 4, 4), T('day-progress', 0, 4, 4, 2), T(P('notes'), 4, 0, 6, 6, { view: 'tasks', sort: 'due' }),
+      T(P('slack'), 10, 0, 6, 3, { showText: false }), T(P('spotify'), 10, 3, 6, 3, { pane: 'none', theme: 'panel' })] },
+    { id: 'world-office', name: 'World Office', skin: 'sky', desc: 'Clocks for the team, the month, a release countdown and Slack.', tiles: [
+      T('world-clock', 0, 0, 8, 3), T('calendar', 0, 3, 4, 3), T('countdown', 4, 3, 4, 3, { label: 'Release' }), T(P('slack'), 8, 0, 8, 6)] },
+    { id: 'team-hub', name: 'Team Hub', skin: 'slate', desc: 'Slack and Discord side by side, with every notification and the time.', tiles: [
+      T(P('slack'), 0, 0, 6, 6), T(P('discord'), 6, 0, 6, 6, { priority: 'chat' }),
+      T('notifications', 12, 0, 4, 4), T('clock', 12, 4, 4, 2, { uptime: false })] },
+    { id: 'ai-pair', name: 'AI Pair', skin: 'terminal', desc: 'Codenotch cards for every AI agent, a code to-do list, your repository and the machine.', tiles: [
+      T(P('codenotch'), 0, 0, 10, 3, { layout: 'cards' }), T(P('notes'), 0, 3, 5, 3, { view: 'tasks', notebook: 'Code', title: 'Code' }),
+      T('github-repo', 5, 3, 5, 3, { repo: 'bogdancstrike/xenon-edge' }), T('sparklines', 10, 0, 6, 4), T('clock', 10, 4, 6, 2, { uptime: false })] },
+    // everyday
+    { id: 'launchpad', name: 'Launchpad', skin: 'slate', desc: 'A wall of launch buttons for apps, sites and scripts, with the time, weather and links.', tiles: [
+      T('launcher', 0, 0, 10, 6, { layout: 'grid' }), T('clock', 10, 0, 6, 2, { uptime: false }), T('weather', 10, 2, 6, 2), T('quick-links', 10, 4, 6, 2)] },
+    { id: 'morning-coffee', name: 'Morning Coffee', skin: 'peach', desc: 'Weather, the month, music to wake up to, a thought and how the day is going.', tiles: [
+      T('weather', 0, 0, 5, 3, { days: 3 }), T('calendar', 0, 3, 5, 3), T(P('spotify'), 5, 0, 7, 4, { pane: 'none' }), T('quote', 5, 4, 7, 2),
+      T('clock', 12, 0, 4, 3, { uptime: false }), T('day-progress', 12, 3, 4, 3)] },
+    { id: 'kitchen', name: 'Kitchen', skin: 'linen', desc: 'Two timers, a sticky-note board for the shopping, the weather and music.', tiles: [
+      T('timer', 0, 0, 4, 3), T('timer', 0, 3, 4, 3), T(P('notes'), 4, 0, 6, 6, { view: 'board', notebook: 'Kitchen' }),
+      T('weather', 10, 0, 6, 3), T(P('spotify'), 10, 3, 6, 3, { pane: 'none' })] },
+    // play
+    { id: 'game-night', name: 'Game Night', skin: 'cyber', desc: 'Discord voice, music, GPU and CPU speedometers and the network.', tiles: [
+      T(P('discord'), 0, 0, 7, 6, { priority: 'call' }), T(P('spotify'), 7, 0, 5, 3, { pane: 'none' }),
+      T('speedometer', 7, 3, 3, 3, { metric: 'gpu', label: 'GPU' }), T('gpu-temp', 10, 3, 2, 3),
+      T('flip-clock', 12, 0, 4, 2, { seconds: false }), T('net-graph', 12, 2, 4, 2), T('cpu-temp', 12, 4, 2, 2), T('vram', 14, 4, 2, 2)] },
+    { id: 'creator-studio', name: 'Creator Studio', skin: 'grape', desc: 'A stream timer, Discord, launch buttons for your scenes, music and the load.', tiles: [
+      T('stopwatch', 0, 0, 6, 2), T(P('discord'), 0, 2, 6, 4, { style: 'compact' }),
+      T('launcher', 6, 0, 6, 3, { layout: 'grid' }), T(P('spotify'), 6, 3, 6, 3, { pane: 'none' }),
+      T('net-graph', 12, 0, 4, 3), T('cpu', 12, 3, 4, 3)] },
+    // machine
+    { id: 'pc-health', name: 'PC Health', skin: 'slate', desc: 'Is the machine well? Health light, temperatures, fans, power, disks and services.', tiles: [
+      T('health', 0, 0, 4, 2), T('temps', 0, 2, 4, 4), T('fans', 4, 0, 4, 3), T('power', 4, 3, 4, 3),
+      T('storage', 8, 0, 4, 3), T('failed-units', 8, 3, 4, 3), T('uptime', 12, 0, 4, 2), T('system-info', 12, 2, 4, 4)] },
+    { id: 'gpu-lab', name: 'GPU Lab', skin: 'neon', desc: 'Everything about the graphics card: load, clocks, memory, heat, power and fans.', tiles: [
+      T('gpu-detail', 0, 0, 8, 3), T('gpu', 0, 3, 8, 3), T('gpu-temp', 8, 0, 2, 3), T('vram', 10, 0, 2, 3),
+      T('speedometer', 12, 0, 4, 3, { metric: 'gpu', label: 'GPU' }), T('power', 8, 3, 4, 3), T('fans', 12, 3, 4, 3)] },
+    // canvas
+    { id: 'dj-booth', name: 'DJ Booth', skin: 'neon', layout: 'canvas', desc: 'Canvas: Spotify on a green glow, a visualizer and the time in glass.', tiles: [
+      C('color-block', 0, 0, 320, 90, { kind: 'linear', a: '#1db954', b: '#06120b', animate: true }),
+      C(P('spotify'), 8, 6, 196, 78, glass({ pane: 'both', theme: 'art' })), C('visualizer', 210, 6, 102, 50, glass({ bars: 32, title: false })),
+      C('flip-clock', 210, 60, 102, 24, glass({ seconds: false }))] },
+    { id: 'focus-flow', name: 'Focus Flow', skin: 'sage', layout: 'canvas', desc: 'Canvas: a focus timer, your tasks and quiet music on a calm green.', tiles: [
+      C('color-block', 0, 0, 320, 90, { kind: 'radial', a: '#24463a', b: '#0b1410', animate: true }),
+      C('pomodoro', 8, 8, 68, 74, glass({ _text: '#e6f2ea' })), C(P('notes'), 82, 8, 110, 74, glass({ view: 'tasks' })),
+      C(P('spotify'), 198, 8, 114, 74, glass({ pane: 'none', theme: 'panel' }))] },
+  );
+
+  // The gallery's groups, in order; a template's group is set here so the
+  // list above stays readable.
+  W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['calm', 'Calm'], ['canvas', 'Canvas']];
+  const GROUP_OF = {
+    'command-center': 'everyday', 'morning-brief': 'everyday', launchpad: 'everyday', 'morning-coffee': 'everyday', kitchen: 'everyday', 'macro-deck': 'everyday',
+    productivity: 'work', planner: 'work', 'slack-hq': 'work', 'deep-work': 'work', 'world-office': 'work', 'team-hub': 'work', 'ai-pair': 'work', 'coding-ai': 'work', developer: 'work',
+    'media-music': 'music', 'music-lounge': 'music', 'youtube-music': 'music', 'listening-party': 'music',
+    gaming: 'play', streaming: 'play', 'discord-focus': 'play', 'fun-games': 'play', 'game-night': 'play', 'creator-studio': 'play',
+    'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine',
+    wellbeing: 'calm', space: 'calm', 'minimal-clock': 'calm', ambient: 'calm', night: 'calm',
+  };
+  for (const t of W.TEMPLATES) t.group = t.layout === 'canvas' ? 'canvas' : (GROUP_OF[t.id] || 'everyday');
+
   // A template as a fresh page of the user's own (pages spec: templates are
   // read-only; adding one copies it).
   W.pageFromTemplate = function pageFromTemplate(tpl, takenIds) {

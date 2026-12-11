@@ -105,9 +105,13 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 
 <img src="docs/screenshots/page-looks.png" alt="Three page looks: neon, outline and raised cards" width="100%">
 
-| Template gallery: 23 pages ready to go, 5 of them canvas | Canvas: free placement with smart guides |
+| Template gallery: 40 pages ready to go in seven groups, 7 of them canvas | Canvas: free placement with smart guides |
 | --- | --- |
 | <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
+
+Templates mix widgets with the plugins: *Music Lounge* and *DJ Booth* (Spotify), *YouTube Music*, *Listening Party* (Spotify and Discord voice), *Slack HQ*, *Deep Work*, *Team Hub*, *World Office*, *AI Pair* (Codenotch), *Launchpad*, *Kitchen*, *Game Night*, *Creator Studio*, *PC Health*, *GPU Lab* and more. Filter the gallery by group or search it by name, widget or plugin.
+
+<img src="docs/screenshots/editor-template-music.png" alt="The template gallery filtered to Music: Spotify, YouTube Music and Discord pages" width="100%">
 
 Canvas templates lay see-through tiles over a colour background:
 
@@ -133,13 +137,15 @@ More of what the panel can look like:
 ### Pages, profiles and Alt+`
 
 - **Pages** are dashboards. Create one from a template, a blank grid or a blank canvas, then duplicate, reorder and rename it. The page strip shows live thumbnails. Click a page to edit it without disturbing the panel; double-click to show it there.
-- **Profiles** are collections of pages, for example *Everyday*, *Gaming*, *Work*, *Streaming* and *Night* (five come preconfigured). Name them, pick an icon and colour, choose and order their pages, and turn pages on or off.
+- **Profiles** are collections of pages. Five come preconfigured (*Everyday*, *Gaming*, *Work*, *Streaming*, *Night*) and five more are a click away on the Profiles page (*Music*, *Focus*, *Developer*, *Team*, *Home*), each bringing its own pages. Name them, pick an icon and colour, choose and order their pages, and turn pages on or off.
 - **Alt+`** (press) switches the Edge between your desktop and the dashboard, from anywhere.
 - **Alt+`** (hold) opens a touch menu on the panel to jump to any page of the current profile.
 - **Two-finger swipe** sideways on the panel flips to the next or previous page; dots show where you are. The tray menu has a Page submenu too.
 - **Input lock** (globally or per page) stops the desktop mouse from pressing anything on the panel while touch keeps working.
 
 <img src="docs/screenshots/control-profiles.png" alt="Profiles page" width="100%">
+
+<img src="docs/screenshots/profiles-ready-made.png" alt="Ready-made profiles: Music, Focus, Developer, Team and Home, each with its pages" width="100%">
 
 ### Touch
 
@@ -381,7 +387,7 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 103 widgets, 23 templates (5 canvas), skins | ✅ done |
+| Dashboard: grid and canvas editor, 103 widgets, 40 templates (7 canvas), skins | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
 | Discord, Codenotch, Launcher, Notes & Tasks plugins | ✅ done |

@@ -77,8 +77,11 @@ page menu) SHALL stay inside the running profile; with no running profile that i
 has pages, it SHALL use every page. Unknown and repeated page ids SHALL be dropped on save, and a
 switched-off running profile SHALL give way to the first one that is on. Deleting a profile SHALL
 NOT delete its pages. First use SHALL add five starter profiles (Everyday with the user's existing
-pages, Gaming, Work, Streaming, Night) built from the template gallery. A profile MAY name a
-picture snapshot that is applied when it starts running.
+pages, Gaming, Work, Streaming, Night) built from the template gallery, and SHALL offer further
+ready-made profiles (Music, Focus, Developer, Team, Home) one by one. A ready-made profile SHALL be
+added whole or not at all: if its new pages would pass the 32-page limit (or there are already 16
+profiles), nothing is added and the user is told why. A profile MAY name a picture snapshot that is
+applied when it starts running.
 
 #### Scenario: AC-2.17 Paging inside a profile
 - **GIVEN** profile Gaming with pages gaming, discord, system-monitor is running
@@ -89,3 +92,8 @@ picture snapshot that is applied when it starts running.
 - **GIVEN** a pages document with pages system and media and no profiles
 - **WHEN** the Profiles page opens
 - **THEN** five profiles exist, Everyday holds system and media, and the pages they use were added once
+
+#### Scenario: AC-2.19 Ready-made profile
+- **GIVEN** the five starter profiles and 13 pages
+- **WHEN** the user adds the Music profile from Ready-made profiles
+- **THEN** a Music profile exists with its four pages (Music Lounge, YouTube Music, DJ Booth, Listening Party), the document has 17 pages, and Music is no longer offered
