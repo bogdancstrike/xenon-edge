@@ -65,7 +65,7 @@
           <path d="M43 50 C 43 62, 50 70, 60 70 C 70 70, 77 62, 77 50 C 77 38, 70 31, 60 31 C 50 31, 43 38, 43 50 Z" class="c2" />
           <g class="pet-hairtop">${FRINGE[o.fringe || 'centre']}${o.fringe === 'curly' ? '' : SHINE}</g>
           ${eyes(52.5, 67.5, 53, 4.2, o.eyeH || 5.6, 'var(--c2)')}
-          <path d="M48.2 50.8 l-3.2 -1.9 M71.8 50.8 l3.2 -1.9" stroke="#1E1B24" stroke-width="${o.liner || 1.4}" fill="none" stroke-linecap="round" />
+          ${P.PARTS.liner(52.5, 67.5, 53, 4.2, o.eyeH || 5.6, o.liner ? Math.min(1.3, o.liner / 1.4) : 1)}
           ${brows(52.5, 67.5, o.fringe === 'bangs' ? 42.4 : 43.6)}
           ${cheeks(47, 73, 60, 3.2)}
           ${o.freckles ? '<g fill="#B9785A" opacity=".55"><circle cx="49" cy="58" r=".5" /><circle cx="51" cy="59.4" r=".5" /><circle cx="47.6" cy="59.6" r=".45" /><circle cx="71" cy="58" r=".5" /><circle cx="69" cy="59.4" r=".5" /><circle cx="72.4" cy="59.6" r=".45" /></g>' : ''}

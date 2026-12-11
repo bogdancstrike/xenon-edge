@@ -46,7 +46,16 @@
   const cheeks = (lx, rx, y, r = 4.2) => `
     <g class="pet-cheeks"><ellipse cx="${lx}" cy="${y}" rx="${r}" ry="${r * 0.62}" /><ellipse cx="${rx}" cy="${y}" rx="${r}" ry="${r * 0.62}" /></g>`;
 
-  P.PARTS = { eyes: (...a) => eyes(...a), brows: (...a) => brows(...a), cheeks: (...a) => cheeks(...a), get MOUTHS() { return MOUTHS; } };
+  // Eyeliner: hugs the top of each eye, thickens to the outer corner and ends
+  // in a short tapered flick, with two small lashes. Drawn for the right eye
+  // (outer corner to the right) and mirrored for the left.
+  const LINER = (w) => `<path d="M-3.7 -3.1 C -2.6 -6.6, 2.5 -6.9, 4.3 -2.5 L${(6.6 * w).toFixed(2)} -4.2 L4.5 -0.7 C 3.3 -5.3, -2.3 -5.9, -3.7 -3.1 Z" fill="#1E1B24" /><path d="M3.1 -4.4 l1.3 -1.5 M1.6 -5.3 l.7 -1.6" stroke="#1E1B24" stroke-width=".55" stroke-linecap="round" fill="none" />`;
+  const liner = (lx, rx, y, erx = 4.2, ery = 5.6, w = 1) => {
+    const sx = (erx / 4.2).toFixed(3), sy = (ery / 5.6).toFixed(3);
+    return `<g class="pet-liner"><g transform="translate(${lx} ${y}) scale(-${sx} ${sy})">${LINER(w)}</g><g transform="translate(${rx} ${y}) scale(${sx} ${sy})">${LINER(w)}</g></g>`;
+  };
+
+  P.PARTS = { liner: (...a) => liner(...a), eyes: (...a) => eyes(...a), brows: (...a) => brows(...a), cheeks: (...a) => cheeks(...a), get MOUTHS() { return MOUTHS; } };
 
   P.CHARACTERS = {
     mochi: {
@@ -900,7 +909,7 @@
           <path d="M59.4 27 L60 34" stroke="#000" stroke-opacity=".18" stroke-width=".8" />
           <path d="M50 30 C 54 27.6, 58 27.4, 59 28 M70 30.4 C 66 27.6, 62 27.4, 61 28" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="1.2" fill="none" stroke-linecap="round" /></g>
           ${eyes(52.5, 67.5, 53, 4.2, 5.6, 'var(--c2)')}
-          <path d="M48.2 50.8 l-3.2 -1.9 M71.8 50.8 l3.2 -1.9" stroke="#1E1B24" stroke-width="1.4" fill="none" stroke-linecap="round" />
+          ${liner(52.5, 67.5, 53, 4.2, 5.6)}
           ${brows(52.5, 67.5, 43.6)}
           ${cheeks(47, 73, 60, 3.2)}
           <path d="M60 55 Q58.8 58.6 60.4 59" stroke="#D1A08A" stroke-width=".9" fill="none" stroke-linecap="round" />
