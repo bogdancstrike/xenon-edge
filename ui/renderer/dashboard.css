@@ -152,8 +152,9 @@
 html, body {
   height: 100%; margin: 0; overflow: hidden;
   background: var(--bg);
-  /* A readout you look at, not a surface you point at. */
-  cursor: none;
+  /* The pointer shows over the panel like anywhere else (Settings ›
+     Mouse can enter the dashboard screen decides whether it gets here at
+     all); Settings › Hide the mouse pointer hides it (body.hide-cursor). */
 }
 body.preview { cursor: default; }
 

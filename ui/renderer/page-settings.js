@@ -278,16 +278,16 @@ function inputLockToggle() {
     api.call('pages.get').then((d) => { lockUi.on = !!(d.defaults && d.defaults.inputLock); lockUi.loading = false; render(); })
       .catch(() => { lockUi.loading = false; });
   }
-  return toggle(!!lockUi.on, async () => {
-    for (let tries = 0; tries < 3; tries++) {
-      const d = await api.call('pages.get');
-      const rev = d.rev; delete d.rev;
-      d.defaults = { ...(d.defaults || {}), inputLock: !lockUi.on };
-      try { await api.call('pages.set', { doc: d, baseRev: rev }); lockUi.on = d.defaults.inputLock; break; }
-      catch (err) { if (!/conflict/.test(err.message)) { lockUi.error = err.message; break; } }
-    }
-    render();
-  });
+  return toggle(!!lockUi.on, async () => { await setInputLock(!lockUi.on); render(); });
+}
+async function setInputLock(on) {
+  for (let tries = 0; tries < 3; tries++) {
+    const d = await api.call('pages.get');
+    const rev = d.rev; delete d.rev;
+    d.defaults = { ...(d.defaults || {}), inputLock: on };
+    try { await api.call('pages.set', { doc: d, baseRev: rev }); lockUi.on = on; lockUi.error = ''; return; }
+    catch (err) { if (!/conflict/.test(err.message)) { lockUi.error = err.message; return; } }
+  }
 }
 
 // "Mouse can enter the dashboard screen": off by default, which keeps the
@@ -334,6 +334,12 @@ function mouseEntersRow() {
     el('div', { style: 'display:flex;align-items:center;gap:10px' }, fix,
       toggle(mouseEnters, async () => {
         try { fenceUi.st = await api.call('pointer.fence.set', { enabled: mouseEnters }); } catch (err) { fenceUi.msg = err.message; }
+        // Letting the mouse in means using it there: show the pointer and
+        // let its clicks through.
+        if (!mouseEnters) {
+          if (prefs().hideCursor) setPref({ hideCursor: false });
+          if (lockUi.on) await setInputLock(false);
+        }
         render();
       })),
     { note });
