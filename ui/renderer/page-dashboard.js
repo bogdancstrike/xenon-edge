@@ -299,6 +299,27 @@ function edSetLayout(layout) {
 function edPost(msg) {
   if (ed.frame && ed.frame.contentWindow && ed.frameReady) ed.frame.contentWindow.postMessage(msg, '*');
 }
+
+// Desktop-control tiles (Wi-Fi, volume, services, ...) draw real readings in
+// the preview too: the agent's snapshot of every domain, refreshed while the
+// editor is open and the page being edited has such a tile. Taps in the
+// preview never act (the preview's act() is a no-op).
+let edSystemTimer = 0;
+async function edPushSystem() {
+  const page = edPage();
+  const wants = page ? EW.pageSystem(page) : [];
+  if (!wants.length || state.tab !== 'dashboard' || !ed.frameReady) return;
+  try {
+    const system = await api.call('system.status');
+    const notes = wants.includes('notifications') ? await api.call('notifications.list').catch(() => null) : undefined;
+    edPost({ type: 'state', system, ...(notes ? { notes } : {}) });
+  } catch { /* no agent: the tiles say "Reading…" */ }
+}
+function edSystemTick() {
+  clearTimeout(edSystemTimer);
+  edPushSystem().finally(() => { edSystemTimer = setTimeout(edSystemTick, 4000); });
+}
+edSystemTick();
 function edSyncPreview(force) {
   const page = edPage();
   const fresh = state.sensors !== ed.sentSensors;
@@ -352,7 +373,7 @@ window.addEventListener('message', (e) => {
     return;
   }
   if (!ed.frame || e.source !== ed.frame.contentWindow) return;
-  if (m.type === 'preview-ready') { ed.frameReady = true; edSyncPreview(true); }
+  if (m.type === 'preview-ready') { ed.frameReady = true; edSyncPreview(true); edPushSystem(); }
 });
 
 // ------------------------------------------------------------- the overlay

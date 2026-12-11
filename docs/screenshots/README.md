@@ -62,3 +62,8 @@ data, not a real account.
 | `editor-template-music.png` | The template gallery filtered to Music, with plugin badges |
 | `profiles-ready-made.png` | Ready-made profiles on the Profiles page: Music, Focus, Developer, Team, Home |
 | `plugins-sign-in.png` | Account cards: Sign in with Slack, Spotify and Google, and "use your own app" for builds without one built in |
+| `panel-system-quick-settings.png` | System Control › Quick Settings: Control center, Volume mixer, Do Not Disturb, Lock, Night Light, Session control |
+| `panel-system-network-hub.png` | System Control › Network Hub: Network dashboard, traffic, Wi-Fi networks, VPN, Bluetooth |
+| `panel-system-audio-desk.png` | System Control › Audio Desk: per-app Volume mixer, Audio devices, Microphone, Now playing |
+| `panel-system-sysadmin.png` | System Control › Sysadmin: systemd Service manager, System health, Device manager, Session, Printers |
+| `panel-system-power-session.png` | System Control › Power & Session: Power dashboard, Power profile, Session dashboard, Notification center |

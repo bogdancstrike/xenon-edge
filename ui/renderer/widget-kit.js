@@ -21,6 +21,7 @@
     { id: 'system', label: 'System', icon: 'fa-solid fa-microchip' },
     { id: 'media', label: 'Media & alerts', icon: 'fa-solid fa-music' },
     { id: 'controls', label: 'Controls', icon: 'fa-solid fa-sliders' },
+    { id: 'desktop', label: 'Desktop control', icon: 'fa-solid fa-house-laptop' },
     { id: 'info', label: 'Notes & info', icon: 'fa-regular fa-note-sticky' },
   ];
 
@@ -143,6 +144,113 @@
     return card;
   }
 
+  // A level set by tap or drag (mouse, or a finger on the panel through
+  // stage-touch's 'slide' events). onSet(frac, final) is throttled while
+  // dragging; final is true on release. While one is held the panel skips
+  // full redraws (W.kit.sliding), so the bar under the finger stays put.
+  function slider(frac, onSet, opts = {}) {
+    const b = h('div', `slider${opts.cls ? ` ${opts.cls}` : ''}`);
+    b.dataset.slide = '1';
+    b.setAttribute('role', 'slider');
+    const fill = h('div', 'fill');
+    const knob = h('div', 'knob');
+    const show = (f) => {
+      const pct = `${(Math.max(0, Math.min(1, f)) * 100).toFixed(1)}%`;
+      fill.style.width = pct;
+      knob.style.left = pct;
+    };
+    show(frac >= 0 ? frac : 0);
+    if (!(frac >= 0)) b.classList.add('unknown');
+    add(b, fill, knob);
+    const at = (x) => {
+      const r = b.getBoundingClientRect();
+      return r.width > 0 ? Math.max(0, Math.min(1, (x - r.left) / r.width)) : 0;
+    };
+    let last = 0, timer = 0, dragging = false, justDragged = false;
+    const send = (f, final) => {
+      show(f);
+      clearTimeout(timer);
+      const now = Date.now();
+      if (final || now - last > 140) { last = now; onSet(f, !!final); }
+      else timer = setTimeout(() => { last = Date.now(); onSet(f, false); }, 140);
+    };
+    const hold = (on) => {
+      b.classList.toggle('dragging', on);
+      W.kit.sliding = Math.max(0, (W.kit.sliding || 0) + (on ? 1 : -1));
+      if (!on && !W.kit.sliding && typeof root.dispatchEvent === 'function') root.dispatchEvent(new Event('slider-release'));
+    };
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (justDragged) { justDragged = false; return; }
+      send(at(e.clientX), true);
+    });
+    b.addEventListener('slide', (e) => {
+      const d = e.detail || {};
+      if (d.phase === 'begin') hold(true);
+      send(at(d.x), d.phase === 'end');
+      if (d.phase === 'end') hold(false);
+    });
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      dragging = true;
+      try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+      hold(true);
+      send(at(e.clientX), false);
+    });
+    b.addEventListener('pointermove', (e) => { if (dragging) send(at(e.clientX), false); });
+    const release = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      justDragged = true;
+      setTimeout(() => { justDragged = false; }, 0);
+      send(at(e.clientX), true);
+      hold(false);
+    };
+    b.addEventListener('pointerup', release);
+    b.addEventListener('pointercancel', release);
+    return b;
+  }
+
+  // An on/off switch.
+  function toggle(on, onPress, cls) {
+    const t = button(`switch${on ? ' on' : ''}${cls ? ` ${cls}` : ''}`, null, onPress);
+    t.setAttribute('role', 'switch');
+    t.setAttribute('aria-checked', on ? 'true' : 'false');
+    add(t, h('span', 'thumb'));
+    return t;
+  }
+
+  // A press that asks first: the first tap arms it ("Tap again"), a second
+  // within 4 s runs it. The armed state lives in the tile's state, so it
+  // survives the panel redrawing in between.
+  function confirmButton(cls, label, armedLabel, st, key, onPress) {
+    const armed = st.armed === key && Date.now() < (st.armedUntil || 0);
+    const b = button(`${cls}${armed ? ' armed' : ''}`, armed ? armedLabel : label, () => {
+      if (st.armed === key && Date.now() < (st.armedUntil || 0)) {
+        st.armed = '';
+        b.classList.remove('armed');
+        onPress();
+        return;
+      }
+      st.armed = key;
+      st.armedUntil = Date.now() + 4000;
+      b.classList.add('armed');
+      if (typeof label === 'string') b.textContent = armedLabel;
+      setTimeout(() => {
+        if (st.armed === key && Date.now() >= st.armedUntil) {
+          st.armed = '';
+          b.classList.remove('armed');
+          if (typeof label === 'string') b.textContent = label;
+        }
+      }, 4100);
+    });
+    return b;
+  }
+
+  // An icon (Font Awesome classes).
+  function icon(cls) { return h('i', cls); }
+
   function head(kicker, meta) {
     return add(h('div', 'head'), h('span', 'kicker', kicker), meta ? h('span', 'meta', meta) : null);
   }
@@ -264,7 +372,7 @@
   }
 
   W.kit = {
-    h, add, pad, fixed, button, svg, spark, ring, bar, none, head,
+    h, add, pad, fixed, button, svg, spark, ring, bar, none, head, slider, toggle, confirmButton, icon,
     whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
     history, sample, METRICS, metricOptions, metricValueText, state,
   };

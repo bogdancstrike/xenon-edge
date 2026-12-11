@@ -126,6 +126,7 @@ function connect() {
     notify('agent-status', { connected: true, socket: SOCKET });
     rpc('display.edge', {}).then((e) => { if (e && typeof e.found === 'boolean') edgeIdentity = e; }).catch(() => {});
     primeTrayState();
+    pushSystemWatch();
     // A restarted agent starts in Desktop mode; the panel may be showing the
     // dashboard already.
     if (dashWindow && !dashWindow.isDestroyed()) setDisplayMode('theme');
@@ -1056,6 +1057,26 @@ function setAutostart(on) {
 // ---------------------------------------------------------------- ipc
 
 ipcMain.handle('rpc', (_e, method, params) => rpc(method, params));
+
+// Desktop integrations (network.*, audio.*, ...) push <domain>.changed only
+// for domains someone watches. Every window shares this one socket, so the
+// watch is the union of what each window asked for, sent again on reconnect.
+const systemWatches = new Map();   // webContents id -> [domains]
+function pushSystemWatch() {
+  const all = new Set();
+  for (const list of systemWatches.values()) for (const d of list) all.add(d);
+  if (connected) rpc('system.watch', { domains: [...all] }).catch(() => {});
+}
+ipcMain.handle('system-watch', (e, domains) => {
+  const id = e.sender.id;
+  const list = Array.isArray(domains) ? domains.filter((d) => typeof d === 'string').slice(0, 16) : [];
+  if (list.length) {
+    if (!systemWatches.has(id)) e.sender.once('destroyed', () => { systemWatches.delete(id); pushSystemWatch(); });
+    systemWatches.set(id, list);
+  } else systemWatches.delete(id);
+  pushSystemWatch();
+  return true;
+});
 ipcMain.handle('agent-connected', () => ({ connected, socket: SOCKET }));
 
 ipcMain.handle('window-action', (e, action) => {

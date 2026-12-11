@@ -80,10 +80,17 @@ if (typeof document !== 'undefined' && window.edgeline) {
     return !!(t && t.tagName === 'IFRAME' && t.classList.contains('pf-frame'));
   };
 
+  // With the finger's position, so a tap along a level bar sets that level.
   const clickAt = (x, y) => {
     const target = document.elementFromPoint(x, y);
-    if (target && target !== document.documentElement && !target.closest('[disabled]')) target.click();
+    if (target && target !== document.documentElement && !target.closest('[disabled]'))
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
   };
+
+  // A contact that starts on a slider ([data-slide]) drags it: 'slide'
+  // events with the finger's position instead of a tap or a swipe.
+  let sliding = null;
+  const slide = (el, x, y, phase) => el.dispatchEvent(new CustomEvent('slide', { detail: { x, y, phase } }));
 
   // window.edgeline, not `api`: dashboard.js declares that binding with const
   // and loads after this file, so touching it here would throw at load.
@@ -96,6 +103,14 @@ if (typeof document !== 'undefined' && window.edgeline) {
     const now = performance.now();
     if (d.phase === 'begin') {
       if (onPet(x, y)) return;   // the pet's contact; it never becomes a click here
+      const hit = document.elementFromPoint(x, y);
+      const slider = sliding === null && hit && hit.closest && hit.closest('[data-slide]');
+      if (slider) {
+        sliding = { id: d.id, el: slider };
+        ripple(x, y);
+        slide(slider, x, y, 'begin');
+        return;
+      }
       if (injecting === null && overFrame(x, y)) {
         injecting = d.id;
         document.body.classList.add('injecting');
@@ -106,6 +121,9 @@ if (typeof document !== 'undefined' && window.edgeline) {
       contacts.set(d.id, { nx: d.nx, ny: d.ny, t: now });
       gesture.set(d.id, { start: { nx: d.nx, ny: d.ny, t: now }, end: { nx: d.nx, ny: d.ny, t: now } });
       ripple(x, y);
+    } else if (sliding && d.id === sliding.id) {
+      slide(sliding.el, x, y, d.phase === 'end' ? 'end' : 'move');
+      if (d.phase === 'end') sliding = null;
     } else if (d.id === injecting) {
       inject(d.phase === 'end' ? 'up' : 'move', x, y);
       if (d.phase === 'end') {

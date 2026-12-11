@@ -11,7 +11,7 @@
   W.PROFILE_ICONS = ['fa-solid fa-house', 'fa-solid fa-gamepad', 'fa-solid fa-briefcase', 'fa-solid fa-tower-broadcast',
     'fa-solid fa-moon', 'fa-solid fa-music', 'fa-solid fa-code', 'fa-solid fa-chart-line', 'fa-solid fa-mug-hot',
     'fa-solid fa-film', 'fa-solid fa-headset', 'fa-solid fa-palette', 'fa-solid fa-rocket', 'fa-solid fa-leaf',
-    'fa-solid fa-bolt', 'fa-solid fa-star'];
+    'fa-solid fa-bolt', 'fa-solid fa-star', 'fa-solid fa-sliders'];
   W.PROFILE_COLORS = ['#FF5B1E', '#C04BFF', '#3FB5FF', '#FF3D6E', '#8C6A5E', '#2BC48A', '#F0B232', '#7B86FF', '#E8EAED'];
 
   // A page that is just the Discord plugin, full size.
@@ -32,6 +32,7 @@
     { id: 'focus', name: 'Focus', icon: 'fa-solid fa-mug-hot', color: '#7B86FF', desc: 'Deep work, tasks and Slack, nothing else.', pages: ['deep-work', 'focus-flow', 'slack-hq', 'planner'] },
     { id: 'developer', name: 'Developer', icon: 'fa-solid fa-code', color: '#F0B232', desc: 'AI agents, your repository, launch buttons and the machine.', pages: ['ai-pair', 'coding-ai', 'developer', 'launchpad', 'system-monitor'] },
     { id: 'team', name: 'Team', icon: 'fa-solid fa-headset', color: '#3FB5FF', desc: 'Slack, Discord and clocks for the whole team.', pages: ['team-hub', 'world-office', 'slack-hq'] },
+    { id: 'system-control', name: 'System Control', icon: 'fa-solid fa-sliders', color: '#2BC48A', desc: 'The panel as a Linux control panel: quick settings, network, audio, services and power.', pages: ['quick-settings', 'network-hub', 'audio-desk', 'sysadmin', 'power-session'] },
     { id: 'home', name: 'Home', icon: 'fa-solid fa-leaf', color: '#E8EAED', desc: 'Morning coffee, the kitchen, music and a calm evening.', pages: ['morning-coffee', 'kitchen', 'music-lounge', 'wellbeing', 'ambient'] },
   ];
 

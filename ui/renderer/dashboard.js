@@ -188,6 +188,8 @@ function act(kind, payload, tile) {
       break;
     }
     case 'props': setTileProps(tile, payload); break;
+    case 'system': return systemAction(payload);
+    case 'notify-dismiss': call('notifications.dismiss', { id: payload }); break;
     default: break;
   }
 }
@@ -240,11 +242,41 @@ function activePage() {
 }
 
 function ctx() {
-  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon, feed } };
+  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon, feed, system, notes } };
+}
+
+// ------------------------------------------------------- desktop integrations
+// network, power, audio, ... from the agent's SystemHub: read when a page
+// needs them, kept fresh by <domain>.changed events while it is shown.
+let system = {};
+let notes = null;          // the full notification list (notifications.list)
+let lastSystem = '';
+function watchSystem(page) {
+  const domains = W.pageSystem(page);
+  const key = domains.join(',');
+  if (key === lastSystem) return;
+  lastSystem = key;
+  const agentDomains = domains.filter((d) => W.SYSTEM_DOMAINS.includes(d));
+  if (api.systemWatch) api.systemWatch(agentDomains).catch(() => {});
+  for (const d of agentDomains) {
+    api.call(`${d}.getStatus`).then((st) => { system = { ...system, [d]: st }; render(); }).catch(() => {});
+  }
+  if (domains.includes('notifications')) api.call('notifications.list').then((n) => { notes = n; render(); }).catch(() => {});
+}
+// Actions on those domains: { method: 'network.setWifiEnabled', params }.
+// Resolves { ok, error?, result? } so a tile can say what went wrong.
+const SYSTEM_ACTION = new RegExp(`^(${['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop'].join('|')})\\.(?!getStatus$)[A-Za-z]{2,40}$`);
+function systemAction(p) {
+  const method = p && String(p.method || '');
+  if (!SYSTEM_ACTION.test(method)) return Promise.resolve({ ok: false, error: 'not a desktop action' });
+  return api.call(method, p.params || {}).then((result) => ({ ok: true, result }))
+    .catch((err) => ({ ok: false, error: String((err && err.message) || err) }));
 }
 
 let lastNeeds = '';
 function render() {
+  // A slider under a finger or the mouse: redraw when it is let go.
+  if (W.kit.sliding) { renderHeld = true; return; }
   noteOrientation();
   const page = activePage();
   fit();
@@ -259,8 +291,11 @@ function render() {
       lastNeeds = needs;
       startStream();
     }
+    watchSystem(page);
   }
 }
+let renderHeld = false;
+window.addEventListener('slider-release', () => { if (renderHeld) { renderHeld = false; render(); } });
 
 // Only the tiles that asked for a faster refresh, between full renders.
 function renderLive() {
@@ -306,6 +341,7 @@ async function start() {
     }
     await refreshProfiles();
     lastNeeds = '';
+    lastSystem = '';   // a (re)connected agent: read and watch again
   } catch { /* the status handler will retry on reconnect */ }
   render();
   applyInputLock();
@@ -324,6 +360,8 @@ if (PREVIEW) {
       if (m.pages) pagesDoc = m.pages;
       if (m.ddc) ddc = m.ddc;
       if (m.profiles) profiles = m.profiles;
+      if (m.system) system = m.system;
+      if (m.notes) notes = m.notes;
       if (m.weather) previewWeather = { ...previewWeather, ...m.weather };
       if (m.feeds) previewFeeds = { ...previewFeeds, ...m.feeds };
       if (m.icons) previewIcons = { ...previewIcons, ...m.icons };
@@ -354,6 +392,15 @@ if (PREVIEW) {
     } else if (msg.event === 'ddc') {
       ddc = msg.data;
       PF.push({ ddc });
+    } else if (msg.event === 'notifications') {
+      notes = msg.data;
+      if (lastSystem.split(',').includes('notifications')) render();
+    } else if (typeof msg.event === 'string' && msg.event.endsWith('.changed')) {
+      const d = msg.event.slice(0, -8);
+      if (W.SYSTEM_DOMAINS.includes(d)) {
+        system = { ...system, [d]: msg.data };
+        if (lastSystem.split(',').includes(d)) render();
+      }
     }
   });
   api.onPluginsChanged((list) => { PF.setList(list); render(); });

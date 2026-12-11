@@ -229,6 +229,17 @@
     return ms;
   };
 
+  // The desktop integrations (network, audio, ...) a page's tiles read:
+  // def.system lists them; the panel watches exactly these.
+  W.SYSTEM_DOMAINS = ['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop', 'printers'];
+  W.pageSystem = function pageSystem(page) {
+    const out = new Set();
+    for (const t of (page && page.tiles) || []) {
+      for (const d of (W.registry[W.resolveTile(t).plugin] || {}).system || []) out.add(d);
+    }
+    return [...out].sort();
+  };
+
   W.pageNeeds = function pageNeeds(page) {
     const needs = {};
     for (const t of (page && page.tiles) || []) Object.assign(needs, (W.registry[W.resolveTile(t).plugin] || {}).needs || {});
@@ -759,15 +770,34 @@
       C(P('spotify'), 198, 8, 114, 74, glass({ pane: 'none', theme: 'panel' }))] },
   );
 
+  // ------------------------------------------- desktop control (SystemHub)
+  W.TEMPLATES.push(
+    { id: 'quick-settings', name: 'Quick Settings', skin: 'midnight', desc: 'GNOME’s quick settings on the panel: Wi-Fi, Bluetooth, Do Not Disturb, Night Light, the mixer, lock and the power buttons.', tiles: [
+      T('control-center', 0, 0, 6, 6), T('volume-mixer', 6, 0, 5, 6),
+      T('dnd', 11, 0, 3, 2), T('screen-lock', 14, 0, 2, 2), T('night-light', 11, 2, 5, 2), T('session-control', 11, 4, 5, 2, { logout: false })] },
+    { id: 'network-hub', name: 'Network Hub', skin: 'sky', desc: 'The connection, live traffic, Wi-Fi networks to join, VPN switches and Bluetooth devices.', tiles: [
+      T('network-dashboard', 0, 0, 7, 4), T('net-graph', 0, 4, 7, 2), T('wifi', 7, 0, 4, 6),
+      T('vpn', 11, 0, 5, 2), T('bluetooth', 11, 2, 5, 4)] },
+    { id: 'audio-desk', name: 'Audio Desk', skin: 'grape', desc: 'Every app’s volume, the output and microphone to use, a big mic mute and what is playing.', tiles: [
+      T('volume-mixer', 0, 0, 7, 6), T('audio-devices', 7, 0, 5, 6), T('microphone', 12, 0, 4, 3), T('now-playing', 12, 3, 4, 3)] },
+    { id: 'sysadmin', name: 'Sysadmin', skin: 'terminal', desc: 'systemd services to restart, one health light, disks and USB drives, the session and the printers.', tiles: [
+      T('service-manager', 0, 0, 7, 6, { rows: 8 }), T('system-health', 7, 0, 5, 2), T('device-manager', 7, 2, 5, 4),
+      T('session-dashboard', 12, 0, 4, 4, { actions: false }), T('printers', 12, 4, 4, 2)] },
+    { id: 'power-session', name: 'Power & Session', skin: 'slate', desc: 'Battery or AC power, the power profile, who is logged in with lock to power-off, and the notification centre.', tiles: [
+      T('power-dashboard', 0, 0, 6, 4, { profile: false }), T('power-profile', 0, 4, 6, 2), T('session-dashboard', 6, 0, 6, 6),
+      T('notification-center', 12, 0, 4, 6, { rows: 5 })] },
+  );
+
   // The gallery's groups, in order; a template's group is set here so the
   // list above stays readable.
-  W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['calm', 'Calm'], ['canvas', 'Canvas']];
+  W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['control', 'Desktop control'], ['calm', 'Calm'], ['canvas', 'Canvas']];
   const GROUP_OF = {
     'command-center': 'everyday', 'morning-brief': 'everyday', launchpad: 'everyday', 'morning-coffee': 'everyday', kitchen: 'everyday', 'macro-deck': 'everyday',
     productivity: 'work', planner: 'work', 'slack-hq': 'work', 'deep-work': 'work', 'world-office': 'work', 'team-hub': 'work', 'ai-pair': 'work', 'coding-ai': 'work', developer: 'work',
     'media-music': 'music', 'music-lounge': 'music', 'youtube-music': 'music', 'listening-party': 'music',
     gaming: 'play', streaming: 'play', 'discord-focus': 'play', 'fun-games': 'play', 'game-night': 'play', 'creator-studio': 'play',
     'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine',
+    'quick-settings': 'control', 'network-hub': 'control', 'audio-desk': 'control', sysadmin: 'control', 'power-session': 'control',
     wellbeing: 'calm', space: 'calm', 'minimal-clock': 'calm', ambient: 'calm', night: 'calm',
   };
   for (const t of W.TEMPLATES) t.group = t.layout === 'canvas' ? 'canvas' : (GROUP_OF[t.id] || 'everyday');

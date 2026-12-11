@@ -290,6 +290,31 @@ const DOCS = [
     ],
   },
   {
+    id: 'desktop', icon: 'fa-solid fa-house-laptop', title: 'Desktop control (Wi-Fi, audio, power, services…)',
+    blocks: [
+      ['p', 'The panel can run your Linux desktop: the agent reads and controls the desktop\'s own services (NetworkManager, UPower, power profiles, Bluetooth, systemd, disks, the session, GNOME\'s settings, PipeWire, CUPS). Add the tiles from the Desktop control category, or the whole System Control profile from the Profiles page.'],
+      ['h', 'Ready-made pages'],
+      ['dl', [
+        ['Quick Settings', 'A GNOME-style control center, the volume mixer, Do Not Disturb, lock, Night Light and the power buttons.'],
+        ['Network Hub', 'The connection, live traffic, Wi-Fi networks to join, VPN switches and Bluetooth devices.'],
+        ['Audio Desk', 'Every app\'s volume, the output and microphone to use, a big mic mute and what is playing.'],
+        ['Sysadmin', 'systemd services to restart, one health light, disks and USB drives, the session and the printers.'],
+        ['Power & Session', 'Battery or AC power, the power profile, lock to power-off, and the notification center.'],
+      ]],
+      ['h', 'Using them'],
+      ['ul', [
+        'Tap a switch or a quick-settings button to toggle it. Drag a slider with a finger or the mouse, or tap where you want it.',
+        'Wi-Fi joins saved networks and open ones with a tap; a new secured network needs its password once in GNOME\'s settings.',
+        'Suspend, log out, restart, power off, and stopping or restarting a service ask for a second tap within four seconds ("tap again").',
+        'Anything that needs a system password (a system service, mounting a disk) shows the usual password dialog on the desktop.',
+        'A tile whose service is missing says so, for example "Bluetooth unavailable: the Bluetooth service is not running".',
+        'In the editor the tiles show your real readings, but taps in the preview never change anything.',
+      ]],
+      ['h', 'Scripts and other apps'],
+      ['p', 'Xenon-Edge has its own D-Bus service, dev.edgeline.Ctl1 on the session bus: show or hide the dashboard, go to a page, set the brightness, post a notification to the panel, follow page changes. The same desktop readings are on the command line: edgeline call network.getStatus, edgeline call power.setProfile \'{"profile":"balanced"}\'. The full reference is docs/DBUS.md in the repository.'],
+    ],
+  },
+  {
     id: 'monitors', icon: 'fa-solid fa-display', title: 'Without a XENEON EDGE (ordinary monitors)',
     blocks: [
       ['p', 'Everything except the Edge\'s own touch works on any setup. With no Edge connected, the dashboard opens as a normal window on your main screen; Settings › Dashboard screen chooses something else.'],

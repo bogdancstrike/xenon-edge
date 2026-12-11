@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 100+ widgets, plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, sixteen pets that live on your dashboard, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 120+ widgets, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, sixteen pets that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -61,6 +61,7 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
   - [Plugins](#plugins)
   - [Pet](#pet)
   - [Portrait](#portrait)
+  - [Desktop control](#desktop-control)
   - [Any monitor](#any-monitor)
   - [Settings and documentation](#settings-and-documentation)
 - [Install](#install)
@@ -84,12 +85,13 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-- **103 widgets in 7 categories, plus plugin tiles.**
+- **126 widgets in 8 categories, plus plugin tiles.**
   - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
   - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, and gauges, graphs and big numbers for any reading.
   - *Media & controls:* now playing, a track card with a spinning record, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
   - *Tools & fun:* counter, dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker, goal progress, magic 8-ball.
   - *Words & decoration:* notes, to-do, quotes, headlines, a ticker, stickers, colour blocks, section labels, upcoming dates, tip of the day, pictures.
+  - *Desktop control:* Wi-Fi, Bluetooth, VPN, a control center, power profile, power and session dashboards, screen lock and session buttons, Do Not Disturb, Night Light, dark style, volume, a per-app mixer, audio devices, microphone, a systemd service manager, USB drives, a device manager, printers, a notification center and a system health light ([more](#desktop-control)).
   - *Web & feeds (no accounts):* weather, exchange rates, crypto prices, air quality, GitHub repository stats, Hacker News, on this day, dad jokes, a picture of the day (NASA or Wikimedia Commons), site ping.
 - **Grid or canvas.** Tiles snap to a 16×6 grid with even gutters, or go anywhere on a free canvas with smart alignment guides and layers.
 - **Move and resize** with the mouse (eight handles) or the keyboard. Duplicate, delete, undo and redo, and S/M/L/XL presets.
@@ -105,7 +107,7 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 
 <img src="docs/screenshots/page-looks.png" alt="Three page looks: neon, outline and raised cards" width="100%">
 
-| Template gallery: 40 pages ready to go in seven groups, 7 of them canvas | Canvas: free placement with smart guides |
+| Template gallery: 45 pages ready to go in eight groups, 7 of them canvas | Canvas: free placement with smart guides |
 | --- | --- |
 | <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
 
@@ -263,6 +265,27 @@ Mount the Edge upright, set **Settings › Displays › Orientation** in GNOME, 
 | --- |
 | <img src="docs/screenshots/editor-portrait-view.png" alt="The editor's Portrait view" width="100%"> |
 
+### Desktop control
+
+The panel is also a touchscreen control panel for the Linux desktop. The agent talks to the desktop's own services over D-Bus (NetworkManager, UPower, power-profiles-daemon, BlueZ, systemd, UDisks2, logind, GNOME's settings) and to PipeWire, and the dashboard gets **23 desktop-control widgets** and **five ready-made pages** (the *System Control* profile):
+
+- **Quick settings:** a GNOME-style Control center (Wi-Fi, Bluetooth, Do Not Disturb, Night Light, dark style, VPN, volume, power profile), plus each one as its own tile.
+- **Network:** the connection you are on (Wi-Fi name and signal, or cable and link speed), internet check, live traffic, nearby networks to join with a tap, VPN switches.
+- **Audio:** a Volume mixer with the master, a slider per app that is playing, the output device and the microphone; an Audio devices picker; a big microphone mute.
+- **Power and session:** battery or AC power with your wireless devices' batteries, the power profile, and lock, suspend, log out, restart and power off. Everything except lock asks for a second tap.
+- **System:** a systemd Service manager (failed first, memory, restart / stop / start), a Device manager and USB drives (mount, safe eject), Printers, a Notification center (urgency, dismiss, Do Not Disturb) and a System health light.
+- **Fast and light:** state arrives as change events, not polling. The few sources that must be polled (audio, services, printers) are polled only while a page that shows them is on screen. Nothing that needs a system password ever happens silently: polkit asks.
+
+<img src="docs/screenshots/panel-system-quick-settings.png" alt="Quick Settings page: control center, mixer, Do Not Disturb, lock, Night Light, session buttons" width="100%">
+
+| Network Hub | Sysadmin |
+| --- | --- |
+| <img src="docs/screenshots/panel-system-network-hub.png" alt="Network Hub page"> | <img src="docs/screenshots/panel-system-sysadmin.png" alt="Sysadmin page"> |
+| **Audio Desk** | **Power & Session** |
+| <img src="docs/screenshots/panel-system-audio-desk.png" alt="Audio Desk page"> | <img src="docs/screenshots/panel-system-power-session.png" alt="Power and Session page"> |
+
+Scripts can drive Xenon-Edge too, through its own D-Bus service `dev.edgeline.Ctl1` (show the dashboard, change page, post a notification…): see [docs/DBUS.md](docs/DBUS.md).
+
 ### Any monitor
 
 No XENEON EDGE? Xenon-Edge still works:
@@ -361,6 +384,7 @@ flowchart LR
     HID["HID control<br/>hidapi"]
     TOUCH["Touch<br/>evdev · uaccess"]
     SENS["Sensors<br/>NVML · hwmon · MPRIS"]
+    SYS["Desktop integrations<br/>NetworkManager · UPower · BlueZ<br/>systemd · UDisks2 · logind · PipeWire"]
     STORE["Pages · profiles<br/>rules · settings"]
   end
   subgraph UI["Electron interface"]
@@ -378,6 +402,7 @@ flowchart LR
 ```
 
 - **Agent.** A small C++ service that owns the hardware: DDC/CI, the Edge's HID channel, the touch controller through evdev (with an exclusive grab only while the dashboard shows), sensors, and the stores for pages, profiles and rules. It speaks newline-delimited JSON RPC on `$XDG_RUNTIME_DIR/edgeline.sock`.
+- **Desktop integrations.** One provider per desktop service inside the agent (Qt D-Bus), exposed as `network.*`, `power.*`, `audio.*`… RPCs with `<domain>.changed` events. Widgets never touch D-Bus. The agent also exports `dev.edgeline.Ctl1` on the session bus ([docs/DBUS.md](docs/DBUS.md)).
 - **Interface.** Electron: the control window, a frameless dashboard window on the panel, a transparent pet window, and sandboxed plugin frames.
 - **Specs.** Every feature is specified in [`openspec/`](openspec/changes) with acceptance criteria. `tools/spec_check.py` validates them and writes the traceability matrix.
 
@@ -389,7 +414,8 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 103 widgets, 40 templates (7 canvas), skins | ✅ done |
+| Dashboard: grid and canvas editor, 126 widgets, 45 templates (7 canvas), skins | ✅ done |
+| Desktop control: D-Bus integrations (network, power, Bluetooth, audio, services, storage, session, GNOME, printers), 23 widgets, System Control profile | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
 | Discord, Codenotch, Launcher, Notes & Tasks plugins | ✅ done |

@@ -11,6 +11,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('edgeline', {
   // Agent RPC. Rejects with the agent's own message on failure.
   call: (method, params) => ipcRenderer.invoke('rpc', method, params || {}),
+  systemWatch: (domains) => ipcRenderer.invoke('system-watch', domains || []),
 
   // Connection state, and a subscription for changes to it.
   connected: () => ipcRenderer.invoke('agent-connected'),
