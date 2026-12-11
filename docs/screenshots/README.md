@@ -1,0 +1,19 @@
+# Screenshots
+
+Taken from the running app while features were built and tested (control window at 1.25 scale;
+panel shots are the Xeneon Edge's 2560 x 720 surface). Discord shots use the plugin's sample
+data, not a real account.
+
+| File | What it shows |
+|---|---|
+| `control-home.png` | Home: status of panel, picture control, touch, dashboard, auto brightness, agent; quick actions |
+| `control-picture.png`, `control-picture-auto-brightness.png` | Picture page; the hour-based auto brightness curve |
+| `control-touch.png`, `control-touch-2.png` | Touch page |
+| `control-profiles.png`, `control-profiles-editing.png` | Profiles as collections of pages; editing pages of a profile, title-bar switcher |
+| `control-plugins.png`, `plugin-permissions-sheet.png` | Plugins page and a plugin's permissions |
+| `control-documentation.png` | Documentation page |
+| `control-small-window-scroll.png` | The window at its minimum size, scrolling |
+| `editor-*.png` | Dashboard editor: grid, widget palette, template gallery, canvas with snapping guides, page strip, plugin tiles |
+| `launcher-editor.png`, `panel-launcher.png` | Launcher plugin: editor and on the panel |
+| `panel-*.png` | What the Edge shows: pages, plugins, the Alt+` hold page menu |
+| `discord-*-sample.png` | Discord Command Center at every size, per-person volume and voice settings sheets |
