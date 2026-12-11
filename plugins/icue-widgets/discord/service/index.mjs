@@ -12,7 +12,7 @@ const MAX_NOTIFICATIONS = 40;
 
 export default async function register(ctx) {
   const cfg = ctx.defaults({
-    clientId: '1580646380891017238',
+    clientId: '',   // your Discord app's client ID (Discord Developer Portal); never shipped
     clientSecret: '',
     redirectUri: 'http://localhost:47850/api/discord/callback',
     scopes: BASE_SCOPES,
@@ -377,6 +377,7 @@ export default async function register(ctx) {
   async function authorizeFlow() {
     const c = conf();
     if (!state.pipe) throw new Error('Discord is not running');
+    if (!c.clientId) throw new Error('Paste your Discord app\'s client ID first (Discord Developer Portal > General Information).');
     if (!c.clientSecret) throw new Error('Paste the client secret first (Discord Developer Portal > OAuth2).');
     state.authorizing = true; state.error = null; broadcast();
     const wantFriends = c.tryFriendsScope && !c.friendsScopeRejected;
@@ -653,7 +654,8 @@ export default async function register(ctx) {
     clientSecret: conf().clientSecret ? 'set' : 'missing',
     error: state.error || '-',
     setup: 'Paste the <b>Client secret</b> from the Discord Developer Portal (your app &rarr; OAuth2 &rarr; Reset Secret) below, then press <b>Connect Discord</b> and approve the prompt that opens inside the Discord app. The redirect URI <code>' + conf().redirectUri + '</code> must be listed under OAuth2 &rarr; Redirects.',
-    fields: [{ key: 'clientSecret', label: 'Client secret', secret: true, placeholder: conf().clientSecret ? '(saved - paste to replace)' : 'paste client secret' }],
+    fields: [{ key: 'clientId', label: 'Client ID', placeholder: conf().clientId || 'your Discord app\'s client ID' },
+      { key: 'clientSecret', label: 'Client secret', secret: true, placeholder: conf().clientSecret ? '(saved - paste to replace)' : 'paste client secret' }],
     actions: state.authenticated
       ? [{ label: 'Disconnect', path: '/api/discord/logout' }]
       : [{ label: 'Connect Discord', path: '/api/discord/connect', primary: true, pending: 'Opening the authorization prompt in Discord...' }],

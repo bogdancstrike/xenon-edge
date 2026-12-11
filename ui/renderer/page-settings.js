@@ -23,6 +23,8 @@ const valueMono = (text) =>
 function toggle(on, onclick, opts = {}) {
   return el('button', {
     class: `toggle${on ? ' on' : ''}${opts.lg ? ' lg' : ''}`,
+    role: 'switch', 'aria-checked': on ? 'true' : 'false',
+    'aria-label': opts.label || null,
     disabled: !!opts.disabled,
     onclick,
   }, el('div', { class: 'knob' }));

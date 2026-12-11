@@ -770,7 +770,7 @@
       T('clock', 12, 0, 4, 2, { uptime: false }), T('calendar', 12, 2, 4, 4)] },
     { id: 'deep-work', name: 'Deep Work', skin: 'sage', bg: { id: 'paper' }, desc: 'A focus timer, the day so far, tasks, your Slack status and quiet music.', tiles: [
       T('pomodoro', 0, 0, 4, 4), T('day-progress', 0, 4, 4, 2), T(P('notes'), 4, 0, 6, 6, { view: 'tasks', sort: 'due' }),
-      T(P('slack'), 10, 0, 6, 3, { showText: false }), T(P('spotify'), 10, 3, 6, 3, { pane: 'none', theme: 'panel' })] },
+      T(P('slack'), 10, 0, 6, 3, { showText: false }), T(P('spotify'), 10, 3, 6, 3, { pane: 'none' })] },
     { id: 'world-office', name: 'World Office', skin: 'sky', desc: 'Clocks for the team, the month, a release countdown and Slack.', tiles: [
       T('world-clock', 0, 0, 8, 3), T('calendar', 0, 3, 4, 3), T('countdown', 4, 3, 4, 3, { label: 'Release' }), T(P('slack'), 8, 0, 8, 6)] },
     { id: 'team-hub', name: 'Team Hub', skin: 'slate', desc: 'Slack and Discord side by side, with every notification and the time.', tiles: [
@@ -807,12 +807,12 @@
     // canvas
     { id: 'dj-booth', name: 'DJ Booth', skin: 'neon', bg: { id: 'synth' }, look: { card: 'glass' }, layout: 'canvas', desc: 'Canvas: Spotify on a green glow, a visualizer and the time in glass.', tiles: [
       C('color-block', 0, 0, 320, 90, { kind: 'linear', a: '#1db954', b: '#06120b', animate: true }),
-      C(P('spotify'), 8, 6, 196, 78, glass({ pane: 'both', theme: 'art' })), C('visualizer', 210, 6, 102, 50, glass({ bars: 32, title: false })),
+      C(P('spotify'), 8, 6, 196, 78, glass({ pane: 'both' })), C('visualizer', 210, 6, 102, 50, glass({ bars: 32, title: false })),
       C('flip-clock', 210, 60, 102, 24, glass({ seconds: false }))] },
     { id: 'focus-flow', name: 'Focus Flow', skin: 'sage', bg: { id: 'daylight' }, layout: 'canvas', desc: 'Canvas: a focus timer, your tasks and quiet music on a calm green.', tiles: [
       C('color-block', 0, 0, 320, 90, { kind: 'radial', a: '#24463a', b: '#0b1410', animate: true }),
       C('pomodoro', 8, 8, 68, 74, glass({ _text: '#e6f2ea' })), C(P('notes'), 82, 8, 110, 74, glass({ view: 'tasks' })),
-      C(P('spotify'), 198, 8, 114, 74, glass({ pane: 'none', theme: 'panel' }))] },
+      C(P('spotify'), 198, 8, 114, 74, glass({ pane: 'none' }))] },
   );
 
   // ------------------------------------------- desktop control (SystemHub)
@@ -843,10 +843,10 @@
   // ------------------------------------------------------------- containers
   W.TEMPLATES.push(
     { id: 'docker', name: 'Docker', skin: 'ocean', bg: { id: 'ocean' }, desc: 'Everything Docker on one dark page: the overview, live containers, Compose projects and the health checks, with CPU, RAM and GPU beside them.', tiles: [
-      T('plugin:dev.edgeline.docker', 0, 0, 6, 6, { tab: 'overview', theme: 'abyss' }),
-      T('plugin:dev.edgeline.docker', 6, 0, 6, 3, { tab: 'containers', theme: 'abyss' }),
-      T('plugin:dev.edgeline.docker', 6, 3, 3, 3, { tab: 'compose', theme: 'abyss' }),
-      T('plugin:dev.edgeline.docker', 9, 3, 3, 3, { tab: 'diagnostics', theme: 'abyss' }),
+      T('plugin:dev.edgeline.docker', 0, 0, 6, 6, { tab: 'overview' }),
+      T('plugin:dev.edgeline.docker', 6, 0, 6, 3, { tab: 'containers' }),
+      T('plugin:dev.edgeline.docker', 6, 3, 3, 3, { tab: 'compose' }),
+      T('plugin:dev.edgeline.docker', 9, 3, 3, 3, { tab: 'diagnostics' }),
       T('cpu', 12, 0, 4, 2, { graph: true }), T('memory', 12, 2, 4, 2, { style: 'ring', swap: true }),
       T('gpu', 12, 4, 4, 2, { graph: true })] },
     { id: 'docker-host', name: 'Docker Host', skin: 'ocean', desc: 'Docker Monitor (containers, Compose, storage, logs, health and alerts) beside what the machine is spending: CPU, RAM and GPU, live and as history.', tiles: [
@@ -855,8 +855,8 @@
       T('gpu', 10, 2, 6, 2, { graph: true }),
       T('graph', 10, 4, 3, 2, { metric: 'ram', label: 'RAM', span: '120' }), T('gauge', 13, 4, 3, 2, { metric: 'vram', label: 'VRAM' })] },
     { id: 'docker-ops', name: 'Docker Ops', skin: 'slate', desc: 'For a busy host: containers and Compose side by side, diagnostics with alerts, and CPU, RAM and GPU load over time.', tiles: [
-      T('plugin:dev.edgeline.docker', 0, 0, 6, 6, { tab: 'containers' }), T('plugin:dev.edgeline.docker', 6, 0, 5, 3, { tab: 'compose', theme: 'night' }),
-      T('plugin:dev.edgeline.docker', 6, 3, 5, 3, { tab: 'diagnostics', theme: 'night' }),
+      T('plugin:dev.edgeline.docker', 0, 0, 6, 6, { tab: 'containers' }), T('plugin:dev.edgeline.docker', 6, 0, 5, 3, { tab: 'compose' }),
+      T('plugin:dev.edgeline.docker', 6, 3, 5, 3, { tab: 'diagnostics' }),
       T('graph', 11, 0, 5, 2, { metric: 'cpu', label: 'CPU', span: '120' }), T('graph', 11, 2, 5, 2, { metric: 'ram', label: 'RAM', span: '120' }),
       T('graph', 11, 4, 5, 2, { metric: 'gpu', label: 'GPU', span: '120' })] },
   );

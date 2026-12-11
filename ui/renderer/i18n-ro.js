@@ -27,6 +27,11 @@
     'PROFILES': 'PROFILURI', 'Manage': 'Gestionează', 'HELP': 'AJUTOR', 'every feature, how to set it up': 'fiecare funcție, cum o configurezi',
     'Project on GitHub': 'Proiectul pe GitHub', 'Report a problem': 'Raportează o problemă', 'open an issue': 'deschide un issue',
 
+    // ---- widget preview, glass switch, plugin skins
+    'Preview': 'Previzualizare', 'Add to page': 'Adaugă pe pagină', 'Size': 'Mărime', 'Skin': 'Temă',
+    'Live readings. Taps do nothing here.': 'Valori în timp real. Atingerile nu fac nimic aici.',
+    "With this tile's settings. Taps do nothing here.": 'Cu setările acestui widget. Atingerile nu fac nimic aici.',
+    'Same as the page': 'Ca pagina',
     // ---- pointer fence, companion
     'Mouse can enter the dashboard screen': 'Mouse-ul poate intra pe ecranul panoului',
     'The pointer moves onto the panel as onto any screen (Input lock above decides whether its clicks count).': 'Cursorul trece pe panou ca pe orice ecran (Blocarea intrărilor de mai sus decide dacă clicurile contează).',

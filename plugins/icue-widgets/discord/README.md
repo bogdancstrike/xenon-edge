@@ -13,11 +13,11 @@ An iCUE widget for the Xeneon Edge that controls the Discord desktop app through
 
 ## Setup (one time)
 
-1. In the Discord Developer Portal, open the app (client ID `1580646380891017238`), go to **OAuth2** and:
+1. In the Discord Developer Portal, open your own app (its client ID goes in the widget's settings), go to **OAuth2** and:
    - add the redirect `http://localhost:47850/api/discord/callback`
    - copy the **Client Secret** (or press Reset Secret)
 2. Start the Xenon Edge Companion (`companion\start.ps1`) and open <http://localhost:47850>.
-3. Paste the client secret into the **Discord Command Center** card, press **Connect Discord**, and approve the prompt that opens inside Discord.
+3. Paste your app's client ID and client secret into the **Discord Command Center** card, press **Connect Discord**, and approve the prompt that opens inside Discord.
 
 The login is saved in `companion\data\discord\token.json` and refreshes automatically. To unlink, press **Disconnect** on the settings page.
 

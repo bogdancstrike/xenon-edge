@@ -82,7 +82,7 @@ async function until(fn, ms = 5000) {
   let n = 0;
   const dataDir = path.join(tmp, 'data');
   const p = new DiscordProvider({ dataDir, safeStorage: safe });
-  p.setConfig({ clientId: '1580646380891017238', clientSecret: 'not-a-real-secret' });
+  p.setConfig({ clientId: '100000000000000001', clientSecret: 'not-a-real-secret' });
   assert.ok(!fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8').includes('not-a-real-secret'), 'secret stored encrypted only');
   p.saveToken({ access_token: 'tok', refresh_token: 'r', expiresAt: Date.now() + 86400000 });
   let last = null;

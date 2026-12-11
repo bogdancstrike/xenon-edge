@@ -90,8 +90,12 @@
       "label": "Skin",
       "type": "select",
       "group": "Look",
-      "default": "harbor",
+      "default": "panel",
       "options": [
+        [
+          "panel",
+          "Same as the page"
+        ],
         [
           "harbor",
           "Harbor blue"
@@ -123,10 +127,6 @@
         [
           "light",
           "Light"
-        ],
-        [
-          "panel",
-          "Follow the panel skin"
         ]
       ]
     },

@@ -957,10 +957,17 @@ function edBackgroundField(page) {
         el('span', { class: 'ed-dim', style: 'margin-left:10px' }, 'Dim'),
         el('input', { type: 'range', min: 0, max: 60, step: 5, value: bg.dim, 'data-default': 0, style: 'width:120px', onchange: (e) => set({ dim: Number(e.target.value) }) }),
         el('span', { class: 'ed-dim' }, `${bg.dim}%`),
-        look.card === 'solid' || look.card === 'elevated'
-          ? el('button', { class: 'btn btn-small', style: 'margin-left:10px', title: 'Solid cards cover the background; glass lets it show through',
-              onclick: () => edMutPage((p) => { p.look = { ...EW.lookOf(p), card: 'glass' }; }) }, icon('fa-solid fa-wand-magic-sparkles', 'margin-right:6px'), 'Glass cards')
-          : null) : null));
+        // A switch, not a one-way button: off gives back the card style the
+        // page had before (Look › Cards shows and changes the same thing).
+        el('label', { class: 'ed-inline', style: 'margin-left:14px;gap:8px;cursor:pointer', title: 'Glass cards let the background show through; solid ones cover it' },
+          el('span', { class: 'ed-dim' }, 'Glass cards'),
+          toggle(look.card === 'glass', () => edMutPage((p) => {
+            const cur = EW.lookOf(p);
+            const l = { ...(p.look || {}) };
+            if (cur.card === 'glass') { l.card = l.cardBeforeGlass && l.cardBeforeGlass !== 'glass' ? l.cardBeforeGlass : 'solid'; delete l.cardBeforeGlass; }
+            else { l.cardBeforeGlass = cur.card; l.card = 'glass'; }
+            p.look = l;
+          }), { label: 'Glass cards' }))) : null));
 }
 
 // The page's accent: the skin's own, or a hue and lightness of your own. While a
@@ -1107,6 +1114,13 @@ function edPalette() {
         ondragstart: (e) => { ed.paletteDrag = d.id; e.dataTransfer.setData('text/plain', d.id); e.dataTransfer.effectAllowed = 'copy'; },
         ondragend: () => { ed.paletteDrag = ''; edClearGhost(); },
         onclick: () => edAddWidget(d.id),
+        oncontextmenu: (e) => {
+          e.preventDefault();
+          contextMenu(e.clientX, e.clientY, [
+            { label: 'Preview', icon: 'fa-regular fa-eye', onclick: () => edPreviewWidget(d.id) },
+            { label: 'Add to page', icon: 'fa-solid fa-plus', onclick: () => edAddWidget(d.id) },
+          ], { heading: d.name });
+        },
       },
         edWidgetIcon(d),
         el('div', { class: 'ed-w-body' },

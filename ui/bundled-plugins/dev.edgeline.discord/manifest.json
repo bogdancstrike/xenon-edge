@@ -9,45 +9,307 @@
   "category": "social",
   "entry": "index.html",
   "icon": "icon.svg",
-  "size": { "min": [3, 1], "def": [12, 4], "max": [16, 6] },
+  "size": {
+    "min": [
+      3,
+      1
+    ],
+    "def": [
+      12,
+      4
+    ],
+    "max": [
+      16,
+      6
+    ]
+  },
   "props": [
-    { "key": "style", "label": "Style", "type": "select", "group": "Layout", "default": "standard",
-      "options": [["standard", "Standard (close to Discord)"], ["compact", "Compact (bigger buttons)"]] },
-    { "key": "priority", "label": "Bigger area", "type": "select", "group": "Layout", "default": "call",
-      "options": [["call", "Call first"], ["chat", "Chat first"]] },
-    { "key": "showRail", "label": "Server rail", "type": "bool", "group": "Layout", "default": true },
-    { "key": "showChannels", "label": "Channel list", "type": "bool", "group": "Layout", "default": true },
-    { "key": "showChat", "label": "Chat pane", "type": "bool", "group": "Layout", "default": true },
-    { "key": "cardStyle", "label": "People", "type": "select", "group": "Layout", "default": "cards",
-      "options": [["cards", "Cards"], ["avatars", "Avatars only"], ["list", "List"]] },
-
-    { "key": "theme", "label": "Theme", "type": "select", "group": "Look", "default": "midnight",
-      "options": [["panel", "Follow the panel skin"], ["midnight", "Midnight"], ["graphite", "Graphite"], ["blurple", "Blurple"], ["aurora", "Aurora (animated)"], ["nebula", "Nebula (animated)"], ["light", "Light"], ["custom", "Custom gradient"]] },
-    { "key": "accent", "label": "Accent", "type": "color", "group": "Look", "default": "#5865f2" },
-    { "key": "gradA", "label": "Gradient from", "type": "color", "group": "Look", "default": "#1e1f4b" },
-    { "key": "gradB", "label": "Gradient to", "type": "color", "group": "Look", "default": "#0d0e14" },
-    { "key": "surface", "label": "Panels", "type": "select", "group": "Look", "default": "glass",
-      "options": [["solid", "Solid"], ["glass", "See-through"], ["clear", "Transparent"]] },
-    { "key": "textSize", "label": "Text size", "type": "range", "group": "Look", "min": 80, "max": 150, "step": 5, "unit": "%", "default": 100 },
-    { "key": "avatarShape", "label": "Avatar shape", "type": "select", "group": "Look", "default": "circle",
-      "options": [["circle", "Round"], ["squircle", "Rounded square"]] },
-    { "key": "speakColor", "label": "Speaking ring", "type": "color", "group": "Look", "default": "#23a55a" },
-
-    { "key": "showTimer", "label": "Call timer", "type": "bool", "group": "Call", "default": true },
-    { "key": "showPing", "label": "Ping", "type": "bool", "group": "Call", "default": true },
-    { "key": "confirmLeave", "label": "Tap twice to hang up", "type": "bool", "group": "Call", "default": true },
-    { "key": "showUnavailable", "label": "Show camera, screen share and soundboard (unavailable over RPC)", "type": "bool", "group": "Call", "default": false },
-
-    { "key": "popups", "label": "Message pop-ups", "type": "bool", "group": "Messages", "default": true },
-    { "key": "popupSeconds", "label": "Pop-up time", "type": "range", "group": "Messages", "min": 3, "max": 20, "step": 1, "unit": " s", "default": 7 },
-    { "key": "showMessageText", "label": "Show message text", "type": "bool", "group": "Messages", "default": true },
-    { "key": "textTap", "label": "Tapping a text channel", "type": "select", "group": "Messages", "default": "read",
-      "options": [["read", "Shows it here"], ["open", "Opens it in Discord"]] },
-    { "key": "demo", "label": "Sample data (for trying looks)", "type": "bool", "group": "Messages", "default": false }
+    {
+      "key": "style",
+      "label": "Style",
+      "type": "select",
+      "group": "Layout",
+      "default": "standard",
+      "options": [
+        [
+          "standard",
+          "Standard (close to Discord)"
+        ],
+        [
+          "compact",
+          "Compact (bigger buttons)"
+        ]
+      ]
+    },
+    {
+      "key": "priority",
+      "label": "Bigger area",
+      "type": "select",
+      "group": "Layout",
+      "default": "call",
+      "options": [
+        [
+          "call",
+          "Call first"
+        ],
+        [
+          "chat",
+          "Chat first"
+        ]
+      ]
+    },
+    {
+      "key": "showRail",
+      "label": "Server rail",
+      "type": "bool",
+      "group": "Layout",
+      "default": true
+    },
+    {
+      "key": "showChannels",
+      "label": "Channel list",
+      "type": "bool",
+      "group": "Layout",
+      "default": true
+    },
+    {
+      "key": "showChat",
+      "label": "Chat pane",
+      "type": "bool",
+      "group": "Layout",
+      "default": true
+    },
+    {
+      "key": "cardStyle",
+      "label": "People",
+      "type": "select",
+      "group": "Layout",
+      "default": "cards",
+      "options": [
+        [
+          "cards",
+          "Cards"
+        ],
+        [
+          "avatars",
+          "Avatars only"
+        ],
+        [
+          "list",
+          "List"
+        ]
+      ]
+    },
+    {
+      "key": "theme",
+      "label": "Theme",
+      "type": "select",
+      "group": "Look",
+      "default": "panel",
+      "options": [
+        [
+          "panel",
+          "Same as the page"
+        ],
+        [
+          "midnight",
+          "Midnight"
+        ],
+        [
+          "graphite",
+          "Graphite"
+        ],
+        [
+          "blurple",
+          "Blurple"
+        ],
+        [
+          "aurora",
+          "Aurora (animated)"
+        ],
+        [
+          "nebula",
+          "Nebula (animated)"
+        ],
+        [
+          "light",
+          "Light"
+        ],
+        [
+          "custom",
+          "Custom gradient"
+        ]
+      ]
+    },
+    {
+      "key": "accent",
+      "label": "Accent",
+      "type": "color",
+      "group": "Look",
+      "default": "#5865f2"
+    },
+    {
+      "key": "gradA",
+      "label": "Gradient from",
+      "type": "color",
+      "group": "Look",
+      "default": "#1e1f4b"
+    },
+    {
+      "key": "gradB",
+      "label": "Gradient to",
+      "type": "color",
+      "group": "Look",
+      "default": "#0d0e14"
+    },
+    {
+      "key": "surface",
+      "label": "Panels",
+      "type": "select",
+      "group": "Look",
+      "default": "glass",
+      "options": [
+        [
+          "solid",
+          "Solid"
+        ],
+        [
+          "glass",
+          "See-through"
+        ],
+        [
+          "clear",
+          "Transparent"
+        ]
+      ]
+    },
+    {
+      "key": "textSize",
+      "label": "Text size",
+      "type": "range",
+      "group": "Look",
+      "min": 80,
+      "max": 150,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "key": "avatarShape",
+      "label": "Avatar shape",
+      "type": "select",
+      "group": "Look",
+      "default": "circle",
+      "options": [
+        [
+          "circle",
+          "Round"
+        ],
+        [
+          "squircle",
+          "Rounded square"
+        ]
+      ]
+    },
+    {
+      "key": "speakColor",
+      "label": "Speaking ring",
+      "type": "color",
+      "group": "Look",
+      "default": "#23a55a"
+    },
+    {
+      "key": "showTimer",
+      "label": "Call timer",
+      "type": "bool",
+      "group": "Call",
+      "default": true
+    },
+    {
+      "key": "showPing",
+      "label": "Ping",
+      "type": "bool",
+      "group": "Call",
+      "default": true
+    },
+    {
+      "key": "confirmLeave",
+      "label": "Tap twice to hang up",
+      "type": "bool",
+      "group": "Call",
+      "default": true
+    },
+    {
+      "key": "showUnavailable",
+      "label": "Show camera, screen share and soundboard (unavailable over RPC)",
+      "type": "bool",
+      "group": "Call",
+      "default": false
+    },
+    {
+      "key": "popups",
+      "label": "Message pop-ups",
+      "type": "bool",
+      "group": "Messages",
+      "default": true
+    },
+    {
+      "key": "popupSeconds",
+      "label": "Pop-up time",
+      "type": "range",
+      "group": "Messages",
+      "min": 3,
+      "max": 20,
+      "step": 1,
+      "unit": " s",
+      "default": 7
+    },
+    {
+      "key": "showMessageText",
+      "label": "Show message text",
+      "type": "bool",
+      "group": "Messages",
+      "default": true
+    },
+    {
+      "key": "textTap",
+      "label": "Tapping a text channel",
+      "type": "select",
+      "group": "Messages",
+      "default": "read",
+      "options": [
+        [
+          "read",
+          "Shows it here"
+        ],
+        [
+          "open",
+          "Opens it in Discord"
+        ]
+      ]
+    },
+    {
+      "key": "demo",
+      "label": "Sample data (for trying looks)",
+      "type": "bool",
+      "group": "Messages",
+      "default": false
+    }
   ],
   "permissions": [
-    { "type": "topic", "name": "discord", "reason": "To show your call, servers and messages" },
-    { "type": "action", "name": "discord.control", "reason": "So the buttons can mute, deafen, change volumes and join channels" },
-    { "type": "storage", "reason": "To remember your favourite channels" }
+    {
+      "type": "topic",
+      "name": "discord",
+      "reason": "To show your call, servers and messages"
+    },
+    {
+      "type": "action",
+      "name": "discord.control",
+      "reason": "So the buttons can mute, deafen, change volumes and join channels"
+    },
+    {
+      "type": "storage",
+      "reason": "To remember your favourite channels"
+    }
   ]
 }
