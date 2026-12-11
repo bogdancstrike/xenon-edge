@@ -33,7 +33,7 @@
       "panel-screen.js",
       "app-prefs.js",
       "feeds.js",
-      "feeds-extra.js",
+      "feeds-*.js",
       "distro.js",
       "shortcut.js",
       "shortcut-press.js",

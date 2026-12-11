@@ -1232,3 +1232,28 @@ button.xk-item:hover { background: var(--sunken); }
 /* Card titles with an icon: the same header as the Settings cards */
 .xk-card-title.with-icon { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .xk-card-title.with-icon i { color: var(--accent); width: 18px; text-align: center; }
+
+/* ---- media library picker (wallpapers, tile pictures, slideshows) */
+.ml { display: flex; flex-direction: column; gap: 10px; }
+.ml-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ml-count { margin-left: auto; font-size: 12px; color: var(--text4); font-variant-numeric: tabular-nums; }
+.ml-note { font-size: 12px; color: var(--text5); line-height: 1.45; }
+.ml-msg { font-size: 12px; color: var(--accent); }
+.ml-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; border: 1.5px dashed var(--border2);
+  border-radius: 12px; color: var(--text4); text-align: center; font-size: 12.5px; }
+.ml-empty i { font-size: 24px; color: var(--text5); }
+.ml-empty b { color: var(--text2); font-weight: 600; font-size: 13px; }
+.ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ml-item { position: relative; aspect-ratio: 32 / 9; border-radius: 10px; overflow: hidden; padding: 0; cursor: pointer;
+  border: 1.5px solid var(--border); background: #000; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.ml-item:hover { border-color: var(--line); transform: translateY(-1px); }
+.ml-item.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ml-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ml-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ml-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; font-size: 11px; color: #fff; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(transparent, rgba(0, 0, 0, .75)); }
+.ml-tag { position: absolute; top: 6px; left: 6px; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700;
+  color: #fff; background: rgba(0, 0, 0, .55); backdrop-filter: blur(6px); }
+.ml-check { position: absolute; top: 6px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; box-sizing: border-box;
+  display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--on-accent, #fff); background: var(--accent);
+  font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }

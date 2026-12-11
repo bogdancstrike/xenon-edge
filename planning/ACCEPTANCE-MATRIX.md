@@ -201,4 +201,4 @@ Total acceptance criteria: 191
 | AC-7.7 | M7 | `add-icue-parity` | icue-parity | Clock faces | Neon face | Auto | Not started |
 | AC-7.8 | M7 | `add-icue-parity` | icue-parity | Web content | A video on the panel | Auto | Not started |
 | AC-7.9 | M7 | `add-icue-parity` | icue-parity | Lyrics | Karaoke | Auto | Not started |
-| AC-7.10 | M7 | `add-icue-parity` | icue-parity | Home Assistant | A light | Auto | Not started |
+| AC-7.10 | M7 | `add-icue-parity` | icue-parity | Categories | A full palette | Auto | Not started |

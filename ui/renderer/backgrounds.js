@@ -355,9 +355,97 @@
     if (!bg) return;
     const el = W.makeBackground(bg);
     el.dataset.key = key;
-    board.prepend(el);
+    // Over the wallpaper if there is one, under everything else.
+    const wall = board.querySelector(':scope > .pwall');
+    if (wall) wall.after(el); else board.prepend(el);
     const def = W.BACKGROUNDS.find((x) => x.id === bg.id);
     if (def.kind === 'canvas') el._bg = canvasBg(el, def.id, bg.speed, false);
+  };
+
+  // ----------------------------------------------------------- wallpaper
+  // Your own picture, GIF, video or slideshow from the media library, behind
+  // the page (under its drawn background, if it has one).
+  // page.wall = { items: [name…], interval: seconds, fit: 'cover'|'contain',
+  //               dim: 0..80, blur: 0..30, drift: bool }
+  W.mediaUrl = (name) => `edgeline-plugin://kit/media/${encodeURIComponent(String(name || ''))}`;
+  W.isVideoName = (name) => /\.(mp4|webm|mov|m4v)$/i.test(String(name || ''));
+  W.WALL_INTERVALS = [[10, '10 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [900, '15 min']];
+  W.wallOf = function wallOf(page) {
+    const w = page && page.wall;
+    if (!w || typeof w !== 'object' || !Array.isArray(w.items)) return null;
+    const items = w.items.filter((x) => typeof x === 'string' && x && x.length <= 140 && !/[/\\]/.test(x)).slice(0, 50);
+    if (!items.length) return null;
+    const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d);
+    return {
+      items, interval: num(w.interval, 5, 3600, 30), fit: w.fit === 'contain' ? 'contain' : 'cover',
+      dim: num(w.dim, 0, 80, 20), blur: num(w.blur, 0, 30, 0), drift: w.drift !== false,
+    };
+  };
+  const walls = new Set();
+  function wallLayer(name, fit) {
+    let el;
+    if (W.isVideoName(name)) {
+      el = document.createElement('video');
+      Object.assign(el, { muted: true, loop: true, autoplay: !paused, playsInline: true, preload: 'auto' });
+      el.setAttribute('muted', '');
+    } else {
+      el = document.createElement('img');
+      el.decoding = 'async';
+      el.alt = '';
+    }
+    el.className = 'pwall-media';
+    el.style.objectFit = fit;
+    el.src = W.mediaUrl(name);
+    return el;
+  }
+  W.makeWallpaper = function makeWallpaper(wall, opts = {}) {
+    const el = document.createElement('div');
+    el.className = `pwall${wall.drift && !opts.still ? ' drift' : ''}`;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--pwall-dim', String(wall.dim / 100));
+    el.style.setProperty('--pwall-blur', `${wall.blur}px`);
+    let i = 0, timer = 0, cur = wallLayer(wall.items[0], wall.fit);
+    cur.classList.add('on');
+    el.append(cur);
+    const next = () => {
+      if (wall.items.length < 2) return;
+      i = (i + 1) % wall.items.length;
+      const layer = wallLayer(wall.items[i], wall.fit);
+      const show = () => {
+        el.append(layer);
+        requestAnimationFrame(() => layer.classList.add('on'));
+        const old = cur; cur = layer;
+        setTimeout(() => old.remove(), 1600);
+      };
+      if (layer.tagName === 'IMG' && layer.decode) layer.decode().then(show, show); else show();
+    };
+    const handle = {
+      start() {
+        el.querySelectorAll('video').forEach((v) => v.play().catch(() => {}));
+        clearInterval(timer);
+        if (wall.items.length > 1 && !opts.still) timer = setInterval(next, wall.interval * 1000);
+        el.classList.remove('paused');
+      },
+      stop() { clearInterval(timer); el.querySelectorAll('video').forEach((v) => v.pause()); el.classList.add('paused'); },
+      dispose() { clearInterval(timer); el.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); walls.delete(handle); running.delete(handle); },
+    };
+    el._wall = handle;
+    walls.add(handle);
+    running.add(handle);
+    if (!paused && !opts.still) handle.start(); else handle.stop();
+    return el;
+  };
+  W.mountWallpaper = function mountWallpaper(board, page) {
+    const wall = W.wallOf(page);
+    const key = wall ? JSON.stringify(wall) : '';
+    let cur = board.querySelector(':scope > .pwall');
+    if (cur && cur.dataset.key === key) return;
+    if (cur) { if (cur._wall) cur._wall.dispose(); cur.remove(); }
+    board.classList.toggle('has-wall', !!wall);
+    if (!wall) return;
+    const el = W.makeWallpaper(wall);
+    el.dataset.key = key;
+    board.prepend(el);
   };
 
   // A thumbnail for the gallery: it moves (faster than on a page, so the

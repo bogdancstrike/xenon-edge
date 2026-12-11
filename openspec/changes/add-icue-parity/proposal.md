@@ -4,10 +4,10 @@
 People who buy a XENEON EDGE compare whatever runs on it with Corsair iCUE and the Elgato Marketplace.
 The research in `docs/ICUE-RESEARCH.md` (iCUE's own widgets, the best third-party ones, and 18 photos of
 real setups) shows where Xenon-Edge already goes further (pages, profiles, canvas, 190+ widgets, pets,
-desktop control) and where it falls short: your own photo or video behind the page, a picture behind a
-single tile, one-tap S/M/L/XL sizes, a gallery of looks per widget, sensor cards in the "big number, min/max,
-area chart" style, embedded web and video, lyrics, scores, and a few integrations (Home Assistant, OBS,
-Twitch, YouTube).
+desktop control) and where it falls short: your own photo or video behind the page, a picture behind a single tile,
+one-tap S/M/L/XL sizes, a gallery of looks per widget, sensor cards in the "big number, min/max, area
+chart" style, embedded web and video, lyrics, scores, and whole areas the community covers (gaming,
+markets, wellbeing, space).
 
 ## What Changes
 - **Media library**: pictures, GIFs and videos you add are copied to `~/.config/edgeline/media/` and served
@@ -21,9 +21,9 @@ Twitch, YouTube).
 - **Widgets**: Sensor list, Sensor pair, Sensor chart, Clock face (a dozen faces), Week weather, Slideshow,
   Video, Web page, YouTube, Lyrics, Live scores.
 - **Launcher**: HTTP request buttons (GET/POST to a URL, e.g. a webhook or a smart plug).
-- **Plugins**: Home Assistant (entities as toggles, sliders and readings), OBS Studio (scenes, record,
-  stream, mic), Twitch (live radar of followed channels), YouTube Studio (subscribers and views). Keys are
-  entered in the tile's own settings and stored like other sign-ins.
+- **Categories**: Gaming, Finance & markets, Health & wellbeing, Space & science (16 widgets each), and Media
+  & alerts, AI and Software engineering grown to 16 or more, so every category holds at least 15.
+- Not in scope, by the user's choice: Home Assistant, OBS, Twitch and YouTube Studio plugins.
 
 ## Impact
 - `ui/main.js` (media protocol, library IPC, web page partition), `ui/renderer/stage.js`,

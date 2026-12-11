@@ -78,8 +78,8 @@ GIF), **Widget Transparency** slider). With Custom Style off, the page's persona
 | Synced lyrics | — | Add **Lyrics** (LRCLIB, no account) |
 | Sports scores | — | Add **Live scores** (ESPN's public scoreboard) |
 | Stream Deck-style grid | Launcher, macro deck | Launcher gains **HTTP request** buttons |
-| Home automation, OBS | — | **Home Assistant** and **OBS Studio** plugins |
-| Twitch live radar, YouTube channel stats | — | **Twitch** and **YouTube Studio** plugins (your own keys, set in the tile) |
+| Home automation, OBS, Twitch, YouTube channel stats | — | Not planned (the user's choice) |
+| Gaming, markets, wellbeing, space widgets | Few | Four new categories of 16 widgets each |
 | Discord voice with avatars | Done (eight widgets) | — |
 | Notifications list | Done | — |
 | Rig pet reacting to heat | Done (the pet sweats when the CPU is hot) | — |

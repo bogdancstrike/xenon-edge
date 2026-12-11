@@ -74,10 +74,11 @@ known, from LRCLIB, without an account.
 - **WHEN** a song with timed lyrics plays in any MPRIS player
 - **THEN** the current line is highlighted and the next lines follow as the song plays
 
-### Requirement: Home Assistant
-The system SHALL offer a Home Assistant plugin that shows chosen entities as toggles, sliders and readings
-and calls their services, with the address and a long-lived token set in the tile.
+### Requirement: Categories
+The widget palette SHALL hold at least fifteen categories, each with at least fifteen widgets, including
+Gaming, Finance & markets, Health & wellbeing and Space & science.
 
-#### Scenario: AC-7.10 A light
-- **WHEN** the user taps a light entity's tile button
-- **THEN** the light toggles and the button shows its new state within two seconds
+#### Scenario: AC-7.10 A full palette
+- **WHEN** the user opens the widget palette
+- **THEN** every category shows a count of fifteen or more, and every widget draws at its default and smallest
+  size without an error, an empty tile or content outside its tile

@@ -1120,6 +1120,7 @@ function edBackgroundField(page) {
           el('div', { class: 'bg-row' }, ...list.map((b) => opt(b.id, b.name, EW.backgroundThumb(b.id))))) : null;
       })));
   return el('div', { class: 'ed-bg' },
+    edWallpaperCard(page),
     UI.Card({ kicker: 'CHOSEN', cls: 'ed-bg-tune', actions: bg ? UI.Btn('None', { small: true, icon: 'fa-solid fa-ban', onclick: () => set(null) }) : null },
       UI.Grid({ min: 260 },
         UI.Row('Background', el('span', { class: 'ed-strong' }, def ? def.name : 'Skin colour'),
@@ -1132,6 +1133,38 @@ function edBackgroundField(page) {
           el('span', { class: 'v' }, `${bg.dim}%`))) : null,
         UI.Row('Glass cards', glass, { note: 'Let the background show through the tiles.' }))),
     ...EW.BG_CATEGORIES.map(category));
+}
+
+// Your own photo, GIF, video or slideshow behind the page (media library).
+function edWallpaperCard(page) {
+  const wall = EW.wallOf(page);
+  const set = (patch) => edMutPage((p) => {
+    if (patch === null) { delete p.wall; return; }
+    const cur = EW.wallOf(p) || { items: [], interval: 30, fit: 'cover', dim: 20, blur: 0, drift: true };
+    const next = { ...cur, ...patch };
+    if (!next.items.length) delete p.wall; else p.wall = next;
+    // Glass tiles are what makes a photo page: turn them on with the first picture.
+    if (!cur.items.length && next.items.length && EW.lookOf(p).card === 'solid') p.look = { ...(p.look || {}), card: 'glass', cardBeforeGlass: 'solid' };
+  });
+  const slider = (label, key, min, max, step, unit, note) => UI.Row(label, el('div', { class: 'set-slider' },
+    el('input', { type: 'range', min, max, step, value: wall[key], 'data-default': { dim: 20, blur: 0 }[key], 'aria-label': label,
+      onchange: (e) => set({ [key]: Number(e.target.value) }) }),
+    el('span', { class: 'v' }, `${wall[key]}${unit}`)), { note });
+  return UI.Card({
+    icon: 'fa-regular fa-image', title: 'Your own picture or video',
+    note: 'A photo, GIF, video or a slideshow of several, behind the tiles. Pick one for a still, several for a slideshow.',
+    actions: wall ? UI.Btn('Remove', { small: true, icon: 'fa-solid fa-ban', onclick: () => set(null) }) : null,
+  },
+  EW.mediaPicker({ selected: wall ? wall.items : [], multi: true, onChange: (items) => set({ items }) }),
+  wall ? UI.Grid({ min: 260 },
+    wall.items.length > 1 ? UI.Row('Change every', el('div', { class: 'seg' }, ...EW.WALL_INTERVALS.map(([v, l]) =>
+      el('button', { class: `seg-btn${wall.interval === v ? ' on' : ''}`, onclick: () => set({ interval: v }) }, l)))) : null,
+    UI.Row('Fit', el('div', { class: 'seg' },
+      el('button', { class: `seg-btn${wall.fit === 'cover' ? ' on' : ''}`, onclick: () => set({ fit: 'cover' }) }, 'Fill'),
+      el('button', { class: `seg-btn${wall.fit === 'contain' ? ' on' : ''}`, onclick: () => set({ fit: 'contain' }) }, 'Whole picture'))),
+    slider('Dim', 'dim', 0, 80, 5, '%', 'Darker keeps the tiles easy to read.'),
+    slider('Blur', 'blur', 0, 30, 1, ' px', 'A soft, out-of-focus photo.'),
+    UI.Row('Slow drift', toggle(wall.drift, () => set({ drift: !wall.drift })), { note: 'A gentle pan and zoom, like a screen saver.' })) : null);
 }
 
 // The page's accent: the skin's own, or a hue and lightness of your own. While a

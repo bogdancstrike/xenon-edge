@@ -25,11 +25,10 @@
 ## 5. Launcher
 - [ ] 5.1 HTTP request buttons
 
-## 6. Plugins
-- [ ] 6.1 Home Assistant (AC-7.10)
-- [ ] 6.2 OBS Studio
-- [ ] 6.3 Twitch live radar
-- [ ] 6.4 YouTube Studio
+## 6. Categories
+- [ ] 6.1 Gaming, Finance & markets, Health & wellbeing, Space & science: 16 widgets each (AC-7.10)
+- [ ] 6.2 Media & alerts, AI, Software engineering grown to 16 or more; more Web & feeds
+- [ ] 6.3 Every widget drawn and checked in the real app at its default and smallest size (`tools/widget-audit`)
 
 ## 7. Docs
 - [ ] 7.1 Documentation sections, README, screenshots, templates using the new pieces

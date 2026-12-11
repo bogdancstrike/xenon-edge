@@ -1022,6 +1022,89 @@ function noteMediaArt(players) {
   mediaArt.clear();
   for (const p of players || []) if (p && typeof p.art === 'string' && p.art) mediaArt.add(p.art);
 }
+// ------------------------------------------------------------ media library
+// Pictures, GIFs and videos the user adds for wallpapers, tile backgrounds,
+// slideshows and video tiles. Copied into ~/.config/edgeline/media and served
+// as edgeline-plugin://kit/media/<name>, so a page stores only the name and
+// stays small whatever the file's size.
+const MEDIA_TYPES = {
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.m4v': 'video/mp4',
+};
+const MEDIA_MAX_BYTES = 500 * 1024 * 1024;
+const mediaDir = () => path.join(app.getPath('userData'), 'media');
+function mediaName(n) {
+  const b = path.basename(String(n || ''));
+  return b.length <= 140 && /^[^/\\\0]+$/.test(b) && !b.startsWith('.') && MEDIA_TYPES[path.extname(b).toLowerCase()] ? b : null;
+}
+function mediaList() {
+  let names = [];
+  try { names = fs.readdirSync(mediaDir()); } catch { return []; }
+  return names.filter(mediaName).map((name) => {
+    const st = fs.statSync(path.join(mediaDir(), name));
+    const type = MEDIA_TYPES[path.extname(name).toLowerCase()];
+    return { name, kind: type.startsWith('video/') ? 'video' : 'image', type, size: st.size, at: st.mtimeMs };
+  }).sort((a, b) => b.at - a.at);
+}
+function mediaUnique(name) {
+  const ext = path.extname(name);
+  const base = path.basename(name, ext).replace(/[^\p{L}\p{N} ._()-]+/gu, '-').slice(0, 100) || 'media';
+  let n = `${base}${ext.toLowerCase()}`, i = 2;
+  while (fs.existsSync(path.join(mediaDir(), n))) n = `${base} (${i++})${ext.toLowerCase()}`;
+  return n;
+}
+ipcMain.handle('media-list', () => mediaList());
+ipcMain.handle('media-add', async (e, opts = {}) => {
+  const kinds = opts.kind === 'video' ? ['mp4', 'webm', 'mov', 'm4v'] : opts.kind === 'image' ? ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif']
+    : Object.keys(MEDIA_TYPES).map((x) => x.slice(1));
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) || undefined, {
+    title: 'Add to the media library', properties: ['openFile', ...(opts.multi ? ['multiSelections'] : [])],
+    filters: [{ name: opts.kind === 'video' ? 'Videos' : opts.kind === 'image' ? 'Pictures and GIFs' : 'Pictures, GIFs and videos', extensions: kinds }],
+  });
+  if (r.canceled) return { added: [], list: mediaList() };
+  fs.mkdirSync(mediaDir(), { recursive: true });
+  const added = [], skipped = [];
+  for (const f of r.filePaths) {
+    try {
+      const st = fs.statSync(f);
+      if (!MEDIA_TYPES[path.extname(f).toLowerCase()]) { skipped.push(`${path.basename(f)}: not a picture or video`); continue; }
+      if (st.size > MEDIA_MAX_BYTES) { skipped.push(`${path.basename(f)}: larger than 500 MB`); continue; }
+      const name = mediaUnique(path.basename(f));
+      await fs.promises.copyFile(f, path.join(mediaDir(), name));
+      added.push(name);
+    } catch (err) { skipped.push(`${path.basename(f)}: ${err.message}`); }
+  }
+  return { added, skipped, list: mediaList() };
+});
+ipcMain.handle('media-remove', (e, name) => {
+  const n = mediaName(name);
+  if (!n) return { ok: false, error: 'not a library file' };
+  try { fs.unlinkSync(path.join(mediaDir(), n)); } catch (err) { return { ok: false, error: err.message }; }
+  return { ok: true, list: mediaList() };
+});
+ipcMain.handle('media-open-folder', () => { fs.mkdirSync(mediaDir(), { recursive: true }); return shell.openPath(mediaDir()); });
+// Served with byte ranges so a video can seek and loop.
+function serveMedia(req) {
+  const raw = decodeURIComponent(new URL(req.url).pathname.replace(/^\/media\//, ''));
+  const name = mediaName(raw);
+  const file = name && path.join(mediaDir(), name);
+  if (!file || !fs.existsSync(file)) return new Response('not found', { status: 404 });
+  const size = fs.statSync(file).size;
+  const type = MEDIA_TYPES[path.extname(name).toLowerCase()];
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
+  const { Readable } = require('stream');
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+    let end = m[1] && m[2] ? Math.min(size - 1, Number(m[2])) : size - 1;
+    if (start >= size || start > end) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status: 206, headers: {
+      'Content-Type': type, 'Content-Length': String(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Accept-Ranges': 'bytes', 'Cache-Control': 'max-age=3600' } });
+  }
+  return new Response(Readable.toWeb(fs.createReadStream(file)), { status: 200, headers: {
+    'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes', 'Cache-Control': 'max-age=3600' } });
+}
+
 async function serveMediaArt(reqUrl) {
   const u = new URL(reqUrl).searchParams.get('u') || '';
   if (!mediaArt.has(u)) return new Response('not a current cover', { status: 404 });
@@ -2068,6 +2151,7 @@ if (!app.requestSingleInstanceLock()) {
           : new Response('not found', { status: 404 });
       }
       if (/^edgeline-plugin:\/\/kit\/media-art\b/.test(req.url)) return serveMediaArt(req.url);
+      if (/^edgeline-plugin:\/\/kit\/media\//.test(req.url)) return serveMedia(req);
       if (/^edgeline-plugin:\/\/kit\/spotify-img\b/.test(req.url)) {
         const img = await service('spotify').image(new URL(req.url).searchParams.get('u') || '').catch(() => null);
         return img ? new Response(img.buf, { status: 200, headers: { 'Content-Type': img.type, 'Cache-Control': 'max-age=86400' } })

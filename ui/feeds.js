@@ -122,9 +122,12 @@ async function inlineImage(url) {
   return img.ok && /^image\/(jpeg|png|gif|webp)$/.test(type) && buf.length < 6 * 1024 * 1024 ? `data:${type};base64,${buf.toString('base64')}` : '';
 }
 
-// More feeds live in feeds-extra.js; each name must be new.
-const EXTRA = require('./feeds-extra');
-for (const [k, fn] of Object.entries(EXTRA.FEEDS)) { if (!FEEDS[k]) { FEEDS[k] = fn; TTL[k] = EXTRA.TTL[k] || 30; } }
+// More feeds live in feeds-*.js next to this file, one module per group of
+// widgets, each exporting { FEEDS, TTL }; each name must be new.
+for (const f of require('fs').readdirSync(__dirname).filter((n) => /^feeds-[a-z0-9-]+\.js$/.test(n)).sort()) {
+  const EXTRA = require(`./${f}`);
+  for (const [k, fn] of Object.entries(EXTRA.FEEDS || {})) { if (!FEEDS[k]) { FEEDS[k] = fn; TTL[k] = (EXTRA.TTL || {})[k] || 30; } }
+}
 
 const memo = new Map();
 async function feed(name, params) {

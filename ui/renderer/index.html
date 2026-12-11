@@ -5,7 +5,7 @@
 <!-- No remote origins: fonts and icons are bundled so the app renders
      identically offline and on a machine with no Ubuntu fonts installed. -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: edgeline-plugin:; frame-src 'self' file:;">
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: edgeline-plugin:; media-src 'self' blob: edgeline-plugin:; frame-src 'self' file:;">
 <title>Xenon-Edge</title>
 <link rel="stylesheet" href="../node_modules/@fortawesome/fontawesome-free/css/all.min.css">
 <link rel="stylesheet" href="styles.css">
@@ -102,6 +102,7 @@
 <script src="widgets-ai.js"></script>
 <script src="widgets-dev.js"></script>
 <script src="backgrounds.js"></script>
+<script src="media-library.js"></script>
 <script src="stage.js"></script>
 <script src="skin-file.js"></script>
 <script src="profile-presets.js"></script>

@@ -58,6 +58,10 @@ contextBridge.exposeInMainWorld('edgeline', {
   // Interface-wide settings (Settings page); every window gets changes.
   appPrefsGet: () => ipcRenderer.invoke('app-prefs-get'),
   defaultApps: () => ipcRenderer.invoke('default-apps'),
+  mediaList: () => ipcRenderer.invoke('media-list'),
+  mediaAdd: (opts) => ipcRenderer.invoke('media-add', opts || {}),
+  mediaRemove: (name) => ipcRenderer.invoke('media-remove', name),
+  mediaOpenFolder: () => ipcRenderer.invoke('media-open-folder'),
   appPrefsSet: (patch) => ipcRenderer.invoke('app-prefs-set', patch),
   onAppPrefs: (cb) => ipcRenderer.on('app-prefs', (_e, v) => cb(v)),
   settingsExport: () => ipcRenderer.invoke('settings-export'),

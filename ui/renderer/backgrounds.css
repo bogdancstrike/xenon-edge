@@ -178,3 +178,19 @@ body.reduce-motion .pbg-thumb, body.reduce-motion .pbg-thumb *, body.reduce-moti
 .pbg-sand { background: linear-gradient(160deg, #f5eee2, #e9dfcd); }
 .pbg-skyfade { background: linear-gradient(180deg, #d6e8ff, #f6f9fd); }
 .pbg-blush { background: radial-gradient(55% 90% at 15% 20%, rgba(251, 182, 206, .6), transparent 70%), radial-gradient(55% 90% at 85% 80%, rgba(253, 215, 170, .55), transparent 70%), #fdf6f8; }
+
+/* ---- your own wallpaper (media library): photo, GIF, video or slideshow */
+.pwall { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; border-radius: inherit; background: #000; contain: strict; }
+.pwall-media { position: absolute; inset: calc(var(--pwall-blur, 0px) * -2); width: calc(100% + var(--pwall-blur, 0px) * 4); height: calc(100% + var(--pwall-blur, 0px) * 4);
+  display: block; opacity: 0; transition: opacity 1.4s ease; filter: blur(var(--pwall-blur, 0px)); }
+.pwall-media.on { opacity: 1; }
+.pwall::after { content: ''; position: absolute; inset: 0; z-index: 2;
+  background: linear-gradient(180deg, rgba(0, 0, 0, calc(var(--pwall-dim, .2) * .8)), rgba(0, 0, 0, var(--pwall-dim, .2))); }
+.pwall.drift .pwall-media.on { animation: pwall-drift 60s ease-in-out infinite alternate; }
+.pwall.paused .pwall-media { animation-play-state: paused; }
+@keyframes pwall-drift { from { transform: scale(1.04) translate(-1%, 0); } to { transform: scale(1.12) translate(1.5%, -1.5%); } }
+/* A drawn background over a wallpaper becomes a light overlay on the photo. */
+.has-wall > .pbg { background: transparent; mix-blend-mode: screen; opacity: .8; }
+.has-wall > .pbg::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .pwall.drift .pwall-media.on { animation: none; } }
+body.reduce-motion .pwall.drift .pwall-media.on { animation: none; }

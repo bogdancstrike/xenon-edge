@@ -215,6 +215,7 @@
     board.classList.toggle('canvas', W.isCanvas(page));
     board.classList.toggle('portrait', !!(page && page._portrait));
     W.applyLook(board, page);
+    if (W.mountWallpaper) W.mountWallpaper(board, page);
     if (W.mountBackground) W.mountBackground(board, page);
     board.style.gridTemplateColumns = `repeat(${grid.cols}, minmax(0, 1fr))`;
     board.style.gridTemplateRows = `repeat(${grid.rows}, minmax(0, 1fr))`;
