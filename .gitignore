@@ -1,5 +1,5 @@
 # Build output
-build/
+**/build/*
 build-*/
 *.o
 *.a
@@ -39,6 +39,7 @@ dist/
 build-appimage/
 
 # local package output
-/build/
+# the installable package is committed (owner request)
+!/build/*.deb
 .env
 __pycache__/

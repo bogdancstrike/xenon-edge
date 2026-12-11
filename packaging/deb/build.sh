@@ -95,7 +95,7 @@ Depends: libc6, libstdc++6,
  libqt6dbus6 | libqt6dbus6t64, libdbus-1-3, libhidapi-hidraw0,
  libx11-6, libxi6, ddcutil, libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6,
  xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0, libgbm1,
- libasound2t64 | libasound2, udev, libudev1
+ libasound2t64 | libasound2, udev, libudev1, libevdev2
 Recommends: x11-xserver-utils, colord
 Installed-Size: $SIZE
 Maintainer: Bogdan D <bogdan.cstrike@yahoo.com>
