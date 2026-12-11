@@ -120,6 +120,7 @@
       svg.classList.add(`g-${ch.gait || 'trot'}`); if (ch.hair) svg.classList.add(`hair-${ch.hair}`); if (ch.human) svg.classList.add('human');
       const pal = P.paletteFor(id, disguise ? {} : cfg);
       for (const k of ['c1', 'c2', 'c3']) svg.style.setProperty(`--${k}`, pal[k]);
+      svg.style.setProperty('--iris', ch.iris || '');
       b.size = clamp(Number(cfg.size) || 110, 50, 260);
       wrap.style.width = wrap.style.height = `${b.size}px`;
       stage.style.setProperty('--pet-font', `${clamp(Number(cfg.bubbleSize) || 15, 11, 26)}px`);
@@ -188,8 +189,9 @@
       if (!cfg.effects && !opts2.always) return;
       const top = petTop();
       for (let i = 0; i < n; i++) {
-        const p = el('div', `pfx pfx-${kind}`);
-        p.textContent = { z: 'z', heart: '♥', bigheart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', hic: 'hic!', tooth: '🦷', brush: '🪥', coffee: '☕', duck: '🦆', phone: '📱', bug: '🐞', check: '✅', cam: '📸' }[kind] || '';
+        const emo = kind.startsWith('e:') ? kind.slice(2) : '';
+        const p = el('div', `pfx pfx-${emo ? 'emoji' : kind}`);
+        p.textContent = { z: 'z', heart: '♥', bigheart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', hic: 'hic!', emoji: '', tooth: '🦷', brush: '🪥', coffee: '☕', duck: '🦆', phone: '📱', bug: '🐞', check: '✅', cam: '📸' }[kind] || emo;
         const ox = opts2.x != null ? opts2.x : b.x + rand(-b.size * 0.25, b.size * 0.25) + (kind === 'z' ? b.size * 0.22 * b.facing : 0);
         const oy = opts2.y != null ? opts2.y : top + b.size * (kind === 'sweat' ? 0.3 : kind === 'crumb' ? 0.55 : 0.12) + rand(-6, 6);
         p.style.left = `${ox}px`; p.style.top = `${oy}px`;
@@ -351,6 +353,16 @@
       const id = realId();
       const kind = P.CHARACTERS[id].special;
       if (chance(60)) say('special', { force: true });
+      // Scripted specials (the people): a list of acts and timed effects and lines.
+      const sc = P.SCRIPTED && P.SCRIPTED[kind];
+      if (sc) {
+        for (const st of sc.fx || []) later(st[0], () => puff(st[1], st[2] || 1, { x: b.x + b.facing * b.size * (st[3] || 0), y: petTop() + b.size * (st[4] != null ? st[4] : 0.3), gap: st[5] || 90, dx: st[6] ? b.facing * b.size * st[6] : undefined, always: true }));
+        for (const [t, text] of sc.lines || []) later(t, () => { bubble.textContent = Array.isArray(text) ? pick(text) : text; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 1700; });
+        if (sc.face) setFace(sc.face, sc.acts.reduce((n, a) => n + a[1], 0));
+        if (sc.jump) later(sc.jump[0], () => { jump(b.facing * b.size * sc.jump[1], -b.size * sc.jump[2]); start('fall', 0); });
+        const chain = (i) => (i >= sc.acts.length ? start('happy', 800) : start(sc.acts[i][0], sc.acts[i][1], () => chain(i + 1)));
+        return chain(0);
+      }
       if (kind === 'pounce') {
         return start('sit', 500, () => { jump(b.facing * b.size * 3.2, -b.size * 4.6); puff('spark', 3); start('fall', 0); });
       }

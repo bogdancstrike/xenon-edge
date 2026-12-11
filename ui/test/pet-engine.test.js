@@ -65,6 +65,7 @@ global.clearTimeout = () => {};
 
 require(path.join(__dirname, '..', 'renderer', 'pet-wardrobe.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-characters.js'));
+require(path.join(__dirname, '..', 'renderer', 'pet-people.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-combos.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-engine.js'));
 const P = global.EdgePet;
@@ -97,13 +98,13 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
 
 // ------------------------------------------------------------ the cast
-test('twenty-four characters, each with five palettes, a personality, a special, a gait and signature moves', () => {
-  assert.strictEqual(P.ORDER.length, 24);
-  assert.strictEqual(new Set(P.ORDER).size, 24);
+test('thirty-four characters, each with five palettes, a personality, a special, a gait and signature moves', () => {
+  assert.strictEqual(P.ORDER.length, 34);
+  assert.strictEqual(new Set(P.ORDER).size, 34);
   const g = P.ORDER.map((id) => P.CHARACTERS[id].gender);
-  assert.strictEqual(g.filter((x) => x === 'f').length, 14);
-  assert.strictEqual(g.filter((x) => x === 'm').length, 10);
-  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 24, 'every pet has its own special');
+  assert.strictEqual(g.filter((x) => x === 'f').length, 20);
+  assert.strictEqual(g.filter((x) => x === 'm').length, 14);
+  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 34, 'every pet has its own special');
   for (const id of P.ORDER) {
     assert.ok(P.GAITS.includes(P.CHARACTERS[id].gait), `${id} has a gait`);
     assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.length <= 10 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);

@@ -46,6 +46,8 @@
   const cheeks = (lx, rx, y, r = 4.2) => `
     <g class="pet-cheeks"><ellipse cx="${lx}" cy="${y}" rx="${r}" ry="${r * 0.62}" /><ellipse cx="${rx}" cy="${y}" rx="${r}" ry="${r * 0.62}" /></g>`;
 
+  P.PARTS = { eyes: (...a) => eyes(...a), brows: (...a) => brows(...a), cheeks: (...a) => cheeks(...a), get MOUTHS() { return MOUTHS; } };
+
   P.CHARACTERS = {
     mochi: {
       name: 'Mochi', kind: 'Cat', gender: 'f', voice: 'meow', accessory: 'bow', special: 'pounce', blurb: 'A round tabby who loves naps, head pats and chasing balls.',

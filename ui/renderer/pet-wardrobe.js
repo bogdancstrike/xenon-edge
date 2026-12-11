@@ -185,6 +185,8 @@
       <path d="M62 75 L58 96" stroke="#C9CDD6" stroke-width="1" /><path d="M49 84 h5 M66 84 h5" stroke="#C9CDD6" stroke-width=".8" />`,
     puffer: (c) => `<path d="M46 97 C 45 84, 47 74, 60 72 C 73 74, 75 84, 74 97 Z" fill="${c}" /><g stroke="#000" stroke-opacity=".2" stroke-width="1.2" fill="none"><path d="M46.5 80 Q60 83 73.5 80 M46 87 Q60 90 74 87 M46 93.5 Q60 96.5 74 93.5" /></g>
       <path d="M60 74 V97" stroke="#000" stroke-opacity=".3" stroke-width=".9" /><path d="M54 72.6 Q60 70 66 72.6 L66 76 Q60 74 54 76 Z" fill="${c}" />`,
+    chef: (c) => `<path d="M47 96 C 46 84, 48 75, 60 73 C 72 75, 74 84, 73 96 Z" fill="${c}" /><path d="M55 73.4 L60 79 L65 73.4" stroke="#DDD" stroke-width="1" fill="none" />
+      <g fill="#C9C9C1"><circle cx="56" cy="82" r="1" /><circle cx="64" cy="82" r="1" /><circle cx="56" cy="88" r="1" /><circle cx="64" cy="88" r="1" /></g><path d="M50 92 h20" stroke="#C0392B" stroke-width="1.6" />`,
     shirt: (c, x) => `<path d="M47 96 C 46 84, 48 75, 60 73 C 72 75, 74 84, 73 96 Z" fill="${c}" /><path d="M55 73.4 L60 78 L65 73.4" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="1" fill="none" />
       ${x === 'palms' ? '<g fill="#2E7D4F" opacity=".8"><path d="M51 82 q3 -3 6 0 q-3 -1 -6 0 Z M64 88 q3 -3 6 0 q-3 -1 -6 0 Z M54 91 q3 -3 6 0 q-3 -1 -6 0 Z" /></g><g fill="#FFD23F"><circle cx="67" cy="80" r="1.2" /><circle cx="50" cy="90" r="1.1" /></g>' : ''}
       <path d="M60 78 V96" stroke="#000" stroke-opacity=".2" stroke-width=".8" />`,
