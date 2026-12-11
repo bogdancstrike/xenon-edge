@@ -65,6 +65,11 @@ contextBridge.exposeInMainWorld('edgeline', {
   pluginDisable: (id) => ipcRenderer.invoke('plugin-disable', id),
   pluginLogs: (id) => ipcRenderer.invoke('plugin-logs', id),
   pluginOpenFolder: () => ipcRenderer.invoke('plugin-open-folder'),
+  providerState: (topic) => ipcRenderer.invoke('provider-state', topic),
+  onProviderTopic: (cb) => ipcRenderer.on('provider-topic', (_e, m) => cb(m)),
+  discordConfig: () => ipcRenderer.invoke('discord-config'),
+  discordSetup: (cfg) => ipcRenderer.invoke('discord-setup', cfg),
+  discordAct: (action, params) => ipcRenderer.invoke('discord-act', action, params),
   pluginRpc: (id, tile, op, args) => ipcRenderer.invoke('plugin-rpc', id, tile, op, args),
   onPluginsChanged: (cb) => ipcRenderer.on('plugins-changed', (_e, list) => cb(list)),
   // A dropped file's path on disk (File.path is gone in sandboxed renderers).

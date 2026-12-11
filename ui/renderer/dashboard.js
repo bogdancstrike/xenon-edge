@@ -202,6 +202,10 @@ async function start() {
     ddc = await api.call('ddc.state').catch(() => null);
     PF.setList(await api.pluginsList().catch(() => []));
     PF.push({ sensors, pages: pagesDoc, ddc });
+    if (!PREVIEW) {
+      const dc = await api.providerState('discord').catch(() => null);
+      if (dc) PF.push({ providers: { discord: dc } });
+    }
     await refreshProfiles();
     lastNeeds = '';
   } catch { /* the status handler will retry on reconnect */ }
@@ -225,6 +229,7 @@ if (PREVIEW) {
       if (m.icons) previewIcons = { ...previewIcons, ...m.icons };
       if (m.plugins) PF.setList(m.plugins);
       PF.push({ sensors, pages: pagesDoc, ddc });
+      if (m.providers) PF.push({ providers: m.providers });
       render();
     } else if (m.type === 'plugin-reply') {
       const done = rpcWaits.get(m.rid);
@@ -249,6 +254,7 @@ if (PREVIEW) {
     }
   });
   api.onPluginsChanged((list) => { PF.setList(list); render(); });
+  api.onProviderTopic((m) => { if (m && m.topic) PF.push({ providers: { [m.topic]: m.data } }); });
   api.onStatus((st) => {
     offline.classList.toggle('show', !st.connected);
     if (st.connected) start();

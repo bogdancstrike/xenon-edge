@@ -6,13 +6,12 @@ work stands.
 
 ## Where things stand
 
-- **Now:** plugin host batch: build the .deb, install, verify the installed app, commit.
-- **Last done:** Launcher plugin (2e2197f); before it the dashboard batch: 43 widgets, layout
-  editor (grid + canvas), page strip with deploy, template gallery, Home page (a258c9b, 59dc6f5).
+- **Now:** Discord plugin batch: build the .deb, install, verify the installed app, commit.
+- **Last done:** plugin host + iCUE compatibility (fffa7aa); Launcher plugin (2e2197f); dashboard
+  batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** a real Alt+` keypress test needs an unlocked session. Real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** Discord plugin (Sidekick / My Discord Widget look, high priority); rich
-  Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+- **Next, in order:** rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
   Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
@@ -37,6 +36,7 @@ work stands.
 | Launcher plugin: apps, scripts, multi-launch, web + saved sites, very customisable | done | `ui/launcher.js` (main) + `widgets-launcher.js` (panel) + `page-dashboard-launcher.js` (editor). Kinds: app, website (default or chosen browser), script (+args, terminal), command, multi-launch (ordered, delay), folder (opens in place), EdgeLine action. Real app icons (icon theme lookup), site favicons from the site itself (cached 30 d), symbol/emoji/picture icons, per-button colour; tile layout grid/row/list/dock, 5 button styles, icon shape/size, labels. Bookmark import from Chrome-family + Firefox (snap/flatpak too). Safety: scripts/commands run only once approved on this machine (picking/typing in the editor approves; imported ones show Approve), second tap for scripts/commands/multi-launch. Tests: `ui/test/launcher.test.js`; end to end on the panel window (folder nav, two-tap command ran) |
 | ~100 widgets (goal raised from 30-40) | pending | 43 now; next batch after plugin import / Discord / Settings |
 | Easy plugin import + "how to write a plugin" in Documentation | done | Plugins page (sidebar): drop or choose a file/folder (.edgeplugin, iCUE .icuewidget, .zip, folder), review sheet with each permission as a checkbox, on/off, revoke, log, remove. Docs: "Plugins and iCUE widgets" + "Writing a plugin". SDK: `edgeline-plugin new/dev/validate/pack/install/list`, hot reload ~0.3 s |
+| Discord plugin (M5.8), Sidekick / My Discord Widget level | done | provider `ui/providers/discord.js` (local RPC over the snap/deb/Flatpak socket, OAuth with the owner's app, secret + token in the keyring, reconnect, voice lock); plugin `ui/bundled-plugins/dev.edgeline.discord`: S bar / M tabs / L / XL (rail, channels with who is in each voice channel, call stage with speaking rings + timer + ping, chat pane), per-person volume and local mute, voice settings (devices, volumes, noise suppression), favourites, notification pop-ups, 8 themes incl. animated, compact/standard, call-first/chat-first, sample data. Setup card on the Plugins page; docs section. Verified live: authorised (all scopes incl. messages.read), 12 servers, reading #general, mute round trip 75 ms. Tests: `ui/test/discord-provider.test.js` (fake client: speaking < 300 ms, restart < 10 s, lock). Joining a real voice channel left for the owner |
 | Plugin host (M4 phase 1) | done | `ui/plugin-host/` (zip, manifest v1, registry), `ui/plugin-kit/` (bridge `window.edgeline`, iCUE shim, kit CSS), `renderer/plugin-frames.js`. Sandboxed out-of-process iframes, per-plugin CSP, grants checked in stage and main, secrets via safeStorage, storage with quotas, busy-plugin banner. Hostile fixture: 15/15 escapes blocked on the panel |
 | iCUE widget compatibility (M4b) | done (most) | owner's System Stats and Media and Audio import and render; settings, groups, tr(), localStorage, Sensors/Media providers, unavailable providers report fallback. Their Windows companion (localhost:47850) is not on Linux, so System Stats shows its own "waiting for companion": port the data side next (M5) |
 | Remake the predefined pages and add more (after all plugins/widgets are in) | pending | include canvas templates |

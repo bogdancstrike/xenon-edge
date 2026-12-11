@@ -275,8 +275,17 @@ function edSyncPreview(force) {
   if (!force && !fresh) return;
   ed.sentSensors = state.sensors;
   edPost({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: fresh,
-    ddc: state.ddcRaw || null, profiles: ed.profiles || null, plugins: EW.pluginFrames.list });
+    ddc: state.ddcRaw || null, profiles: ed.profiles || null, plugins: EW.pluginFrames.list, providers: edProviders });
 }
+
+// Provider topics (Discord) for plugin tiles in the previews.
+const edProviders = {};
+api.onProviderTopic((m) => {
+  if (!m || !m.topic) return;
+  edProviders[m.topic] = m.data;
+  edPost({ type: 'state', providers: { [m.topic]: m.data } });
+});
+api.providerState('discord').then((d) => { if (d) edProviders.discord = d; }).catch(() => {});
 
 window.addEventListener('message', (e) => {
   const m = e.data || {};

@@ -15,6 +15,7 @@
     W.CATEGORIES.push({ id: 'plugins', label: 'Plugins', icon: 'fa-solid fa-puzzle-piece' });
   }
   PF.list = [];
+  PF.providerTopics = ['discord'];
   PF.records = new Set();
   // Set by the page that hosts the stage: (id, tile, op, args) => Promise.
   PF.hostRpc = null;
@@ -45,7 +46,7 @@
         return { active: d.active || '', pages: (d.pages || []).map((p) => ({ id: p.id, name: p.name })) };
       }
       case 'display': return (data.ddc && data.ddc.values) || {};
-      default: return undefined;
+      default: return (data.providers || {})[topic];
     }
   }
 
@@ -109,9 +110,20 @@
 
   // New sensor readings (and the rest of the stage's data).
   PF.push = function push(next) {
+    if (next.providers) next = { ...next, providers: { ...(data.providers || {}), ...next.providers } };
     data = { ...data, ...next };
+    // Only the topics this update touches are re-sent.
+    const touched = new Set();
+    if (next.sensors) ['sensors', 'media', 'notifications', 'processes'].forEach((t) => touched.add(t));
+    if (next.pages) touched.add('pages');
+    if (next.ddc) touched.add('display');
+    if (next.providers) Object.keys(next.providers).forEach((t) => touched.add(t));
     for (const rec of PF.records) {
-      for (const topic of rec.subs) send(rec, { t: 'topic', topic, data: topicData(topic) });
+      for (const topic of rec.subs) {
+        if (!touched.has(topic)) continue;
+        const d = topicData(topic);
+        if (d !== undefined) send(rec, { t: 'topic', topic, data: d });
+      }
     }
   };
 
@@ -190,6 +202,15 @@
       case 'call': {
         const action = String(m.action || '');
         const run = ACTIONS[action];
+        const ns = action.split('.')[0];
+        // Actions of a provider (Discord, ...) are answered by the main process,
+        // which checks the grant again.
+        if (!run && PF.providerTopics.includes(ns)
+          && (granted(manifest, `action:${ns}.control`) || granted(manifest, `topic:${ns}`))) {
+          rpc(rec, 'provider', { action, params: m.params || {} })
+            .then((v) => reply(m.id, true, v === undefined ? true : v), (e) => reply(m.id, false, null, e.message));
+          return;
+        }
         if (!run || !granted(manifest, `action:${action}`)) {
           rpc(rec, 'violation', { msg: `action "${action}" refused (not allowed)` }).catch(() => {});
           reply(m.id, false, null, `not allowed to run ${action}`);

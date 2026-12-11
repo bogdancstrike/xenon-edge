@@ -869,10 +869,34 @@ ipcMain.handle('bookmarks-read', (_e, id) => {
 
 // ---- Plugins: install, permissions, serving, and requests from tiles
 const { createRegistry } = require('./plugin-host/registry');
+const { DiscordProvider } = require('./providers/discord');
 let plugins = null;
+
+// ---- Discord: local RPC to the Discord app, shared by every Discord tile
+let discord = null;
+let discordState = null;
+function discordProvider() {
+  if (!discord) {
+    discord = new DiscordProvider({
+      dataDir: path.join(app.getPath('userData'), 'discord'),
+      safeStorage,
+      log: (m) => console.log(`[discord] ${m}`),
+    });
+    discord.on('state', (st) => { discordState = st; notify('provider-topic', { topic: 'discord', data: st }); });
+    discordState = discord.snapshot();
+  }
+  return discord;
+}
+const DISCORD_READS = ['discord.state', 'discord.guilds', 'discord.channels', 'discord.voiceChannels'];
+function startDiscordIfConfigured() {
+  const d = discordProvider();
+  if (d.config().clientId) d.start();
+}
+
 function pluginRegistry() {
   if (!plugins) {
     plugins = createRegistry({
+      providers: { discord: { reads: DISCORD_READS, act: (a, p) => { discordProvider().start(); return discordProvider().act(a, p); } } },
       userData: app.getPath('userData'),
       kitDir: path.join(__dirname, 'plugin-kit'),
       bundledDir: path.join(__dirname, 'bundled-plugins'),
@@ -928,6 +952,26 @@ ipcMain.handle('plugin-disable', (_e, id) => { try { pluginRegistry().setEnabled
 ipcMain.handle('plugin-logs', (_e, id) => pluginRegistry().logs(String(id || '')));
 ipcMain.handle('plugin-open-folder', (e) => { if (fromControl(e)) shell.openPath(pluginRegistry().userDir); });
 // Requests from plugin tiles, relayed by the panel (or the editor's preview).
+ipcMain.handle('provider-state', (_e, topic) => (String(topic) === 'discord' ? (discordState || discordProvider().snapshot()) : null));
+ipcMain.handle('discord-config', (e) => (fromControl(e) ? discordProvider().publicConfig() : null));
+ipcMain.handle('discord-setup', (e, cfg) => {
+  if (!fromControl(e)) return { ok: false, error: 'only the EdgeLine window can change Discord settings' };
+  try {
+    const value = discordProvider().setConfig(cfg || {});
+    if (value.clientId) discordProvider().start();
+    return { ok: true, value };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+// The control window drives setup (Connect, Disconnect) without being a plugin.
+ipcMain.handle('discord-act', async (e, action, params) => {
+  if (!fromControl(e)) return { ok: false, error: 'not allowed' };
+  try {
+    const d = discordProvider();
+    if (action === 'discord.logout') return { ok: true, value: d.logout() };
+    d.start();
+    return { ok: true, value: await d.act(String(action || ''), params || {}) };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
 ipcMain.handle('plugin-rpc', async (_e, id, tile, op, args) => {
   try { return { ok: true, value: await pluginRegistry().rpc(String(id || ''), String(tile || ''), String(op || ''), args || {}) }; }
   catch (err) { return { ok: false, error: err.message }; }
@@ -1078,11 +1122,20 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
-    protocol.handle('edgeline-plugin', (req) => {
+    protocol.handle('edgeline-plugin', async (req) => {
+      // Discord avatars and server icons, fetched once and cached on disk, so
+      // plugin pages need no network.
+      const dm = /^edgeline-plugin:\/\/kit\/discord\/(avatars|icons|embed)\/(\d+)\/([a-zA-Z0-9_]+)$/.exec(req.url.split('?')[0]);
+      if (dm) {
+        const buf = await discordProvider().image(dm[1], dm[2], dm[3]);
+        return buf ? new Response(buf, { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' } })
+          : new Response('not found', { status: 404 });
+      }
       const r = pluginRegistry().serve(req.url);
       return new Response(r.body, { status: r.status, headers: r.headers });
     });
     connect();
+    startDiscordIfConfigured();
     // Nothing is listening on a fresh machine, so bring the agent up rather
     // than showing a window that can do nothing.
     if (!fs.existsSync(SOCKET)) startAgent();

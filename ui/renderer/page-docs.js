@@ -145,6 +145,32 @@ const DOCS = [
     ],
   },
   {
+    id: 'discord', icon: 'fa-brands fa-discord', title: 'Discord on the panel',
+    blocks: [
+      ['p', 'The Discord Command Center plugin puts your call, servers and channels on the panel. It talks to the Discord desktop app on this computer (deb, snap or Flatpak) through Discord\'s local RPC, so Discord has to be running.'],
+      ['h', 'Setting it up (once)'],
+      ['ol', [
+        'In the Discord Developer Portal create an application (or use yours) and copy its Application ID.',
+        'Under OAuth2 › Redirects add http://localhost:47850/api/discord/callback, then press Reset Secret and copy the Client Secret.',
+        'In EdgeLine open Plugins › Discord Command Center › Set up, paste both and press Save. The secret goes into your keyring.',
+        'Press Connect Discord (here or on the tile) and approve the prompt that opens inside Discord. The login is kept, encrypted, and refreshed on its own.',
+      ]],
+      ['p', 'Discord only allows this for the application\'s owner and the accounts listed under App Testers in the portal.'],
+      ['h', 'Using it'],
+      ['dl', [
+        ['Call', 'Everyone in your voice channel, with a green ring while they talk, mute and deafen badges, camera and stream markers, and a call timer. Tap someone to set their volume (0 to 200%) or mute them only for you.'],
+        ['Buttons', 'Mute, Deafen, Voice settings (microphone and output device, volumes, noise suppression) and Leave. Leave asks for a second tap unless you turn that off.'],
+        ['Servers and channels', 'Pick a server on the left rail. Voice channels show who is in them before you join; tap Join. Tap a text channel to read it on the panel (or open it in Discord, if you prefer). The star keeps a channel under Favourites.'],
+        ['Messages', 'The bell lists the mentions and DMs Discord notified you about since EdgeLine connected; new ones pop up on the tile. Tap one to open it in Discord.'],
+      ]],
+      ['h', 'Making it yours'],
+      ['p', 'In the Dashboard inspector: Standard or Compact style, call-first or chat-first, which panes to show, people as cards, avatars or a list, themes (panel skin, Midnight, Graphite, Blurple, Aurora and Nebula animated, Light, or your own gradient), accent and speaking colours, see-through panels, text size, avatar shape, timer, ping, pop-up time, and hiding message text. Sample data shows a pretend call, to try looks without being in one.'],
+      ['p', 'The tile adapts to its size: a one-line bar at small sizes (who is in the call, mute, deafen, leave), tabs for Call, Channels and Chat at medium, and side-by-side panes at large and full width.'],
+      ['h', 'What Discord does not allow'],
+      ['p', 'Discord\'s local RPC cannot send messages, turn on the camera, share the screen, play soundboard sounds or list your friends, so the plugin does not pretend to. The unread count only covers notifications since EdgeLine connected. If another app controls Discord\'s voice settings, the buttons say so instead of failing quietly.'],
+    ],
+  },
+  {
     id: 'plugins', icon: 'fa-solid fa-puzzle-piece', title: 'Plugins and iCUE widgets',
     blocks: [
       ['p', 'Plugins add widgets to the panel. Each one runs in its own sandbox: it cannot reach the network, your files or other plugins except through what you allow, and a plugin that hangs cannot freeze the panel.'],

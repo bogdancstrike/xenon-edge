@@ -22,6 +22,7 @@ const TOPICS = {
   processes: 'See the busiest processes',
   pages: 'See the panel pages',
   display: 'Read the panel picture settings',
+  discord: 'See your Discord call, servers and notifications (from the Discord app on this computer)',
 };
 const ACTIONS = {
   'media.control': 'Control playback (play, pause, next, previous)',
@@ -30,6 +31,7 @@ const ACTIONS = {
   'notifications.clear': 'Clear desktop notifications',
   'profiles.apply': 'Apply a saved profile',
   'mode.toggle': 'Switch between Desktop and Dashboard mode',
+  'discord.control': 'Control Discord: mute, deafen, volumes, join and leave voice, open channels',
 };
 // Permission types that exist in the spec but have no implementation yet are
 // reported as unavailable rather than silently granted.

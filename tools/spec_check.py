@@ -155,7 +155,7 @@ def main() -> int:
             err(f"{cid}: missing tasks.md")
         else:
             tt = tasks.read_text()
-            if not re.search(r"^- \[ \] ", tt, re.M):
+            if not re.search(r"^- \[[ x~]\] ", tt, re.M):
                 err(f"{cid}/tasks.md: no checklist items")
             for ac in AC_RE.findall(tt):
                 ac_in_tasks.setdefault(ac, set()).add(cid)

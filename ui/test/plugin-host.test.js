@@ -78,6 +78,7 @@ const reg = createRegistry({
   userData: path.join(tmp, 'user'), kitDir: path.join(__dirname, '..', 'plugin-kit'),
   bundledDir: path.join(__dirname, '..', 'bundled-plugins'), safeStorage,
   onChange: () => changes.push(1), confirmOpen: async () => false, openExternal: async () => {},
+  providers: { discord: { reads: ['discord.state'], act: async (a) => `ran ${a}` } },
 });
 
 ok('bundled example is listed with its grants', () => {
@@ -142,6 +143,11 @@ ok('serving: CSP, injection, translation, traversal', () => {
   await assert.rejects(reg.rpc(id, 't1', 'storage', { op: 'set', key: 'big', value: 'x'.repeat(1100000) }), /storage is full/);
   // the boot data carries the tile's storage
   assert.match(reg.serve(`edgeline-plugin://${id}/index.html?tile=t1`).body.toString(), /"storage":\{"a":\{"x":1\}\}/);
+  // provider actions need the provider's grants
+  await assert.rejects(reg.rpc(id, 't1', 'provider', { action: 'discord.mute' }), /not allowed/);
+  await assert.rejects(reg.rpc(id, 't1', 'provider', { action: 'discord.state' }), /not allowed/);
+  await assert.rejects(reg.rpc(id, 't1', 'provider', { action: 'constructor.x' }), /unknown action/);
+  assert.strictEqual(await reg.rpc('dev.edgeline.discord', 't1', 'provider', { action: 'discord.mute' }), 'ran discord.mute', 'bundled Discord plugin has its grants');
   await assert.rejects(reg.rpc(id, 't1', 'fetch', { url: 'https://example.com/' }), /not allowed/);
   await assert.rejects(reg.rpc(id, 't1', 'fetch', { url: 'file:///etc/passwd' }), /not allowed/);
   await assert.rejects(reg.rpc(id, 't1', 'secret', { op: 'set', name: 'token', value: 's3cret' }), /not allowed/);

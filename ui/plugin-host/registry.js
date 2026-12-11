@@ -104,7 +104,10 @@ function analyse(files, srcName = '') {
 }
 
 
-function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = () => {}, confirmOpen, openExternal }) {
+// providers: { <topic>: { act(action, params), reads: [actions that only read] } }.
+// A plugin calls "<topic>.<verb>"; reads need the topic grant, the rest the
+// "<topic>.control" action grant.
+function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = () => {}, confirmOpen, openExternal, providers = {} }) {
   const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
   const userDir = process.env.EDGELINE_PLUGINS_DIR || path.join(dataHome, 'edgeline', 'plugins');
   const stateFile = path.join(userData, 'plugins.json');
@@ -512,6 +515,15 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
     tile = String(tile || 'default').replace(/[^\w.-]/g, '').slice(0, 64) || 'default';
     switch (op) {
       case 'storage': return storageOp(id, tile, args.op, args.key, args.value);
+      case 'provider': {
+        const action = String(args.action || '');
+        const ns = action.split('.')[0];
+        const prov = Object.prototype.hasOwnProperty.call(providers, ns) ? providers[ns] : null;
+        if (!prov || !/^[a-z]+\.[a-zA-Z.]+$/.test(action)) throw new Error(`unknown action ${action}`);
+        const key = (prov.reads || []).includes(action) ? `topic:${ns}` : `action:${ns}.control`;
+        if (!granted(id, key)) { log(id, 'violation', `${action} refused (not allowed)`); throw new Error(`not allowed to run ${action}`); }
+        return prov.act(action, args.params || {});
+      }
       case 'fetch': return doFetch(id, String(args.url || ''), args.init || {});
       case 'secret': {
         const name = String(args.name || '');
