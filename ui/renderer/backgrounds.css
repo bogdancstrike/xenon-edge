@@ -107,3 +107,74 @@ html.bg-paused .pbg, html.bg-paused .pbg *, html.bg-paused .pbg *::before { anim
   .pbg-thumb, .pbg-thumb *, .pbg-thumb *::before { animation-play-state: paused !important; }
 }
 body.reduce-motion .pbg-thumb, body.reduce-motion .pbg-thumb *, body.reduce-motion .pbg-thumb *::before { animation-play-state: paused !important; }
+
+/* ---- more moving colour */
+.pbg-lagoon { background: #021417; --c1: rgba(45, 212, 191, .42); --c2: rgba(6, 182, 212, .4); --c3: rgba(16, 185, 129, .3); --c4: rgba(59, 130, 246, .25); }
+.pbg-lava { background: #120403; --c1: rgba(220, 38, 38, .5); --c2: rgba(234, 88, 12, .45); --c3: rgba(250, 204, 21, .2); --c4: rgba(153, 27, 27, .5); }
+.pbg-cosmic { background: #05030f; --c1: rgba(59, 130, 246, .38); --c2: rgba(236, 72, 153, .32); --c3: rgba(139, 92, 246, .4); --c4: rgba(6, 182, 212, .25); }
+.pbg-cyber { background: #07020f; --c1: rgba(236, 72, 153, .45); --c2: rgba(34, 211, 238, .4); --c3: rgba(168, 85, 247, .3); }
+.pbg-arctic { background: #06101a; --c1: rgba(186, 230, 253, .2); --c2: rgba(125, 211, 252, .28); --c3: rgba(224, 242, 254, .14); --c4: rgba(56, 189, 248, .2); }
+
+/* Gradient flow: three colours sliding sideways, seamless (the bands repeat at half width). */
+.pbg-flow { background: #06070d; }
+.pbg-flow > i:nth-child(1) { left: 0; top: 0; width: 300%; height: 100%; border-radius: 0; opacity: .5;
+  background: linear-gradient(90deg, #1e1b4b, #4c1d95, #0e7490, #1e1b4b, #4c1d95, #0e7490, #1e1b4b);
+  animation: pbg-flowx calc(60s / var(--pbg-speed, 1)) linear infinite; }
+@keyframes pbg-flowx { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Scanline: a faint glow travelling down the panel. */
+.pbg-scan { background: linear-gradient(180deg, #080b11, #05070b); }
+.pbg-scan > i:nth-child(1) { left: 0; width: 100%; height: 35%; top: -35%; border-radius: 0;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent, #3c8dff) 14%, transparent), transparent);
+  animation: pbg-scany calc(9s / var(--pbg-speed, 1)) linear infinite; }
+@keyframes pbg-scany { to { transform: translateY(400%); } }
+
+/* Breathe: the accent glowing slowly in and out from the middle. */
+.pbg-breathe { background: #06070b; }
+.pbg-breathe > i:nth-child(1) { width: 80%; height: 220%; left: 10%; top: -60%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent, #8b5cf6) 22%, transparent), transparent);
+  animation: pbg-breathe calc(8s / var(--pbg-speed, 1)) ease-in-out infinite alternate; }
+@keyframes pbg-breathe { from { opacity: .35; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
+
+/* ---- static: solid and gradient */
+.pbg-obsidian { background: radial-gradient(140% 120% at 50% 0%, #14161b, #08090b 70%); }
+.pbg-slate { background: linear-gradient(160deg, #161b24, #0b0e13); }
+.pbg-navy { background: linear-gradient(160deg, #0b1733, #050a18); }
+.pbg-plum { background: linear-gradient(160deg, #1e1028, #0c0612); }
+.pbg-wine { background: linear-gradient(160deg, #240c16, #0e0509); }
+.pbg-pine { background: linear-gradient(160deg, #0c1c15, #050d09); }
+.pbg-steel { background: linear-gradient(180deg, #1b2029, #0d1015); }
+.pbg-espresso { background: linear-gradient(160deg, #1f150e, #0c0805); }
+
+/* ---- static: mesh (soft colour pools) */
+.pbg-twilight { background: radial-gradient(55% 90% at 12% 15%, rgba(124, 58, 237, .42), transparent 70%), radial-gradient(55% 85% at 88% 85%, rgba(37, 99, 235, .38), transparent 70%), #07060f; }
+.pbg-deepsea { background: radial-gradient(60% 95% at 20% 85%, rgba(13, 148, 136, .4), transparent 70%), radial-gradient(50% 80% at 80% 15%, rgba(2, 132, 199, .38), transparent 70%), #020c12; }
+.pbg-dusk { background: radial-gradient(55% 90% at 15% 90%, rgba(234, 88, 12, .4), transparent 70%), radial-gradient(55% 85% at 85% 10%, rgba(190, 24, 93, .4), transparent 70%), #0f060a; }
+.pbg-royal { background: radial-gradient(60% 90% at 80% 20%, rgba(79, 70, 229, .45), transparent 70%), radial-gradient(45% 70% at 20% 80%, rgba(202, 138, 4, .22), transparent 70%), #06061a; }
+.pbg-mojito { background: radial-gradient(55% 90% at 85% 80%, rgba(22, 163, 74, .38), transparent 70%), radial-gradient(50% 80% at 15% 20%, rgba(20, 184, 166, .3), transparent 70%), #030d08; }
+.pbg-rosewood { background: radial-gradient(55% 90% at 20% 20%, rgba(225, 29, 72, .36), transparent 70%), radial-gradient(50% 80% at 85% 85%, rgba(136, 19, 55, .5), transparent 70%), #0f0408; }
+.pbg-spotlight { background: radial-gradient(45% 120% at 50% -10%, rgba(255, 255, 255, .1), transparent 70%), #08090c; }
+.pbg-vignette { background: radial-gradient(70% 110% at 50% 50%, #161922, #050608 85%); }
+
+/* ---- static: patterns */
+.pbg-grid { background:
+  linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 40px 40px,
+  linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 40px 40px,
+  radial-gradient(120% 140% at 50% 30%, #121826, #07090e); }
+.pbg-blueprint { background:
+  linear-gradient(rgba(160, 200, 255, .16) 1px, transparent 1px) 0 0 / 160px 160px,
+  linear-gradient(90deg, rgba(160, 200, 255, .16) 1px, transparent 1px) 0 0 / 160px 160px,
+  linear-gradient(rgba(160, 200, 255, .07) 1px, transparent 1px) 0 0 / 32px 32px,
+  linear-gradient(90deg, rgba(160, 200, 255, .07) 1px, transparent 1px) 0 0 / 32px 32px,
+  linear-gradient(160deg, #0d2a52, #081a35); }
+.pbg-dotgrid { background: radial-gradient(rgba(255, 255, 255, .11) 1px, transparent 1.6px) 0 0 / 22px 22px, radial-gradient(120% 140% at 50% 40%, #11151d, #07090d); }
+.pbg-pinstripe { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 14px), linear-gradient(180deg, #12151b, #0a0c10); }
+.pbg-diagonal { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .022) 0 12px, transparent 12px 24px), linear-gradient(160deg, #10131a, #090b0f); }
+.pbg-checks { background: conic-gradient(rgba(255, 255, 255, .03) 25%, transparent 0 50%, rgba(255, 255, 255, .03) 0 75%, transparent 0) 0 0 / 56px 56px, #0b0c10; }
+.pbg-ripples { background: repeating-radial-gradient(circle at 75% 130%, rgba(120, 160, 255, .07) 0 2px, transparent 2px 30px), radial-gradient(120% 140% at 70% 100%, #0e1426, #06080e); }
+
+/* ---- static: bright */
+.pbg-porcelain { background: linear-gradient(160deg, #f7f8fa, #eceef2); }
+.pbg-sand { background: linear-gradient(160deg, #f5eee2, #e9dfcd); }
+.pbg-skyfade { background: linear-gradient(180deg, #d6e8ff, #f6f9fd); }
+.pbg-blush { background: radial-gradient(55% 90% at 15% 20%, rgba(251, 182, 206, .6), transparent 70%), radial-gradient(55% 90% at 85% 80%, rgba(253, 215, 170, .55), transparent 70%), #fdf6f8; }

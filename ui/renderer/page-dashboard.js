@@ -856,55 +856,67 @@ function edPageSettings() {
       edLookFields(page));
   }
   if (ed.tab === 'background') return el('div', { class: 'ed-settings' }, edBackgroundField(page));
+
+  const canvas = EW.isCanvas(page);
+  const layoutSeg = el('div', { class: 'seg' },
+    el('button', { class: `seg-btn${canvas ? '' : ' on'}`, title: 'Tiles snap to cells with even gutters', onclick: () => edSetLayout('grid') },
+      icon('fa-solid fa-table-cells-large', 'margin-right:6px'), 'Grid'),
+    el('button', { class: `seg-btn${canvas ? ' on' : ''}`, title: 'Place and size tiles freely; tiles may overlap', onclick: () => edSetLayout('canvas') },
+      icon('fa-solid fa-object-group', 'margin-right:6px'), 'Canvas'));
+  const gridCtl = el('div', { class: 'ed-inline' },
+    el('select', { class: 'input', 'aria-label': 'Columns', onchange: (e) => setGrid('cols', Number(e.target.value)) },
+      ...range(4, 16).map((n) => el('option', { value: n, selected: n === page.grid.cols || null }, `${n} columns`))),
+    el('select', { class: 'input', 'aria-label': 'Rows', onchange: (e) => setGrid('rows', Number(e.target.value)) },
+      ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))));
+  const snapCtl = el('select', { class: 'input', 'aria-label': 'Snap', onchange: (e) => { edPrefs.snap = Number(e.target.value); edSavePrefs(); edBump(); render(); } },
+    ...[[1, '8 px'], [2, '16 px'], [4, '32 px'], [8, '64 px']].map(([v, l]) => el('option', { value: v, selected: edPrefs.snap === v || null }, l)));
   return el('div', { class: 'ed-settings' },
-    edOrientField(page),
-    el('label', { class: 'ed-field' }, el('span', {}, 'Name'),
-      el('input', {
-        class: 'input ed-name-input', value: page.name, maxlength: 32,
-        onchange: (e) => { const v = e.target.value.trim(); if (v) edMutPage((p) => { p.name = v; }); },
-      })),
-    turned ? el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
-      el('span', { class: 'ed-dim' }, `${EW.isCanvas(page) ? 'Canvas' : 'Grid'}, turned. The layout type and grid size are set in the Landscape view.`)) : null,
-    turned ? null : el('div', { class: 'ed-field' }, el('span', {}, 'Layout'),
-      el('div', { class: 'seg' },
-        el('button', { class: `seg-btn${EW.isCanvas(page) ? '' : ' on'}`, title: 'Tiles snap to cells with even gutters',
-          onclick: () => edSetLayout('grid') }, icon('fa-solid fa-table-cells-large', 'margin-right:6px'), 'Grid'),
-        el('button', { class: `seg-btn${EW.isCanvas(page) ? ' on' : ''}`, title: 'Place and size tiles freely; tiles may overlap',
-          onclick: () => edSetLayout('canvas') }, icon('fa-solid fa-object-group', 'margin-right:6px'), 'Canvas'))),
-    turned && !EW.isCanvas(page) ? null : EW.isCanvas(page)
-      ? el('div', { class: 'ed-field' }, el('span', {}, 'Snap'),
-          el('div', { class: 'ed-inline' },
-            el('select', { class: 'input', onchange: (e) => { edPrefs.snap = Number(e.target.value); edSavePrefs(); edBump(); render(); } },
-              ...[[1, '8 px'], [2, '16 px'], [4, '32 px'], [8, '64 px']].map(([v, l]) => el('option', { value: v, selected: edPrefs.snap === v || null }, l))),
-            el('label', { class: 'ed-check', title: 'Line tiles up with each other and the panel\'s edges and centre' },
-              el('input', { type: 'checkbox', checked: edPrefs.guides || null,
-                onchange: (e) => { edPrefs.guides = e.target.checked; edSavePrefs(); } }), 'Smart guides'),
-            el('span', { class: 'ed-dim' }, 'hold Alt to place freely')))
-      : el('div', { class: 'ed-field' }, el('span', {}, 'Grid'),
-      el('div', { class: 'ed-inline' },
-        el('select', { class: 'input', onchange: (e) => setGrid('cols', Number(e.target.value)) },
-          ...range(4, 16).map((n) => el('option', { value: n, selected: n === page.grid.cols || null }, `${n} columns`))),
-        el('select', { class: 'input', onchange: (e) => setGrid('rows', Number(e.target.value)) },
-          ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))))),
-    edInputLockField(page));
+    UI.Grid({ min: 380 },
+      UI.Card({ kicker: 'PAGE' },
+        UI.Row('Name', el('input', {
+          class: 'input ed-name-input', value: page.name, maxlength: 32, 'aria-label': 'Page name',
+          onchange: (e) => { const v = e.target.value.trim(); if (v) edMutPage((p) => { p.name = v; }); },
+        }), { note: 'Shown in the page menu, the strip above and on Home.' }),
+        edOrientField(page)),
+      UI.Card({ kicker: 'LAYOUT' },
+        turned
+          ? UI.Row('Layout', el('span', { class: 'ed-dim' }, canvas ? 'Canvas' : 'Grid'), { note: 'The layout type and grid size are set in the Landscape view.' })
+          : UI.Row('Type', layoutSeg, { note: canvas ? 'Free placement; tiles may overlap.' : 'Tiles snap to cells with even gutters.' }),
+        turned && !canvas ? null : canvas
+          ? [UI.Row('Snap', snapCtl, { note: 'Hold Alt while dragging to place freely.' }),
+            UI.Row('Smart guides', toggle(!!edPrefs.guides, () => { edPrefs.guides = !edPrefs.guides; edSavePrefs(); edRebuild('settings'); }, { label: 'Smart guides' }),
+              { note: 'Line tiles up with each other and the panel\'s edges and centre.' })]
+          : UI.Row('Grid', gridCtl, { note: `${page.grid.cols} × ${page.grid.rows} cells.` })),
+      UI.Card({ kicker: 'INPUT' }, edInputLockField(page))));
 }
 
 // Skin swatches, and the four colours for a custom skin (Look tab).
 function edSkinField(page, colors) {
-  return el('div', { class: 'ed-skinwrap' },
-    el('div', { class: 'ed-field' }, el('span', {}, 'Skin'),
-      el('div', { class: 'ed-skins' }, ...[...EW.SKINS].sort((a, b) => (a.id === 'custom') - (b.id === 'custom') || !!a.light - !!b.light).map((s) => el('button', {
-        class: `ed-skin${page.skin === s.id ? ' on' : ''}`, title: s.label, 'aria-label': `Skin: ${s.label}`, 'aria-pressed': page.skin === s.id ? 'true' : 'false',
-        style: `background:${s.bg};border-color:${page.skin === s.id ? s.accent : 'transparent'}`,
-        onclick: () => edMutPage((p) => { p.skin = s.id; if (s.id === 'custom' && !p.colors) p.colors = { bg: '#0B0D12', card: '#151922', text: '#E8EAED', accent: '#FF5B1E' }; }),
-      }, el('span', { style: `background:${s.card}` }), el('i', { style: `background:${s.accent}` }))))),
+  const groups = [
+    ['Dark', EW.SKINS.filter((s) => !s.light && s.id !== 'custom')],
+    ['Light', EW.SKINS.filter((s) => s.light && s.id !== 'custom')],
+    ['Your own', EW.SKINS.filter((s) => s.id === 'custom')],
+  ].filter(([, list]) => list.length);
+  const tile = (s) => {
+    const c = s.id === 'custom' ? { bg: colors.bg || '#0B0D12', card: colors.card || '#151922', accent: colors.accent || '#FF5B1E' } : s;
+    return el('button', {
+      class: `bg-opt skin-opt${page.skin === s.id ? ' on' : ''}`, title: s.label, 'aria-label': `Skin: ${s.label}`, 'aria-pressed': page.skin === s.id ? 'true' : 'false',
+      onclick: () => edMutPage((p) => { p.skin = s.id; if (s.id === 'custom' && !p.colors) p.colors = { bg: '#0B0D12', card: '#151922', text: '#E8EAED', accent: '#FF5B1E' }; }),
+    }, el('span', { class: 'skin-thumb', style: `background:${c.bg}` },
+      el('span', { style: `background:${c.card}` }, el('i', { style: `background:${c.accent}` })),
+      el('span', { style: `background:${c.card}` }),
+      el('span', { style: `background:${c.card}` })),
+    el('span', { class: 'bg-name' }, s.label));
+  };
+  return UI.Card({ kicker: 'SKIN', note: 'The colours of the page and every tile on it.' },
+    el('div', { class: 'bg-groups' }, ...groups.map(([name, list]) => el('div', { class: 'bg-group' },
+      el('div', { class: 'bg-gname' }, name), el('div', { class: 'bg-row' }, ...list.map(tile))))),
     page.skin === 'custom'
-      ? el('div', { class: 'ed-field' }, el('span', {}, 'Colours'),
-          el('div', { class: 'ed-colors' }, ...[['bg', 'Ground'], ['card', 'Cards'], ['text', 'Text'], ['accent', 'Accent']].map(([k, label]) =>
-            el('label', { class: 'ed-color' }, el('input', {
-              type: 'color', value: colors[k] || '#000000',
-              onchange: (e) => edMutPage((p) => { p.colors = { ...(p.colors || {}), [k]: e.target.value }; }),
-            }), label))))
+      ? UI.Row('Colours', el('div', { class: 'ed-colors' }, ...[['bg', 'Ground'], ['card', 'Cards'], ['text', 'Text'], ['accent', 'Accent']].map(([k, label]) =>
+          el('label', { class: 'ed-color' }, el('input', {
+            type: 'color', value: colors[k] || '#000000',
+            onchange: (e) => edMutPage((p) => { p.colors = { ...(p.colors || {}), [k]: e.target.value }; }),
+          }), label))), { note: 'Your own skin: pick each colour.' })
       : null);
 }
 
@@ -916,19 +928,19 @@ function edOrientField(page) {
   const own = !!(stored && stored.portrait);
   const hidden = ed.portrait && page.hidden ? page.hidden.length : 0;
   const pick = (v) => { ed.portrait = v; ed.orientManual = true; ed.sel = ''; edBump(); render(); };
-  return el('div', { class: 'ed-field' }, el('span', {}, 'View'),
-    el('div', { class: 'ed-inline' },
-      el('div', { class: 'seg' },
-        el('button', { class: `seg-btn${ed.portrait ? '' : ' on'}`, title: 'The Edge as it comes: wide', onclick: () => pick(false) },
-          icon('fa-solid fa-mobile-screen fa-rotate-90', 'margin-right:6px'), 'Landscape'),
-        el('button', { class: `seg-btn${ed.portrait ? ' on' : ''}`, title: 'The Edge turned upright (Settings › Displays › Orientation)', onclick: () => pick(true) },
-          icon('fa-solid fa-mobile-screen', 'margin-right:6px'), 'Portrait')),
-      ed.portrait ? el('span', { class: 'ed-dim' }, own ? 'Your own portrait layout' : 'Laid out automatically; move or resize a tile to make it yours') : null,
-      ed.portrait && own ? el('button', {
-        class: 'btn btn-small', title: 'Forget this page\'s portrait layout and lay it out automatically again',
-        onclick: () => edCommit((doc) => { const p = doc.pages.find((x) => x.id === stored.id); if (!p || !p.portrait) return false; delete p.portrait; }),
-      }, icon('fa-solid fa-rotate-left', 'margin-right:6px'), 'Automatic') : null,
-      hidden ? el('span', { class: 'ed-warn-chip' }, icon('fa-solid fa-eye-slash', 'margin-right:5px'), `${hidden} widget${hidden === 1 ? '' : 's'} did not fit`) : null));
+  const note = !ed.portrait ? 'How the page looks with the Edge turned upright.'
+    : own ? 'Your own portrait layout.' : 'Laid out automatically; move or resize a tile to make it yours.';
+  return UI.Row('View',
+    [el('div', { class: 'seg' },
+      el('button', { class: `seg-btn${ed.portrait ? '' : ' on'}`, title: 'The Edge as it comes: wide', onclick: () => pick(false) },
+        icon('fa-solid fa-mobile-screen fa-rotate-90', 'margin-right:6px'), 'Landscape'),
+      el('button', { class: `seg-btn${ed.portrait ? ' on' : ''}`, title: 'The Edge turned upright (Settings › Displays › Orientation)', onclick: () => pick(true) },
+        icon('fa-solid fa-mobile-screen', 'margin-right:6px'), 'Portrait')),
+    ed.portrait && own ? UI.Btn('Automatic', {
+      small: true, icon: 'fa-solid fa-rotate-left', title: 'Forget this page\'s portrait layout and lay it out automatically again',
+      onclick: () => edCommit((doc) => { const p = doc.pages.find((x) => x.id === stored.id); if (!p || !p.portrait) return false; delete p.portrait; }),
+    }) : null],
+    { note: hidden ? `${note} ${hidden} widget${hidden === 1 ? '' : 's'} did not fit.` : note });
 }
 
 // The page's animated background: a gallery (thumbnails move on hover), then
@@ -936,38 +948,46 @@ function edOrientField(page) {
 // tap makes them glass.
 function edBackgroundField(page) {
   const bg = EW.bgOf(page);
+  const def = bg ? EW.BACKGROUNDS.find((b) => b.id === bg.id) : null;
   const set = (patch) => edMutPage((p) => {
     if (patch === null) { delete p.bg; return; }
     p.bg = { ...(EW.bgOf(p) || { speed: 1, dim: 0 }), ...patch };
   });
   const opt = (id, name, thumb) => el('button', {
-    class: `bg-opt${(bg ? bg.id : '') === id ? ' on' : ''}`, title: name,
+    class: `bg-opt${(bg ? bg.id : '') === id ? ' on' : ''}`, title: name, 'aria-pressed': (bg ? bg.id : '') === id ? 'true' : 'false',
     onclick: () => (id ? set({ id }) : set(null)),
   }, thumb || el('span', { class: 'bg-none' }, icon('fa-solid fa-ban')), el('span', { class: 'bg-name' }, name));
-  const groups = EW.BG_GROUPS.map((g) => el('div', { class: 'bg-group' },
-    el('div', { class: 'bg-gname' }, g),
-    el('div', { class: 'bg-row' }, ...EW.BACKGROUNDS.filter((b) => b.group === g).map((b) => opt(b.id, b.name, EW.backgroundThumb(b.id))))));
   const look = EW.lookOf(page);
-  return el('div', { class: 'ed-field bg-field' }, el('span', {}, 'Background'),
-    el('div', { class: 'bg-wrap' },
-      el('div', { class: 'bg-groups' }, el('div', { class: 'bg-group' }, el('div', { class: 'bg-gname' }, 'None'), el('div', { class: 'bg-row' }, opt('', 'Skin colour'))), ...groups),
-      bg ? el('div', { class: 'ed-inline bg-tune' },
-        el('span', { class: 'ed-dim' }, 'Speed'),
-        el('div', { class: 'seg' }, ...EW.BG_SPEEDS.map(([v, label]) => el('button', { class: `seg-btn${bg.speed === v ? ' on' : ''}`, onclick: () => set({ speed: v }) }, label))),
-        el('span', { class: 'ed-dim', style: 'margin-left:10px' }, 'Dim'),
-        el('input', { type: 'range', min: 0, max: 60, step: 5, value: bg.dim, 'data-default': 0, style: 'width:120px', onchange: (e) => set({ dim: Number(e.target.value) }) }),
-        el('span', { class: 'ed-dim' }, `${bg.dim}%`),
-        // A switch, not a one-way button: off gives back the card style the
-        // page had before (Look › Cards shows and changes the same thing).
-        el('label', { class: 'ed-inline', style: 'margin-left:14px;gap:8px;cursor:pointer', title: 'Glass cards let the background show through; solid ones cover it' },
-          el('span', { class: 'ed-dim' }, 'Glass cards'),
-          toggle(look.card === 'glass', () => edMutPage((p) => {
-            const cur = EW.lookOf(p);
-            const l = { ...(p.look || {}) };
-            if (cur.card === 'glass') { l.card = l.cardBeforeGlass && l.cardBeforeGlass !== 'glass' ? l.cardBeforeGlass : 'solid'; delete l.cardBeforeGlass; }
-            else { l.cardBeforeGlass = cur.card; l.card = 'glass'; }
-            p.look = l;
-          }), { label: 'Glass cards' }))) : null));
+  const glass = toggle(look.card === 'glass', () => edMutPage((p) => {
+    // A switch, not a one-way button: off gives back the card style the
+    // page had before (Look › Cards shows and changes the same thing).
+    const cur = EW.lookOf(p);
+    const l = { ...(p.look || {}) };
+    if (cur.card === 'glass') { l.card = l.cardBeforeGlass && l.cardBeforeGlass !== 'glass' ? l.cardBeforeGlass : 'solid'; delete l.cardBeforeGlass; }
+    else { l.cardBeforeGlass = cur.card; l.card = 'glass'; }
+    p.look = l;
+  }), { label: 'Glass cards' });
+  const category = (c) => UI.Card({ kicker: `${c.name.toUpperCase()} · ${EW.BACKGROUNDS.filter((b) => b.motion === c.id).length}`, note: c.note },
+    el('div', { class: 'bg-groups' },
+      c.id === 'static' ? el('div', { class: 'bg-group' }, el('div', { class: 'bg-gname' }, 'None'), el('div', { class: 'bg-row' }, opt('', 'Skin colour'))) : null,
+      ...c.groups.map((g) => {
+        const list = EW.BACKGROUNDS.filter((b) => b.motion === c.id && b.group === g);
+        return list.length ? el('div', { class: 'bg-group' }, el('div', { class: 'bg-gname' }, g),
+          el('div', { class: 'bg-row' }, ...list.map((b) => opt(b.id, b.name, EW.backgroundThumb(b.id))))) : null;
+      })));
+  return el('div', { class: 'ed-bg' },
+    UI.Card({ kicker: 'CHOSEN', cls: 'ed-bg-tune', actions: bg ? UI.Btn('None', { small: true, icon: 'fa-solid fa-ban', onclick: () => set(null) }) : null },
+      UI.Grid({ min: 260 },
+        UI.Row('Background', el('span', { class: 'ed-strong' }, def ? def.name : 'Skin colour'),
+          { note: def ? (def.motion === 'static' ? 'Still' : 'Moving; stops when the panel is hidden') : 'The skin\'s own ground' }),
+        bg && def.motion !== 'static'
+          ? UI.Row('Speed', el('div', { class: 'seg' }, ...EW.BG_SPEEDS.map(([v, label]) => el('button', { class: `seg-btn${bg.speed === v ? ' on' : ''}`, onclick: () => set({ speed: v }) }, label))))
+          : null,
+        bg ? UI.Row('Dim', el('div', { class: 'set-slider' },
+          el('input', { type: 'range', min: 0, max: 60, step: 5, value: bg.dim, 'data-default': 0, 'aria-label': 'Dim', onchange: (e) => set({ dim: Number(e.target.value) }) }),
+          el('span', { class: 'v' }, `${bg.dim}%`))) : null,
+        UI.Row('Glass cards', glass, { note: 'Let the background show through the tiles.' }))),
+    ...EW.BG_CATEGORIES.map(category));
 }
 
 // The page's accent: the skin's own, or a hue and lightness of your own. While a
@@ -995,16 +1015,17 @@ function edAccentField(page) {
     edAccentPreview({ ...look, hue: shown.hue, light: shown.light });
   };
   const commit = () => edMutPage((p) => { p.look = { ...EW.lookOf(p), hue: shown.hue, light: shown.light }; });
-  const hueIn = el('input', { type: 'range', class: 'acc-hue', min: 0, max: 359, step: 1, value: shown.hue, 'data-default': 210, title: 'Hue',
+  const hueIn = el('input', { type: 'range', class: 'acc-hue', min: 0, max: 359, step: 1, value: shown.hue, 'data-default': 210, 'aria-label': 'Hue',
     style: `--l:${shown.light}%`,
     oninput: (e) => { shown.hue = Number(e.target.value); live(); }, onchange: commit });
-  const lightIn = el('input', { type: 'range', class: 'acc-light', min: 30, max: 75, step: 1, value: shown.light, 'data-default': 58, title: 'Lightness',
+  const lightIn = el('input', { type: 'range', class: 'acc-light', min: 30, max: 75, step: 1, value: shown.light, 'data-default': 58, 'aria-label': 'Lightness',
     oninput: (e) => { shown.light = Number(e.target.value); live(); }, onchange: commit });
-  return el('div', { class: 'ed-field acc-field' }, el('span', {}, 'Accent'),
-    el('div', { class: 'seg' },
+  return UI.Card({ kicker: 'ACCENT', note: 'Highlights, rings and charts on this page.' },
+    UI.Row('Colour', el('div', { class: 'seg' },
       el('button', { class: `seg-btn${own ? ' on' : ''}`, title: 'Use the skin\'s accent', onclick: () => edMutPage((p) => { p.look = { ...EW.lookOf(p), hue: null }; }) }, 'Skin'),
-      el('button', { class: `seg-btn${own ? '' : ' on'}`, title: 'Pick a hue', onclick: () => { if (own) commit(); } }, 'Custom')),
-    sw, hueIn, lightIn, val);
+      el('button', { class: `seg-btn${own ? '' : ' on'}`, title: 'Pick a hue', onclick: () => { if (own) commit(); } }, 'Custom'))),
+    UI.Row('Hue', [sw, hueIn]),
+    UI.Row('Lightness', [lightIn, val]));
 }
 
 // Page appearance: how every card on this page looks (M3).
@@ -1013,18 +1034,18 @@ function edLookFields(page) {
   const set = (k, v) => edMutPage((p) => { p.look = { ...EW.lookOf(p), [k]: v }; });
   const seg = (k) => el('div', { class: 'seg' }, ...EW.LOOK[k].map(([v, label]) =>
     el('button', { class: `seg-btn${look[k] === v ? ' on' : ''}`, onclick: () => set(k, v) }, label)));
-  return el('div', { class: 'ed-look' },
-    el('div', { class: 'ed-field' }, el('span', {}, 'Cards'), seg('card')),
-    el('div', { class: 'ed-field' }, el('span', {}, 'Corners'), seg('corners')),
-    el('div', { class: 'ed-field' }, el('span', {}, 'Spacing'), seg('spacing')),
-    el('div', { class: 'ed-field' }, el('span', {}, 'Font'),
-      el('select', { class: 'input', onchange: (e) => set('font', e.target.value) },
+  return UI.Grid({ min: 380 },
+    UI.Card({ kicker: 'TILES', note: 'How every card on this page is drawn.' },
+      UI.Row('Cards', seg('card')),
+      UI.Row('Corners', seg('corners')),
+      UI.Row('Spacing', seg('spacing'))),
+    UI.Card({ kicker: 'TEXT' },
+      UI.Row('Font', el('select', { class: 'input', 'aria-label': 'Font', onchange: (e) => set('font', e.target.value) },
         ...EW.LOOK.font.map(([v, label]) => el('option', { value: v, selected: look.font === v || null }, label)))),
-    el('div', { class: 'ed-field' }, el('span', {}, 'Text size'),
-      el('div', { class: 'ed-inline' },
-        el('input', { type: 'range', min: 85, max: 130, step: 5, value: look.text, 'data-default': 100, style: 'width:160px',
+      UI.Row('Size', el('div', { class: 'set-slider' },
+        el('input', { type: 'range', min: 85, max: 130, step: 5, value: look.text, 'data-default': 100, 'aria-label': 'Text size',
           onchange: (e) => set('text', Number(e.target.value)) }),
-        el('span', { class: 'ed-dim' }, `${look.text}%`))),
+        el('span', { class: 'v' }, `${look.text}%`)))),
     edAccentField(page),
     edSkinFileField(page));
 }
@@ -1052,23 +1073,16 @@ function edApplySkinDoc(doc) {
 // .edgeskin: save this page's look (colours, cards, font, accent, background)
 // to a file, or load one onto it. Import says what it had to correct.
 function edSkinFileField(page) {
-  const doExport = () => edSkinExport(page);
-  const doImport = () => edSkinImport();
   const rep = ed.skinReport;
-  return el('div', { class: 'ed-field' }, el('span', {}, 'Skin file'),
-    el('div', { class: 'ed-skinfile' },
-      el('div', { class: 'ed-inline' },
-        el('button', { class: 'btn btn-small', title: 'Save this page\'s colours, cards, font, accent and background as an .edgeskin file', onclick: doExport },
-          icon('fa-solid fa-file-export', 'margin-right:6px'), 'Export skin'),
-        el('button', { class: 'btn btn-small', title: 'Load an .edgeskin file onto this page', onclick: doImport },
-          icon('fa-solid fa-file-import', 'margin-right:6px'), 'Import skin'),
-        el('span', { class: 'ed-dim' }, '.edgeskin files can be shared; Undo takes an import back')),
-      rep ? el('div', { class: `ed-skin-report${rep.report.length ? ' fixed' : ''}` },
-        el('div', { class: 'ed-skin-report-head' },
-          icon(rep.report.length ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-circle-check', 'margin-right:7px'),
-          rep.report.length ? `Loaded "${rep.name}" with ${rep.report.length} correction${rep.report.length === 1 ? '' : 's'}` : `Loaded "${rep.name}" as it was`,
-          el('button', { class: 'ed-skin-report-x', title: 'Close', onclick: () => { ed.skinReport = null; edRebuild('settings'); } }, icon('fa-solid fa-xmark'))),
-        rep.report.length ? el('ul', {}, ...rep.report.map((line) => el('li', {}, line))) : null) : null));
+  return UI.Card({ kicker: 'SKIN FILE', note: '.edgeskin files keep colours, cards, font, accent and background; share them. Undo takes an import back.',
+    actions: [UI.Btn('Import', { small: true, icon: 'fa-solid fa-file-import', title: 'Load an .edgeskin file onto this page', onclick: () => edSkinImport() }),
+      UI.Btn('Export', { small: true, icon: 'fa-solid fa-file-export', title: 'Save this page\'s look as an .edgeskin file', onclick: () => edSkinExport(page) })] },
+    rep ? el('div', { class: `ed-skin-report${rep.report.length ? ' fixed' : ''}` },
+      el('div', { class: 'ed-skin-report-head' },
+        icon(rep.report.length ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-circle-check', 'margin-right:7px'),
+        rep.report.length ? `Loaded "${rep.name}" with ${rep.report.length} correction${rep.report.length === 1 ? '' : 's'}` : `Loaded "${rep.name}" as it was`,
+        el('button', { class: 'ed-skin-report-x', title: 'Close', onclick: () => { ed.skinReport = null; edRebuild('settings'); } }, icon('fa-solid fa-xmark'))),
+      rep.report.length ? el('ul', {}, ...rep.report.map((line) => el('li', {}, line))) : null) : null);
 }
 
 // Input lock for this page: follow the global setting, or force it on or off.
@@ -1078,13 +1092,11 @@ function edInputLockField(page) {
   const set = (v) => edMutPage((p) => { p.inputLock = v === 'default' ? null : v === 'on'; });
   const btn = (v, label, title) => el('button', { class: `seg-btn${cur === v ? ' on' : ''}`, title, onclick: () => set(v) }, label);
   const effective = EW.inputLockFor(ed.doc, page);
-  return el('div', { class: 'ed-field' }, el('span', {}, 'Input lock'),
-    el('div', { class: 'ed-inline' },
-      el('div', { class: 'seg' },
-        btn('default', `Default (${globalOn ? 'on' : 'off'})`, 'Use the setting from Settings → Dashboard on the panel'),
-        btn('on', 'On', 'The mouse cannot press anything on this page; touch still works'),
-        btn('off', 'Off', 'The mouse works on this page')),
-      el('span', { class: 'ed-dim' }, effective ? 'mouse clicks ignored on the panel' : 'mouse works on the panel')));
+  return UI.Row('Input lock', el('div', { class: 'seg' },
+    btn('default', `Default (${globalOn ? 'on' : 'off'})`, 'Use the setting from Settings → Dashboard on the panel'),
+    btn('on', 'On', 'The mouse cannot press anything on this page; touch still works'),
+    btn('off', 'Off', 'The mouse works on this page')),
+  { note: effective ? 'Mouse clicks are ignored on the panel; touch works.' : 'The mouse works on the panel.' });
 }
 
 // ------------------------------------------------------------------ palette

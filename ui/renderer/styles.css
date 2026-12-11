@@ -354,7 +354,8 @@ input[type=range]:disabled::-webkit-slider-thumb { cursor: not-allowed; }
 }
 .ed-ghost.bad { border-color: #ff5b4e; background: rgba(255, 91, 78, .18); }
 
-.ed-settings { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+.ed-settings { display: flex; flex-direction: column; gap: 16px; }
+.ed-settings > * { min-width: 0; }
 .ed-field { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text3); }
 .ed-field .input { min-width: 0; }
 .ed-skins { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1184,3 +1185,17 @@ button.xk-item:hover { background: var(--sunken); }
 .set-row-ctl .set-slider { width: 260px; max-width: 100%; min-width: 0; }
 .set-row-ctl select, .set-row-ctl .input { max-width: 100%; }
 .set-row-ctl .set-chips { justify-content: flex-end; }
+
+/* editor tabs on the kit: backgrounds and skins share one tile */
+.ed-bg { display: flex; flex-direction: column; gap: 16px; }
+.ed-bg-tune .xk-grid { gap: 12px 24px; align-items: center; }
+.ed-bg-tune .xk-grid > .xk-row { border-top: 0; padding: 0; }
+.ed-strong { font-size: 14px; font-weight: 600; color: var(--text); }
+.bg-groups { gap: 14px 22px; }
+.skin-opt .skin-thumb { position: absolute; inset: 0; border-radius: 7px; display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 3px; padding: 5px 5px 15px; }
+.skin-opt .skin-thumb > span { border-radius: 3px; position: relative; box-shadow: 0 0 0 1px rgba(127,127,127,.12) inset; }
+.skin-opt .skin-thumb > span i { position: absolute; left: 3px; bottom: 3px; width: 55%; height: 3px; border-radius: 2px; }
+.ed-colors { display: flex; gap: 14px; flex-wrap: wrap; }
+.xk-row-ctl .set-slider { width: 240px; min-width: 0; }
+.xk-row-ctl .acc-hue { width: 200px; }
+.xk-row-ctl .acc-light { width: 200px; }

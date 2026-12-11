@@ -45,8 +45,55 @@
     { id: 'fireflies', name: 'Fireflies', group: 'Particles', kind: 'canvas' },
     { id: 'bokeh', name: 'Bokeh', group: 'Particles', kind: 'canvas' },
     { id: 'matrix', name: 'Code rain', group: 'Particles', kind: 'canvas' },
+    { id: 'rain', name: 'Rain', group: 'Particles', kind: 'canvas' },
+    { id: 'constellation', name: 'Constellations', group: 'Particles', kind: 'canvas' },
+    { id: 'embers', name: 'Embers', group: 'Particles', kind: 'canvas' },
+    { id: 'bubbles', name: 'Bubbles', group: 'Particles', kind: 'canvas' },
+    // More moving colour
+    { id: 'lagoon', name: 'Lagoon', group: 'Colour', kind: 'css', blobs: 4 },
+    { id: 'lava', name: 'Lava', group: 'Colour', kind: 'css', blobs: 4 },
+    { id: 'cosmic', name: 'Cosmic', group: 'Colour', kind: 'css', blobs: 4 },
+    { id: 'cyber', name: 'Cyber', group: 'Colour', kind: 'css', blobs: 3 },
+    { id: 'arctic', name: 'Arctic', group: 'Colour', kind: 'css', blobs: 4 },
+    { id: 'flow', name: 'Gradient flow', group: 'Minimal', kind: 'css', blobs: 1 },
+    { id: 'scan', name: 'Scanline', group: 'Minimal', kind: 'css', blobs: 1 },
+    { id: 'breathe', name: 'Breathe', group: 'Minimal', kind: 'css', blobs: 1 },
+    // Static: nothing moves, no cost at all
+    { id: 'obsidian', name: 'Obsidian', group: 'Solid', kind: 'static' },
+    { id: 'slate', name: 'Slate', group: 'Solid', kind: 'static' },
+    { id: 'navy', name: 'Navy', group: 'Solid', kind: 'static' },
+    { id: 'plum', name: 'Plum', group: 'Solid', kind: 'static' },
+    { id: 'wine', name: 'Wine', group: 'Solid', kind: 'static' },
+    { id: 'pine', name: 'Pine', group: 'Solid', kind: 'static' },
+    { id: 'steel', name: 'Steel', group: 'Solid', kind: 'static' },
+    { id: 'espresso', name: 'Espresso', group: 'Solid', kind: 'static' },
+    { id: 'twilight', name: 'Twilight', group: 'Mesh', kind: 'static' },
+    { id: 'deepsea', name: 'Deep sea', group: 'Mesh', kind: 'static' },
+    { id: 'dusk', name: 'Dusk', group: 'Mesh', kind: 'static' },
+    { id: 'royal', name: 'Royal', group: 'Mesh', kind: 'static' },
+    { id: 'mojito', name: 'Mojito', group: 'Mesh', kind: 'static' },
+    { id: 'rosewood', name: 'Rosewood', group: 'Mesh', kind: 'static' },
+    { id: 'spotlight', name: 'Spotlight', group: 'Mesh', kind: 'static' },
+    { id: 'vignette', name: 'Vignette', group: 'Mesh', kind: 'static' },
+    { id: 'grid', name: 'Grid', group: 'Pattern', kind: 'static' },
+    { id: 'blueprint', name: 'Blueprint', group: 'Pattern', kind: 'static' },
+    { id: 'dotgrid', name: 'Dot grid', group: 'Pattern', kind: 'static' },
+    { id: 'pinstripe', name: 'Pinstripe', group: 'Pattern', kind: 'static' },
+    { id: 'diagonal', name: 'Diagonal', group: 'Pattern', kind: 'static' },
+    { id: 'checks', name: 'Checks', group: 'Pattern', kind: 'static' },
+    { id: 'ripples', name: 'Ripples', group: 'Pattern', kind: 'static' },
+    { id: 'porcelain', name: 'Porcelain', group: 'Bright', kind: 'static', light: true },
+    { id: 'sand', name: 'Sand', group: 'Bright', kind: 'static', light: true },
+    { id: 'skyfade', name: 'Sky', group: 'Bright', kind: 'static', light: true },
+    { id: 'blush', name: 'Blush', group: 'Bright', kind: 'static', light: true },
   ];
-  W.BG_GROUPS = ['Minimal', 'Colour', 'Light', 'Particles'];
+  for (const b of W.BACKGROUNDS) b.motion = b.kind === 'static' ? 'static' : 'animated';
+  // The gallery: still ones first (they cost nothing), then the moving ones.
+  W.BG_CATEGORIES = [
+    { id: 'static', name: 'Static', note: 'Never move, cost nothing', groups: ['Solid', 'Mesh', 'Pattern', 'Bright'] },
+    { id: 'animated', name: 'Animated', note: 'Drift slowly; stop when the panel is hidden', groups: ['Minimal', 'Colour', 'Light', 'Particles'] },
+  ];
+  W.BG_GROUPS = W.BG_CATEGORIES[1].groups;
   W.BG_SPEEDS = [[0.5, 'Slow'], [1, 'Normal'], [2, 'Fast']];
 
   // A page's background, cleaned: null for none.
@@ -170,6 +217,77 @@
         }
       };
     },
+    rain(c, w, h, r) {
+      const d = Array.from({ length: Math.round((w * h) / 900) }, () => ({ x: r() * w, y: r() * h, z: 0.3 + r() * 0.7 }));
+      return (dt) => {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#060b14'); g.addColorStop(1, '#0c1626');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        c.lineWidth = 1;
+        for (const p of d) {
+          p.y += (120 + 160 * p.z) * dt; p.x -= 18 * p.z * dt;
+          if (p.y > h + 8) { p.y = -8; p.x = r() * (w + 20); }
+          c.strokeStyle = `rgba(150,190,255,${(0.12 + 0.3 * p.z).toFixed(3)})`;
+          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + 1.6 * p.z, p.y - (5 + 7 * p.z)); c.stroke();
+        }
+      };
+    },
+    constellation(c, w, h, r) {
+      const n = Math.max(24, Math.min(70, Math.round((w * h) / 2200)));
+      const pts = Array.from({ length: n }, () => ({ x: r() * w, y: r() * h, vx: (r() - 0.5) * 5, vy: (r() - 0.5) * 3 }));
+      const near = Math.min(w, h) * 0.32;
+      return (dt) => {
+        c.fillStyle = '#05060d'; c.fillRect(0, 0, w, h);
+        for (const p of pts) {
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+        }
+        c.lineWidth = 0.6;
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+            const dd = Math.hypot(dx, dy);
+            if (dd < near) {
+              c.strokeStyle = `rgba(140,160,255,${(0.22 * (1 - dd / near)).toFixed(3)})`;
+              c.beginPath(); c.moveTo(pts[i].x, pts[i].y); c.lineTo(pts[j].x, pts[j].y); c.stroke();
+            }
+          }
+        }
+        c.fillStyle = 'rgba(210,220,255,.8)';
+        for (const p of pts) c.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6);
+      };
+    },
+    embers(c, w, h, r) {
+      const e = Array.from({ length: Math.max(20, Math.round((w * h) / 2600)) }, () => ({ x: r() * w, y: r() * h, v: 8 + r() * 16, ph: r() * 6.28, life: r() }));
+      return (dt) => {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#080404'); g.addColorStop(0.7, '#160806'); g.addColorStop(1, '#2a0d06');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        for (const p of e) {
+          p.y -= p.v * dt; p.ph += dt * 1.5; p.x += Math.sin(p.ph) * 5 * dt; p.life -= dt * 0.12;
+          if (p.y < -4 || p.life <= 0) { p.y = h + 2; p.x = r() * w; p.life = 0.6 + r() * 0.4; }
+          const a = Math.max(0, Math.min(1, p.life)) * (0.4 + 0.6 * (p.y / h));
+          c.fillStyle = `rgba(255,${Math.round(120 + 80 * p.life)},60,${a.toFixed(3)})`;
+          c.beginPath(); c.arc(p.x, p.y, 0.7 + p.life, 0, 6.283); c.fill();
+        }
+      };
+    },
+    bubbles(c, w, h, r) {
+      const b = Array.from({ length: 22 }, () => ({ x: r() * w, y: r() * h, rad: 1.5 + r() * h * 0.05, v: 4 + r() * 10, ph: r() * 6.28 }));
+      return (dt) => {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#031a20'); g.addColorStop(1, '#021015');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        c.lineWidth = 0.8;
+        for (const p of b) {
+          p.y -= p.v * dt; p.ph += dt; p.x += Math.sin(p.ph) * 4 * dt;
+          if (p.y < -p.rad * 2) { p.y = h + p.rad * 2; p.x = r() * w; }
+          c.strokeStyle = 'rgba(120,230,240,.28)'; c.fillStyle = 'rgba(120,230,240,.05)';
+          c.beginPath(); c.arc(p.x, p.y, p.rad, 0, 6.283); c.fill(); c.stroke();
+        }
+      };
+    },
   };
 
   // Starts a canvas background in host; returns a handle (stop, start, dispose).
@@ -177,7 +295,7 @@
     const cv = document.createElement('canvas');
     host.append(cv);
     // Soft looks render at a fraction of the size; the browser scales them up.
-    const scale = id === 'matrix' || id === 'stars' ? 0.5 : 0.35;
+    const scale = ['matrix', 'stars', 'rain', 'constellation'].includes(id) ? 0.5 : 0.35;
     const w = Math.max(32, Math.round((host.clientWidth || 2560) * scale));
     const h = Math.max(18, Math.round((host.clientHeight || 720) * scale));
     cv.width = w; cv.height = h;
