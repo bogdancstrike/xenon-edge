@@ -31,6 +31,26 @@
     look: ['Ooh, what’s that?', 'Hm?', 'Whatcha doing?'],
   };
 
+  // Faces for the newer actions (the older ones are set in start()).
+  const NEW_FACES = {
+    trip: { mouth: 'o', eyes: 'wide', brow: 'up' },
+    sneeze: { mouth: 'open', eyes: 'half', brow: 'up' },
+    hiccup: { mouth: 'o', eyes: 'wide' },
+    sing: { mouth: 'open', eyes: 'happy' },
+    meditate: { mouth: 'smile', eyes: 'closed' },
+    flip: { mouth: 'grin', eyes: 'happy' },
+    scratch: { mouth: 'flat', eyes: 'half' },
+    tantrum: { mouth: 'open', eyes: 'closed', brow: 'angry', blush: 'red' },
+    pose: { mouth: 'grin', eyes: 'happy', blush: 'love' },
+    hiding: { mouth: 'smile' },
+    peek: { mouth: 'o', eyes: 'wide' },
+    slide: { mouth: 'grin', eyes: 'happy' },
+    roll: { mouth: 'o', eyes: 'closed' },
+    fly: { mouth: 'grin' },
+    chomp: { mouth: 'open', brow: 'angry' },
+    spell: { mouth: 'grin', eyes: 'happy' },
+  };
+
   function create(opts) {
     const stage = opts.stage;
     const contained = !!opts.contained;
@@ -53,7 +73,7 @@
     const b = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, airborne: false, hidden: false, size: 110 };
     // Mind: 0..100
     const mood = { energy: 80, fullness: 70, fun: 65, temper: 0 };
-    const stats = { pets: 0, pokes: 0, treats: 0, throws: 0, naps: 0, balls: 0, specials: 0, born: Date.now() };
+    const stats = { pets: 0, pokes: 0, treats: 0, throws: 0, naps: 0, balls: 0, specials: 0, found: 0, tricks: 0, born: Date.now() };
     if (opts.state) { Object.assign(mood, opts.state.mood || {}); Object.assign(stats, opts.state.stats || {}); }
     // What it is doing
     let act = { name: 'idle', until: 0, target: null, then: null, data: {} };
@@ -74,18 +94,25 @@
     let signals = { playing: false, hot: false };
     let specialCooldown = now() + 20000;
     let musicDanceAt = 0;
+    let disguise = null;        // Taro's leaf: drawn as another pet for a while
+    let lastAte = 0;
+    let timers = [];
+    const later = (ms, fn) => { const id = setTimeout(() => { timers = timers.filter((x) => x !== id); if (!destroyed) fn(); }, ms); timers.push(id); };
 
     function el(tag, cls) { const n = document.createElement(tag); if (cls) n.className = cls; return n; }
 
     // ---------------------------------------------------------------- looks
-    function charId() { return P.CHARACTERS[cfg.character] ? cfg.character : 'mochi'; }
+    function realId() { return P.CHARACTERS[cfg.character] ? cfg.character : 'mochi'; }
+    // What it looks like right now (Taro in disguise looks like someone else).
+    function charId() { return disguise && P.CHARACTERS[disguise] ? disguise : realId(); }
+    function trait(k) { return !!P.CHARACTERS[realId()][k]; }
     function rebuild() {
       const id = charId();
       const ch = P.CHARACTERS[id];
       const accessory = cfg.accessory === 'auto' ? (ch.accessory || 'none') : cfg.accessory;
       flip.innerHTML = P.svgFor(id, accessory);
       svg = flip.firstElementChild;
-      const pal = P.paletteFor(id, cfg);
+      const pal = P.paletteFor(id, disguise ? {} : cfg);
       for (const k of ['c1', 'c2', 'c3']) svg.style.setProperty(`--${k}`, pal[k]);
       b.size = clamp(Number(cfg.size) || 110, 50, 260);
       wrap.style.width = wrap.style.height = `${b.size}px`;
@@ -128,7 +155,7 @@
 
     // --------------------------------------------------------------- speech
     function lines(kind) {
-      const id = charId();
+      const id = realId();
       const own = (P.CHAR_LINES[id] || {})[kind];
       const base = P.LINES[kind] || EXTRA[kind] || [];
       const pool = own && Math.random() < 0.6 ? own : base;
@@ -142,8 +169,8 @@
       const pool = lines(kind);
       if (!pool.length) return;
       lastChat = t;
-      const voice = P.CHARACTERS[charId()].voice || '';
-      bubble.textContent = pick(pool).replace('{voice}', voice).replace('{name}', cfg.name || P.CHARACTERS[charId()].name);
+      const voice = P.CHARACTERS[realId()].voice || '';
+      bubble.textContent = pick(pool).replace('{voice}', voice).replace('{name}', cfg.name || P.CHARACTERS[realId()].name);
       bubble.classList.toggle('angry', kind === 'angry');
       bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
       bubbleUntil = t + (opts2.ms || 2400);
@@ -156,7 +183,7 @@
       const top = petTop();
       for (let i = 0; i < n; i++) {
         const p = el('div', `pfx pfx-${kind}`);
-        p.textContent = { z: 'z', heart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', fire: '', flame: '', slash: '' }[kind] || '';
+        p.textContent = { z: 'z', heart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', hic: 'hic!' }[kind] || '';
         const ox = opts2.x != null ? opts2.x : b.x + rand(-b.size * 0.25, b.size * 0.25) + (kind === 'z' ? b.size * 0.22 * b.facing : 0);
         const oy = opts2.y != null ? opts2.y : top + b.size * (kind === 'sweat' ? 0.3 : kind === 'crumb' ? 0.55 : 0.12) + rand(-6, 6);
         p.style.left = `${ox}px`; p.style.top = `${oy}px`;
@@ -173,7 +200,8 @@
       if (!cfg.nightSleep) return false;
       const m = (s) => { const [h, mi] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (mi || 0); };
       const d = new Date(); const t = d.getHours() * 60 + d.getMinutes();
-      const a = m(cfg.sleepFrom), z = m(cfg.sleepTo);
+      // Night creatures stay up at night and take an afternoon nap instead.
+      const a = trait('nocturnal') ? 13 * 60 : m(cfg.sleepFrom), z = trait('nocturnal') ? 16 * 60 : m(cfg.sleepTo);
       return a <= z ? t >= a && t < z : t >= a || t < z;
     }
     function walkTarget() {
@@ -187,10 +215,14 @@
       // Needs first.
       if (inNight() && mood.energy < 85 && chance(70)) return start('yawn', 1600, () => start('sleep', rand(60000, 240000)));
       if (mood.energy < 18) return start('yawn', 1600, () => start('sleep', rand(40000, 120000)));
+      if (mood.temper > 82 && chance(45)) { say('tantrum', { force: true }); puff('steam', 4, { gap: 120 }); return start('tantrum', 2800, () => start('sulk', 0, null, { target: walkTarget() })); }
       if (mood.temper > 60) return chance(50) ? start('sulk', 0, null, { target: walkTarget() }) : start('angry', 2200);
       if (signals.hot && cfg.reactHeat && chance(45)) { say('hot'); return start('sweat', 5000); }
       if (signals.playing && cfg.reactMusic && t > musicDanceAt && chance(35 + cfg.playful * 0.3)) { musicDanceAt = t + 25000; say('dance'); return start('dance', rand(5000, 12000)); }
       if (mood.fullness < 22 && chance(40)) { say('hungry', { force: true }); return start('sit', 3500, null, { mood: { mouth: 'frown', brow: 'sad' } }); }
+      const hour = new Date().getHours();
+      if (hour === 12 && mood.fullness < 70 && chance(12)) { say('lunch', { force: true }); return start('look', 2200); }
+      if (t - lastAte < 60000 && chance(10)) { lastAte = 0; return start('hiccup', 3600); }
       if (t - lastTouch > 90000 && mood.fun < 40 && chance(50)) { say('bored'); return start('bored', rand(6000, 12000)); }
       if (ball && chance(70)) return start('chase', 0);
       if (cfg.followCursor && cursor && t - cursor.t < 3000 && chance(30 + cfg.playful * 0.3)) return start('walkTo', 0, null, { target: clamp(cursor.x, b.size * 0.6, W - b.size * 0.6), follow: true });
@@ -207,6 +239,15 @@
         ['wave', cursor && t - cursor.t < 5000 ? 6 : 1],
         ['special', cfg.specials && t > specialCooldown ? 2 + cfg.playful * 0.05 : 0],
         ['chat', cfg.chatty * 0.06],
+        ['zoomies', mood.energy > 50 ? Math.max(0, cfg.playful - 60) * 0.05 + (trait('hyper') ? 3 : 0) : 0],
+        ['trip', 1.2],
+        ['sneeze', 0.8],
+        ['peek', 1.4],
+        ['sing', cfg.chatty * 0.025 + (realId() === 'boba' ? 4 : 0)],
+        ['meditate', mood.energy > 35 ? (100 - cfg.playful) * 0.02 + (100 - cfg.grumpy) * 0.01 : 0],
+        ['flip', mood.fun > 70 ? 1 + cfg.playful * 0.02 : 0],
+        ['scratch', 2],
+        ['pose', trait('vain') ? 6 : 0.6],
       ];
       let sum = w.reduce((s, x) => s + Math.max(0, x[1]), 0), r = Math.random() * sum;
       let choice = 'idle';
@@ -222,6 +263,15 @@
         case 'wave': say('hello'); return start('wave', 1800);
         case 'special': return special();
         case 'chat': say(chance(50) ? 'idle' : mood.fun > 60 ? 'love' : 'idle'); return start('idle', rand(2000, 4000));
+        case 'zoomies': say('zoomies'); return zoomies(4 + Math.round(Math.random() * 2));
+        case 'trip': return start('walkTo', 0, null, { target: walkTarget(), trip: true, from: b.x });
+        case 'sneeze': return sneeze();
+        case 'peek': return peek();
+        case 'sing': say('sing'); return start('sing', rand(4000, 7000));
+        case 'meditate': say('meditate'); return start('meditate', rand(5000, 9000));
+        case 'flip': return backflip();
+        case 'scratch': if (chance(40)) say('scratch'); return start('scratch', 1800);
+        case 'pose': say('pose'); puff('spark', 4, { gap: 100 }); return start('pose', 2200);
         default: return start('idle', rand(2000, 5000));
       }
     }
@@ -241,6 +291,7 @@
       else if (name === 'dizzy') setFace({ mouth: 'frown', eyes: 'dizzy' }, ms);
       else if (name === 'dangle') setFace({ mouth: 'open', eyes: 'wide', brow: 'up' });
       else if (name === 'wave') setFace({ mouth: 'grin' }, ms);
+      else if (NEW_FACES[name]) setFace(NEW_FACES[name], ms);
       else if (data && data.mood) setFace(data.mood, ms);
       else if (!faceUntil) setFace(moodFace());
       setAction(name);
@@ -255,7 +306,7 @@
     function special() {
       specialCooldown = now() + 45000;
       stats.specials++;
-      const id = charId();
+      const id = realId();
       const kind = P.CHARACTERS[id].special;
       if (chance(60)) say('special', { force: true });
       if (kind === 'pounce') {
@@ -291,9 +342,129 @@
         for (let i = 0; i < 9; i++) setTimeout(() => puff('flame', 1, { x: b.x + b.facing * b.size * (0.42 + i * 0.06), y: petTop() + b.size * 0.5 + rand(-6, 6), dx: b.facing * rand(40, 90), always: true }), 200 + i * 70);
         return;
       }
+      if (kind === 'spell') {
+        start('spell', 2400);
+        puff('star', 6, { orbit: b.size * 0.55, gap: 110, always: true });
+        wrap.classList.remove('spellbound'); void wrap.offsetWidth; wrap.classList.add('spellbound');
+        later(6500, () => wrap.classList.remove('spellbound'));
+        for (let i = 0; i < 8; i++) later(200 + i * 160, () => puff('spark', 1, { x: b.x + rand(-b.size, b.size), y: petTop() + rand(-b.size * 0.4, b.size * 0.6), always: true }));
+        return undefined;
+      }
+      if (kind === 'zoomies') return zoomies(6);
+      if (kind === 'concert') {
+        const spot = el('div', 'pfx-spot');
+        spot.style.left = `${b.x - b.size * 0.9}px`; spot.style.width = `${b.size * 1.8}px`; spot.style.height = `${ground}px`;
+        fx.append(spot); later(6400, () => spot.remove());
+        puff('note', 10, { gap: 380, always: true });
+        return start('sing', 6000, () => { say('love', { force: true }); start('wave', 1600); });
+      }
+      if (kind === 'disguise') {
+        puff('smoke', 7, { gap: 30, always: true });
+        disguise = pick(P.ORDER.filter((x) => x !== id));
+        rebuild();
+        start('wave', 1500);
+        later(8000, () => {
+          if (!disguise) return;
+          puff('smoke', 7, { gap: 30, always: true });
+          disguise = null; rebuild();
+          say('special', { force: true });
+          start('happy', 1400);
+        });
+        return undefined;
+      }
+      if (kind === 'rainbow') {
+        const arc = el('div', 'pfx-rainbow');
+        const w = b.size * 3.2;
+        const dir = b.x + b.facing * w > W ? -1 : b.x + b.facing * w < 0 ? 1 : b.facing;
+        b.facing = dir;
+        arc.style.left = `${dir > 0 ? b.x : b.x - w}px`; arc.style.top = `${ground - w / 2 - b.size * 0.2}px`;
+        arc.style.width = `${w}px`; arc.style.height = `${w / 2}px`;
+        fx.append(arc); later(3200, () => arc.remove());
+        puff('spark', 6, { gap: 90, always: true });
+        jump(dir * w * 0.95, -b.size * 4.4);
+        return start('fall', 0, () => { say('pose'); start('pose', 2200); });
+      }
+      if (kind === 'slide') return start('slide', 1900, () => start('stretch', 1100), { vx: b.facing * b.size * 5.5 });
+      if (kind === 'roll') return start('roll', 2400, () => { say('dizzy'); start('dizzy', 1600); }, { vx: b.facing * b.size * 4.2 });
+      if (kind === 'fly') return start('fly', 3400, () => start('happy', 900), { vx: b.facing * b.size * 2.4 });
+      if (kind === 'chomp') {
+        start('chomp', 1100);
+        later(280, () => {
+          const bite = el('div', 'pfx-bite');
+          bite.innerHTML = '<i></i><i></i>';
+          bite.style.left = `${b.x + b.facing * b.size * 0.75 - b.size * 0.25}px`; bite.style.top = `${petTop() + b.size * 0.3}px`;
+          bite.style.width = bite.style.height = `${b.size * 0.5}px`;
+          fx.append(bite); later(700, () => bite.remove());
+          b.vx = b.facing * b.size * 3;
+          if (ball && Math.abs(ball.x + ball.r - b.x) < b.size * 1.3) { const n = ball.el; ball = null; n.remove(); mood.fullness = clamp(mood.fullness + 10, 0, 100); say('treat', { force: true }); }
+        });
+        return undefined;
+      }
+      if (kind === 'tongue') {
+        const bug = el('div', 'pet-bug');
+        const bx = clamp(b.x + b.facing * b.size * 1.4, 20, W - 20), by = petTop() + b.size * 0.15;
+        bug.style.left = `${bx}px`; bug.style.top = `${by}px`;
+        fx.append(bug);
+        b.facing = bx < b.x ? -1 : 1; place();
+        start('look', 1300);
+        later(1250, () => {
+          const mx = b.x + b.facing * b.size * 0.08, my = petTop() + b.size * 0.53;
+          const tongue = el('div', 'pfx-tongue');
+          const dx = bx - mx, dy = by + 4 - my;
+          tongue.style.left = `${mx}px`; tongue.style.top = `${my}px`;
+          tongue.style.width = `${Math.hypot(dx, dy)}px`; tongue.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+          fx.append(tongue);
+          later(170, () => bug.remove());
+          later(420, () => tongue.remove());
+          later(380, () => { mood.fullness = clamp(mood.fullness + 6, 0, 100); start('eat', 1500, () => { say('special', { force: true }); start('happy', 900); }); });
+        });
+        return undefined;
+      }
       return start('happy', 1500);
     }
     function jump(vx, vy) { b.vx = vx; b.vy = vy; b.airborne = true; }
+
+    // Back and forth across the screen, flat out.
+    function zoomies(n) {
+      if (n <= 0) { say('flip'); return start('sit', 1800, null, { mood: { mouth: 'open', eyes: 'happy' } }); }
+      const tgt = b.x < W / 2 ? W - b.size * 0.6 : b.size * 0.6;
+      return start('runTo', 0, () => zoomies(n - 1), { target: tgt, fast: 1.9, zoom: true });
+    }
+    function sneeze() {
+      start('sneeze', 1500);
+      later(1050, () => {
+        if (act.name !== 'sneeze') return;
+        say('sneeze', { force: true });
+        puff('spark', 3, { x: b.x + b.facing * b.size * 0.45, y: petTop() + b.size * 0.45, always: true });
+        jump(-b.facing * b.size * 1.4, -b.size * 2.4);
+      });
+    }
+    // Walks off the edge of the screen, then looks back in.
+    function peek() {
+      const side = b.x < W / 2 ? -1 : 1;
+      const target = side < 0 ? -b.size * 0.18 : W + b.size * 0.18;
+      return start('walkTo', 0, () => {
+        b.facing = -side; place();
+        start('peek', 2600, () => { say('peek'); start('walkTo', 0, null, { target: walkTarget() }); });
+      }, { target });
+    }
+    function backflip() {
+      if (chance(60)) say('flip');
+      jump(0, -b.size * 3.6);
+      return start('flip', 900, () => { puff('spark', 3); start('happy', 900); });
+    }
+    // Hide and seek: it hides half off the edge; a tap finds it.
+    function hideSeek() {
+      say('hide', { force: true });
+      puff('smoke', 6, { gap: 30, always: true });
+      b.hidden = true; wrap.style.opacity = '0';
+      start('idle', 900, () => {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        b.x = side < 0 ? -b.size * 0.22 : W + b.size * 0.22; b.facing = -side; place();
+        b.hidden = false; wrap.style.opacity = '';
+        start('hiding', 45000, () => { say('hidden', { force: true }); start('walkTo', 0, null, { target: walkTarget() }); });
+      });
+    }
 
     // ------------------------------------------------------------- reactions
     function touched() { lastTouch = now(); }
@@ -306,6 +477,12 @@
     }
     function poke(x, y) {
       touched();
+      if (act.name === 'hiding') {
+        stats.found++;
+        say('found', { force: true }); puff('heart', 3, { gap: 120 });
+        mood.fun = clamp(mood.fun + 15, 0, 100);
+        return start('runTo', 0, () => start('happy', 1400), { target: b.x < W / 2 ? b.size * 1.4 : W - b.size * 1.4 });
+      }
       stats.pokes++;
       if (wakeUp(true)) return;
       const t = now();
@@ -396,8 +573,8 @@
       const t = now();
       // Mood drifts with time.
       const asleep = act.name === 'sleep';
-      mood.energy = clamp(mood.energy + dt * (asleep ? 1.1 : -(0.045 + (['runTo', 'chase', 'dance'].includes(act.name) ? 0.25 : 0))), 0, 100);
-      mood.fullness = clamp(mood.fullness - dt * 0.025, 0, 100);
+      mood.energy = clamp(mood.energy + dt * (asleep ? 1.1 : -((trait('hyper') ? 0.025 : 0.045) + (['runTo', 'chase', 'dance', 'roll', 'fly'].includes(act.name) ? 0.25 : 0))), 0, 100);
+      mood.fullness = clamp(mood.fullness - dt * (trait('glutton') ? 0.065 : 0.025), 0, 100);
       mood.fun = clamp(mood.fun - dt * (t - lastTouch > 60000 ? 0.06 : 0.015) + (act.name === 'chase' || act.name === 'dance' ? dt * 0.4 : 0), 0, 100);
       mood.temper = clamp(mood.temper - dt * (1.2 - cfg.grumpy * 0.008), 0, 100);
 
@@ -410,7 +587,7 @@
       }
 
       // Gravity and bounces.
-      if (b.airborne || b.y > 0) {
+      if ((b.airborne || b.y > 0) && act.name !== 'fly') {
         // Gravity scaled to the screen, so a throw arcs within it.
         b.vy += Math.max(1650, H * 5.2) * dt;
         b.y -= b.vy * dt;
@@ -468,7 +645,13 @@
       else if (a.name === 'walkTo' || a.name === 'runTo' || a.name === 'sulk') {
         if (a.data.follow && cursor && t - cursor.t < 3000) a.data.target = clamp(cursor.x, b.size * 0.6, W - b.size * 0.6);
         const tgt = a.data.target != null ? a.data.target : b.x;
-        if (moveToward(tgt, speedFor(a.name), dt)) {
+        if (a.data.zoom && chance(dt * 45)) puff('dash', 1, { x: b.x - b.facing * b.size * 0.45, y: petTop() + b.size * rand(0.35, 0.8), dx: -b.facing * 30, always: true });
+        if (a.data.sleepwalk && chance(dt * 30)) puff('z', 1);
+        if (a.data.trip && Math.abs(b.x - a.data.from) > Math.abs(tgt - a.data.from) * 0.5) {
+          a.data.trip = false;
+          say('trip', { force: true }); puff('bang', 1);
+          start('trip', 1400, () => { puff('star', 3, { orbit: b.size * 0.3 }); start('dizzy', 1400, () => start('stretch', 1200)); });
+        } else if (moveToward(tgt, speedFor(a.name) * (a.data.fast || 1) * (a.data.sleepwalk ? 0.45 : 1), dt)) {
           if (a.data.treat && treat) { eat(); }
           else if (a.name === 'sulk') { b.facing = tgt < W / 2 ? 1 : -1; say('sulk'); start('sit', rand(5000, 9000), null, { mood: { mouth: 'frown', brow: 'angry' } }); }
           else if (a.data.follow) { say('look'); start('look', 1800); }
@@ -488,12 +671,44 @@
           }
           place();
         }
+      } else if (a.name === 'slide' || a.name === 'roll') {
+        b.x += a.data.vx * dt;
+        if (b.x < b.size / 2) { b.x = b.size / 2; a.data.vx = Math.abs(a.data.vx); if (a.name === 'roll') puff('star', 1, { orbit: b.size * 0.3 }); }
+        if (b.x > W - b.size / 2) { b.x = W - b.size / 2; a.data.vx = -Math.abs(a.data.vx); if (a.name === 'roll') puff('star', 1, { orbit: b.size * 0.3 }); }
+        b.facing = a.data.vx < 0 ? -1 : 1;
+        a.data.vx *= Math.pow(a.name === 'slide' ? 0.5 : 0.75, dt);
+        if (a.name === 'slide' && chance(dt * 50)) puff('spark', 1, { y: ground - b.size * 0.15, always: true });
+        place();
+        if (t >= a.until) finish();
+      } else if (a.name === 'fly') {
+        const p = clamp((t - a.began) / 3400, 0, 1);
+        const lift = Math.min(Math.max(0, H - b.size - 8), b.size * 2.4);
+        b.y = Math.sin(p * Math.PI) * lift + Math.sin(p * Math.PI * 7) * b.size * 0.06 * (p < 0.95 ? 1 : 0);
+        b.x += a.data.vx * dt;
+        if (b.x < b.size / 2) { b.x = b.size / 2; a.data.vx = Math.abs(a.data.vx); }
+        if (b.x > W - b.size / 2) { b.x = W - b.size / 2; a.data.vx = -Math.abs(a.data.vx); }
+        b.facing = a.data.vx < 0 ? -1 : 1;
+        if (chance(dt * 25)) puff('spark', 1, { x: b.x - b.facing * b.size * 0.3, always: true });
+        place();
+        if (p >= 1) { b.y = 0; place(); finish(); }
+      } else if (a.name === 'hiccup' && t > (a.data.next || 0) && t < a.until - 300) {
+        a.data.next = t + rand(650, 1050);
+        puff('hic', 1, { always: true });
+        jump(0, -b.size * 1.7);
+      } else if (a.name === 'sleep' && !drag && chance(dt * 0.25)) {
+        // Now and then it sleepwalks a few steps, then sleeps on.
+        say('sleepwalk');
+        start('walkTo', 0, () => start('sleep', rand(20000, 60000)), { target: walkTarget(), sleepwalk: true, mood: { eyes: 'closed', mouth: 'flat' } });
       } else if (a.until && t >= a.until) finish();
       else if (!a.until && a.name === 'idle') finish();
 
       // Little things.
       if (a.name === 'sleep' && chance(dt * 45)) puff('z', 1);
       if (a.name === 'dance' && chance(dt * 140)) puff('note', 1);
+      if (a.name === 'sing' && chance(dt * 110)) puff('note', 1, { x: b.x + b.facing * b.size * 0.3 });
+      if (a.name === 'meditate' && chance(dt * 30)) puff('spark', 1);
+      if (a.name === 'tantrum' && chance(dt * 120)) puff('steam', 1);
+      if (a.name === 'spell' && chance(dt * 90)) puff('spark', 1, { always: true });
       if (a.name === 'angry' && chance(dt * 120)) puff('steam', 1);
       if (a.name === 'sweat' && chance(dt * 90)) puff('sweat', 1);
       if (a.name === 'eat' && chance(dt * 160)) puff('crumb', 1);
@@ -512,6 +727,7 @@
     function eat() {
       if (!treat) return;
       stats.treats++;
+      lastAte = now();
       const n = treat.el; treat = null;
       setTimeout(() => n.remove(), 2200);
       n.style.transition = 'opacity 2s'; n.style.opacity = '0';
@@ -546,6 +762,13 @@
     }
     function feeling() {
       if (act.name === 'sleep') return 'Sleeping';
+      if (act.data && act.data.sleepwalk) return 'Sleepwalking';
+      if (act.name === 'hiding') return 'Hiding';
+      if (act.name === 'sing') return 'Singing';
+      if (act.name === 'meditate') return 'Meditating';
+      if (act.name === 'tantrum') return 'Throwing a tantrum';
+      if (act.data && act.data.zoom) return 'Zoomies!';
+      if (disguise) return 'In disguise';
       if (act.name === 'angry' || mood.temper > 60) return 'Grumpy';
       if (act.name === 'sulk') return 'Sulking';
       if (act.name === 'dance') return 'Dancing';
@@ -642,6 +865,7 @@
       setConfig(next) {
         const old = cfg;
         cfg = { ...DEFAULTS, ...(next || {}) };
+        if (old.character !== cfg.character) disguise = null;
         if (old.character !== cfg.character || old.palette !== cfg.palette || old.accessory !== cfg.accessory
           || JSON.stringify(old.colors) !== JSON.stringify(cfg.colors) || old.size !== cfg.size || old.bubbleSize !== cfg.bubbleSize) {
           rebuild(); resize();
@@ -684,6 +908,10 @@
           case 'wake': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1500); } return undefined;
           case 'hello': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1800); } return undefined;
           case 'come': if (!wakeUp(false)) start('runTo', 0, null, { target: arg != null ? arg : W / 2 }); return undefined;
+          case 'trick': if (!wakeUp(false)) { stats.tricks++; const k = pick(['flip', 'pose', 'spin', 'special']); if (k === 'flip') backflip(); else if (k === 'pose') { say('pose', { force: true }); puff('spark', 4, { gap: 100 }); start('pose', 2200); } else if (k === 'spin') start('roll', 1400, () => start('happy', 900), { vx: 0 }); else special(); } return undefined;
+          case 'hide': if (!wakeUp(false)) hideSeek(); return undefined;
+          case 'zoomies': if (!wakeUp(false)) { say('zoomies', { force: true }); zoomies(5); } return undefined;
+          case 'sing': if (!wakeUp(false)) { say('sing', { force: true }); start('sing', 6000); } return undefined;
           case 'say': bubble.textContent = String(arg || '').slice(0, 80); bubble.classList.add('show'); bubbleUntil = now() + 3000; return undefined;
           default: return undefined;
         }
@@ -695,7 +923,7 @@
       },
       state() { return { mood: { ...mood }, stats: { ...stats } }; },
       resize,
-      destroy() { destroyed = true; cancelAnimationFrame(raf); ro.disconnect(); stage.replaceChildren(); },
+      destroy() { destroyed = true; timers.forEach(clearTimeout); cancelAnimationFrame(raf); ro.disconnect(); stage.replaceChildren(); },
     };
   }
 

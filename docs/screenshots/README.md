@@ -33,3 +33,8 @@ data, not a real account.
 | `panel-system.png`, `panel-system-monitor.png`, `panel-productivity.png`, `panel-coding-ai.png`, `panel-macro-deck.png`, `panel-night.png`, `panel-minimal-clock.png` | Pages from the template gallery, live on the panel |
 | `panel-notes-tasks.png` | Notes & Tasks (sample data, Planner layout): task lists with priority and due days, the sticky board, notes |
 | `panel-notes-keyboard.png` | Notes & Tasks editing on the panel: the new-task and new-note sheets with the built-in touch keyboard |
+| `pets-all-16.png` | All sixteen pets |
+| `pet-luna-spell.png` | Luna's colour spell on the panel |
+| `pet-boba-concert.png` | Boba's concert with a spotlight |
+| `pet-mira-rainbow.png` | Mira's rainbow leap |
+| `pet-pixel-zoomies.png` | Pixel with the zoomies |

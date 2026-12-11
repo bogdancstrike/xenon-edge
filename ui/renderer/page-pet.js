@@ -19,7 +19,27 @@ const PET_SPECIALS = {
   slash: ['Iai slash', 'a lightning-fast katana draw'],
   vanish: ['Smoke vanish', 'disappears in smoke and pops up elsewhere'],
   fire: ['Fire breath', 'a little burst of dragon fire'],
+  spell: ['Colour spell', 'a swirl of stars that turns her every colour of the night'],
+  zoomies: ['Turbo zoomies', 'flat-out laps from one end of the screen to the other'],
+  concert: ['Live concert', 'a spotlight, a song and a shower of notes'],
+  disguise: ['Leaf disguise', 'turns into one of the other pets for a while, then laughs about it'],
+  rainbow: ['Rainbow leap', 'paints a rainbow and leaps along it, then poses'],
+  slide: ['Belly slide', 'a royal toboggan across the whole screen'],
+  fly: ['Night flight', 'a loop through the air on leathery wings'],
+  chomp: ['Big chomp', 'a snap of the jaws (balls are not safe)'],
+  roll: ['Panda roll', 'curls up and rolls until she is dizzy'],
+  tongue: ['Fly snack', 'a fly buzzes by, a tongue goes thwip'],
 };
+const PET_QUIRKS = { nocturnal: 'Night owl: naps in the afternoon, wide awake at night', glutton: 'Always hungry', hyper: 'Hyper: rarely tired, gets the zoomies', vain: 'Vain: poses a lot' };
+// Friendship grows with everything you do together.
+function petFriendship(s) {
+  const days = Math.max(0, (Date.now() - (s.born || Date.now())) / 86400000);
+  const score = (s.pets || 0) + (s.treats || 0) * 2 + (s.balls || 0) + (s.found || 0) * 3 + (s.tricks || 0) + days * 4;
+  const steps = [0, 10, 30, 60, 100, 160, 250, 400, 600, 1000];
+  let lvl = 0; while (lvl < steps.length - 1 && score >= steps[lvl + 1]) lvl++;
+  const names = ['Strangers', 'Acquaintances', 'Buddies', 'Pals', 'Friends', 'Good friends', 'Close friends', 'Best friends', 'Soulmates', 'Inseparable'];
+  return { level: lvl + 1, name: names[lvl], hearts: Math.round(((lvl + 1) / steps.length) * 5) };
+}
 const PET_ACCESSORY_LABELS = { auto: 'Signature', none: 'None', hat: 'Party hat', crown: 'Crown', bow: 'Bow', flower: 'Flower', glasses: 'Glasses', headphones: 'Headphones', scarf: 'Scarf' };
 
 function petLoad() {
@@ -124,13 +144,14 @@ function petBuild() {
     el('i', { class: iconCls }), el('span', {}, label));
   const feeling = el('div', { class: 'petp-feeling' }, '');
   const statsLine = el('div', { class: 'petp-stats' }, '');
+  const friend = el('div', { class: 'petp-friend' }, '');
   const where = el('div', { class: 'petp-where' }, '');
 
   petUi.root = el('div', { class: 'petp' },
     el('div', { class: 'petp-head' },
       el('div', {},
         el('div', { class: 'petp-title' }, 'Pet'),
-        el('div', { class: 'petp-sub' }, 'A little companion that lives on your Edge. Poke it, pet it, carry it around, feed it and play ball.')),
+        el('div', { class: 'petp-sub' }, 'A little companion that lives on your dashboard. Poke it, pet it, carry it around, feed it, play ball or hide and seek.')),
       el('div', { class: 'petp-head-right' }, where,
         toggle(!!cfg.enabled, () => { petSet({ enabled: !petUi.cfg.enabled }); petBuild(); }, { lg: true }))),
     el('div', { class: 'card petp-stage' },
@@ -142,14 +163,18 @@ function petBuild() {
           act('fa-solid fa-hand-holding-heart', 'Pet', 'pet'),
           act('fa-solid fa-music', 'Dance', 'dance'),
           act('fa-solid fa-wand-magic-sparkles', 'Special', 'special', 'Its special move'),
+          act('fa-solid fa-star', 'Trick', 'trick', 'A backflip, a pose, a spin or its special'),
+          act('fa-solid fa-eye-slash', 'Hide & seek', 'hide', 'It hides half off the edge of the panel: tap it to find it'),
+          act('fa-solid fa-bolt', 'Zoomies', 'zoomies'),
+          act('fa-solid fa-microphone', 'Sing', 'sing'),
           act('fa-solid fa-hand', 'Say hi', 'hello'),
           act('fa-solid fa-moon', 'Sleep', 'sleep'),
           act('fa-solid fa-sun', 'Wake', 'wake')),
-        el('div', { class: 'petp-mood' }, feeling, el('div', { class: 'petp-bars' }, petUi.bars), statsLine))),
+        el('div', { class: 'petp-mood' }, feeling, el('div', { class: 'petp-bars' }, petUi.bars), friend, statsLine))),
     el('div', { class: 'petp-grid' },
       el('div', { class: 'petp-col', id: 'petp-left' }),
       el('div', { class: 'petp-col', id: 'petp-right' })));
-  petUi.feelingEl = feeling; petUi.statsEl = statsLine; petUi.whereEl = where;
+  petUi.feelingEl = feeling; petUi.statsEl = statsLine; petUi.whereEl = where; petUi.friendEl = friend;
 
   const host = document.getElementById('page-pet');
   fill(host, petUi.root);
@@ -179,7 +204,12 @@ function petShowStatus(st) {
   petUi.feelingEl.textContent = `${name} is ${st.feeling.toLowerCase()}`;
   const s = st.stats;
   const days = Math.max(1, Math.round((Date.now() - (s.born || Date.now())) / 86400000));
-  petUi.statsEl.textContent = `${s.pets} pets · ${s.treats} treats · ${s.balls} balls · ${s.naps} naps · ${s.throws} throws · together ${days} day${days === 1 ? '' : 's'}`;
+  petUi.statsEl.textContent = `${s.pets} pets · ${s.treats} treats · ${s.balls} balls · ${s.naps} naps · ${s.throws} throws · found ${s.found || 0}× · together ${days} day${days === 1 ? '' : 's'}`;
+  if (petUi.friendEl) {
+    const f = petFriendship(s);
+    fill(petUi.friendEl, el('span', { class: 'hearts' }, '♥'.repeat(f.hearts), el('span', { class: 'off' }, '♥'.repeat(5 - f.hearts))),
+      `Friendship level ${f.level}: ${f.name}`);
+  }
 }
 
 function petControls() {
@@ -197,7 +227,8 @@ function petControls() {
     const on = id === cfg.character;
     return el('button', {
       class: `petp-char${on ? ' on' : ''}`,
-      onclick: () => { if (!on) petSet({ character: id, palette: '', colors: null, accessory: 'auto', name: '' }, true); },
+      title: c.blurb,
+      onclick: () => { if (!on) petSet({ character: id, palette: '', colors: null, accessory: 'auto', name: '', ...(c.traits || {}) }, true); },
     },
       petPortrait(id, cfg),
       el('div', { class: 'petp-char-name' }, c.name,
@@ -205,10 +236,13 @@ function petControls() {
       el('div', { class: 'petp-char-kind' }, c.kind));
   }));
   const chooseCard = el('div', { class: 'card petp-card' },
-    el('div', { class: 'petp-card-title' }, 'Choose your pet'),
+    el('div', { class: 'petp-card-title' }, `Choose your pet (${P.ORDER.length})`),
     gallery,
     el('div', { class: 'petp-blurb' },
       el('div', {}, ch.blurb),
+      el('div', { class: 'petp-traits' },
+        ch.traits ? [['playful', 'Playful'], ['lazy', 'Lazy'], ['grumpy', 'Grumpy'], ['chatty', 'Chatty']].filter(([k]) => ch.traits[k] >= 60).map(([, l]) => el('span', { class: 'petp-trait' }, l)) : null,
+        Object.keys(PET_QUIRKS).filter((k) => ch[k]).map((k) => el('span', { class: 'petp-trait', title: PET_QUIRKS[k] }, PET_QUIRKS[k].split(':')[0]))),
       el('div', { class: 'petp-special' }, el('i', { class: 'fa-solid fa-wand-magic-sparkles' }), el('b', {}, sp[0]), `: ${sp[1]}. Double-tap the pet, or press Special.`)));
 
   // Looks
@@ -257,7 +291,8 @@ function petControls() {
         ['Tsundere', { playful: 55, lazy: 35, grumpy: 85, chatty: 65, speed: 110 }],
         ['Chill', { playful: 45, lazy: 55, grumpy: 10, chatty: 35, speed: 90 }],
         ['Default', { playful: 60, lazy: 40, grumpy: 30, chatty: 55, speed: 100 }],
-      ].map(([label, v]) => el('button', { class: 'chip', onclick: () => petSet(v, true) }, label))));
+      ].map(([label, v]) => el('button', { class: 'chip', onclick: () => petSet(v, true) }, label)),
+      ch.traits ? el('button', { class: 'chip', title: `${ch.name}'s own personality`, onclick: () => petSet(ch.traits, true) }, `${ch.name}’s own`) : null));
 
   // Behaviour
   const timeInput = (key) => el('input', {

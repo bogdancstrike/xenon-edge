@@ -13,9 +13,15 @@
 ## 3. Window
 - [x] 3.1 Transparent always-on-top window over the Edge or the main screen; input shape = the pet's box, the whole screen while carried (AC-5.10.6)
 - [x] 3.2 The dashboard leaves contacts that start on the pet to the pet (AC-5.10.6)
-- [x] 3.3 Show always, only with the dashboard, or only in desktop mode; mood and counters saved every 30 s and on close (AC-5.10.7)
+- [x] 3.3 Lives on the dashboard only: comes and goes with it; mood and counters saved every 30 s and on close (AC-5.10.7)
 - [ ] 3.4 Real-mouse check of the input shape on the shipped window (the probe window passed; the screen was locked during the final check)
 
 ## 4. Page
 - [x] 4.1 Pet page in the sidebar: live preview, actions, mood bars, counters, gallery, looks, personality (with quick moods), behaviour, where it lives
 - [x] 4.2 Documentation section and screenshots
+
+## 5. More pets and play
+- [x] 5.1 Ten more characters (Luna, Pixel, Boba, Taro, Mira, Sora, Nyx, Chomp, Bao, Kero): 8 female, 8 male, each with its own special (AC-5.10.1)
+- [x] 5.2 Per-pet personality and quirks: nocturnal, glutton, hyper, vain (AC-5.10.8)
+- [x] 5.3 New behaviours: zoomies, trip, sneeze, hiccups, peek, scratch, meditate, sing, backflip, pose, tantrum, sleepwalk (AC-5.10.10)
+- [x] 5.4 Hide and seek, Trick, Zoomies and Sing commands; friendship level (AC-5.10.9)

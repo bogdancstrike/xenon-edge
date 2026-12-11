@@ -95,15 +95,19 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
 
 // ------------------------------------------------------------ the cast
-test('six characters, three female and three male, each with five palettes and a special', () => {
-  assert.strictEqual(P.ORDER.length, 6);
+test('sixteen characters, eight female and eight male, each with five palettes, a personality and a special', () => {
+  assert.strictEqual(P.ORDER.length, 16);
+  assert.strictEqual(new Set(P.ORDER).size, 16);
   const g = P.ORDER.map((id) => P.CHARACTERS[id].gender);
-  assert.strictEqual(g.filter((x) => x === 'f').length, 3);
-  assert.strictEqual(g.filter((x) => x === 'm').length, 3);
+  assert.strictEqual(g.filter((x) => x === 'f').length, 8);
+  assert.strictEqual(g.filter((x) => x === 'm').length, 8);
+  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 16, 'every pet has its own special');
   for (const id of P.ORDER) {
     const ch = P.CHARACTERS[id];
     assert.strictEqual(ch.palettes.length, 5, id);
     assert.ok(ch.special, id);
+    assert.ok(ch.traits && ['playful', 'lazy', 'grumpy', 'chatty', 'speed'].every((k) => typeof ch.traits[k] === 'number'), `${id} has a personality`);
+    assert.ok(P.CHAR_LINES[id] && P.CHAR_LINES[id].hello, `${id} has its own lines`);
     for (const acc of Object.keys(P.ACCESSORIES)) {
       const svg = P.svgFor(id, acc);
       for (const part of ['pet-all', 'pet-head', 'pet-body', 'pet-legL', 'pet-armR', 'pet-tail', 'pet-mouth', 'pet-eye']) assert.ok(svg.includes(part), `${id}/${acc} has ${part}`);
@@ -208,6 +212,41 @@ test('config changes re-dress the pet and saved mood carries over', () => {
   const again = E.create({ stage, config: {}, state: { mood: { energy: 12, fullness: 33, fun: 44, temper: 5 }, stats: { pets: 9 } } });
   assert.strictEqual(again.state().stats.pets, 9);
   assert.strictEqual(Math.round(again.state().mood.fullness), 33);
+});
+
+test('hide and seek: it hides at an edge and a tap finds it', () => {
+  const w = world({ character: 'kage' });
+  advance(2500);
+  w.pet.command('hide');
+  advance(1300);
+  assert.strictEqual(w.svg().dataset.act, 'hiding');
+  const b = w.box();
+  assert.ok(b.x < 0 || b.x + b.s > 2048, 'partly off the edge');
+  const x = Math.min(2046, Math.max(2, b.x + b.s / 2)), y = b.y + b.s / 2;
+  assert.ok(w.pet.touchStart(x, y), 'the visible part takes the tap');
+  w.pet.touchEnd();
+  advance(50);
+  assert.strictEqual(w.pet.state().stats.found, 1);
+  assert.notStrictEqual(w.svg().dataset.act, 'hiding');
+});
+
+test('tricks, zoomies and singing keep the pet on screen', () => {
+  for (const cmd of ['trick', 'zoomies', 'sing', 'trick', 'trick']) {
+    const w = world({ character: 'pixel' });
+    advance(2500);
+    w.pet.command(cmd);
+    for (let i = 0; i < 400; i++) { advance(16); const b = w.box(); assert.ok(b.y >= -1 && b.x >= -b.s && b.x <= 2048, `${cmd} on screen`); }
+  }
+});
+
+test('the tanuki disguises himself as another pet, then turns back', () => {
+  const w = world({ character: 'taro' });
+  advance(2500);
+  w.pet.command('special');
+  advance(100);
+  assert.ok(!w.svg().className.includes('pet-taro'), 'looks like someone else');
+  advance(8500);
+  assert.ok(w.svg().className.includes('pet-taro'), 'back to himself');
 });
 
 console.log(`pet engine: ${n} tests passed`);

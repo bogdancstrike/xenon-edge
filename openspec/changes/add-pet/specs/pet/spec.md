@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Pet characters
-The system SHALL offer six pet characters, three female and three male, each with at least five colour sets, a set of accessories and a special move, and SHALL let the user give the pet a name and custom colours.
+The system SHALL offer sixteen pet characters, eight female and eight male, each with at least five colour sets, a set of accessories, its own default personality and lines, and a special move no other pet has, and SHALL let the user give the pet a name and custom colours.
 
 #### Scenario: AC-5.10.1 Choosing a character
 - **WHEN** the user picks Kage on the Pet page
@@ -39,3 +39,18 @@ The pet window SHALL take input only inside the pet's box (the whole screen only
 #### Scenario: AC-5.10.7 Where it lives
 - **WHEN** the dashboard opens, or the panel goes back to Desktop mode
 - **THEN** the pet appears on the dashboard's screen with it, and leaves with it: it is never shown over the desktop or on the main screen, and its mood and counters are kept across restarts
+
+#### Scenario: AC-5.10.8 Its own personality
+- **WHEN** the user picks a pet on the Pet page
+- **THEN** the personality sliders take that pet's own values, and its quirks show (night owl, always hungry, hyper, vain) and change what it does: a night owl naps in the afternoon instead of at night, a glutton gets hungry faster
+
+### Requirement: Pet games and friendship
+The pet SHALL play hide and seek, do tricks on request, and keep a friendship level that grows with petting, treats, games, tricks and days together.
+
+#### Scenario: AC-5.10.9 Hide and seek
+- **WHEN** the user presses Hide & seek
+- **THEN** the pet vanishes in smoke and reappears half off one edge of the screen, and a tap on its visible part finds it, counts the find and brings it back in
+
+#### Scenario: AC-5.10.10 Living on its own
+- **WHEN** the pet is left alone
+- **THEN** besides walking, napping and dancing it sometimes gets the zoomies, trips, sneezes, gets hiccups after eating, peeks in from the edge, scratches, meditates, sings, does a backflip or poses, throws a tantrum when very cross, and sleepwalks, never leaving the screen except when peeking or hiding

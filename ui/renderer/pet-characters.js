@@ -1,4 +1,4 @@
-// EdgeLine Pet: the six characters (three female, three male), drawn as SVG with named parts that
+// EdgeLine Pet: the sixteen characters (eight female, eight male), drawn as SVG with named parts that
 // pet.css animates (legs, arms, tail, ears, eyes, lids, mouths, brows).
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
@@ -49,6 +49,7 @@
   P.CHARACTERS = {
     mochi: {
       name: 'Mochi', kind: 'Cat', gender: 'f', voice: 'meow', accessory: 'bow', special: 'pounce', blurb: 'A round tabby who loves naps, head pats and chasing balls.',
+      traits: { playful: 60, lazy: 55, grumpy: 30, chatty: 55, speed: 100 },
       palettes: [
         { id: 'tabby', label: 'Tabby', c1: '#F4A259', c2: '#FFF1DE', c3: '#D9773A' },
         { id: 'grey', label: 'Grey', c1: '#9AA3B5', c2: '#EEF1F6', c3: '#6F7891' },
@@ -82,6 +83,7 @@
 
     momo: {
       name: 'Momo', kind: 'Bunny', gender: 'f', voice: 'pyon', accessory: 'flower', special: 'superhop',
+      traits: { playful: 80, lazy: 30, grumpy: 10, chatty: 45, speed: 120 },
       blurb: 'A shy, bouncy bunny. Hops everywhere and melts at head pats.',
       palettes: [
         { id: 'cotton', label: 'Cotton', c1: '#F4EEEA', c2: '#FFB8CB', c3: '#D9CCC4' },
@@ -113,6 +115,7 @@
 
     yuki: {
       name: 'Yuki', kind: 'Fox', gender: 'f', voice: 'kon kon', accessory: 'none', special: 'foxfire',
+      traits: { playful: 75, lazy: 30, grumpy: 35, chatty: 65, speed: 115 },
       blurb: 'A clever little kitsune with a huge fluffy tail. Loves music and mischief.',
       palettes: [
         { id: 'autumn', label: 'Autumn', c1: '#F28B3C', c2: '#FFF4E6', c3: '#3B2A24' },
@@ -145,6 +148,7 @@
 
     kenta: {
       name: 'Kenta', kind: 'Shiba swordsman', gender: 'm', voice: 'wan wan', accessory: 'none', special: 'slash',
+      traits: { playful: 85, lazy: 25, grumpy: 20, chatty: 60, speed: 120 },
       blurb: 'A wandering shiba swordsman with a katana on his back. Loyal, goofy, unbeatable at fetch.',
       palettes: [
         { id: 'red', label: 'Red', c1: '#E08E45', c2: '#FFF5E8', c3: '#A85F27' },
@@ -180,6 +184,7 @@
 
     kage: {
       name: 'Kage', kind: 'Red panda ninja', gender: 'm', voice: 'shh', accessory: 'none', special: 'vanish',
+      traits: { playful: 45, lazy: 30, grumpy: 60, chatty: 20, speed: 140 },
       blurb: 'A red panda ninja. Silent, quick, and gone in a puff of smoke when poked too often.',
       palettes: [
         { id: 'ember', label: 'Ember', c1: '#C8553D', c2: '#FFF1E6', c3: '#2B2238' },
@@ -213,6 +218,7 @@
 
     ember: {
       name: 'Ember', kind: 'Baby dragon', gender: 'm', voice: 'rawr', accessory: 'none', special: 'fire',
+      traits: { playful: 65, lazy: 40, grumpy: 55, chatty: 50, speed: 100 },
       blurb: 'A pocket dragon with flappy wings. Puffs smoke when cross, breathes fire on request.',
       palettes: [
         { id: 'violet', label: 'Violet', c1: '#7C6CF2', c2: '#FFD36E', c3: '#5847C9' },
@@ -243,9 +249,345 @@
           <g class="pet-mouth" transform="translate(60 62)">${MOUTHS}</g>
         </g>`,
     },
+
+    luna: {
+      name: 'Luna', kind: 'Owl witch', gender: 'f', voice: 'hoo', accessory: 'none', special: 'spell', nocturnal: true,
+      traits: { playful: 35, lazy: 55, grumpy: 45, chatty: 50, speed: 85 },
+      blurb: 'A night owl witch. Up all night reading the stars, grumpy at noon, casts colourful spells.',
+      palettes: [
+        { id: 'dusk', label: 'Dusk', c1: '#8D6CC9', c2: '#F3E9FF', c3: '#4B2E83' },
+        { id: 'snowy', label: 'Snowy', c1: '#E6E9F2', c2: '#FFFFFF', c3: '#7C8597' },
+        { id: 'barn', label: 'Barn', c1: '#C99B6D', c2: '#FFF3E0', c3: '#7A5236' },
+        { id: 'mint', label: 'Mint', c1: '#7CCFB4', c2: '#EFFFF8', c3: '#2E7A62' },
+        { id: 'midnight', label: 'Midnight', c1: '#3B3F6B', c2: '#DCE0FF', c3: '#1E2140' },
+      ],
+      anchor: { head: [60, 22], eyes: [60, 49, 10], neck: [60, 72, 19], headR: 25 },
+      svg: () => `
+        <g class="pet-tail"><path d="M50 104 L45 117 L54 111 L60 119 L66 111 L75 117 L70 104 Z" class="c3" /></g>
+        <g class="pet-legL"><ellipse cx="52" cy="111.5" rx="5.4" ry="2.8" fill="#F5A623" /><path d="M48 113 l-1 2 M52 114 v2 M56 113 l1 2" stroke="#C27A0E" stroke-width="1.2" stroke-linecap="round" /></g>
+        <g class="pet-legR"><ellipse cx="68" cy="111.5" rx="5.4" ry="2.8" fill="#F5A623" /><path d="M64 113 l-1 2 M68 114 v2 M72 113 l1 2" stroke="#C27A0E" stroke-width="1.2" stroke-linecap="round" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="89" rx="25" ry="21.5" class="c1" /><ellipse cx="60" cy="94" rx="15" ry="15" class="c2" />
+          <path d="M54 88 l3 3 l3 -3 l3 3 l3 -3 M52 96 l3 3 l3 -3 l3 3 l3 -3 l3 3 M55 104 l2.5 2.5 l2.5 -2.5 l2.5 2.5 l2.5 -2.5" class="stroke-c3" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".55" /></g>
+        <g class="pet-armL"><path d="M38 76 C 29 86, 30 101, 42 107 C 40 96, 40 86, 45 79 Z" class="c3" /></g>
+        <g class="pet-armR"><path d="M82 76 C 91 86, 90 101, 78 107 C 80 96, 80 86, 75 79 Z" class="c3" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M38 36 L31 17 L47 29 Z" class="c3" /></g>
+          <g class="pet-earR"><path d="M82 36 L89 17 L73 29 Z" class="c3" /></g>
+          <circle cx="60" cy="49" r="25" class="c1" />
+          <circle cx="50" cy="49" r="10.5" class="c2" /><circle cx="70" cy="49" r="10.5" class="c2" />
+          ${eyes(50, 70, 49, 5.4, 6.4, 'var(--c2)')}
+          ${brows(50, 70, 38.5)}
+          ${cheeks(41, 79, 60, 3.4)}
+          <path d="M56.6 56 L63.4 56 L60 62.5 Z" fill="#F5A623" />
+          <g class="pet-mouth" transform="translate(60 65)">${MOUTHS}</g>
+          <g class="pet-hat"><ellipse cx="60" cy="27" rx="25" ry="4.6" fill="#2B2238" /><path d="M45 27 C 49 13, 58 1, 74 -4 C 67 6, 69 16, 75 27 Z" fill="#2B2238" />
+            <path d="M46.4 23.2 L73.7 23.2 L74.6 27 L45.4 27 Z" fill="#FFC93C" /><path d="M66 9 l1.3 2.7 l3 .4 l-2.2 2 l.6 3 l-2.7 -1.5 l-2.7 1.5 l.6 -3 l-2.2 -2 l3 -.4 Z" fill="#FFC93C" /></g>
+        </g>`,
+    },
+
+    pixel: {
+      name: 'Pixel', kind: 'Hamster hacker', gender: 'm', voice: 'squeak', accessory: 'none', special: 'zoomies', hyper: true,
+      traits: { playful: 90, lazy: 10, grumpy: 20, chatty: 75, speed: 160 },
+      blurb: 'A caffeinated hamster hacker with a headset. Gets the zoomies, quotes error messages, never sleeps enough.',
+      palettes: [
+        { id: 'golden', label: 'Golden', c1: '#F2B66D', c2: '#FFF4E3', c3: '#C98443' },
+        { id: 'panda', label: 'Panda', c1: '#F5F1EA', c2: '#FFFFFF', c3: '#4A4450' },
+        { id: 'dove', label: 'Dove', c1: '#B9B3B8', c2: '#F5F2F4', c3: '#7D767C' },
+        { id: 'cinnamon', label: 'Cinnamon', c1: '#C9784A', c2: '#FFE9D9', c3: '#8F4E2A' },
+        { id: 'matrix', label: 'Matrix', c1: '#3E4A3F', c2: '#D8F5DA', c3: '#39FF88' },
+      ],
+      anchor: { head: [60, 28], eyes: [60, 50, 10], neck: [60, 72, 20], headR: 26 },
+      svg: () => `
+        <g class="pet-tail"><ellipse cx="88" cy="101" rx="4.5" ry="3" class="c3" /></g>
+        <g class="pet-legL"><ellipse cx="50" cy="110" rx="6" ry="4.4" class="c3" /><ellipse cx="50" cy="111.5" rx="4" ry="2" fill="#FFB3C2" /></g>
+        <g class="pet-legR"><ellipse cx="70" cy="110" rx="6" ry="4.4" class="c3" /><ellipse cx="70" cy="111.5" rx="4" ry="2" fill="#FFB3C2" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="90" rx="30" ry="22" class="c1" /><ellipse cx="60" cy="96" rx="18" ry="14" class="c2" /></g>
+        <g class="pet-armL"><ellipse cx="47" cy="91" rx="4.6" ry="5.6" class="c1" /><ellipse cx="47" cy="95" rx="3.2" ry="2" fill="#FFB3C2" /></g>
+        <g class="pet-armR"><ellipse cx="73" cy="91" rx="4.6" ry="5.6" class="c1" /><ellipse cx="73" cy="95" rx="3.2" ry="2" fill="#FFB3C2" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><circle cx="41" cy="31" r="7.5" class="c1" /><circle cx="41" cy="31" r="4.4" fill="#FFB3C2" /></g>
+          <g class="pet-earR"><circle cx="79" cy="31" r="7.5" class="c1" /><circle cx="79" cy="31" r="4.4" fill="#FFB3C2" /></g>
+          <ellipse cx="60" cy="52" rx="27" ry="23.5" class="c1" />
+          <ellipse cx="60" cy="61" rx="18" ry="11" class="c2" />
+          <path d="M60 30 q-3 6 0 11" class="stroke-c3" stroke-width="2.6" fill="none" stroke-linecap="round" />
+          ${eyes(50, 70, 50, 4, 5, 'var(--c1)')}
+          ${brows(50, 70, 42)}
+          ${cheeks(41, 79, 60, 6.2)}
+          <path d="M58 56.4 L62 56.4 L60 58.6 Z" fill="#FF8FA3" />
+          <g class="pet-mouth" transform="translate(60 61.5)">${MOUTHS}</g>
+          <path d="M33 52 C 31 18, 89 18, 87 52" fill="none" stroke="#2B2D38" stroke-width="3.2" />
+          <rect x="28" y="45" width="8" height="14" rx="3.4" fill="#2B2D38" /><rect x="84" y="45" width="8" height="14" rx="3.4" fill="#2B2D38" />
+          <path d="M33 58 Q36 66 46 66" fill="none" stroke="#2B2D38" stroke-width="1.8" stroke-linecap="round" /><circle cx="47.5" cy="66" r="2.4" fill="#39FF88" />
+        </g>`,
+    },
+
+    boba: {
+      name: 'Boba', kind: 'Axolotl idol', gender: 'f', voice: 'kyaa', accessory: 'none', special: 'concert',
+      traits: { playful: 85, lazy: 25, grumpy: 10, chatty: 95, speed: 105 },
+      blurb: 'An axolotl pop idol. Never stops smiling, never stops singing, waves at fans who are not there.',
+      palettes: [
+        { id: 'pink', label: 'Pink', c1: '#FFB3C7', c2: '#FFE4EC', c3: '#FF6F9A' },
+        { id: 'golden', label: 'Golden', c1: '#FFD27A', c2: '#FFF3D6', c3: '#F29B38' },
+        { id: 'wild', label: 'Wild', c1: '#8A7A8E', c2: '#E3D6E6', c3: '#E86FA8' },
+        { id: 'blue', label: 'Blue', c1: '#8FC9FF', c2: '#E3F2FF', c3: '#4E8EE0' },
+        { id: 'melanoid', label: 'Melanoid', c1: '#4A4152', c2: '#7D6E86', c3: '#C79BEA' },
+      ],
+      anchor: { head: [60, 31], eyes: [60, 50, 13], neck: [60, 74, 19], headR: 26 },
+      svg: () => `
+        <g class="pet-tail"><path d="M82 95 C 100 98, 112 90, 115 79 C 105 84, 96 86, 84 88 Z" class="c1" /><path d="M88 93 C 100 92, 109 87, 115 79 C 111 92, 99 97, 88 97 Z" class="c3" opacity=".45" /></g>
+        <g class="pet-legL"><ellipse cx="48" cy="109" rx="5.8" ry="5.2" class="c1" /></g>
+        <g class="pet-legR"><ellipse cx="72" cy="109" rx="5.8" ry="5.2" class="c1" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="92" rx="24" ry="17.5" class="c1" /><ellipse cx="60" cy="97" rx="14" ry="10.5" class="c2" />
+          <circle cx="46" cy="86" r="1.6" class="c3" opacity=".5" /><circle cx="74" cy="84" r="1.3" class="c3" opacity=".5" /><circle cx="70" cy="99" r="1.2" class="c3" opacity=".5" /></g>
+        <g class="pet-armL"><ellipse cx="44" cy="95" rx="4.6" ry="6.2" class="c1" /></g>
+        <g class="pet-armR"><ellipse cx="76" cy="95" rx="4.6" ry="6.2" class="c1" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M37 44 C 27 40, 21 34, 19 27 M36 50 C 25 50, 19 48, 13 43 M37 56 C 27 60, 21 62, 15 62" class="stroke-c3" stroke-width="4.6" fill="none" stroke-linecap="round" /></g>
+          <g class="pet-earR"><path d="M83 44 C 93 40, 99 34, 101 27 M84 50 C 95 50, 101 48, 107 43 M83 56 C 93 60, 99 62, 105 62" class="stroke-c3" stroke-width="4.6" fill="none" stroke-linecap="round" /></g>
+          <ellipse cx="60" cy="52" rx="26.5" ry="21.5" class="c1" />
+          <ellipse cx="60" cy="60" rx="15" ry="8" class="c2" opacity=".7" />
+          ${eyes(46.5, 73.5, 50, 3.9, 4.5, 'var(--c1)')}
+          ${brows(46.5, 73.5, 43)}
+          ${cheeks(40, 80, 58, 4.6)}
+          <g class="pet-mouth" transform="translate(60 59)">${MOUTHS}</g>
+          <path d="M76 34 l1.6 3.2 l3.5 .5 l-2.5 2.4 l.6 3.5 l-3.2 -1.7 l-3.2 1.7 l.6 -3.5 l-2.5 -2.4 l3.5 -.5 Z" fill="#FFE45C" stroke="#F2B90C" stroke-width=".6" />
+        </g>`,
+    },
+
+    taro: {
+      name: 'Taro', kind: 'Tanuki trickster', gender: 'm', voice: 'pon', accessory: 'none', special: 'disguise',
+      traits: { playful: 75, lazy: 45, grumpy: 25, chatty: 70, speed: 100 },
+      blurb: 'A shape-shifting tanuki with a magic leaf. Turns into the other pets to fool you, then laughs about it.',
+      palettes: [
+        { id: 'forest', label: 'Forest', c1: '#9C7A55', c2: '#F1E3CC', c3: '#3B2E24' },
+        { id: 'snow', label: 'Snow', c1: '#D9D4CC', c2: '#FFFFFF', c3: '#5B5650' },
+        { id: 'rust', label: 'Rust', c1: '#B5643A', c2: '#F7E1CC', c3: '#3A2418' },
+        { id: 'ash', label: 'Ash', c1: '#7D7A80', c2: '#EDEBEF', c3: '#2E2C33' },
+        { id: 'gold', label: 'Gold', c1: '#C9A24D', c2: '#FFF3D1', c3: '#4A3A16' },
+      ],
+      anchor: { head: [60, 27], eyes: [60, 48, 11], neck: [60, 73, 20], headR: 24 },
+      svg: () => `
+        <g class="pet-tail"><path d="M82 98 C 104 104, 115 86, 107 71 C 101 80, 94 88, 84 90 Z" class="c1" /><path d="M97 95 l5 -5 M103 86 l5 -4 M106 78 l4 -2" class="stroke-c3" stroke-width="3.2" stroke-linecap="round" /></g>
+        <g class="pet-legL"><ellipse cx="47" cy="108" rx="7.2" ry="6.2" class="c3" /></g>
+        <g class="pet-legR"><ellipse cx="73" cy="108" rx="7.2" ry="6.2" class="c3" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="90" rx="28" ry="21" class="c1" /><ellipse cx="60" cy="95" rx="18.5" ry="15.5" class="c2" /></g>
+        <g class="pet-armL"><ellipse cx="40" cy="94" rx="5.6" ry="7.2" class="c3" /></g>
+        <g class="pet-armR"><ellipse cx="80" cy="94" rx="5.6" ry="7.2" class="c3" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M38 36 C 34 26, 38 19, 46 21 C 50 25, 50 31, 48 34 Z" class="c3" /></g>
+          <g class="pet-earR"><path d="M82 36 C 86 26, 82 19, 74 21 C 70 25, 70 31, 72 34 Z" class="c3" /></g>
+          <circle cx="60" cy="50" r="24" class="c1" />
+          <path d="M39 48 C 41 39, 54 39, 57 47 C 55 55, 45 57, 39 48 Z M81 48 C 79 39, 66 39, 63 47 C 65 55, 75 57, 81 48 Z" class="c3" />
+          <ellipse cx="60" cy="60" rx="11" ry="8" class="c2" />
+          <ellipse cx="60" cy="56" rx="3.2" ry="2.3" class="ink" />
+          <ellipse cx="49" cy="48" rx="5.6" ry="6.6" class="eye-white" /><ellipse cx="71" cy="48" rx="5.6" ry="6.6" class="eye-white" />
+          ${eyes(49, 71, 48, 4, 5, '#fff')}
+          ${brows(49, 71, 39.5)}
+          ${cheeks(42, 78, 60, 3.6)}
+          <g class="pet-mouth" transform="translate(60 62)">${MOUTHS}</g>
+          <path d="M60 28 C 51 21, 53 10, 64 5 C 70 13, 68 23, 60 28 Z" fill="#6CC24A" /><path d="M60 27 L 64 9" stroke="#3F8F2A" stroke-width="1.2" fill="none" />
+        </g>`,
+    },
+
+    mira: {
+      name: 'Mira', kind: 'Unicorn diva', gender: 'f', voice: 'neigh', accessory: 'none', special: 'rainbow', vain: true,
+      traits: { playful: 60, lazy: 40, grumpy: 35, chatty: 80, speed: 100 },
+      blurb: 'A unicorn who knows she is fabulous. Poses for photos nobody takes, paints rainbows, hates mane-touching.',
+      palettes: [
+        { id: 'dream', label: 'Dream', c1: '#FFFFFF', c2: '#FFE3F1', c3: '#B892FF' },
+        { id: 'candy', label: 'Candy', c1: '#FFE8F3', c2: '#FFFFFF', c3: '#7FD3FF' },
+        { id: 'night', label: 'Night', c1: '#4B4E8C', c2: '#E7E8FF', c3: '#FFD36E' },
+        { id: 'mint', label: 'Mint', c1: '#E3FFF4', c2: '#FFFFFF', c3: '#FF9EC7' },
+        { id: 'gold', label: 'Gold', c1: '#FFF1CF', c2: '#FFFFFF', c3: '#E8A13A' },
+      ],
+      anchor: { head: [60, 26], eyes: [60, 51, 10], neck: [60, 73, 19], headR: 23 },
+      svg: () => `
+        <g class="pet-tail"><path d="M82 92 C 98 90, 105 100, 101 112" stroke="#FF8FB1" stroke-width="5" fill="none" stroke-linecap="round" /><path d="M82 95 C 96 95, 100 104, 96 114" stroke="#FFD36E" stroke-width="5" fill="none" stroke-linecap="round" /><path d="M82 98 C 92 100, 94 108, 90 116" stroke="#7FD3FF" stroke-width="5" fill="none" stroke-linecap="round" /></g>
+        <g class="pet-legL"><ellipse cx="48" cy="107" rx="6.6" ry="6.4" class="c1" /><ellipse cx="48" cy="111.5" rx="5.6" ry="2.6" class="c3" /></g>
+        <g class="pet-legR"><ellipse cx="72" cy="107" rx="6.6" ry="6.4" class="c1" /><ellipse cx="72" cy="111.5" rx="5.6" ry="2.6" class="c3" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="91" rx="24" ry="19" class="c1" /><ellipse cx="60" cy="95" rx="14" ry="12" class="c2" />
+          <path d="M44 84 l1 2.2 l2.2 .4 l-1.6 1.5 l.4 2.2 l-2 -1 l-2 1 l.4 -2.2 l-1.6 -1.5 l2.2 -.4 Z" class="c3" opacity=".7" /></g>
+        <g class="pet-armL"><ellipse cx="45" cy="96" rx="5" ry="7" class="c1" /><ellipse cx="45" cy="102" rx="4.2" ry="2.2" class="c3" /></g>
+        <g class="pet-armR"><ellipse cx="75" cy="96" rx="5" ry="7" class="c1" /><ellipse cx="75" cy="102" rx="4.2" ry="2.2" class="c3" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M42 37 L39 21 L51 30 Z" class="c1" /><path d="M43 33 L42 25 L48 30 Z" class="c2" /></g>
+          <g class="pet-earR"><path d="M78 37 L81 21 L69 30 Z" class="c1" /><path d="M77 33 L78 25 L72 30 Z" class="c2" /></g>
+          <circle cx="60" cy="50" r="23" class="c1" />
+          <path d="M56 28 L60 3 L64 28 Z" fill="#FFD36E" /><path d="M56.8 22 L63 19.5 M57.8 15 L62.2 13" stroke="#E8A13A" stroke-width="1.1" />
+          <path d="M38 44 C 33 28, 50 18, 63 24 C 55 26, 49 32, 48 41 Z" fill="#FF8FB1" />
+          <path d="M47 39 C 47 29, 58 23, 69 27 C 62 29, 57 33, 56 40 Z" fill="#FFD36E" />
+          <path d="M56 37 C 58 30, 69 27, 78 33 C 71 33, 66 37, 65 41 Z" fill="#7FD3FF" />
+          ${eyes(50, 70, 51, 4.6, 5.8, 'var(--c1)')}
+          <path d="M45 48 l-3.2 -1.6 M45.4 46 l-2.4 -2.6 M75 48 l3.2 -1.6 M74.6 46 l2.4 -2.6" stroke="#1E1B24" stroke-width="1.2" stroke-linecap="round" />
+          ${brows(50, 70, 42)}
+          ${cheeks(43, 77, 59, 4.2)}
+          <circle cx="57.5" cy="58" r=".9" class="ink" /><circle cx="62.5" cy="58" r=".9" class="ink" />
+          <g class="pet-mouth" transform="translate(60 62)">${MOUTHS}</g>
+        </g>`,
+    },
+
+    sora: {
+      name: 'Sora', kind: 'Penguin emperor', gender: 'm', voice: 'honk', accessory: 'crown', special: 'slide',
+      traits: { playful: 55, lazy: 35, grumpy: 65, chatty: 70, speed: 80 },
+      blurb: 'A tiny penguin who believes he rules the panel. Dramatic, easily offended, secretly loves belly slides.',
+      palettes: [
+        { id: 'emperor', label: 'Emperor', c1: '#2C3140', c2: '#FFFFFF', c3: '#F5A623' },
+        { id: 'rockhopper', label: 'Rockhopper', c1: '#3A3D4A', c2: '#FFFFFF', c3: '#FFD23F' },
+        { id: 'fairy', label: 'Fairy blue', c1: '#4E6FA8', c2: '#F3F6FC', c3: '#F29B38' },
+        { id: 'bubblegum', label: 'Bubblegum', c1: '#E58FB4', c2: '#FFF4F8', c3: '#F2C14E' },
+        { id: 'chick', label: 'Chick', c1: '#9AA0AA', c2: '#F2F3F5', c3: '#3A3D4A' },
+      ],
+      anchor: { head: [60, 25], eyes: [60, 52, 9], neck: [60, 69, 18], headR: 23 },
+      svg: () => `
+        <g class="pet-tail"><path d="M78 104 L91 110 L81 97 Z" class="c1" /></g>
+        <g class="pet-legL"><ellipse cx="51" cy="111.5" rx="7" ry="3" class="c3" /></g>
+        <g class="pet-legR"><ellipse cx="69" cy="111.5" rx="7" ry="3" class="c3" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="87" rx="26" ry="26" class="c1" /><ellipse cx="60" cy="92" rx="18" ry="20" class="c2" /></g>
+        <g class="pet-armL"><path d="M36 75 C 27 86, 27 99, 31 105 C 38 97, 40 86, 40 77 Z" class="c1" /></g>
+        <g class="pet-armR"><path d="M84 75 C 93 86, 93 99, 89 105 C 82 97, 80 86, 80 77 Z" class="c1" /></g>
+        <g class="pet-head">
+          <circle cx="60" cy="47" r="23" class="c1" />
+          <path d="M60 52 C 52 40, 40 44, 42 56 C 44 66, 54 68, 60 66 C 66 68, 76 66, 78 56 C 80 44, 68 40, 60 52 Z" class="c2" />
+          ${eyes(51, 69, 52, 3.6, 4.6, 'var(--c2)')}
+          ${brows(51, 69, 45)}
+          ${cheeks(45, 75, 60, 3.6)}
+          <g class="pet-mouth" transform="translate(60 65)">${MOUTHS}</g>
+          <path d="M53.5 57 L66.5 57 L60 63.5 Z" class="c3" /><path d="M55 57.5 L65 57.5" stroke="#fff" stroke-width=".8" opacity=".5" />
+        </g>`,
+    },
+
+    nyx: {
+      name: 'Nyx', kind: 'Goth bat', gender: 'f', voice: 'skree', accessory: 'bow', special: 'fly', nocturnal: true,
+      traits: { playful: 50, lazy: 50, grumpy: 55, chatty: 40, speed: 110 },
+      blurb: 'A goth bat who hates sunlight and loves dark mode. Pretends not to care, flies loops when nobody watches.',
+      palettes: [
+        { id: 'goth', label: 'Goth', c1: '#3B2F4A', c2: '#E8DDF5', c3: '#9B5DE5' },
+        { id: 'vampire', label: 'Vampire', c1: '#2A2230', c2: '#F2D7DE', c3: '#D7263D' },
+        { id: 'dusk', label: 'Dusk', c1: '#6B5B95', c2: '#F0E8FF', c3: '#2A1F3D' },
+        { id: 'pastel', label: 'Pastel goth', c1: '#C3B1E1', c2: '#FFF0FA', c3: '#6B4E9B' },
+        { id: 'ash', label: 'Ash', c1: '#5C5866', c2: '#ECEAF0', c3: '#E86FA8' },
+      ],
+      anchor: { head: [60, 29], eyes: [60, 51, 9], neck: [60, 72, 16], headR: 22 },
+      svg: () => `
+        <g class="pet-tail"><path d="M70 104 C 78 108, 82 106, 86 110 L82 102 Z" class="c1" /></g>
+        <g class="pet-legL"><ellipse cx="53" cy="110" rx="5" ry="4.2" class="c1" /></g>
+        <g class="pet-legR"><ellipse cx="67" cy="110" rx="5" ry="4.2" class="c1" /></g>
+        <g class="pet-armL"><path d="M43 82 C 31 70, 15 72, 8 80 C 14 82, 16 88, 14 95 C 20 92, 24 94, 26 101 C 32 95, 38 95, 45 97 Z" class="c1" /><path d="M43 83 L14 81 M43 87 L18 93 M44 92 L27 99" class="stroke-c3" stroke-width="1.2" opacity=".6" fill="none" /></g>
+        <g class="pet-armR"><path d="M77 82 C 89 70, 105 72, 112 80 C 106 82, 104 88, 106 95 C 100 92, 96 94, 94 101 C 88 95, 82 95, 75 97 Z" class="c1" /><path d="M77 83 L106 81 M77 87 L102 93 M76 92 L93 99" class="stroke-c3" stroke-width="1.2" opacity=".6" fill="none" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="90" rx="20" ry="19" class="c1" /><ellipse cx="60" cy="94" rx="11" ry="11" class="c2" opacity=".35" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M40 41 L29 8 L55 30 Z" class="c1" /><path d="M41 35 L34 16 L50 30 Z" class="c3" opacity=".7" /></g>
+          <g class="pet-earR"><path d="M80 41 L91 8 L65 30 Z" class="c1" /><path d="M79 35 L86 16 L70 30 Z" class="c3" opacity=".7" /></g>
+          <circle cx="60" cy="51" r="22" class="c1" />
+          <ellipse cx="60" cy="56" rx="15" ry="12" class="c2" opacity=".22" />
+          ${eyes(51, 69, 51, 4.4, 5.4, 'var(--c1)')}
+          ${brows(51, 69, 43.5)}
+          ${cheeks(44, 76, 59, 3.4)}
+          <ellipse cx="60" cy="57" rx="2.2" ry="1.5" fill="#FF8FA3" />
+          <g class="pet-mouth" transform="translate(60 61)">${MOUTHS}</g>
+          <path d="M56.4 61 L57.4 64.6 L58.4 61 Z M61.6 61 L62.6 64.6 L63.6 61 Z" fill="#fff" />
+        </g>`,
+    },
+
+    chomp: {
+      name: 'Chomp', kind: 'Land shark', gender: 'm', voice: 'chomp', accessory: 'none', special: 'chomp', glutton: true,
+      traits: { playful: 70, lazy: 30, grumpy: 50, chatty: 60, speed: 120 },
+      blurb: 'A shark who walked out of the sea for snacks. Always hungry, all teeth, a big softie when fed.',
+      palettes: [
+        { id: 'reef', label: 'Reef', c1: '#6A9FD8', c2: '#F2F7FF', c3: '#3D6FA8' },
+        { id: 'white', label: 'Great white', c1: '#9AA6B5', c2: '#FFFFFF', c3: '#5D6878' },
+        { id: 'tiger', label: 'Tiger', c1: '#8C9A6E', c2: '#F7F9EE', c3: '#56603F' },
+        { id: 'pink', label: 'Pink', c1: '#F28DB2', c2: '#FFF0F6', c3: '#C2577F' },
+        { id: 'abyss', label: 'Abyss', c1: '#2F3D5C', c2: '#DCE6F7', c3: '#4FE3FF' },
+      ],
+      anchor: { head: [60, 27], eyes: [60, 46, 11], neck: [60, 73, 20], headR: 25 },
+      svg: () => `
+        <g class="pet-tail"><path d="M82 96 C 96 96, 104 92, 108 84 L115 73 L111 90 L117 105 L104 98 C 98 102, 90 104, 82 102 Z" class="c1" /></g>
+        <g class="pet-legL"><ellipse cx="48" cy="108" rx="7" ry="6" class="c1" /><ellipse cx="48" cy="111.5" rx="5" ry="2.4" class="c2" /></g>
+        <g class="pet-legR"><ellipse cx="72" cy="108" rx="7" ry="6" class="c1" /><ellipse cx="72" cy="111.5" rx="5" ry="2.4" class="c2" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="90" rx="26" ry="20" class="c1" /><ellipse cx="60" cy="95" rx="16" ry="13" class="c2" />
+          <path d="M39 84 q-2 4 0 8 M43 83 q-2 4 0 8 M47 83 q-2 4 0 8" class="stroke-c3" stroke-width="1.5" fill="none" stroke-linecap="round" /></g>
+        <g class="pet-armL"><path d="M41 91 L27 106 L47 100 Z" class="c1" /></g>
+        <g class="pet-armR"><path d="M79 91 L93 106 L73 100 Z" class="c1" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M55 29 C 57 15, 65 7, 73 4 C 70 14, 70 22, 72 30 Z" class="c1" /><path d="M66 12 C 67 18, 68 24, 71 29" class="stroke-c3" stroke-width="2" fill="none" opacity=".5" /></g>
+          <ellipse cx="60" cy="50" rx="26" ry="23" class="c1" />
+          <path d="M35 53 Q60 80 85 53 Q72 61 60 60 Q48 61 35 53 Z" class="c2" />
+          ${eyes(48.5, 71.5, 45.5, 4, 5, 'var(--c1)')}
+          ${brows(48.5, 71.5, 37.5)}
+          ${cheeks(40, 80, 54, 3.4)}
+          <g class="pet-mouth" transform="translate(60 61)">${MOUTHS}</g>
+          <path d="M48 59.5 L50 62.6 L52 60 L54 63 L56 60.2 L58 63.2 L60 60.3 L62 63.2 L64 60.2 L66 63 L68 60 L70 62.6 L72 59.5" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" />
+        </g>`,
+    },
+
+    bao: {
+      name: 'Bao', kind: 'Panda glutton', gender: 'f', voice: 'bao', accessory: 'none', special: 'roll', glutton: true,
+      traits: { playful: 55, lazy: 75, grumpy: 30, chatty: 55, speed: 80 },
+      blurb: 'A round panda who thinks about bamboo 23 hours a day. Rolls everywhere, naps after every snack.',
+      palettes: [
+        { id: 'classic', label: 'Classic', c1: '#FFFFFF', c2: '#2A2A33', c3: '#2A2A33' },
+        { id: 'qinling', label: 'Brown', c1: '#F2EDE6', c2: '#7A5A43', c3: '#5A4030' },
+        { id: 'sakura', label: 'Sakura', c1: '#FFF4F8', c2: '#D97BA4', c3: '#A8557B' },
+        { id: 'matcha', label: 'Matcha', c1: '#F4FFF6', c2: '#4E9A6E', c3: '#2B5E4A' },
+        { id: 'night', label: 'Night', c1: '#E8E6F0', c2: '#3B2F4A', c3: '#1C1826' },
+      ],
+      anchor: { head: [60, 25], eyes: [60, 50, 10], neck: [60, 74, 20], headR: 25 },
+      svg: () => `
+        <g class="pet-tail"><circle cx="85" cy="100" r="5" class="c1" /></g>
+        <g class="pet-legL"><ellipse cx="47" cy="108" rx="8" ry="6.6" class="c2" /><ellipse cx="47" cy="111" rx="4.4" ry="2.4" fill="#FFB3C2" opacity=".7" /></g>
+        <g class="pet-legR"><ellipse cx="73" cy="108" rx="8" ry="6.6" class="c2" /><ellipse cx="73" cy="111" rx="4.4" ry="2.4" fill="#FFB3C2" opacity=".7" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="90" rx="27.5" ry="21" class="c1" /><path d="M33 84 Q60 72 87 84 L87 91 Q60 80 33 91 Z" class="c2" /></g>
+        <g class="pet-armL"><ellipse cx="40" cy="95" rx="6.6" ry="8" class="c2" /></g>
+        <g class="pet-armR"><rect x="79" y="70" width="4.2" height="30" rx="2" fill="#7BC96F" /><path d="M79 78 h4.2 M79 88 h4.2" stroke="#4E9A47" stroke-width="1.2" /><path d="M83 72 C 89 68, 92 70, 94 66 C 89 66, 86 66, 83 70 Z" fill="#7BC96F" /><ellipse cx="80" cy="95" rx="6.6" ry="8" class="c2" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><circle cx="41.5" cy="30" r="8.2" class="c2" /></g>
+          <g class="pet-earR"><circle cx="78.5" cy="30" r="8.2" class="c2" /></g>
+          <circle cx="60" cy="50" r="25" class="c1" />
+          <ellipse cx="50" cy="50" rx="7" ry="9" transform="rotate(28 50 50)" class="c2" /><ellipse cx="70" cy="50" rx="7" ry="9" transform="rotate(-28 70 50)" class="c2" />
+          <ellipse cx="50.5" cy="50" rx="4.9" ry="5.7" class="eye-white" /><ellipse cx="69.5" cy="50" rx="4.9" ry="5.7" class="eye-white" />
+          ${eyes(50.5, 69.5, 50, 3.4, 4.2, '#fff')}
+          ${brows(50, 70, 38.5)}
+          ${cheeks(40, 80, 61, 4)}
+          <ellipse cx="60" cy="58" rx="3.4" ry="2.4" class="ink" />
+          <g class="pet-mouth" transform="translate(60 62.5)">${MOUTHS}</g>
+        </g>`,
+    },
+
+    kero: {
+      name: 'Kero', kind: 'Frog DJ', gender: 'm', voice: 'ribbit', accessory: 'headphones', special: 'tongue',
+      traits: { playful: 50, lazy: 75, grumpy: 15, chatty: 45, speed: 75 },
+      blurb: 'A laid-back frog DJ. Nods to every beat, snatches flies out of the air, never in a hurry.',
+      palettes: [
+        { id: 'lily', label: 'Lily pad', c1: '#7BC96F', c2: '#E9F8D9', c3: '#3E8E41' },
+        { id: 'dart', label: 'Dart', c1: '#3FA9F5', c2: '#DDF1FF', c3: '#1B2B4A' },
+        { id: 'tomato', label: 'Tomato', c1: '#F25F5C', c2: '#FFE3D6', c3: '#8C2B2A' },
+        { id: 'lemon', label: 'Lemon', c1: '#F2D64B', c2: '#FFF8D6', c3: '#8C7A1E' },
+        { id: 'bog', label: 'Bog', c1: '#5E6B5A', c2: '#E3E8DE', c3: '#C6FF4E' },
+      ],
+      anchor: { head: [60, 29], eyes: [60, 44, 14], neck: [60, 76, 20], headR: 29 },
+      svg: () => `
+        <g class="pet-tail"></g>
+        <g class="pet-legL"><ellipse cx="43" cy="108" rx="11" ry="6" class="c1" /><path d="M33 112 l-3 2 M36 113 l-1 3 M40 113 l1 3" class="stroke-c3" stroke-width="1.6" stroke-linecap="round" /></g>
+        <g class="pet-legR"><ellipse cx="77" cy="108" rx="11" ry="6" class="c1" /><path d="M87 112 l3 2 M84 113 l1 3 M80 113 l-1 3" class="stroke-c3" stroke-width="1.6" stroke-linecap="round" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="92" rx="24" ry="17" class="c1" /><ellipse cx="60" cy="97" rx="15" ry="11" class="c2" /></g>
+        <g class="pet-armL"><ellipse cx="43" cy="98" rx="4.6" ry="7" class="c1" /></g>
+        <g class="pet-armR"><ellipse cx="77" cy="98" rx="4.6" ry="7" class="c1" /></g>
+        <g class="pet-head">
+          <circle cx="46" cy="44" r="10.5" class="c1" /><circle cx="74" cy="44" r="10.5" class="c1" />
+          <ellipse cx="60" cy="59" rx="28.5" ry="17" class="c1" />
+          <ellipse cx="60" cy="66" rx="18" ry="8" class="c2" opacity=".75" />
+          <circle cx="36" cy="58" r="2" class="c3" opacity=".5" /><circle cx="82" cy="54" r="1.6" class="c3" opacity=".5" /><circle cx="78" cy="62" r="1.2" class="c3" opacity=".5" />
+          ${eyes(46, 74, 44, 5, 5.6, 'var(--c1)')}
+          ${brows(46, 74, 34)}
+          ${cheeks(38, 82, 63, 4.2)}
+          <circle cx="57" cy="56" r=".9" class="ink" /><circle cx="63" cy="56" r=".9" class="ink" />
+          <g class="pet-mouth" transform="translate(60 63)">${MOUTHS}</g>
+        </g>`,
+    },
   };
 
-  P.ORDER = ['mochi', 'momo', 'yuki', 'kenta', 'kage', 'ember'];
+  P.ORDER = ['mochi', 'kenta', 'momo', 'kage', 'yuki', 'ember', 'luna', 'pixel', 'boba', 'taro', 'mira', 'sora', 'nyx', 'chomp', 'bao', 'kero'];
 
   // Accessories, drawn around the character's anchors (top of head, eyes, neck).
   P.ACCESSORIES = {
@@ -280,6 +622,22 @@
     calm: ['Okay, okay.', 'Fine. Truce.', 'Sorry I yelled.'],
     morning: ['Good morning!', 'Rise and shine!'],
     idle: ['Hmm…', 'La la la', 'What a nice panel.', 'I like it here.'],
+    sneeze: ['A… a… ACHOO!', 'Achoo!', '*sniff* Excuse me.'],
+    hiccup: ['hic!', '*hic*', 'hic… hic!'],
+    trip: ['Oof!', 'I meant to do that.', 'Ow…', 'Who put that there?!'],
+    peek: ['Peekaboo!', '…hi.', 'You saw nothing.'],
+    sing: ['♪ La la laaa ♪', '♫ Do re mi ♫', '♪ Hmm hm hmm ♪'],
+    meditate: ['Ommm…', 'Inner peace…', 'Breathe in… breathe out…'],
+    flip: ['Yeah!', 'Woo!', 'Ten out of ten!'],
+    tantrum: ['WAAAH!', 'Not fair!', 'I’m not mad, YOU’RE mad!'],
+    pose: ['✨ Pose ✨', 'Take a picture!', 'My good side.'],
+    zoomies: ['ZOOMIES!', 'Nyoooom!', 'Can’t stop! Won’t stop!'],
+    scratch: ['*scratch scratch*', 'Itchy…'],
+    hide: ['Count to ten!', 'Bet you can’t find me!'],
+    found: ['You found me!', 'Aww, again!', 'Okay, you win!'],
+    hidden: ['Still here… somewhere.', 'Getting bored in here…'],
+    lunch: ['Lunch time?', 'Is it lunch yet?'],
+    sleepwalk: ['zzz… five more… zzz', '…mm, cookies… zzz'],
   };
   P.CHAR_LINES = {
     mochi: { love: ['purr~', 'Purrrr ♥', 'mrrp ♥'], hello: ['meow!', 'mrrp?'] },
@@ -287,7 +645,57 @@
     momo: { love: ['pyon ♥', 'Hehe~ ♥'], hello: ['Pyon pyon!', 'H-hi…'], poke: ['Kyaa!', 'Eep!'] },
     yuki: { love: ['kon ♥', 'Fufu~'], hello: ['Kon kon!', 'Fufu, hello~'], dance: ['Kon kon ♪'] },
     kenta: { love: ['*wag wag*', 'Wan! ♥'], hello: ['Wan wan!', 'Woof!'], angry: ['Grrr… wan!', 'Bork!'] },
-    ember: { love: ['rawr ♥'], angry: ['RAWR!', 'Grr… *puff*'] },
+    ember: { love: ['rawr ♥'], angry: ['RAWR!', 'Grr… *puff*'], hello: ['Rawr! (that means hi)', 'Rawr!', '*puff* hi!'] },
+    luna: {
+      hello: ['Hoo-hoo!', 'Blessed evening.', 'Hoo goes there?'], idle: ['The stars are whispering…', 'I foresee… a bug in your code.', 'Hoo.', 'Mercury is in retrograde. Obviously.'],
+      angry: ['I will turn you into a toad!', 'Hex incoming!', 'Hoo do you think you are?'], love: ['Hoo ♥', 'You may stay.'], sleep: ['Daylight… too bright…'], wake: ['It is not night yet!'],
+      special: ['Abracadabra!', 'Hocus pocus!', '✨ Behold! ✨'], poke: ['Hoo!', 'Careful, mortal.'],
+    },
+    pixel: {
+      hello: ['sudo hi', 'Hello, world!', 'Ping!'], idle: ['It works on my machine.', 'Have you tried turning it off and on?', 'One more commit…', 'git push --force 😈', '404: nap not found'],
+      love: ['+1 ♥', 'LGTM ♥'], angry: ['Segfault!', 'Rage quit!', 'Error 418: I’m a teapot!'], bored: ['Compiling…', 'Waiting for CI…'], hungry: ['Need sunflower_seeds.exe'],
+      sleep: ['Entering sleep mode…'], special: ['Overclocking!', 'TURBO MODE!'], poke: ['Ping! Pong!', 'Interrupt received!'],
+    },
+    boba: {
+      hello: ['Hiii~! ☆', 'Boba desu~!', 'Hello, fans!'], idle: ['♪ La la lalala ♪', 'Practice makes idol!', 'Smile! ☆', 'Did someone say autograph?'],
+      love: ['Thank you, fan-san! ♥', 'Kyaa~ ♥'], angry: ['No autographs!', 'Hmph, diva mode!'], dance: ['Center position! ☆', '♪♫ Idol power ♫♪'],
+      special: ['Encore!', 'Concert time! ☆'], sing: ['♪ Boba boba love ♪', '☆ Kira kira ☆'], poke: ['Kyaa!', 'Fan service!'],
+    },
+    taro: {
+      hello: ['Pon pon!', 'Heh, hello… or am I?', 'Tanuki at your service!'], idle: ['Is that a leaf? *eyes sparkle*', 'Nothing suspicious here.', 'I definitely did not take your cursor.'],
+      angry: ['Pon! You’ll regret that!', 'I curse your wifi!'], love: ['Pon pon ♥', 'Heh heh ♥'], special: ['Leaf, do your thing!', 'Henshin!', 'Now you see me…'],
+      poke: ['Pon!', 'Hey, that’s my belly drum!'],
+    },
+    mira: {
+      hello: ['Hello, darling~', 'Yes, I’m real. Gasp.', 'Bonjour ✨'], idle: ['Am I not magnificent?', '*poses*', 'Sparkle level: maximum.', 'Is my mane okay?'],
+      angry: ['Ew. Don’t touch the mane!', 'How vulgar!'], love: ['Mwah ♥', 'You have taste ♥'], special: ['Ta-daaa ✨', 'Rainbow time!'], thrown: ['Not the mane!!'],
+      poke: ['Excuse me?!', 'The mane, darling!'], pose: ['Fabulous.', 'Paint me like this.'],
+    },
+    sora: {
+      hello: ['Greetings, peasant.', 'Bow before the emperor!', 'Ah. You again.'], idle: ['This panel is my kingdom.', 'Fetch me a fish.', '*adjusts crown*', 'Waddle. Dramatically.'],
+      angry: ['Off with your cursor!', 'How DARE you.', 'Treason!'], love: ['…acceptable. ♥', 'You may continue.'], bored: ['The kingdom is dull today.'],
+      thrown: ['UNHAND ME!', 'This is beneath me!'], special: ['Behold!', 'Wheeeee— ahem.'], poke: ['Do you know who I am?', 'The audacity!'],
+    },
+    nyx: {
+      hello: ['…hi.', 'Greetings, mortal.', 'Ugh, sunlight.'], idle: ['Everything is so… bright.', 'I only like you a little.', 'Dark mode is the only mode.'],
+      angry: ['I will haunt your RAM.', 'Hiss!'], love: ['…fine. ♥', 'Don’t tell anyone. ♥'], sleep: ['Daytime. Goodnight.'], wake: ['It’s DAY. Why.'],
+      special: ['Nyoom.', 'Wheee— I mean, flying.'], dance: ['*goth dance*', 'This is ironic.'], poke: ['Rude.', '*hiss*'],
+    },
+    chomp: {
+      hello: ['Nom? I mean, hi!', 'Chomp chomp!', 'Hiya, snack— friend!'], idle: ['Is that a cursor or a fish?', 'I’m not hungry. (lie)', 'Fin-tastic panel.'],
+      angry: ['I bite!', 'CHOMP!', 'Jaws mode activated.'], love: ['Chomp ♥', 'Friend, not food. ♥'], hungry: ['FEED ME.', 'Snack. Now.', '*stomach growls like a motor*'],
+      treat: ['NOM NOM NOM', 'More!!'], special: ['CHOMP TIME!', 'Big bite!'], poke: ['Careful, I nibble.', 'Chomp?'],
+    },
+    bao: {
+      hello: ['Hi! Got snacks?', 'Bao bao!', '*munch* oh, hi!'], idle: ['Bamboo is life.', 'Is it lunch yet?', 'I could eat.', 'Roll? Roll.'],
+      angry: ['Panda punch!', 'Don’t touch my bamboo!'], love: ['Bao ♥', 'Squish ♥'], hungry: ['Bamboo… please…', 'Feed the panda!', 'Snack o’clock!'],
+      treat: ['BEST. DAY.', 'Nom nom nom ♥'], special: ['Rolling!', 'Panda roll!', 'Wheeeee!'], poke: ['Squish!', 'Hehe, soft.'],
+    },
+    kero: {
+      hello: ['Ribbit, fam.', 'Yo yo yo.', 'Kero kero~'], idle: ['*nods to the beat*', 'This beat is froggin’ fire.', 'Chill vibes only.', 'Drop incoming…'],
+      angry: ['Not cool, man.', 'You scratched my record!'], love: ['Ribbit ♥', 'Respect ♥'], dance: ['DROP THE BASS!', '♪ untz untz ♪'],
+      special: ['Snack acquired.', '*thwip*', 'Fly-by snack!'], sleep: ['Chillin’… zzz'], poke: ['Whoa, easy.', 'Ribbit?'],
+    },
   };
 
   P.svgFor = function svgFor(id, accessory) {

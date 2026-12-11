@@ -6,8 +6,8 @@ work stands.
 
 ## Where things stand
 
-- **Now:** Pets batch (owner): 15+ pets with more behaviours and animations; the pet also on the desktop (not only in Dashboard mode); Pets in the README; a new app logo. Then a rich Settings page.
-- **Last done:** Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
+- **Now:** a new app logo (owner does not like the current one). Then a rich Settings page.
+- **Last done:** Pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
   (build the .deb + install with apt; replaces install-dev.sh); the .deb is built locally into `build/` (not committed); repo made public;
   any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
   old-template tiles become the plugins that replaced them (Discord, Codenotch). Before that: Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
@@ -17,7 +17,7 @@ work stands.
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** pets batch + logo; rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+- **Next, in order:** logo; rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
   Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
@@ -37,9 +37,9 @@ work stands.
 | `install.sh`: build the .deb and install it | done | installs build deps with apt (node/npm only if missing), `npm ci`, `packaging/deb/build.sh`, `apt-get install ./build/*.deb`; tested end to end; `install-dev.sh` removed; the .deb stays out of git (owner: install.sh builds it); package now depends on `libevdev2` |
 | Notes & Tasks plugin: to-do lists, notes, sticky notes | done | `ui/bundled-plugins/dev.edgeline.notes` (spec `add-plugin-notes`, M5.11): tasks (lists, priority, due, tick, − delete and + add right on the tile, completed, clear, 5 s undo), notes (colours, pin), sticky board (drag, resize, bin), built-in touch keyboard (QWERTY/QWERTZ/AZERTY, symbols, held-key accents ă î ș ț, auto capitals) + physical keys; notebooks shared by tiles (`storage.scope: "plugin"`, live via `storage.onChange`); Productivity template uses it, new Planner template. Built-in To-do widget gained − buttons. Tests: `ui/test/notes-model.test.js` (8). Verified by finger on a uinput touchscreen fed to the agent |
 | (found) a finger could not press anything inside plugin tiles in Dashboard mode | done | the tap became `iframe.click()`; contacts that start on a plugin are now replayed as real pointer input through the dashboard's debugger channel (fe146e2) |
-| 15+ pets, crazier, strong personalities; more behaviours and animations | pending | owner request |
-| Pet disappears in Desktop mode; should live on the desktop too | pending | owner report |
-| Pets section + screenshots in the README | pending | owner request |
+| 15+ pets, crazier, strong personalities; more behaviours and animations | done | 16 pets (8 ♀ / 8 ♂): + Luna owl witch, Pixel hamster hacker, Boba axolotl idol, Taro tanuki (disguises as other pets), Mira unicorn diva, Sora penguin emperor, Nyx goth bat, Chomp land shark, Bao panda, Kero frog DJ; each with own special, personality and lines; quirks (night owl, glutton, hyper, vain); new moves (zoomies, trip, sneeze, hiccups, peek, scratch, meditate, sing, backflip, pose, tantrum, sleepwalk); hide and seek, Trick/Zoomies/Sing buttons, friendship level. Tests 11/11; checked on the live dashboard |
+| The pet lives on the dashboard only (leaves in Desktop mode, never on the main desktop) | done | owner request; screen/show options removed; verified: no pet window in Desktop mode, one over the dashboard (d789192) |
+| Pets section + screenshots in the README | done | table of all 16, what they do, 5 new screenshots |
 | New app logo | pending | owner: does not like the current one |
 | (found) pages from older templates showed "not installed yet" for Discord / Codenotch tiles | done | `W.LEGACY` + `resolveTile` map old ids to the plugins; the editor saves the migration once plugins register; templates use the Discord plugin |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |

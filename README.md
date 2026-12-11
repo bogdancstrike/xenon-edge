@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 48 widgets, plugins (Discord, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, a pet that lives on your panel, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 48 widgets, plugins (Discord, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, sixteen pets that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -46,7 +46,7 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
 - 🧩 **Your panel, your way.** Drag, drop and resize widgets on a snapping grid or a free canvas.
 - ✋ **Real touch.** Ten-finger multi-touch, gestures and a palm-rejection zone, with no driver to install.
 - 🔌 **Plugins.** Discord, Codenotch, Notes & Tasks (to-dos, notes, sticky notes), a launcher, and Corsair iCUE widgets running unchanged. Touch works inside every plugin.
-- 🐾 **A little life.** Six animated pets with personalities live on the panel.
+- 🐾 **A little life.** Sixteen animated pets with big personalities live on your dashboard.
 - 🔒 **Local and safe.** No root daemon and no kernel module. Plugins run sandboxed with permissions you grant, and secrets stay in your keyring.
 
 ## Contents
@@ -158,16 +158,48 @@ Plugins add tiles to the dashboard. They run sandboxed and can do only what you 
 
 ### Pet
 
-A companion that lives on your panel (or any screen). Pick from **six anime-style characters**: Mochi the cat, Momo the bunny, Yuki the fox, Kenta the shiba swordsman, Kage the red-panda ninja and Ember the baby dragon. Each has its own lines, colours, accessories and a special move.
+A little companion that lives on your dashboard. It comes out when the dashboard opens and goes home when you switch back to Desktop mode, so it never gets in your way. Pick one of **sixteen characters, eight female and eight male**. Each has its own personality, lines, colours, accessories and special move.
 
-- **A mood that drifts** (energy, tummy, fun, temper) and a personality you set: playful, lazy, grumpy, chatty.
-- **It acts on its own.** It walks, naps, dances, gets bored, sulks, and sleeps at night.
-- **It reacts to you.** Your cursor and touch can poke, pet, drag and throw it, and you can feed it treats or toss it a ball.
-- **It reacts to your machine.** It dances when music plays and sweats when the CPU runs hot.
+<img src="docs/screenshots/pets-all-16.png" alt="All sixteen pets" width="100%">
 
-| On the panel | Customise everything |
+| Pet | Who they are | Special move |
+| --- | --- | --- |
+| **Mochi** ♀ cat | Round tabby, loves naps and head pats | Pounce across the screen |
+| **Kenta** ♂ shiba swordsman | Loyal, goofy, carries a katana | Iai slash |
+| **Momo** ♀ bunny | Shy and bouncy | Sky-high super hop |
+| **Kage** ♂ red-panda ninja | Silent and quick | Vanishes in smoke, reappears elsewhere |
+| **Yuki** ♀ fox | A clever kitsune | Blue foxfire |
+| **Ember** ♂ baby dragon | Puffs smoke when cross | Fire breath |
+| **Luna** ♀ owl witch | Night owl, grumpy at noon | Colour spell |
+| **Pixel** ♂ hamster hacker | Caffeinated, quotes error messages | Turbo zoomies |
+| **Boba** ♀ axolotl idol | Never stops singing | Live concert with a spotlight |
+| **Taro** ♂ tanuki trickster | Shape-shifter with a magic leaf | Disguises himself as another pet |
+| **Mira** ♀ unicorn diva | Knows she is fabulous | Paints a rainbow and leaps along it |
+| **Sora** ♂ penguin emperor | Believes he rules the panel | Royal belly slide |
+| **Nyx** ♀ goth bat | Hates sunlight, loves dark mode | Night flight |
+| **Chomp** ♂ land shark | Always hungry, all teeth | Big chomp (balls are not safe) |
+| **Bao** ♀ panda glutton | Thinks about bamboo all day | Rolls until she is dizzy |
+| **Kero** ♂ frog DJ | Laid back, nods to every beat | Snatches a fly with his tongue |
+
+**What they do**
+
+- **They have moods.** Energy, tummy, fun and temper drift over time. Each pet starts with its own personality (playful, lazy, grumpy, chatty, speed), and you can retune it with sliders or quick moods.
+- **They have quirks.** Night owls nap in the afternoon instead of at night, gluttons get hungry fast, hyper pets rarely tire, and vain ones pose a lot.
+- **They live their own lives.** They walk, run, nap, sleepwalk, dance, sing and meditate. They also get the zoomies, trip over nothing, sneeze, get hiccups after eating, peek in from the edge of the screen, do backflips, pose, sulk and throw tantrums.
+- **They react to you.**
+  - Poke, pet, drag and throw them; double-tap for their special move.
+  - Feed them treats and toss them a ball.
+  - Play **hide and seek**: they hide half off the edge, and you tap them to find them.
+- **They react to your machine.** They dance when music plays, sweat when the CPU runs hot and sleep at night.
+- **Friendship grows** with everything you do together, from *Strangers* up to *Inseparable*.
+
+| Luna casts a spell | Boba's concert |
 | --- | --- |
-| <img src="docs/screenshots/pet-all-six-on-panel.png" alt="All six pets on the panel"> | <img src="docs/screenshots/control-pet.png" alt="Pet page"> |
+| <img src="docs/screenshots/pet-luna-spell.png" alt="Luna's colour spell"> | <img src="docs/screenshots/pet-boba-concert.png" alt="Boba's concert"> |
+| **Mira's rainbow** | **Pixel gets the zoomies** |
+| <img src="docs/screenshots/pet-mira-rainbow.png" alt="Mira's rainbow"> | <img src="docs/screenshots/pet-pixel-zoomies.png" alt="Pixel's zoomies"> |
+
+<img src="docs/screenshots/control-pet.png" alt="Pet page" width="100%">
 
 ### Any monitor
 
@@ -175,7 +207,7 @@ No XENEON EDGE? Xenon-Edge still works:
 
 - **Dashboard on any screen.** Use a screen whole, as a 32:9 strip at its top or bottom, or as a normal window that remembers where you left it. On other aspect ratios the board keeps its proportions.
 - **Picture control on any DDC/CI monitor**, with a monitor picker on the Picture page.
-- **The pet** can live on any screen.
+- **The pet** follows the dashboard to whichever screen shows it.
 
 <img src="docs/screenshots/control-settings.png" alt="Settings: dashboard screen chooser" width="100%">
 
@@ -292,7 +324,7 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
 | Discord, Codenotch, Launcher, Notes & Tasks plugins | ✅ done |
-| Pet | ✅ done; more characters coming |
+| Pet | ✅ done: 16 pets, hide and seek, friendship |
 | Steam, OBS, clipboard, media center, task board plugins | 🔜 specified, not built |
 | GNOME Shell companion extension | 🔜 specified |
 | Agent hardening (soak tests, perf budgets), Ubuntu packaging polish | 🔜 specified |

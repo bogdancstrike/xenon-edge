@@ -56,7 +56,13 @@
 .petp-card-title { font-size: 14px; font-weight: 600; color: var(--text); }
 
 /* character gallery */
-.petp-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.petp-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; max-height: 560px; overflow-y: auto; padding: 4px 4px 4px 0; margin: -4px -4px -4px 0; }
+.petp-gallery-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.petp-traits { display: flex; flex-wrap: wrap; gap: 6px; }
+.petp-trait { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--border); color: var(--text3); }
+.petp-friend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text3); }
+.petp-friend .hearts { color: #ff6b8b; letter-spacing: 1px; font-size: 13px; }
+.petp-friend .hearts .off { color: var(--border); }
 .petp-char {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 10px 8px 12px; border-radius: 12px; cursor: pointer; font-family: inherit;
@@ -65,7 +71,7 @@
 }
 .petp-char:hover { border-color: var(--line); transform: translateY(-2px); }
 .petp-char.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-.petp-portrait { width: 96px; height: 96px; }
+.petp-portrait { width: 84px; height: 84px; }
 .petp-portrait .pet { filter: drop-shadow(0 3px 4px rgba(0,0,0,.3)); }
 .petp-char:hover .petp-portrait .pet-all { animation: pet-hop .7s cubic-bezier(.3, .7, .4, 1); }
 .petp-char-name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text); }

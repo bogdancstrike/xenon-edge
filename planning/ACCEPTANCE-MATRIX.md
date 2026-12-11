@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 125
+Total acceptance criteria: 128
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -131,6 +131,9 @@ Total acceptance criteria: 125
 | AC-5.10.5 | M5.10 | `add-pet` | pet | Pet interaction | Thrown | Auto | Not started |
 | AC-5.10.6 | M5.10 | `add-pet` | pet | Pet stays out of the way | Clicks pass through | Auto | Not started |
 | AC-5.10.7 | M5.10 | `add-pet` | pet | Pet stays out of the way | Where it lives | Auto | Not started |
+| AC-5.10.8 | M5.10 | `add-pet` | pet | Pet stays out of the way | Its own personality | Auto | Not started |
+| AC-5.10.9 | M5.10 | `add-pet` | pet | Pet games and friendship | Hide and seek | Auto | Not started |
+| AC-5.10.10 | M5.10 | `add-pet` | pet | Pet games and friendship | Living on its own | Auto | Not started |
 | AC-6.1 | M6 | `update-packaging-ubuntu` | packaging | One-step install on Ubuntu 26.04 | Clean VM | HW | Not started |
 | AC-6.2 | M6 | `update-packaging-ubuntu` | packaging | Agent lifecycle under systemd | UI closed, panel still driven | Auto | Not started |
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |
