@@ -1,13 +1,13 @@
 # Tasks: add-design-system (M3)
 
 ## 1. Tokens and palette engine
-- [ ] 1.1 OKLCH palette engine (pure TS): derives roles from seeds and accent. Unit tests
-- [ ] 1.2 Contrast and colour-vision validator. CI gate for every bundled skin (AC-3.1)
-- [ ] 1.3 Token CSS generation, injected into the stage and into each plugin iframe
+- [x] 1.1 OKLCH palette engine (pure TS): derives roles from seeds and accent. Unit tests (`renderer/palette.js`, plain JS, mixes in OKLab; every role from bg/card/text/accent, faint labels pushed until they read; `test/palette.test.js`)
+- [~] 1.2 Contrast and colour-vision validator. CI gate for every bundled skin (AC-3.1) (partial: contrast gate over all 24 presets in `npm test`, which CI runs; names the failing role pair; Midnight's dim labels are the one named exception. Colour-vision check of series colours not yet)
+- [x] 1.3 Token CSS generation, injected into the stage and into each plugin iframe (tokens on the stage root; plugins get them through the bridge, now also on every skin change, with a light/dark scheme so frames stay transparent)
 
 ## 2. Skins and appearance
-- [ ] 2.1 `skin.schema.json`. 24 presets (8 or more light). Legacy theme migration
-- [ ] 2.2 Appearance panel: accent hue and lightness sliders with live preview, card style, corner style, font, text size, density, spacing (AC-3.7)
+- [~] 2.1 `skin.schema.json`. 24 presets (8 or more light). Legacy theme migration (partial: 24 presets, 9 light; no `skin.schema.json` yet)
+- [~] 2.2 Appearance panel: accent hue and lightness sliders with live preview, card style, corner style, font, text size, density, spacing (AC-3.7) (partial: per page card style (6), corners (3), spacing (3), font (4), text size 85-130%, applied live to every tile; accent through Custom skin colours and per tile; no hue slider yet)
 - [ ] 2.3 `.edgeskin` import and export with validation and auto-correction report
 - [ ] 2.4 Background engine: shared WebGL2 shaders (mesh, aurora, particles), image, GIF, video. Pause rules (AC-3.6, AC-3.8)
 

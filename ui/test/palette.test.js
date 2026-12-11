@@ -1,0 +1,82 @@
+// Xenon-Edge: the palette engine and the skin contrast gate (AC-3.1).
+// SPDX-License-Identifier: GPL-3.0-or-later
+'use strict';
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const P = require('../renderer/palette');
+global.window = undefined;
+globalThis.EdgeWidgets = globalThis.EdgeWidgets || {};
+require('../renderer/widget-kit.js');
+require('../renderer/stage.js');
+const W = globalThis.EdgeWidgets;
+
+let n = 0;
+const t = (name, fn) => { fn(); n++; };
+
+t('contrast is WCAG', () => {
+  assert.strictEqual(P.contrast('#FFFFFF', '#000000').toFixed(1), '21.0');
+  assert.strictEqual(P.contrast('#777777', '#777777'), 1);
+});
+t('OKLab round trip', () => {
+  for (const hex of ['#FF5B1E', '#07080A', '#E8EAED', '#2563EB']) assert.strictEqual(P.rgbToHex(P.oklabToRgb(P.rgbToOklab(P.hexToRgb(hex)))), hex);
+});
+t('mix ends at its inputs', () => {
+  assert.strictEqual(P.mix('#101216', '#E8EAED', 0), '#101216');
+  assert.strictEqual(P.mix('#101216', '#E8EAED', 1), '#E8EAED');
+});
+t('derived tokens always pass, even from poor seeds', () => {
+  for (const seeds of [{}, { bg: '#333333', card: '#3A3A3A', text: '#555555', accent: '#404040' },
+    { bg: '#FFFFFF', card: '#FAFAFA', text: '#DDDDDD', accent: '#FFFF00' }]) {
+    assert.deepStrictEqual(P.validateTokens(P.deriveTokens(seeds)), []);
+  }
+});
+
+// Hand-tuned skins: their token blocks in dashboard.css.
+const css = fs.readFileSync(path.join(__dirname, '../renderer/dashboard.css'), 'utf8');
+function cssTokens(id) {
+  const m = new RegExp(`:root\\[data-theme="${id}"\\]\\s*\\{([^}]*)\\}`).exec(css);
+  if (!m) return null;
+  const out = {};
+  for (const d of m[1].matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) out[d[1]] = d[2].trim();
+  return out;
+}
+// Midnight is deliberately dim for a dark room: body text and the accent
+// pass at the large-text level (3:1), which is all its template uses, but its
+// secondary labels stay dimmer than that on purpose. Raising them to 3:1 makes
+// them the same colour as the body text. The one named exception.
+const LARGE_ONLY = { midnight: 3 / 4.5 };
+const DIM_ROLES = { midnight: ['--text2', '--kicker'] };
+
+t('every bundled skin passes the contrast gate', () => {
+  const fails = [];
+  for (const sk of W.SKINS) {
+    if (sk.id === 'custom') continue;
+    const tokens = sk.seeded ? P.deriveTokens(sk) : cssTokens(sk.id);
+    assert.ok(tokens, `no tokens for ${sk.id}`);
+    for (const f of P.validateTokens(tokens, LARGE_ONLY[sk.id] || 1)) {
+      if ((DIM_ROLES[sk.id] || []).some((r) => f.startsWith(`${r} on`))) continue;
+      fails.push(`${sk.id}: ${f}`);
+    }
+  }
+  assert.deepStrictEqual(fails, []);
+});
+t('at least 24 presets, 8 of them light', () => {
+  const presets = W.SKINS.filter((s) => s.id !== 'custom');
+  assert.ok(presets.length >= 24, `${presets.length} presets`);
+  assert.ok(presets.filter((s) => s.light).length >= 8);
+  assert.strictEqual(new Set(presets.map((s) => s.id)).size, presets.length);
+});
+t('light flag matches the card', () => {
+  for (const s of W.SKINS) if (s.seeded) assert.strictEqual(!!s.light, P.isLight(s.card), s.id);
+});
+t('page look: defaults, valid values, clamped text size', () => {
+  assert.deepStrictEqual(W.lookOf({}), { card: 'solid', corners: 'rounded', spacing: 'normal', font: 'default', text: 100 });
+  assert.deepStrictEqual(W.lookOf({ look: { card: 'neon', corners: 'pill', spacing: 'airy', font: 'serif', text: 115 } }),
+    { card: 'neon', corners: 'pill', spacing: 'airy', font: 'serif', text: 115 });
+  assert.strictEqual(W.lookOf({ look: { card: 'bogus' } }).card, 'solid');
+  assert.strictEqual(W.lookOf({ look: { text: 400 } }).text, 130);
+  assert.strictEqual(W.lookOf({ look: { text: 10 } }).text, 85);
+});
+console.log(`palette: ${n} checks passed`);

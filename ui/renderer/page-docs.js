@@ -142,7 +142,9 @@ const DOCS = [
       ['note', 'Switching a page to Canvas keeps every tile where it was. Switching back to Grid fits tiles to the nearest cells; any that overlap and cannot fit are listed first, and Undo brings them back.'],
       ['h', 'Look'],
       ['dl', [
-        ['Skins', 'Night, Ember, Ocean, Neon, OLED black, Midnight, Daylight, Porcelain, Sage, or Custom with your own ground, card, text and accent colours.'],
+        ['Skins', '24 presets, dark ones first: Night, Ember, Ocean, Neon, OLED black, Midnight, Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal, Gold; light: Daylight, Porcelain, Sage, Paper, Linen, Mint, Sky, Lavender, Peach. Custom takes four colours (ground, card, text, accent) and works out the rest, fixing any label that would be too faint to read. Plugin tiles repaint in the page’s skin too.'],
+        ['Cards', 'Solid, Glass (frosted, best over a picture or colour block), Outline, Raised (a soft shadow), Neon (a glow in the accent colour) or Flat.'],
+        ['Corners, spacing, font, text size', 'Rounded, Sharp or Soft corners; Tight, Normal or Airy gaps between tiles; Default, Ubuntu, Serif or Mono; text from 85% to 130%. These apply to every tile on the page.'],
         ['Per tile', 'Personalization overrides the skin for one tile.'],
         ['GPU and network sources', 'Data sources at the bottom: which graphics card(s) the GPU widgets read (NVIDIA through NVML, AMD from amdgpu) and which network interface the network widgets follow.'],
       ]],

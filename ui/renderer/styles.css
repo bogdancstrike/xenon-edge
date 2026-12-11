@@ -779,3 +779,4 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .set-card .set-chips { flex: 0 1 auto; }
 .set-chips .chip { white-space: nowrap; }
 .ed-tpl-badge { margin-left: 8px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-hi, var(--accent)); vertical-align: 2px; }
+.ed-look { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; flex-basis: 100%; padding-top: 12px; border-top: 1px solid var(--sunken, rgba(255,255,255,.06)); }

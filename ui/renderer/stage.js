@@ -18,40 +18,46 @@
     { id: 'neon', label: 'Neon', bg: '#0B0614', card: '#160D26', text: '#F1E9FF', accent: '#C04BFF' },
     { id: 'oled', label: 'OLED', bg: '#000000', card: '#000000', text: '#FFFFFF', accent: '#FFFFFF' },
     { id: 'midnight', label: 'Midnight', bg: '#000000', card: '#0A0606', text: '#7A4A44', accent: '#8C3B2E' },
-    { id: 'daylight', label: 'Daylight', bg: '#F1EDE6', card: '#FFFCF7', text: '#2A2622', accent: '#D45C7C' },
+    { id: 'daylight', label: 'Daylight', bg: '#F1EDE6', card: '#FFFCF7', text: '#2A2622', accent: '#B84F6B' },
     { id: 'porcelain', label: 'Porcelain', bg: '#A89878', card: '#BCAE90', text: '#221F1C', accent: '#8F3A53' },
     { id: 'sage', label: 'Sage', bg: '#6F9066', card: '#86A67C', text: '#161B17', accent: '#793146' },
+    // Seed-only skins (M3): the palette engine derives every other token.
+    { id: 'paper', label: 'Paper', light: true, seeded: true, bg: '#ECEEF1', card: '#FFFFFF', text: '#1B1F24', accent: '#2563EB' },
+    { id: 'linen', label: 'Linen', light: true, seeded: true, bg: '#EFE7DA', card: '#FAF5EC', text: '#2B241C', accent: '#B4532A' },
+    { id: 'mint', label: 'Mint', light: true, seeded: true, bg: '#DDEEE6', card: '#F3FAF6', text: '#12261D', accent: '#0F8A5F' },
+    { id: 'sky', label: 'Sky', light: true, seeded: true, bg: '#DCE9F7', card: '#F4F8FD', text: '#0F2238', accent: '#1D6FD6' },
+    { id: 'lavender', label: 'Lavender', light: true, seeded: true, bg: '#E6E1F3', card: '#F7F4FD', text: '#221A36', accent: '#7444D4' },
+    { id: 'peach', label: 'Peach', light: true, seeded: true, bg: '#F6E2D6', card: '#FFF5EE', text: '#2E1D14', accent: '#E0532F' },
+    { id: 'forest', label: 'Forest', seeded: true, bg: '#07110C', card: '#0E1C15', text: '#E3F0E8', accent: '#3DDC84' },
+    { id: 'slate', label: 'Slate', seeded: true, bg: '#0E1116', card: '#181C23', text: '#E6E9EF', accent: '#8AB4F8' },
+    { id: 'rose', label: 'Rose', seeded: true, bg: '#14080C', card: '#22101A', text: '#F7E6EC', accent: '#FF5C8A' },
+    { id: 'cyber', label: 'Cyber', seeded: true, bg: '#05090D', card: '#0B141B', text: '#DFF7FA', accent: '#00E5D0' },
+    { id: 'mocha', label: 'Mocha', seeded: true, bg: '#15100D', card: '#211A15', text: '#EFE3D7', accent: '#D9A066' },
+    { id: 'fjord', label: 'Fjord', seeded: true, bg: '#232A35', card: '#2E3643', text: '#ECEFF4', accent: '#88C0D0' },
+    { id: 'grape', label: 'Grape', seeded: true, bg: '#1A1626', card: '#262036', text: '#F2EEFA', accent: '#BD93F9' },
+    { id: 'terminal', label: 'Terminal', seeded: true, bg: '#000000', card: '#061006', text: '#B6F5B6', accent: '#33FF66' },
+    { id: 'gold', label: 'Gold', seeded: true, bg: '#0C0B08', card: '#17150F', text: '#F4EEDC', accent: '#E8B931' },
     { id: 'custom', label: 'Custom', bg: '#07080A', card: '#101216', text: '#E8EAED', accent: '#FF5B1E' },
   ];
+  for (const sk of W.SKINS) if (['daylight', 'porcelain', 'sage'].includes(sk.id)) sk.light = true;
 
-  function mix(a, b, t) {
-    const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
-    const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-    return `#${pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
-  }
-  const HEX = /^#[0-9a-fA-F]{6}$/;
+  const PAL = root.EdgePalette || (typeof require === 'function' ? require('./palette.js') : null);
+  const TOKEN_KEYS = Object.keys(PAL.deriveTokens({}));
 
-  // The custom skin's four colours expand into the whole token set.
-  function customTokens(c) {
-    const bg = HEX.test(c.bg) ? c.bg : '#07080A';
-    const card = HEX.test(c.card) ? c.card : '#101216';
-    const text = HEX.test(c.text) ? c.text : '#E8EAED';
-    const accent = HEX.test(c.accent) ? c.accent : '#FF5B1E';
-    return {
-      '--bg': bg, '--card': card, '--text': text, '--accent': accent,
-      '--line': mix(card, text, 0.12), '--kicker': mix(text, card, 0.4), '--text2': mix(text, card, 0.25),
-      '--item': mix(card, text, 0.05), '--item-edge': mix(card, text, 0.25), '--track': mix(card, text, 0.12),
-      '--btn-line': mix(card, text, 0.2), '--spark2': mix(accent, text, 0.45), '--app': accent,
-      '--media-fill': mix(text, card, 0.3), '--art': mix(card, text, 0.08), '--power-line': accent,
-    };
-  }
+  // A seeded or custom skin's tokens; hand-tuned skins live in dashboard.css.
+  W.skinTokens = function skinTokens(page) {
+    const id = (page && page.skin) || 'night';
+    if (id === 'custom') return PAL.deriveTokens((page && page.colors) || {});
+    const sk = W.SKINS.find((x) => x.id === id);
+    return sk && sk.seeded ? PAL.deriveTokens(sk) : null;
+  };
 
   W.applySkin = function applySkin(el, page) {
     const skin = (page && page.skin) || 'night';
     const known = W.SKINS.some((s) => s.id === skin);
     el.dataset.theme = known ? skin : 'night';
-    const tokens = skin === 'custom' ? customTokens((page && page.colors) || {}) : null;
-    for (const k of Object.keys(customTokens({}))) el.style.removeProperty(k);
+    const tokens = known ? W.skinTokens(page) : null;
+    for (const k of TOKEN_KEYS) el.style.removeProperty(k);
     if (tokens) for (const [k, v] of Object.entries(tokens)) el.style.setProperty(k, v);
   };
 
@@ -124,9 +130,35 @@
 
   // Lays the page out on the board and renders every tile. Returns the tile
   // elements by id so the caller can re-render live ones between ticks.
+  // Page appearance (M3): how every card on the page looks. Each value is one
+  // of the listed options; anything else means the first (the default).
+  W.LOOK = {
+    card: [['solid', 'Solid'], ['glass', 'Glass'], ['outline', 'Outline'], ['elevated', 'Raised'], ['neon', 'Neon'], ['flat', 'Flat']],
+    corners: [['rounded', 'Rounded'], ['sharp', 'Sharp'], ['pill', 'Soft']],
+    spacing: [['normal', 'Normal'], ['tight', 'Tight'], ['airy', 'Airy']],
+    font: [['default', 'Default'], ['ubuntu', 'Ubuntu'], ['serif', 'Serif'], ['mono', 'Mono']],
+  };
+  W.lookOf = function lookOf(page) {
+    const l = (page && page.look) || {};
+    const out = {};
+    for (const [k, opts] of Object.entries(W.LOOK)) out[k] = opts.some(([v]) => v === l[k]) ? l[k] : opts[0][0];
+    const t = Number(l.text);
+    out.text = Number.isFinite(t) ? Math.min(130, Math.max(85, Math.round(t))) : 100;
+    return out;
+  };
+  W.applyLook = function applyLook(board, page) {
+    const l = W.lookOf(page);
+    board.dataset.card = l.card;
+    board.dataset.corners = l.corners;
+    board.dataset.spacing = l.spacing;
+    board.dataset.font = l.font;
+    board.style.setProperty('--text-k', String(l.text / 100));
+  };
+
   W.renderPage = function renderPage(board, page, ctx) {
     const grid = (page && page.grid) || { cols: 16, rows: 6 };
     board.classList.toggle('canvas', W.isCanvas(page));
+    W.applyLook(board, page);
     board.style.gridTemplateColumns = `repeat(${grid.cols}, minmax(0, 1fr))`;
     board.style.gridTemplateRows = `repeat(${grid.rows}, minmax(0, 1fr))`;
     // Tile elements are kept between renders (never moved in the DOM), so a

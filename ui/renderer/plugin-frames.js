@@ -141,9 +141,14 @@
   function themeOf(card) {
     const cs = getComputedStyle(card);
     const v = (n) => cs.getPropertyValue(n).trim();
+    const cardColor = v('--card');
+    const P = root.EdgePalette;
+    // Light or dark, so form controls and scrollbars match; the frame element
+    // gets the same scheme, or the browser paints the frame opaque.
+    const scheme = P && /^#[0-9a-f]{6}$/i.test(cardColor) && P.isLight(cardColor) ? 'light' : 'dark';
     return {
-      bg: v('--bg'), card: v('--card'), text: v('--text'), text2: v('--text2'), accent: v('--accent'),
-      line: v('--line'), muted: v('--kicker'), track: v('--track'), font: cs.fontFamily,
+      bg: v('--bg'), card: cardColor, text: v('--text'), text2: v('--text2'), accent: v('--accent'),
+      line: v('--line'), muted: v('--kicker'), track: v('--track'), font: cs.fontFamily, scheme,
     };
   }
 
@@ -242,6 +247,8 @@
     rec.beat = Date.now();
     ch.port1.onmessage = (e) => onMessage(rec, e.data);
     rec.frame.contentWindow.postMessage({ type: 'edgeline-connect' }, '*', [ch.port2]);
+    rec.themeKey = JSON.stringify(themeOf(rec.card));
+    rec.frame.style.colorScheme = themeOf(rec.card).scheme;
     send(rec, { t: 'init', props: rec.props, theme: themeOf(rec.card), slot: rec.slot, visible: true, preview: rec.preview });
   }
 
@@ -294,7 +301,13 @@
       rec.looks = looks;
       rec.card.removeAttribute('style');
       W.personalise(rec.card, tile.props || {});
-      if (rec.port) send(rec, { t: 'theme', theme: themeOf(rec.card) });
+    }
+    // The page's skin (or the tile's own look) changed the colours: tell the
+    // plugin, so it repaints in the new skin without a reload.
+    if (rec.port) {
+      const theme = themeOf(rec.card);
+      const themeKey = JSON.stringify(theme);
+      if (themeKey !== rec.themeKey) { rec.themeKey = themeKey; rec.frame.style.colorScheme = theme.scheme; send(rec, { t: 'theme', theme }); }
     }
   }
 

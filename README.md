@@ -91,10 +91,17 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
   - *Web & feeds (no accounts):* weather, exchange rates, crypto prices, air quality, GitHub repository stats, Hacker News, on this day, dad jokes, a picture of the day (NASA or Wikimedia Commons), site ping.
 - **Grid or canvas.** Tiles snap to a 16×6 grid with even gutters, or go anywhere on a free canvas with smart alignment guides and layers.
 - **Move and resize** with the mouse (eight handles) or the keyboard. Duplicate, delete, undo and redo, and S/M/L/XL presets.
-- **Ten skins** (Night, Ember, Ocean, Neon, OLED, Midnight, Daylight, Porcelain, Sage, Custom), plus per-tile colours, opacity, corners and borders.
+- **25 skins**, 9 of them light (Night, Ember, Ocean, Neon, OLED, Midnight, Daylight, Porcelain, Sage, Paper, Linen, Mint, Sky, Lavender, Peach, Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal, Gold) plus Custom from four colours. Every skin passes a contrast check in CI, and plugins repaint in the page's skin.
+- **Page looks:** cards solid, glass, outline, raised, neon or flat; rounded, sharp or soft corners; tight, normal or airy spacing; four fonts; text size 85 to 130%. Per tile: colours, opacity, corners and borders.
 - **Every widget has its own settings** in the inspector, for example history lines, units, sources and labels.
 
 <img src="docs/screenshots/editor-grid.png" alt="Dashboard editor: live panel preview, a selected tile with resize handles, skins, widget palette with category counts and the tile inspector" width="100%">
+
+| Light skins | Dark skins |
+| --- | --- |
+| <img src="docs/screenshots/skins-light.png" alt="Six light skins on the System page"> | <img src="docs/screenshots/skins-dark.png" alt="Eight dark skins on the System page"> |
+
+<img src="docs/screenshots/page-looks.png" alt="Three page looks: neon, outline and raised cards" width="100%">
 
 | Template gallery: 23 pages ready to go, 5 of them canvas | Canvas: free placement with smart guides |
 | --- | --- |

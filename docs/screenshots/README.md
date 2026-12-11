@@ -50,3 +50,6 @@ data, not a real account.
 | `template-zen.png` | Canvas template Zen: the time in words, a breathing guide and the moon |
 | `template-dock.png` | Canvas template Dock: a launcher dock under the time, date and weather |
 | `editor-template-gallery.png` | The "Add a page" gallery: 23 templates with live thumbnails, canvas ones marked |
+| `skins-light.png` | Six of the light skins on the System page: Paper, Linen, Mint, Sky, Lavender, Peach |
+| `skins-dark.png` | Eight of the dark skins: Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal |
+| `page-looks.png` | Page looks: Neon cards with soft corners; Outline, sharp, tight and mono; Raised, airy and serif on Linen |

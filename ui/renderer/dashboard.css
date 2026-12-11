@@ -49,7 +49,7 @@
 :root[data-theme="daylight"] {
   --bg: #F1EDE6;        --card: #FFFCF7;      --line: #E4DCD0;
   --text: #2A2622;      --kicker: #6B6459;    --text2: #5C554C;
-  --accent: #D45C7C;    --on-accent: #FFF7F8; --spark2: #4E8C6A;
+  --accent: #B84F6B;    --on-accent: #FFF7F8; --spark2: #4E8C6A;
   --app: #B94668;       --item: #F6F1E9;      --item-line: transparent;
   --item-edge: #4E8C6A; --track: #E9E2D7;     --media-fill: #4E8C6A;
   --art: #F0EAE0;       --art-line: transparent;
@@ -66,7 +66,7 @@
    7.0, green lines 3.4 on rows and 3.8 on cards. */
 :root[data-theme="porcelain"] {
   --bg: #A89878;        --card: #BCAE90;      --line: #9E8E6C;
-  --text: #221F1C;      --kicker: #3A352E;    --text2: #3B352F;
+  --text: #221F1C;      --kicker: #3A352E;    --text2: #36312B;
   --accent: #8F3A53;    --on-accent: #FDFAF4; --spark2: #2A563E;
   --app: #5E2035;       --item: #B2A384;      --item-line: #9E8E6C;
   --item-edge: #2A563E; --track: #A89877;     --media-fill: #2A563E;
@@ -82,7 +82,7 @@
    rose app label 4.8, rose accent 3.3, badge text 8.6, deep teal lines 3.2. */
 :root[data-theme="sage"] {
   --bg: #6F9066;        --card: #86A67C;      --line: #648460;
-  --text: #161B17;      --kicker: #21281E;    --text2: #20281D;
+  --text: #161B17;      --kicker: #21281E;    --text2: #1A2118;
   --accent: #793146;    --on-accent: #FDFAF4; --spark2: #204756;
   --app: #441726;       --item: #7A9B70;      --item-line: #5F7D57;
   --item-edge: #204756; --track: #668860;     --media-fill: #204756;
@@ -935,3 +935,30 @@ body.reduce-motion #pageDots { transition: opacity .2s; }
 
 /* Input lock: plugin frames take no mouse; touch injection lifts it briefly. */
 body.input-locked:not(.injecting) .pf-frame { pointer-events: none; }
+
+/* Page appearance (M3 2.2): card style, corners, spacing, text size, font.
+   Set on the board by W.applyLook; a tile's own look (_radius, _border, ...)
+   is inline and still wins. */
+.card { font-size: calc(clamp(14px, 9cqmin, 30px) * var(--text-k, 1)); }
+[data-card="glass"] .card {
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  border-color: color-mix(in srgb, var(--text) 14%, transparent);
+}
+[data-card="outline"] .card { background: transparent; border: 1.5px solid var(--btn-line); }
+[data-card="elevated"] .card {
+  border-color: transparent;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .34), 0 2px 6px rgba(0, 0, 0, .22), inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent);
+}
+[data-card="neon"] .card {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 32%, transparent), inset 0 0 14px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+[data-card="flat"] .card { border-color: transparent; }
+[data-corners="sharp"] .card { border-radius: 5px; }
+[data-corners="pill"] .card { border-radius: 34px; }
+[data-spacing="tight"] .card { inset: -4px; }
+[data-spacing="airy"] .card { inset: 5px; }
+[data-font="ubuntu"] .card { font-family: 'Ubuntu', 'Ubuntu Sans', var(--sans, system-ui), sans-serif; }
+[data-font="serif"] .card { font-family: 'Noto Serif', 'DejaVu Serif', Georgia, serif; }
+[data-font="mono"] .card { font-family: var(--mono, 'IBM Plex Mono'), monospace; }

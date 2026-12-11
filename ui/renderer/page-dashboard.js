@@ -810,7 +810,7 @@ function edPageSettings() {
         onchange: (e) => { const v = e.target.value.trim(); if (v) edMutPage((p) => { p.name = v; }); },
       })),
     el('div', { class: 'ed-field' }, el('span', {}, 'Skin'),
-      el('div', { class: 'ed-skins' }, ...EW.SKINS.map((s) => el('button', {
+      el('div', { class: 'ed-skins' }, ...[...EW.SKINS].sort((a, b) => (a.id === 'custom') - (b.id === 'custom') || !!a.light - !!b.light).map((s) => el('button', {
         class: `ed-skin${page.skin === s.id ? ' on' : ''}`, title: s.label,
         style: `background:${s.bg};border-color:${page.skin === s.id ? s.accent : 'transparent'}`,
         onclick: () => edMutPage((p) => { p.skin = s.id; if (s.id === 'custom' && !p.colors) p.colors = { bg: '#0B0D12', card: '#151922', text: '#E8EAED', accent: '#FF5B1E' }; }),
@@ -844,7 +844,28 @@ function edPageSettings() {
           ...range(4, 16).map((n) => el('option', { value: n, selected: n === page.grid.cols || null }, `${n} columns`))),
         el('select', { class: 'input', onchange: (e) => setGrid('rows', Number(e.target.value)) },
           ...range(4, 8).map((n) => el('option', { value: n, selected: n === page.grid.rows || null }, `${n} rows`))))),
-    edInputLockField(page));
+    edInputLockField(page),
+    edLookFields(page));
+}
+
+// Page appearance: how every card on this page looks (M3).
+function edLookFields(page) {
+  const look = EW.lookOf(page);
+  const set = (k, v) => edMutPage((p) => { p.look = { ...EW.lookOf(p), [k]: v }; });
+  const seg = (k) => el('div', { class: 'seg' }, ...EW.LOOK[k].map(([v, label]) =>
+    el('button', { class: `seg-btn${look[k] === v ? ' on' : ''}`, onclick: () => set(k, v) }, label)));
+  return el('div', { class: 'ed-look' },
+    el('div', { class: 'ed-field' }, el('span', {}, 'Cards'), seg('card')),
+    el('div', { class: 'ed-field' }, el('span', {}, 'Corners'), seg('corners')),
+    el('div', { class: 'ed-field' }, el('span', {}, 'Spacing'), seg('spacing')),
+    el('div', { class: 'ed-field' }, el('span', {}, 'Font'),
+      el('select', { class: 'input', onchange: (e) => set('font', e.target.value) },
+        ...EW.LOOK.font.map(([v, label]) => el('option', { value: v, selected: look.font === v || null }, label)))),
+    el('div', { class: 'ed-field' }, el('span', {}, 'Text size'),
+      el('div', { class: 'ed-inline' },
+        el('input', { type: 'range', min: 85, max: 130, step: 5, value: look.text, 'data-default': 100, style: 'width:160px',
+          onchange: (e) => set('text', Number(e.target.value)) }),
+        el('span', { class: 'ed-dim' }, `${look.text}%`))));
 }
 
 // Input lock for this page: follow the global setting, or force it on or off.

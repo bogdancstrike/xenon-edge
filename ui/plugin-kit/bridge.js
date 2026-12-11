@@ -31,6 +31,7 @@
   }
   function applyTheme(t) {
     var st = document.documentElement.style;
+    if (t && (t.scheme === 'light' || t.scheme === 'dark')) st.colorScheme = t.scheme;
     Object.keys(t || {}).forEach(function (k) {
       if (/^[a-z0-9-]+$/i.test(k)) st.setProperty('--edgeline-' + k, String(t[k]));
     });
