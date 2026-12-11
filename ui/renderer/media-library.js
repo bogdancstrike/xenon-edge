@@ -53,6 +53,10 @@
         const r = await root.edgeline.mediaAdd({ multi: !!opts.multi, kind: opts.kind || '' }).catch((err) => ({ error: err.message }));
         if (r && r.list) lib.list = r.list;
         msg = r && r.error ? r.error : r && r.skipped && r.skipped.length ? `Not added: ${r.skipped.join('; ')}` : '';
+        const T = root.UI && root.UI.toast;
+        if (T && r && r.error) T(r.error, { kind: 'error' });
+        else if (T && r && r.added && r.added.length) T(r.added.length === 1 ? `Added ${r.added[0]} to the library.` : `Added ${r.added.length} files to the library.`);
+        if (T && r && r.skipped && r.skipped.length) T(`Not added: ${r.skipped.join('; ')}`, { kind: 'error' });
         if (r && r.added && r.added.length) {
           selected = opts.multi ? [...selected, ...r.added] : [r.added[0]];
           opts.onChange && opts.onChange(selected.slice());
@@ -108,6 +112,7 @@
           if (!confirm(`Remove "${item.name}" from the library? Pages that use it show nothing in its place.`)) return;
           root.edgeline.mediaRemove(item.name).then((r) => {
             if (r && r.list) lib.list = r.list;
+            if (root.UI && root.UI.toast) root.UI.toast(r && r.ok === false ? `Could not remove ${item.name}: ${r.error || 'unknown error'}` : `Removed ${item.name} from the library.`, { kind: r && r.ok === false ? 'error' : 'ok' });
             if (selected.includes(item.name)) { selected = selected.filter((x) => x !== item.name); opts.onChange && opts.onChange(selected.slice()); }
             lib.subs.forEach((f) => f());
             draw();

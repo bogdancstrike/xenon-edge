@@ -48,7 +48,8 @@ function edPage() {
 const edTile = () => { const p = edPage(); return p && p.tiles.find((t) => t.id === ed.sel); };
 
 function edFlash(msg, isError) {
-  if (isError) ed.error = msg; else ed.note = msg;
+  if (window.UI && UI.toast) UI.toast(msg, { kind: isError ? 'error' : 'ok' });
+  if (isError) ed.error = msg; else { ed.note = ''; return; }
   edBump();
   render();
   clearTimeout(edFlash.t);
@@ -119,6 +120,7 @@ async function edCommit(mutate, opts = {}) {
       ed.error = err.message;
     }
   }
+  if (ed.error && window.UI) UI.toast(`Not saved: ${ed.error}. Your page is as it was.`, { kind: 'error' });
   edBump();
   render();
   return !ed.error;
@@ -810,7 +812,9 @@ function edSelectPage(id) {
 
 async function edDeploy(id) {
   const ok = await edCommit((x) => { x.active = id; }, { noUndo: true });
-  if (ok && !ed.open) edFlash('This page is now the panel\'s page. Turn the dashboard on (or press Alt+`) to see it.');
+  if (!ok) return;
+  const name = (ed.doc.pages.find((p) => p.id === id) || {}).name || 'This page';
+  edFlash(ed.open ? `${name} is on the panel.` : `${name} is now the panel's page. Turn the dashboard on (or press Alt+\`) to see it.`);
 }
 
 // What can be done to one page: the strip's right-click menu and the page

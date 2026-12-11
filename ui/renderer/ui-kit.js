@@ -83,5 +83,38 @@
     return el('div', { class: 'xk-empty' }, el('span', {}, text), action || null);
   }
 
-  root.UI = { Btn, Card, Grid, Row, ListItem, Stat, Empty, Section: (...a) => root.sectionHead(...a) };
+  // ---- Toasts: the one way an action says it happened (or did not).
+  // UI.toast('Saved', { kind: 'ok'|'info'|'error', action: { label: 'Undo', run }, ms })
+  // Bottom centre, newest last, at most three; errors stay longer; the same
+  // message twice in a row only restarts its timer. Read out by screen readers.
+  const TOAST_ICON = { ok: 'fa-solid fa-circle-check', info: 'fa-solid fa-circle-info', error: 'fa-solid fa-circle-exclamation' };
+  let toastHost = null;
+  function toast(msg, o = {}) {
+    if (!msg) return null;
+    if (!toastHost) {
+      toastHost = el('div', { class: 'xk-toasts', role: 'status', 'aria-live': 'polite' });
+      document.body.append(toastHost);
+    }
+    const kind = TOAST_ICON[o.kind] ? o.kind : 'ok';
+    const ms = o.ms || (kind === 'error' ? 7000 : o.action ? 6000 : 3200);
+    const last = toastHost.lastElementChild;
+    if (last && last.dataset.msg === `${kind}|${msg}` && !last.classList.contains('out')) { last._arm(); return last; }
+    const t = el('div', { class: `xk-toast ${kind}` },
+      el('i', { class: `${TOAST_ICON[kind]} xk-toast-ic`, 'aria-hidden': 'true' }),
+      el('span', { class: 'xk-toast-msg' }, msg),
+      o.action ? el('button', { class: 'xk-toast-act', onclick: () => { close(); try { o.action.run(); } catch (err) { toast(err.message, { kind: 'error' }); } } }, o.action.label) : null,
+      el('button', { class: 'xk-toast-x', title: 'Dismiss', 'aria-label': 'Dismiss', onclick: () => close() }, el('i', { class: 'fa-solid fa-xmark' })));
+    t.dataset.msg = `${kind}|${msg}`;
+    let timer = 0;
+    function close() { clearTimeout(timer); t.classList.add('out'); setTimeout(() => t.remove(), 220); }
+    t._arm = () => { clearTimeout(timer); timer = setTimeout(close, ms); t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); };
+    t.addEventListener('pointerenter', () => clearTimeout(timer));
+    t.addEventListener('pointerleave', () => { timer = setTimeout(close, 1800); });
+    toastHost.append(t);
+    while (toastHost.children.length > 3) toastHost.firstElementChild.remove();
+    t._arm();
+    return t;
+  }
+
+  root.UI = { Btn, Card, Grid, Row, ListItem, Stat, Empty, toast, Section: (...a) => root.sectionHead(...a) };
 })(window);

@@ -12,7 +12,7 @@ const pv = { list: [], loaded: false, v: 0, drawn: -1, sheet: null, grants: new 
   open: '', logs: {}, msg: '', msgBad: false, drag: false, q: '', filter: 'all', details: null };
 
 function pvBump() { pv.v++; }
-function pvSay(msg, bad) { pv.msg = msg; pv.msgBad = !!bad; pvBump(); render(); }
+function pvSay(msg, bad) { if (msg && window.UI) UI.toast(msg, { kind: bad ? 'error' : 'ok' }); pv.msg = bad ? msg : ''; pv.msgBad = !!bad; pvBump(); render(); }
 
 function pvSetList(list) {
   pv.list = Array.isArray(list) ? list : [];

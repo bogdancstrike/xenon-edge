@@ -407,7 +407,7 @@ function systemCard() {
 
 function backupCard() {
   const sys = state.system;
-  const say = (m) => { setUi.msg = m; render(); };
+  const say = (m) => { const bad = /^Not |could not|failed/i.test(m); if (window.UI) UI.toast(m, { kind: bad ? 'error' : 'ok', ms: bad ? 8000 : 5000 }); setUi.msg = bad ? m : ''; render(); };
   const doExport = () => api.settingsExport().then((r) => {
     if (!r || !r.ok) { if (r && r.error) say(`Not saved: ${r.error}`); return; }
     const c = r.counts || {};

@@ -41,7 +41,7 @@ api.onProviderTopic((m) => {
   }
 });
 
-function dcSay(msg, bad) { dc.msg = msg; dc.bad = !!bad; dcRefresh(); }
+function dcSay(msg, bad) { if (msg && window.UI) UI.toast(msg, { kind: bad ? 'error' : 'ok' }); dc.msg = bad ? msg : ''; dc.bad = !!bad; dcRefresh(); }
 
 async function dcSave() {
   dc.busy = true; dcSay('Saving…');

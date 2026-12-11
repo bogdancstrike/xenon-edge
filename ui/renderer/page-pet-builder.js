@@ -208,7 +208,7 @@ function petBuilder(fromId, opts = {}) {
       const problems = P.registerAll(list);
       if (problems.length) throw new Error(problems[0]);
       petSet({ customPets: list, ...(toPanel ? { combo: '', character: id, palette: '', colors: null, accessory: 'none', name: '', outfit: '', ...d.traits } : {}) }, true);
-      petUi.msg = `${d.name} ${editing ? 'saved' : 'moved in'}.`;
+      petUi.msg = ''; if (window.UI) UI.toast(`${d.name} ${editing ? 'saved' : 'moved in'}.`);
       dirty = false; close(true);
     } catch (e) { err.textContent = e.message; }
   };

@@ -82,8 +82,8 @@ function petImport() {
       list.push(def);
       window.EdgePet.registerAll(list);
       petSet({ customPets: list, combo: '', character: ch.id, palette: '', colors: null, accessory: 'auto', name: '', ...(ch.traits || {}) }, true);
-      petUi.msg = `${ch.name} moved in.`;
-    } catch (e) { petUi.msg = `Could not import that pet: ${e.message}.`; }
+      petUi.msg = ''; if (window.UI) UI.toast(`${ch.name} moved in.`);
+    } catch (e) { petUi.msg = `Could not import that pet: ${e.message}.`; if (window.UI) UI.toast(petUi.msg, { kind: 'error' }); }
     petControls();
   });
   document.body.append(input);
@@ -93,7 +93,7 @@ function petRemove(id) {
   const list = (petUi.cfg.customPets || []).filter((d) => String(d.id).toLowerCase() !== id);
   window.EdgePet.registerAll(list);
   petSet({ customPets: list, ...(petUi.cfg.character === id ? { character: 'mochi', palette: '', colors: null } : {}) }, true);
-  petUi.msg = 'Removed.';
+  petUi.msg = ''; if (window.UI) UI.toast('Removed.');
   petControls();
 }
 function petExport(id) {

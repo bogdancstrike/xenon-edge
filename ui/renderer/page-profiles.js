@@ -39,7 +39,8 @@ async function profileAction(fn) {
   await loadProfiles();
 }
 
-function pfSay(msg, bad) { pf.msg = msg; pf.bad = !!bad; render(); }
+// Successes are a toast; a failure is a toast and stays on the page.
+function pfSay(msg, bad) { if (msg && window.UI) UI.toast(msg, { kind: bad ? 'error' : 'ok' }); pf.msg = bad ? msg : ''; pf.bad = !!bad; render(); }
 
 // The first time EdgeLine sees a document without profiles, it adds the five
 // starter profiles; Everyday holds the pages the user already had. The other
