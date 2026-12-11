@@ -6,7 +6,7 @@ work stands.
 
 ## Where things stand
 
-- **Now:** Pet: a desktop companion with 5 characters (new sidebar page).
+- **Now:** Codenotch plugin (port of codenotch-ubuntu, owner: very important). Pet paused after characters + styles.
 - **Last done:** profiles = collections of pages, 5 starter profiles, Alt+` hold page menu (verified
   with real key presses); Discord plugin (e0ce7ed); plugin host + iCUE compatibility (fffa7aa); Launcher plugin (2e2197f); dashboard
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
@@ -25,7 +25,8 @@ work stands.
 | 5 starter profiles (Everyday, Gaming, Work, Streaming, Night) | done | `renderer/profile-presets.js`, added once on first visit; Everyday keeps the user's pages; tested |
 | Profiles page: create, name, switch on/off, add/reorder pages, run | done | picture snapshots kept below; a profile can restore one |
 | Alt+`: press switches desktop/dashboard, hold shows the page menu on the panel | done | `ui/shortcut-press.js` (fake-clock tests); hold = GNOME key repeats; menu overlay in the panel window; `edgeline pages menu`; verified with a uinput keyboard on GNOME 50 (press, 2 s hold from both modes, press closes menu, taps) |
-| Pet: a desktop companion (5 characters, animations, mouse reactions, customisable) | doing | new sidebar page |
+| Codenotch plugin: port codenotch-ubuntu (rings, sessions, widgets) and install it | doing | same worker as the extension; shared settings |
+| Pet: a desktop companion (6 anime-style animals: 3 female, 3 male incl. a ninja and a swordsman) | doing | characters + styles done (`renderer/pet-characters.js`, `pet.css`); next: engine, overlay window, Pet page |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
 | Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |
 | Input source shows DisplayPort-1 although connected by USB-C | done | not a bug in detection: USB-C video is DP Alt Mode and the firmware reports it as 0x0f "DisplayPort-1". Chips now read **USB-C** / **HDMI**; the scaler's 5 phantom codes (VGA, DVI...) are behind "+5 codes" |
