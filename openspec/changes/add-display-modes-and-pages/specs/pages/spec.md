@@ -99,7 +99,7 @@ switched-off running profile SHALL give way to the first one that is on. Deletin
 NOT delete its pages. First use SHALL add five starter profiles (Everyday with the user's existing
 pages, Gaming, Work, Streaming, Night) built from the template gallery, and SHALL offer further
 ready-made profiles (Music, Focus, Developer, Team, Home) one by one. A ready-made profile SHALL be
-added whole or not at all: if its new pages would pass the 32-page limit (or there are already 16
+added whole or not at all: if its new pages would pass the 69-page limit (or there are already 32
 profiles), nothing is added and the user is told why. A profile MAY name a picture snapshot that is
 applied when it starts running.
 

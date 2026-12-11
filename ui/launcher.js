@@ -35,7 +35,7 @@ function parseDesktop(text) {
   const entry = text.split(/\n\[/)[0];
   const get = (k) => { const m = entry.match(new RegExp(`^${k}=(.*)$`, 'm')); return m ? m[1].trim() : ''; };
   return {
-    name: get('Name'), icon: get('Icon'), comment: get('Comment'), categories: get('Categories'),
+    name: get('Name'), icon: get('Icon'), comment: get('Comment'), categories: get('Categories'), exec: get('Exec'), mime: get('MimeType'),
     hidden: /^NoDisplay=true/m.test(entry) || /^Hidden=true/m.test(entry), app: /^Type=Application/m.test(entry),
   };
 }
@@ -58,7 +58,11 @@ function listApps() {
       try {
         const d = parseDesktop(fs.readFileSync(path.join(dir, n), 'utf8'));
         if (!d.app || d.hidden || !d.name) { apps.delete(n); continue; }
-        apps.set(n, { id: n, name: d.name, icon: d.icon, comment: d.comment, browser: /WebBrowser/.test(d.categories) });
+        apps.set(n, { id: n, name: d.name, icon: d.icon, comment: d.comment, browser: /WebBrowser/.test(d.categories),
+          // a file manager says so, or at least opens folders (Nemo only does the
+          // latter); disk analysers and code editors open folders too but are not one
+          fileManager: /(^|;)FileManager(;|$)/.test(d.categories)
+            || (/(^|;)inode\/directory(;|$)/.test(d.mime) && !/(^|;)(Filesystem|Development|IDE|TextEditor)(;|$)/.test(d.categories)), terminal: /(^|;)TerminalEmulator(;|$)/.test(d.categories) });
       } catch { /* unreadable entry */ }
     }
   }
@@ -244,7 +248,10 @@ function which(cmd) {
 //  3. xdg-terminal-exec (GNOME's default-terminal launcher; the command
 //     follows its options).
 //  4. A list of common terminals, for systems with none of those.
-function terminal() {
+function terminal(choice) {
+  // the terminal picked in Settings › Default apps comes first
+  const picked = choice ? chosenTerminal(choice) : null;
+  if (picked) return picked;
   const env = String(process.env.TERMINAL || '').trim();
   if (env && /^[\w./+-]+$/.test(env) && which(env)) return { cmd: env, pre: ['-e'] };
   if (which('x-terminal-emulator')) return { cmd: 'x-terminal-emulator', pre: ['-e'] };
@@ -252,6 +259,88 @@ function terminal() {
   const opts = [['ptyxis', ['--']], ['kgx', ['--']], ['gnome-terminal', ['--']], ['tilix', ['-x']], ['konsole', ['-e']], ['xfce4-terminal', ['-x']], ['kitty', []], ['alacritty', ['-e']], ['xterm', ['-e']]];
   for (const [cmd, pre] of opts) if (which(cmd)) return { cmd, pre };
   return null;
+}
+
+// ------------------------------------------------------------ default apps
+//
+// Settings › Default apps picks the file manager and terminal the launcher
+// uses ('' = automatic: the system's choice). Choices are .desktop ids.
+
+// How each terminal takes a command to run (its own option, then the command
+// and its arguments as separate words).
+const TERM_FLAGS = {
+  'gnome-terminal': ['--'], ptyxis: ['--'], kgx: ['--'], tilix: ['-x'], konsole: ['-e'], 'xfce4-terminal': ['-x'], 'mate-terminal': ['-x'],
+  terminator: ['-x'], kitty: [], alacritty: ['-e'], foot: [], wezterm: ['start', '--'], xterm: ['-e'], uxterm: ['-e'], urxvt: ['-e'],
+  'rxvt-unicode': ['-e'], st: ['-e'], ghostty: ['-e'], qterminal: ['-e'], terminology: ['-e'], deepin_terminal: ['-x'], 'deepin-terminal': ['-x'],
+  cool_retro_term: ['-e'], 'cool-retro-term': ['-e'], blackbox: ['--'], 'blackbox-terminal': ['--'], contour: ['--'], rio: ['-e'], warp: [],
+};
+
+// The program a .desktop file starts (its Exec line's first word, field codes and env set-ups left out).
+function execOf(id) {
+  const d = findDesktop(id);
+  if (!d || !d.exec) return null;
+  const words = d.exec.replace(/%[a-zA-Z%]/g, '').trim().split(/\s+/);
+  let i = 0;
+  if (words[i] === 'env') { i++; while (i < words.length && /=/.test(words[i])) i++; }
+  const bin = words[i] ? words[i].replace(/^"|"$/g, '') : '';
+  return bin ? { bin, base: path.basename(bin) } : null;
+}
+
+function chosenTerminal(id) {
+  const e = execOf(id);
+  if (!e) return null;
+  const cmd = path.isAbsolute(e.bin) ? e.bin : which(e.bin);
+  if (!cmd) return null;
+  const base = e.base.replace(/\.wrapper$/, '');
+  return { cmd, pre: TERM_FLAGS[base] || ['-e'], id };
+}
+
+// The .desktop id of the system's terminal: x-terminal-emulator points at a
+// binary (tilix.wrapper, gnome-terminal.wrapper...); find the entry that runs it.
+function systemTerminalId(apps) {
+  const t = terminal();
+  if (!t) return '';
+  let bin = t.cmd;
+  try { bin = fs.realpathSync(which(t.cmd) || t.cmd); } catch { /* keep */ }
+  const base = path.basename(bin).replace(/\.wrapper$/, '');
+  const hit = apps.filter((a) => a.terminal).find((a) => { const e = execOf(a.id); return e && e.base.replace(/\.wrapper$/, '') === base; });
+  return hit ? hit.id : '';
+}
+
+function systemFileManagerId() {
+  try {
+    const id = execFileSync('xdg-mime', ['query', 'default', 'inode/directory'], { encoding: 'utf8', timeout: 1500 }).trim();
+    return /^[A-Za-z0-9._-]+\.desktop$/.test(id) && findDesktop(id) ? id : '';
+  } catch { return ''; }
+}
+
+// What Settings shows: the installed choices and what Automatic means here.
+function defaultApps(prefs = {}) {
+  const apps = listApps();
+  const pick = (list, want) => (want && list.some((a) => a.id === want) ? want : '');
+  // Two apps may share a name (Nemo and Nautilus are both "Files"): add the program.
+  const label = (list) => list.map(({ id, name, icon }) => {
+    const twin = list.filter((a) => a.name === name).length > 1;
+    const e = twin ? execOf(id) : null;
+    return { id, name: e ? `${name} (${e.base})` : name, icon };
+  });
+  const fileManagers = label(apps.filter((a) => a.fileManager));
+  const terminals = label(apps.filter((a) => a.terminal));
+  const sysFiles = systemFileManagerId();
+  const sysTerm = systemTerminalId(apps);
+  const nameOf = (id) => ([...fileManagers, ...terminals].find((a) => a.id === id) || {}).name || '';
+  return {
+    fileManagers, terminals,
+    system: { fileManager: sysFiles, fileManagerName: nameOf(sysFiles), terminal: sysTerm, terminalName: nameOf(sysTerm) },
+    chosen: { fileManager: pick(fileManagers, prefs.fileManager), terminal: pick(terminals, prefs.terminal) },
+  };
+}
+
+// The app the launcher's Files and Terminal buttons start ("@files", "@terminal").
+function resolveDefaultApp(target, prefs = {}) {
+  if (target === '@files') return (prefs.fileManager && findDesktop(prefs.fileManager) ? prefs.fileManager : systemFileManagerId()) || 'org.gnome.Nautilus.desktop';
+  if (target === '@terminal') return (prefs.terminal && findDesktop(prefs.terminal) ? prefs.terminal : systemTerminalId(listApps())) || 'org.gnome.Ptyxis.desktop';
+  return target;
 }
 
 // What a launched app sees: Electron sets XDG_CURRENT_DESKTOP to "Unity" for
@@ -298,8 +387,10 @@ async function launch(spec, ctx) {
     await ctx.openExternal(target);
     return { ok: true };
   }
+  const prefs = (ctx && ctx.defaults) || {};
   if (kind === 'app' || !kind) {
-    const id = target.endsWith('.desktop') ? target : `${target}.desktop`;
+    const t = resolveDefaultApp(target, prefs);
+    const id = t.endsWith('.desktop') ? t : `${t}.desktop`;
     if (!findDesktop(id)) return { ok: false, error: `${id} is not installed` };
     return detached('gtk-launch', [id]);
   }
@@ -313,6 +404,8 @@ async function launch(spec, ctx) {
     try { st = fs.statSync(dir); } catch { /* missing */ }
     if (!st) return { ok: false, error: `${target} does not exist` };
     if (!st.isDirectory()) return { ok: false, error: `${target} is not a directory` };
+    // the file manager picked in Settings, else the system's handler for folders
+    if (prefs.fileManager && findDesktop(prefs.fileManager)) return detached('gtk-launch', [prefs.fileManager, dir]);
     return which('gio') ? detached('gio', ['open', dir]) : detached('xdg-open', [dir]);
   }
   if (kind === 'script' || kind === 'command') {
@@ -337,7 +430,7 @@ async function launch(spec, ctx) {
       args = ['-c', target];
     }
     if (spec.terminal) {
-      const t = terminal();
+      const t = terminal(prefs.terminal);
       if (!t) return { ok: false, error: 'no terminal app found' };
       const hold = spec.hold !== false ? ['bash', '-c', '"$@"; echo; read -r -p "Done. Press Enter to close." _', 'edgeline', cmd, ...args] : [cmd, ...args];
       return detached(t.cmd, [...t.pre, ...hold], { cwd });
@@ -429,6 +522,6 @@ function readBookmarks(sourceId) {
 
 module.exports = {
   childEnv,
-  listApps, findDesktop, appIcon, siteIcon, resolveIcon, launch, approvals, approvalKey, parseArgs, terminal,
+  listApps, findDesktop, appIcon, defaultApps, resolveDefaultApp, chosenTerminal, siteIcon, resolveIcon, launch, approvals, approvalKey, parseArgs, terminal,
   bookmarkSources, readBookmarks, parseDesktop,
 };

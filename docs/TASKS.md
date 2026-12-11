@@ -32,7 +32,12 @@ work stands.
 | Crash guard: a crashed window is logged to crash.log and reloaded (max 3/min) | done | `main.js` |
 | Every plugin gets 4–5 widgets (Spotify, YouTube Music, Slack, Docker, Notes, Codenotch) | doing | |
 | More built-in widgets: Tools & fun +9, Web & feeds +11, Notes & info +6, Desktop +2, Controls +4, System +3, Time +1; 10 AI and 10 software-engineering widgets | pending | |
-| Dashboard page strip right-click menu (Add to Profile…) | pending | |
+| Dashboard page strip right-click menu: edit, show, rename, duplicate, Add to profile… (tick list), move, export skin, delete | done | `page-dashboard.js` `edPageActions`, `edProfilePicker` |
+| Page limit 69, profile limit 32 (agent and UI share the numbers) | done | `agent/src/core/Pages.h`, `profile-presets.js` |
+| Launcher default apps: file manager and terminal picked in Settings (Nemo, Tilix…) | done | `launcher.js`, `page-settings.js` |
+| Full settings backup: export everything, import replaces it (safety copy first) | done | `main.js` buildBackup/restoreBackup |
+| Home: Panel pages card removed; quick actions sound output, mute, DnD, night light | done | `page-home.js` |
+| Sidebar order and Developer moved into Documentation | doing | |
 | Discord plugin: seven more widgets (voice call, now speaking, voice controls, quick join, messages, channel view, call status); manifest `widgets` key for any plugin | done | `plugin-host/manifest.js`, `plugin-frames.js`, `bundled-plugins/dev.edgeline.discord` |
 | Pet: turntable preview, right-click menus, pet builder, desk buddy, moments, photo booth, trophies | done | `page-pet-builder.js`, `page-pet-life.js`, `pet-life.js`; review in docs/PET.md |
 | Pet: duo reactions, 340 chats, tenth duo (Studio session), matching outfits, bubbles that never overlap | done | `pet-chats.js`, `P.reactions` in `pet-combos.js` |

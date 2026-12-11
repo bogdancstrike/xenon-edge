@@ -813,36 +813,115 @@ async function edDeploy(id) {
   if (ok && !ed.open) edFlash('This page is now the panel\'s page. Turn the dashboard on (or press Alt+`) to see it.');
 }
 
-function edPagesBar() {
+// What can be done to one page: the strip's right-click menu and the page
+// ⋯ menu share this list. Actions work on the page given, not only the one
+// being edited.
+function edPageActions(id, opts = {}) {
   const doc = ed.doc;
-  const page = edStored();
-  const idx = doc.pages.indexOf(page);
-  const live = page.id === doc.active;
+  const idx = doc.pages.findIndex((p) => p.id === id);
+  const page = doc.pages[idx];
+  if (!page) return [];
+  const live = doc.active === id;
+  const editing = edStored() && edStored().id === id;
   const move = (d) => edCommit((x) => {
-    const i = x.pages.findIndex((p) => p.id === page.id);
+    const i = x.pages.findIndex((p) => p.id === id);
     const j = i + d;
-    if (j < 0 || j >= x.pages.length) return false;
+    if (i < 0 || j < 0 || j >= x.pages.length) return false;
     [x.pages[i], x.pages[j]] = [x.pages[j], x.pages[i]];
   });
   const duplicate = () => {
     let newId = '';
     edCommit((x) => {
-      const src = x.pages.find((p) => p.id === page.id);
+      const src = x.pages.find((p) => p.id === id);
+      if (!src || x.pages.length >= EW.MAX_PAGES) return false;
       const ids = x.pages.map((p) => p.id);
       newId = `${src.id}-copy`.slice(0, 28);
       for (let n = 2; ids.includes(newId); n++) newId = `${src.id.slice(0, 24)}-${n}`;
       x.pages.splice(x.pages.indexOf(src) + 1, 0, { ...edClone(src), id: newId, name: `${src.name} copy`.slice(0, 32) });
+      // the copy joins every profile the original is in, right after it
+      for (const pr of x.profiles || []) { const k = pr.pages.indexOf(id); if (k >= 0) pr.pages.splice(k + 1, 0, newId); }
     }).then((ok) => { if (ok) edSelectPage(newId); });
   };
   const remove = () => {
     if (!confirm(`Delete the page "${page.name}" and its ${page.tiles.length} widget${page.tiles.length === 1 ? '' : 's'}? Undo brings it back.`)) return;
     const next = doc.pages[idx + 1] || doc.pages[idx - 1];
     edCommit((x) => {
-      const i = x.pages.findIndex((p) => p.id === page.id);
+      const i = x.pages.findIndex((p) => p.id === id);
+      if (i < 0) return false;
       x.pages.splice(i, 1);
-      if (x.active === page.id) x.active = next.id;
-    }).then(() => edSelectPage(next.id));
+      if (x.active === id) x.active = next.id;
+      for (const pr of x.profiles || []) pr.pages = pr.pages.filter((p) => p !== id);
+    }).then(() => { if (editing) edSelectPage(next.id); });
   };
+  const rename = () => {
+    if (!editing) edSelectPage(id);
+    ed.tab = 'page'; edBump(); render();
+    setTimeout(() => { const i = document.querySelector('.ed-name-input'); if (i) { i.focus(); i.select(); } }, 80);
+  };
+  const profiles = doc.profiles || [];
+  const inProfiles = profiles.filter((pr) => pr.pages.includes(id));
+  return [
+    opts.menu ? null : { label: editing ? 'Editing this page' : 'Edit', icon: 'fa-solid fa-pen-to-square', disabled: editing, onclick: () => edSelectPage(id) },
+    opts.menu ? null : { label: live ? 'On the panel now' : 'Show on panel', icon: live ? 'fa-solid fa-circle-check' : 'fa-solid fa-upload', disabled: live, onclick: () => edDeploy(id) },
+    opts.menu ? null : 'sep',
+    { label: 'Rename…', icon: 'fa-solid fa-i-cursor', onclick: rename },
+    { label: 'Duplicate', icon: 'fa-regular fa-copy', disabled: doc.pages.length >= EW.MAX_PAGES, onclick: duplicate },
+    { label: 'Add to profile…', icon: 'fa-solid fa-layer-group', hint: inProfiles.length ? `in ${inProfiles.length}` : '',
+      onclick: (e) => setTimeout(() => edProfilePicker(id, e), 0) },
+    'sep',
+    { label: 'Move left', icon: 'fa-solid fa-arrow-left', disabled: idx <= 0, onclick: () => move(-1) },
+    { label: 'Move right', icon: 'fa-solid fa-arrow-right', disabled: idx >= doc.pages.length - 1, onclick: () => move(1) },
+    'sep',
+    { label: 'Export skin…', icon: 'fa-solid fa-file-export', onclick: () => edSkinExport(page) },
+    opts.menu ? { label: 'Import skin…', icon: 'fa-solid fa-file-import', onclick: () => edSkinImport() } : null,
+    opts.menu ? 'sep' : null,
+    { label: doc.pages.length < 2 ? 'Delete (the last page stays)' : 'Delete page…', icon: 'fa-regular fa-trash-can', danger: true, disabled: doc.pages.length < 2, onclick: remove },
+  ];
+}
+
+// The profiles a page belongs to, ticked; a click adds it or takes it out.
+// The menu stays at the same spot as the one it came from.
+function edProfilePicker(id, e) {
+  const doc = ed.doc;
+  const page = doc.pages.find((p) => p.id === id);
+  if (!page) return;
+  const last = (window.__edMenuAt || null);
+  const at = e && e.clientX ? { x: e.clientX, y: e.clientY } : last || { x: innerWidth / 2, y: innerHeight / 3 };
+  const toggle = (prId) => edCommit((x) => {
+    const pr = (x.profiles || []).find((p) => p.id === prId);
+    if (!pr) return false;
+    const k = pr.pages.indexOf(id);
+    if (k >= 0) { if (pr.pages.length < 2) return false; pr.pages.splice(k, 1); } else pr.pages.push(id);
+  }, { noUndo: true }).then((ok) => {
+    const pr = (ed.doc.profiles || []).find((p) => p.id === prId);
+    if (ok && pr) edFlash(pr.pages.includes(id) ? `"${page.name}" added to ${pr.name}.` : `"${page.name}" taken out of ${pr.name}.`);
+  });
+  const newOne = () => {
+    const taken = (doc.profiles || []).map((p) => p.id);
+    const name = page.name.slice(0, 28);
+    const pid = EW.profileId(name, taken);
+    const i = taken.length;
+    edCommit((x) => {
+      if (!Array.isArray(x.profiles)) x.profiles = [];
+      if (x.profiles.length >= EW.MAX_PROFILES) return false;
+      x.profiles.push({ id: pid, name, icon: EW.PROFILE_ICONS[i % EW.PROFILE_ICONS.length], color: EW.PROFILE_COLORS[i % EW.PROFILE_COLORS.length], enabled: true, pages: [id], picture: '' });
+    }, { noUndo: true }).then((ok) => { if (ok) edFlash(`New profile "${name}" with this page. Add more pages on the Profiles page.`); });
+  };
+  const items = (doc.profiles || []).map((pr) => {
+    const has = pr.pages.includes(id);
+    return { label: pr.name, checked: has, disabled: has && pr.pages.length < 2,
+      hint: has && pr.pages.length < 2 ? 'only page' : `${pr.pages.length} page${pr.pages.length === 1 ? '' : 's'}${doc.profile === pr.id ? ' · running' : ''}`,
+      onclick: () => toggle(pr.id) };
+  });
+  contextMenu(at.x, at.y, [...items, items.length ? 'sep' : null,
+    { label: 'New profile with this page', icon: 'fa-solid fa-plus', disabled: (doc.profiles || []).length >= EW.MAX_PROFILES, onclick: newOne }],
+  { heading: `Profiles with "${page.name}"`, label: `Profiles with page ${page.name}` });
+}
+
+function edPagesBar() {
+  const doc = ed.doc;
+  const page = edStored();
+  const live = page.id === doc.active;
   const strip = el('div', { class: 'ed-strip', role: 'listbox', 'aria-label': 'Pages' },
     ...doc.pages.map((p, i) => {
       const t = edThumb(p);
@@ -852,7 +931,19 @@ function edPagesBar() {
         'data-page': p.id, 'data-key': `pc:${p.id}`, title: p.id === page.id ? 'Editing this page' : 'Edit this page',
         role: 'option', tabindex: '0', 'aria-selected': p.id === page.id ? 'true' : 'false',
         'aria-label': `${p.name}, page ${i + 1}${p.id === doc.active ? ', on the panel' : ''}`,
-        onkeydown: (e) => { if (e.key === 'Enter') edSelectPage(p.id); else if (e.key === ' ') { e.preventDefault(); edDeploy(p.id); } },
+        onkeydown: (e) => {
+          if (e.key === 'Enter') edSelectPage(p.id);
+          else if (e.key === ' ') { e.preventDefault(); edDeploy(p.id); }
+          else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+            e.preventDefault();
+            const r = e.currentTarget.getBoundingClientRect();
+            contextMenu(r.left + 12, r.top + 24, () => edPageActions(p.id), { focusBack: e.currentTarget, viaKeyboard: true, heading: p.name, label: `Actions for page ${p.name}` });
+          }
+        },
+        oncontextmenu: (e) => {
+          e.preventDefault();
+          contextMenu(e.clientX, e.clientY, () => edPageActions(p.id), { focusBack: e.currentTarget, heading: p.name, label: `Actions for page ${p.name}` });
+        },
         onclick: () => edSelectPage(p.id),
         ondblclick: () => edDeploy(p.id),
       },
@@ -882,18 +973,7 @@ function edPagesBar() {
         title: live ? 'This page is on the panel' : 'Make this the page the panel shows',
         onclick: () => edDeploy(page.id),
       }, icon(live ? 'fa-solid fa-circle-check' : 'fa-solid fa-upload', 'margin-right:6px'), live ? 'Live on panel' : 'Show on panel'),
-      moreMenu(() => [
-        { label: 'Rename…', icon: 'fa-solid fa-pen', onclick: () => { ed.tab = 'page'; edBump(); render(); setTimeout(() => { const i = document.querySelector('.ed-name-input'); if (i) { i.focus(); i.select(); } }, 60); } },
-        { label: 'Duplicate', icon: 'fa-regular fa-copy', onclick: duplicate },
-        'sep',
-        { label: 'Move left', icon: 'fa-solid fa-arrow-left', disabled: idx <= 0, onclick: () => move(-1) },
-        { label: 'Move right', icon: 'fa-solid fa-arrow-right', disabled: idx >= doc.pages.length - 1, onclick: () => move(1) },
-        'sep',
-        { label: 'Export skin…', icon: 'fa-solid fa-file-export', onclick: () => edSkinExport(page) },
-        { label: 'Import skin…', icon: 'fa-solid fa-file-import', onclick: () => edSkinImport() },
-        'sep',
-        { label: doc.pages.length < 2 ? 'Delete (the last page stays)' : 'Delete page…', icon: 'fa-regular fa-trash-can', danger: true, disabled: doc.pages.length < 2, onclick: remove },
-      ], { label: `More actions for page ${page.name}` })),
+      moreMenu(() => edPageActions(page.id, { menu: true }), { label: `More actions for page ${page.name}` })),
     el('div', { class: 'ed-strip-wrap' },
       el('button', { class: 'ed-strip-nav l', title: 'Scroll left', 'aria-label': 'Scroll pages left', onclick: (e) => scrollBy(-1, e) }, icon('fa-solid fa-chevron-left')),
       strip,

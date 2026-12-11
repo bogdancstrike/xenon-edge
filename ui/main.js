@@ -1258,7 +1258,8 @@ const launcherApprovals = () => launcher.approvals(path.join(app.getPath('userDa
 
 ipcMain.handle('launch', async (_e, spec) => {
   try {
-    return await launcher.launch(spec || {}, { openExternal: (u) => shell.openExternal(u), approved: launcherApprovals() });
+    const pr = appPrefs();
+    return await launcher.launch(spec || {}, { openExternal: (u) => shell.openExternal(u), approved: launcherApprovals(), defaults: { fileManager: pr.fileManager, terminal: pr.terminal } });
   } catch (err) {
     return { ok: false, error: err.message };
   }
@@ -1270,10 +1271,13 @@ ipcMain.handle('apps-list', () => launcher.listApps());
 // Icons for launcher buttons: an app's themed icon, or a site's own favicon.
 ipcMain.handle('launcher-icon', async (_e, key) => {
   const k = String(key || '');
-  if (k.startsWith('app:')) return launcher.appIcon(k.slice(4));
+  if (k.startsWith('app:')) return launcher.appIcon(launcher.resolveDefaultApp(k.slice(4), appPrefs()));
   if (k.startsWith('url:')) return launcher.siteIcon(k.slice(4), path.join(app.getPath('userData'), 'icon-cache'));
   return null;
 });
+
+// Settings › Default apps: what is installed and what Automatic means here.
+ipcMain.handle('default-apps', () => { try { return launcher.defaultApps(appPrefs()); } catch (err) { return { error: err.message, fileManagers: [], terminals: [], system: {}, chosen: {} }; } });
 
 // Approving a script or command happens only here, in the control window,
 // when the user picks a file or confirms a command they typed.
@@ -1822,36 +1826,152 @@ ipcMain.handle('app-prefs-get', () => appPrefs());
 ipcMain.handle('app-prefs-set', (e, patch) => (fromControl(e) ? setAppPrefs(patch) : null));
 // Settings backup: interface settings, the pet and every page (with profiles)
 // in one JSON file. Plugin data and sign-ins stay out.
+// ---- Settings backup: everything a person set up, in one file.
+// In it: interface settings, the panel's look, the pet (and its mood), every
+// page and profile, picture snapshots, plugin data and which plugins are on,
+// and the agent's own settings (auto brightness, the monitor it drives, the
+// pointer fence). Not in it, on purpose: sign-ins and secrets (Discord,
+// Spotify, Slack...), plugin permissions and approved launcher commands; a
+// file someone hands you must not be able to grant those.
+const BACKUP_KIND = 'xenon-edge-settings';
+const pluginDataDir = () => path.join(app.getPath('userData'), 'plugin-data');
+const PLUGIN_ID = /^[a-z0-9][a-z0-9.-]{0,79}$/;
+const SNAPSHOT_NAME = /^[\w .,()+-]{1,64}\.(json|ini|conf)$/;
+
+async function buildBackup() {
+  const tryRpc = async (m, p) => { try { return await rpc(m, p); } catch { return null; } };
+  const pages = await tryRpc('pages.get');
+  if (pages) delete pages.rev;
+  const pluginData = {};
+  try {
+    for (const f of fs.readdirSync(pluginDataDir())) {
+      const id = f.replace(/\.json$/, '');
+      if (!f.endsWith('.json') || !PLUGIN_ID.test(id)) continue;
+      try { pluginData[id] = JSON.parse(fs.readFileSync(path.join(pluginDataDir(), f), 'utf8')); } catch { /* unreadable: skip */ }
+    }
+  } catch { /* none yet */ }
+  const pluginsOn = {};
+  for (const [id, st] of Object.entries((readJson(path.join(app.getPath('userData'), 'plugins.json'), {}) || {}).plugins || {})) {
+    if (st && typeof st.enabled === 'boolean') pluginsOn[id] = st.enabled;
+  }
+  const snapshots = {};
+  const plist = await tryRpc('profiles.list');
+  if (plist && plist.directory) {
+    try {
+      for (const f of fs.readdirSync(plist.directory)) {
+        if (!SNAPSHOT_NAME.test(f)) continue;
+        const text = fs.readFileSync(path.join(plist.directory, f), 'utf8');
+        if (text.length < 64 * 1024) snapshots[f] = text;
+      }
+    } catch { /* none */ }
+  }
+  const ab = await tryRpc('autoBrightness.get');
+  const ddc = await tryRpc('ddc.state');
+  const fence = await tryRpc('pointer.fence');
+  return {
+    kind: BACKUP_KIND, version: 2, exportedAt: new Date().toISOString(), appVersion: app.getVersion(),
+    app: appPrefs(), panel: readPanelPrefs(), pet: petConfig(), petState: readJson(petFile('pet-state.json'), null),
+    pages, pluginData, pluginsOn, snapshots,
+    agent: {
+      autoBrightness: ab ? { enabled: ab.enabled, points: ab.points, rampMin: ab.rampMin } : null,
+      ddcTarget: ddc && typeof ddc.target === 'string' ? ddc.target : null,
+      pointerFence: fence && typeof fence.enabled === 'boolean' ? fence.enabled : null,
+    },
+  };
+}
+
+// Replaces what is there with what the file holds, section by section; a
+// section the file does not have is left alone. Returns the sections done and
+// the ones that failed.
+async function restoreBackup(doc) {
+  const done = [];
+  const failed = [];
+  const step = async (name, fn) => { try { if (await fn() !== false) done.push(name); } catch (err) { failed.push(`${name}: ${err.message || err}`); } };
+  if (doc.app && typeof doc.app === 'object') await step('interface', () => setAppPrefs({ ...APP_PREFS_DEFAULTS, ...doc.app }));
+  if (doc.panel && typeof doc.panel === 'object') await step('panel look', () => { writePanelPrefs(doc.panel); });
+  if (doc.pet && typeof doc.pet === 'object') {
+    await step('pet', () => {
+      const cfg = { ...PET_DEFAULTS, ...doc.pet };
+      writeJson(petFile('pet.json'), cfg);
+      if (doc.petState && typeof doc.petState === 'object') writeJson(petFile('pet-state.json'), { mood: doc.petState.mood, stats: doc.petState.stats });
+      if (petWindow && !petWindow.isDestroyed()) petWindow.webContents.send('pet-config', cfg);
+      syncPetWindow();
+    });
+  }
+  if (doc.pages && Array.isArray(doc.pages.pages)) {
+    await step('pages and profiles', async () => { const cur = await rpc('pages.get'); await rpc('pages.set', { doc: doc.pages, baseRev: cur.rev }); });
+  }
+  if (doc.pluginData && typeof doc.pluginData === 'object') {
+    await step('plugin data', () => {
+      fs.mkdirSync(pluginDataDir(), { recursive: true });
+      for (const [id, data] of Object.entries(doc.pluginData)) {
+        if (!PLUGIN_ID.test(id) || !data || typeof data !== 'object') continue;
+        const text = JSON.stringify(data);
+        if (text.length > 4 * 1024 * 1024) continue;
+        fs.writeFileSync(path.join(pluginDataDir(), `${id}.json`), text);
+      }
+    });
+  }
+  if (doc.pluginsOn && typeof doc.pluginsOn === 'object' && plugins) {
+    await step('plugins on/off', async () => {
+      for (const [id, on] of Object.entries(doc.pluginsOn)) {
+        if (!PLUGIN_ID.test(id) || typeof on !== 'boolean' || !plugins.get(id)) continue;
+        try { await plugins.setEnabled(id, on); } catch { /* one plugin cannot stop the rest */ }
+      }
+    });
+  }
+  if (doc.snapshots && typeof doc.snapshots === 'object') {
+    await step('picture snapshots', async () => {
+      const list = await rpc('profiles.list');
+      if (!list || !list.directory) return false;
+      fs.mkdirSync(list.directory, { recursive: true });
+      for (const [f, text] of Object.entries(doc.snapshots)) {
+        if (!SNAPSHOT_NAME.test(f) || path.basename(f) !== f || typeof text !== 'string' || text.length > 64 * 1024) continue;
+        fs.writeFileSync(path.join(list.directory, f), text);
+      }
+    });
+  }
+  const ag = doc.agent && typeof doc.agent === 'object' ? doc.agent : null;
+  if (ag) {
+    if (ag.autoBrightness && typeof ag.autoBrightness === 'object') await step('auto brightness', () => rpc('autoBrightness.set', ag.autoBrightness));
+    if (typeof ag.ddcTarget === 'string') await step('monitor choice', () => rpc('ddc.target', { key: ag.ddcTarget }));
+    if (typeof ag.pointerFence === 'boolean') await step('pointer fence', () => rpc('pointer.fence.set', { enabled: ag.pointerFence }));
+  }
+  // The panel and the pet start over from what was restored.
+  for (const w of [dashWindow, petWindow]) if (w && !w.isDestroyed()) w.webContents.reload();
+  return { done, failed };
+}
+
 ipcMain.handle('settings-export', async (e) => {
   if (!fromControl(e)) return null;
-  const r = await dialog.showSaveDialog(mainWindow, { title: 'Export Xenon-Edge settings', defaultPath: `xenon-edge-settings-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
+  const r = await dialog.showSaveDialog(mainWindow, { title: 'Export all Xenon-Edge settings', defaultPath: path.join(os.homedir(), `xenon-edge-backup-${new Date().toISOString().slice(0, 10)}.json`), filters: [{ name: 'Xenon-Edge backup', extensions: ['json'] }] });
   if (r.canceled || !r.filePath) return { ok: false };
-  let pages = null;
-  try { pages = await rpc('pages.get'); delete pages.rev; } catch { /* agent down: no pages */ }
-  const doc = { kind: 'xenon-edge-settings', version: 1, app: appPrefs(), pet: petConfig(), panel: readPanelPrefs(), pages };
+  const doc = await buildBackup();
   fs.writeFileSync(r.filePath, JSON.stringify(doc, null, 1));
-  return { ok: true, path: r.filePath, pages: !!pages };
+  return { ok: true, path: r.filePath, pages: !!doc.pages, counts: { pages: doc.pages ? doc.pages.pages.length : 0, profiles: doc.pages && doc.pages.profiles ? doc.pages.profiles.length : 0, plugins: Object.keys(doc.pluginData).length, snapshots: Object.keys(doc.snapshots).length } };
 });
 ipcMain.handle('settings-import', async (e) => {
   if (!fromControl(e)) return null;
-  const r = await dialog.showOpenDialog(mainWindow, { title: 'Import Xenon-Edge settings', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Import Xenon-Edge settings', properties: ['openFile'], filters: [{ name: 'Xenon-Edge backup', extensions: ['json'] }] });
   if (r.canceled || !r.filePaths[0]) return { ok: false };
   let doc;
-  try { doc = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); } catch { return { ok: false, error: 'not a JSON file' }; }
-  if (!doc || doc.kind !== 'xenon-edge-settings') return { ok: false, error: 'not a Xenon-Edge settings file' };
-  const done = [];
-  if (doc.app && typeof doc.app === 'object') { setAppPrefs(doc.app); done.push('interface'); }
-  if (doc.pet && typeof doc.pet === 'object') {
-    const cfg = { ...petConfig(), ...doc.pet };
-    writeJson(petFile('pet.json'), cfg);
-    if (petWindow && !petWindow.isDestroyed()) petWindow.webContents.send('pet-config', cfg);
-    syncPetWindow(); done.push('pet');
-  }
-  if (doc.pages && Array.isArray(doc.pages.pages)) {
-    try { const cur = await rpc('pages.get'); await rpc('pages.set', { doc: doc.pages, baseRev: cur.rev }); done.push('pages'); }
-    catch (err) { return { ok: false, error: `pages: ${err.message || err}`, done }; }
-  }
-  return { ok: true, done };
+  try {
+    if (fs.statSync(r.filePaths[0]).size > 32 * 1024 * 1024) return { ok: false, error: 'the file is too big to be a backup' };
+    doc = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
+  } catch { return { ok: false, error: 'not a JSON file' }; }
+  if (!doc || doc.kind !== BACKUP_KIND) return { ok: false, error: 'not a Xenon-Edge settings file' };
+  // What is there now is kept first, so an import can be undone.
+  let safety = '';
+  try {
+    const dir = path.join(app.getPath('userData'), 'backups');
+    fs.mkdirSync(dir, { recursive: true });
+    safety = path.join(dir, `before-import-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+    fs.writeFileSync(safety, JSON.stringify(await buildBackup(), null, 1));
+    const old = fs.readdirSync(dir).filter((f) => f.startsWith('before-import-')).sort();
+    for (const f of old.slice(0, Math.max(0, old.length - 10))) fs.unlinkSync(path.join(dir, f));
+  } catch { safety = ''; }
+  const res = await restoreBackup(doc);
+  return { ok: !res.failed.length, done: res.done, failed: res.failed, error: res.failed.join('; '), safety, from: path.basename(r.filePaths[0]) };
 });
 // .edgeskin files: the renderer builds and checks the skin; main only does
 // the file dialogs. Files over 64 KB are not skins.

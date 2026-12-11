@@ -170,6 +170,8 @@ function liItemForm(it, upd, ok) {
         upd({ target: e.target.value, ...(a && (!it.label || it.label === 'App' || apps.some((x) => x.name === it.label)) ? { label: a.name } : {}) });
       } },
       el('option', { value: '' }, apps.length ? 'Choose an app…' : 'Loading apps…'),
+      el('option', { value: '@files', selected: it.target === '@files' || null }, 'File manager (Settings › Default apps)'),
+      el('option', { value: '@terminal', selected: it.target === '@terminal' || null }, 'Terminal (Settings › Default apps)'),
       ...apps.map((a) => el('option', { value: a.id, selected: a.id === it.target || null }, a.name)))));
       break;
     case 'url':

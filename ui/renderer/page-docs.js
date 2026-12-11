@@ -34,9 +34,8 @@ const DOCS = [
       ['p', 'Where Xenon-Edge opens. It shows whether everything is working and puts the common actions one click away.'],
       ['dl', [
         ['Status', 'The Edge (connector, resolution, scale), picture control (DDC/CI), touch, the dashboard, auto brightness and the agent, each green, amber or red. Anything not working says why and has a button that goes to the fix.'],
-        ['Quick actions', 'Dashboard on/off, next page on the panel, edit the layout, auto brightness on/off, and backlight presets (Night 15 %, Low 35 %, Day 60 %, Bright 90 %).'],
+        ['Quick actions', 'Dashboard on/off, next page on the panel, edit the layout, auto brightness on/off, sound output (each click moves to the next device: speakers, monitor, headset…), mute, Do not disturb, Night light, and backlight presets (Night 15 %, Low 35 %, Day 60 %, Bright 90 %).'],
         ['This machine', 'CPU, GPU, memory, disk, network and power at a glance, live.'],
-        ['Panel pages', 'Every page; click one to show it on the panel.'],
         ['Profiles', 'Switch the running profile with one click.'],
       ]],
     ],
@@ -95,9 +94,10 @@ const DOCS = [
       ]],
       ['note', 'GNOME ignores custom shortcuts on the lock screen, so Alt + ` works only once you are logged in.'],
       ['h', 'Pages'],
-      ['p', 'The panel shows one page at a time; you can have up to 32. The strip at the top of the Dashboard page shows them all as live thumbnails. The page marked LIVE is the one on the panel.'],
+      ['p', 'The panel shows one page at a time; you can have up to 69, in up to 32 profiles. The strip at the top of the Dashboard page shows them all as live thumbnails. The page marked LIVE is the one on the panel.'],
       ['dl', [
         ['Edit a page', 'Click its thumbnail. Editing does not change what the panel shows, so you can rework a page in peace.'],
+        ['Right-click a page', 'Edit, Show on panel, Rename, Duplicate, Add to profile…, Move left or right, Export skin and Delete. Add to profile lists every profile with a tick where the page already is: click one to add the page or take it out (a profile keeps at least one page), or make a new profile with just this page. The context-menu key or Shift+F10 opens the same menu from the keyboard.'],
         ['Deploy it', 'Show on panel (or double-click the thumbnail) makes it the panel’s page. On the panel, swipe sideways with two or three fingers to flip through the running profile’s pages (fingers moving left show the next one; the page follows your fingers and slides into place); dots at the bottom show where you are. See Panel gestures for the full list. The tray menu’s Page submenu, Home’s Next page, Page Up / Page Down here and `edgeline pages next|prev|set <id>` do the same.'],
         ['Input lock', 'Stops the desktop mouse from pressing anything on the panel while the dashboard is up, so a pointer that drifts onto the Edge cannot change a page or press a button. Touch keeps working. Turn it on for every page in Settings → Dashboard on the panel, or per page in the editor (Default / On / Off). The pointer can still move onto the panel; keeping it out entirely needs the GNOME companion, which is not built yet.'],
         ['New page', 'The “New page” card opens the gallery: 40 ready-made pages, a blank grid or a blank canvas. The chips along the top filter by group (Everyday, Work, Music, Play, Machine, Calm, Canvas, each with its count); the search box finds a template by name, widget or plugin (try “spotify” or “slack”). Badges under a template name the plugins it uses. Canvas pages (marked Canvas) lay see-through tiles over a colour background. A template is copied, so change anything.'],
@@ -123,7 +123,7 @@ const DOCS = [
       ['h', 'Launcher'],
       ['p', 'A tile of buttons that start things. Select the tile, and its buttons are listed under Widget settings: click one to edit it, use the arrows to reorder, ✕ to remove, and the chips underneath to add more.'],
       ['dl', [
-        ['App', 'Any installed app (the list comes from your .desktop files, including Flatpak and Snap). Its own icon is used.'],
+        ['App', 'Any installed app (the list comes from your .desktop files, including Flatpak and Snap). Its own icon is used. Two entries at the top, File manager and Terminal, start whichever you picked in Settings › Default apps.'],
         ['Website', 'An address, opened in your default browser or a browser you choose. The site’s own icon is fetched from the site itself (never through a third-party icon service) and kept for a month.'],
         ['Script', 'Choose a file: an executable, or a .sh or .py script. Optional arguments; “Show in a terminal” opens it in your terminal and waits for Enter at the end.'],
         ['Command', 'A command line, run with sh -c, e.g. “code ~/projects/site”.'],
@@ -626,7 +626,7 @@ const DOCS = [
     id: 'profiles', icon: 'fa-solid fa-layer-group', title: 'Profiles and per-app rules',
     blocks: [
       ['p', 'A profile is a named collection of pages. The panel steps through the running profile’s pages: next/previous page (swipes, Page Up/Down, the page buttons) and the Alt + ` hold menu all stay inside it. A page can belong to several profiles, and deleting a profile never deletes its pages.'],
-      ['p', 'Five starter profiles come ready: Everyday (the pages you already had), Gaming, Work, Streaming and Night. Five more wait under Ready-made profiles on the Profiles page: Music, Focus, Developer, Team and Home. Each card lists the pages it brings; Add copies them in (pages you already have with the same name are reused) and makes the profile. Profiles you deleted come back there too. A profile is added whole or not at all: if its pages would pass the 32-page limit, it says so and adds nothing.'],
+      ['p', 'Five starter profiles come ready: Everyday (the pages you already had), Gaming, Work, Streaming and Night. Five more wait under Ready-made profiles on the Profiles page: Music, Focus, Developer, Team and Home. Each card lists the pages it brings; Add copies them in (pages you already have with the same name are reused) and makes the profile. Profiles you deleted come back there too. A profile is added whole or not at all: if its pages would pass the 69-page limit (32 profiles at most), it says so and adds nothing.'],
       ['ol', [
         'Profiles page → New profile (or Duplicate one). Click the name to rename it; click the icon to choose an icon and colour.',
         'Pages and options → Add a page: one of your pages, or a new one from a template. Arrows reorder; × takes a page out of the profile.',
@@ -678,8 +678,11 @@ const DOCS = [
       ['h', 'Updates, backup and files'],
       ['dl', [
         ['Updates', 'Checks this project’s GitHub releases for a newer version, once a day if you leave it on.'],
-        ['Export / Import settings', 'One JSON file with these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it. Import puts everything back.'],
-        ['Reset to defaults', 'The settings on this page only; pages, profiles and the pet stay.'],
+        ['Export all settings', 'A backup in one JSON file: these settings, the panel, every page and profile, the pet (and its mood), plugin data (notes, tasks…) and which plugins are on, picture snapshots, auto brightness, the monitor Xenon-Edge controls and the pointer fence.'],
+        ['Import settings', 'Replaces all of that with what the file holds, after asking. What you had is saved first in ~/.config/edgeline/backups/ (the last ten), so an import can be undone by importing that file.'],
+        ['Not in a backup', 'Sign-ins and secrets (Discord, Spotify, Slack), plugin permissions and approved launcher commands. A file someone hands you cannot grant those; set them again on a new computer.'],
+        ['Default apps', 'The file manager and terminal the launcher uses: the Files and Terminal buttons, folder buttons and commands shown in a terminal. Automatic follows the system; or pick any installed one (Nemo, Nautilus, Tilix, Ptyxis…).'],
+        ['Reset this page to defaults', 'In the Backup card’s ⋯ menu. The settings on this page only; pages, profiles and the pet stay.'],
         ['Files', 'Settings are kept in ~/.config/edgeline/. “Open the settings folder” shows the window’s own.'],
       ]],
     ],

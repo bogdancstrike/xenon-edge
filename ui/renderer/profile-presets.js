@@ -6,7 +6,11 @@
   'use strict';
 
   const W = root.EdgeWidgets;
-  const MAX_PAGES = 32;
+  // Limits, matching the agent's (agent/src/core/Pages.h).
+  const MAX_PAGES = 69;
+  const MAX_PROFILES = 32;
+  W.MAX_PAGES = MAX_PAGES;
+  W.MAX_PROFILES = MAX_PROFILES;
 
   W.PROFILE_ICONS = ['fa-solid fa-house', 'fa-solid fa-gamepad', 'fa-solid fa-briefcase', 'fa-solid fa-tower-broadcast',
     'fa-solid fa-moon', 'fa-solid fa-music', 'fa-solid fa-code', 'fa-solid fa-chart-line', 'fa-solid fa-mug-hot',
@@ -55,7 +59,7 @@
     for (const pre of W.PROFILE_PRESETS) {
       if (only && !only.includes(pre.id)) continue;
       if (doc.profiles.some((p) => p.id === pre.id)) continue;
-      if (doc.profiles.length >= 16) { W.presetsSkipped.push(pre.name); continue; }
+      if (doc.profiles.length >= MAX_PROFILES) { W.presetsSkipped.push(pre.name); continue; }
       const fresh = pre.pages.filter((ref) => ref !== '*' && !doc.pages.some((p) => p.id === ref));
       if (doc.pages.length + fresh.length > MAX_PAGES) { W.presetsSkipped.push(pre.name); continue; }
       const ids = [];

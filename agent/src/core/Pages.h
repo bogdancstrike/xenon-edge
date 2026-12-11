@@ -19,11 +19,11 @@ constexpr int kMaxGrid = 16;
 // panel instead of on cells; its tiles may overlap, later ones on top.
 constexpr int kCanvasCols = 320;
 constexpr int kCanvasRows = 90;
-constexpr int kMaxPages = 32;
+constexpr int kMaxPages = 69;
 // Profiles: named, ordered collections of pages ("profiles" in the document,
 // the running one in "profile"). Paging on the panel stays inside the running
 // profile. A page may belong to several profiles.
-constexpr int kMaxProfiles = 16;
+constexpr int kMaxProfiles = 32;
 
 // The ids of the pages of the running profile, in its order, or every page
 // when there is no usable profile.

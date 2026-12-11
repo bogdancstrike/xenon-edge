@@ -60,7 +60,7 @@ async function pfAddPresets(ids) {
   const added = pfProfiles().length - before;
   const skipped = EWP.presetsSkipped;
   pfSay(skipped.length
-    ? `${added ? `Added ${added}. ` : ''}No room for ${skipped.join(', ')}: a profile's pages count towards the 32-page limit (16 profiles at most). Delete a few pages, then try again.`
+    ? `${added ? `Added ${added}. ` : ''}No room for ${skipped.join(', ')}: a profile's pages count towards the ${EWP.MAX_PAGES}-page limit (${EWP.MAX_PROFILES} profiles at most). Delete a few pages, then try again.`
     : added === 1 ? 'Added. Its pages are copies of the templates, so change anything you like.' : `Added ${added} profiles.`, !!skipped.length);
 }
 
@@ -110,7 +110,7 @@ async function pfNew() {
   const i = pfProfiles().length;
   await edCommit((doc) => {
     if (!Array.isArray(doc.profiles)) doc.profiles = [];
-    if (doc.profiles.length >= 16) return false;
+    if (doc.profiles.length >= EWP.MAX_PROFILES) return false;
     doc.profiles.push({ id, name, icon: EWP.PROFILE_ICONS[i % EWP.PROFILE_ICONS.length], color: EWP.PROFILE_COLORS[i % EWP.PROFILE_COLORS.length],
       enabled: true, pages: doc.active ? [doc.active] : [], picture: '' });
   }, { noUndo: true });
@@ -121,7 +121,7 @@ async function pfNew() {
 async function pfDuplicate(pr) {
   const id = EWP.profileId(`${pr.name} copy`, pfProfiles().map((p) => p.id));
   await edCommit((doc) => {
-    if (doc.profiles.length >= 16) return false;
+    if (doc.profiles.length >= EWP.MAX_PROFILES) return false;
     const src = doc.profiles.find((p) => p.id === pr.id);
     doc.profiles.splice(doc.profiles.indexOf(src) + 1, 0, { ...JSON.parse(JSON.stringify(src)), id, name: `${src.name} copy`.slice(0, 32) });
   }, { noUndo: true });
@@ -133,7 +133,7 @@ async function pfAddPage(pr, value) {
     const tpl = EWP.TEMPLATES.find((t) => t.id === value.slice(4));
     if (!tpl) return;
     await edCommit((doc) => {
-      if (doc.pages.length >= 32) return false;
+      if (doc.pages.length >= EWP.MAX_PAGES) return false;
       const page = EWP.pageFromTemplate(tpl, doc.pages.map((p) => p.id));
       doc.pages.push(page);
       doc.profiles.find((p) => p.id === pr.id).pages.push(page.id);
@@ -320,7 +320,7 @@ PAGES.profiles = (host) => {
     pageHeadBar('Profiles', 'COLLECTIONS OF PAGES',
       missing.length ? el('button', { class: 'btn', onclick: () => pfAddPresets(missing.map((m) => m.id)) },
         icon('fa-solid fa-wand-magic-sparkles', 'margin-right:8px'), `Add all ready-made (${missing.length})`) : null,
-      el('button', { class: 'btn btn-accent', disabled: list.length >= 16 || null, onclick: pfNew }, icon('fa-solid fa-plus', 'margin-right:8px'), 'New profile')),
+      el('button', { class: 'btn btn-accent', disabled: list.length >= EWP.MAX_PROFILES || null, onclick: pfNew }, icon('fa-solid fa-plus', 'margin-right:8px'), 'New profile')),
     el('div', { class: 'card pf-intro' },
       el('div', { class: 'pf-intro-main' },
         running ? pfIconTile(running, true) : el('div', { class: 'pf-icon big', style: '--c:var(--text4)' }, el('i', { class: 'fa-solid fa-layer-group' })),

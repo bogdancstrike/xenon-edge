@@ -38,8 +38,9 @@
   W.LAUNCHER = { KINDS, ACTIONS };
 
   const DEFAULT_ITEMS = [
-    { id: 'files', kind: 'app', label: 'Files', target: 'org.gnome.Nautilus.desktop' },
-    { id: 'term', kind: 'app', label: 'Terminal', target: 'org.gnome.Ptyxis.desktop' },
+    // @files / @terminal: whichever Settings › Default apps picks (the system's own by default)
+    { id: 'files', kind: 'app', label: 'Files', target: '@files' },
+    { id: 'term', kind: 'app', label: 'Terminal', target: '@terminal' },
     { id: 'settings', kind: 'app', label: 'Settings', target: 'org.gnome.Settings.desktop' },
     { id: 'github', kind: 'url', label: 'GitHub', target: 'https://github.com' },
     { id: 'sites', kind: 'folder', label: 'Sites', items: [
@@ -65,7 +66,7 @@
   // The icon a button shows: chosen (Font Awesome name, emoji or picture),
   // else the app's own icon or the site's favicon, else the kind's icon.
   function iconKey(it) {
-    if (it.kind === 'app' && it.target) return `app:${it.target.endsWith('.desktop') ? it.target : `${it.target}.desktop`}`;
+    if (it.kind === 'app' && it.target) return `app:${it.target.startsWith('@') || it.target.endsWith('.desktop') ? it.target : `${it.target}.desktop`}`;
     if (it.kind === 'url' && /^https?:\/\//i.test(it.target || '')) return `url:${it.target}`;
     return null;
   }

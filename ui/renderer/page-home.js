@@ -114,6 +114,17 @@ async function homeRun(key, fn) {
   render();
 }
 
+// The desktop's sound, Do Not Disturb and Night Light, read while Home is
+// open (every 5 s, and right after an action).
+function homeDesktop(force) {
+  const now = Date.now();
+  if (!force && (homeUi.sysBusy || now - (homeUi.sysAt || 0) < 5000)) return;
+  homeUi.sysBusy = true;
+  api.call('system.status').then((r) => { homeUi.sys = r || null; }).catch(() => { homeUi.sys = null; })
+    .finally(() => { homeUi.sysBusy = false; homeUi.sysAt = Date.now(); if (state.tab === 'home') render(); });
+}
+const homeShort = (name) => String(name || '').replace(/\s*(Analog|Digital)? ?Stereo.*$/i, '').replace(/ High Definition Audio Controller/i, ' HDMI').replace(/\s+\(.*\)$/, '').slice(0, 26);
+
 function homeQuick() {
   const doc = typeof ed !== 'undefined' ? ed.doc : null;
   const open = typeof ed !== 'undefined' && ed.open;
@@ -134,7 +145,8 @@ function homeQuick() {
         () => homeRun('page', () => api.call('pages.activate', { step: 1 })), false, !doc || doc.pages.length < 2),
       big('fa-solid fa-pen-ruler', 'Edit layout', 'widgets and pages', () => setTab('dashboard')),
       big(ab.enabled ? 'fa-solid fa-sun' : 'fa-regular fa-sun', ab.enabled ? 'Auto brightness on' : 'Auto brightness off', 'by the hour',
-        () => homeRun('ab', async () => { state.autoBrightness = await api.call('autoBrightness.set', { enabled: !ab.enabled }); }), ab.enabled, !state.connected)),
+        () => homeRun('ab', async () => { state.autoBrightness = await api.call('autoBrightness.set', { enabled: !ab.enabled }); }), ab.enabled, !state.connected),
+      ...homeDesktopActions(big)),
     el('div', { class: 'home-bright' },
       el('div', { class: 'home-bright-head' },
         el('span', {}, icon('fa-solid fa-lightbulb', 'margin-right:8px'), 'Backlight'),
@@ -149,6 +161,33 @@ function homeQuick() {
         }, `${label} ${pct} %`))),
       ab.enabled && !ab.paused ? el('div', { class: 'home-note' }, 'Choosing a level pauses auto brightness until its next change.') : null),
     homeUi.error ? el('div', { class: 'banner warn' }, icon('fa-solid fa-triangle-exclamation'), el('span', {}, homeUi.error)) : null);
+}
+
+function homeDesktopActions(big) {
+  if (state.connected) homeDesktop(false);
+  const sys = homeUi.sys || {};
+  const au = sys.audio && sys.audio.available ? sys.audio : null;
+  const dk = sys.desktop && sys.desktop.available ? sys.desktop : null;
+  const sinks = au ? (au.sinks || []) : [];
+  const cur = au && au.output ? au.output : null;
+  const after = (fn) => homeRun('sys', async () => { await fn(); homeDesktop(true); });
+  const nextSink = () => {
+    const i = sinks.findIndex((x) => x.default);
+    return sinks.length > 1 ? sinks[(i + 1) % sinks.length] : null;
+  };
+  const nx = nextSink();
+  return [
+    big('fa-solid fa-headphones', 'Sound output', cur ? homeShort(cur.name) : au ? 'no device' : 'not available',
+      () => after(() => nx && api.call('audio.setDefault', { id: nx.id })), false, !nx),
+    big(cur && cur.muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high', cur && cur.muted ? 'Sound muted' : 'Mute sound',
+      cur ? `${cur.muted ? 'tap to unmute' : `${cur.volume} %`}` : 'not available',
+      () => after(() => api.call('audio.setMute', { muted: !(cur && cur.muted) })), !!(cur && cur.muted), !cur),
+    big(dk && dk.dnd ? 'fa-solid fa-bell-slash' : 'fa-regular fa-bell', dk && dk.dnd ? 'Do not disturb on' : 'Do not disturb', 'banners on this computer',
+      () => after(() => api.call('desktop.setDnd', { on: !(dk && dk.dnd) })), !!(dk && dk.dnd), !dk),
+    big(dk && dk.nightLight && dk.nightLight.enabled ? 'fa-solid fa-moon' : 'fa-regular fa-moon',
+      dk && dk.nightLight && dk.nightLight.enabled ? 'Night light on' : 'Night light', 'warmer screen colours',
+      () => after(() => api.call('desktop.setNightLight', { enabled: !(dk && dk.nightLight && dk.nightLight.enabled) })), !!(dk && dk.nightLight && dk.nightLight.enabled), !dk),
+  ];
 }
 
 function homeGlance() {
@@ -177,28 +216,6 @@ function homeGlance() {
       cell('Network', rate(s.netRxMBs), '', `↑ ${rate(s.netTxMBs)} · ${s.netInterface || ''}`),
       cell('Power', s.packageWatts != null || s.gpuPowerW != null ? n((s.packageWatts || 0) + (s.gpuPowerW || 0)) : '—', 'W',
         [s.packageWatts != null ? `CPU ${n(s.packageWatts)} W` : '', s.gpuPowerW != null ? `GPU ${n(s.gpuPowerW)} W` : ''].filter(Boolean).join(' · '))));
-}
-
-function homePages() {
-  const doc = typeof ed !== 'undefined' ? ed.doc : null;
-  if (!doc) return null;
-  return el('div', { class: 'card xk-card home-pages' },
-    el('div', { class: 'home-glance-head' },
-      el('div', { class: 'card-kicker' }, 'PANEL PAGES'),
-      el('button', { class: 'btn btn-small', onclick: () => { setTab('dashboard'); ed.gallery = true; edBump(); render(); } },
-        icon('fa-solid fa-plus', 'margin-right:6px'), 'Add from gallery')),
-    el('div', { class: 'home-page-row' },
-      ...doc.pages.map((p) => {
-        const skin = EW.SKINS.find((s) => s.id === p.skin) || EW.SKINS[0];
-        return el('button', {
-          class: `home-page${p.id === doc.active ? ' on' : ''}`, title: p.id === doc.active ? 'On the panel now' : 'Show on the panel',
-          onclick: () => homeRun('pg', () => api.call('pages.activate', { id: p.id })),
-        },
-          el('div', { class: 'home-page-sw', style: `background:${skin.bg}` },
-            el('span', { style: `background:${skin.card}` }), el('i', { style: `background:${skin.accent}` })),
-          el('div', {}, el('div', { class: 'home-action-label' }, p.name),
-            el('div', { class: 'home-action-sub' }, `${p.tiles.length} widget${p.tiles.length === 1 ? '' : 's'} · ${p.layout === 'canvas' ? 'canvas' : `${p.grid.cols}×${p.grid.rows} grid`}`)));
-      })));
 }
 
 function homeProfiles() {
@@ -269,6 +286,6 @@ PAGES.home = (host) => {
           el('div', { class: 'home-dim' }, 'or press Alt+` anywhere'))),
       el('div', { class: 'home-stats' }, ...homeStatuses()),
       el('div', { class: 'home-cols' },
-        el('div', { class: 'home-col' }, homeQuick(), homePages()),
+        el('div', { class: 'home-col' }, homeQuick()),
         el('div', { class: 'home-col' }, homeGlance(), homeProfiles(), homeGestures()))));
 };

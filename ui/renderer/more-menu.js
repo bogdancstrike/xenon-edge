@@ -140,6 +140,7 @@
    */
   function contextMenu(x, y, items, opts = {}) {
     const anchor = opts.focusBack || document.body;
+    root.__edMenuAt = { x, y };   // a follow-up menu (a picker) opens at the same spot
     openMenu(anchor, items, { ...opts, at: { x, y }, viaKeyboard: !!opts.viaKeyboard });
   }
 

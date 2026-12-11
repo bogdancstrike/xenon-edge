@@ -153,7 +153,7 @@ function panelScreenCard() {
 // ------------------------------------------------------- interface settings
 const ACCENTS = [['#e95420', 'Ubuntu orange'], ['#E0322E', 'Red'], ['#E8508A', 'Pink'], ['#8B5CFF', 'Violet'], ['#3C8DFF', 'Blue'],
   ['#18B3A8', 'Teal'], ['#3DAA5C', 'Green'], ['#F2A33A', 'Amber']];
-const setUi = { msg: '' };
+const setUi = { msg: '', apps: null, appsLoading: false };
 function prefs() { return state.appPrefs || {}; }
 function setPref(patch) {
   state.appPrefs = { ...prefs(), ...patch };
@@ -397,25 +397,59 @@ function systemCard() {
 
 function backupCard() {
   const sys = state.system;
-  const run = (fn, ok) => fn().then((r) => {
-    setUi.msg = !r ? '' : r.ok ? ok(r) : r.error ? `Not done: ${r.error}` : '';
-    render();
-  }).catch((e) => { setUi.msg = `Not done: ${e.message || e}`; render(); });
-  return setCard('fa-solid fa-box-archive', 'Backup and files', null,
+  const say = (m) => { setUi.msg = m; render(); };
+  const doExport = () => api.settingsExport().then((r) => {
+    if (!r || !r.ok) { if (r && r.error) say(`Not saved: ${r.error}`); return; }
+    const c = r.counts || {};
+    say(`Saved to ${r.path}: ${c.pages || 0} pages, ${c.profiles || 0} profiles, data of ${c.plugins || 0} plugins, ${c.snapshots || 0} picture snapshots${r.pages ? '' : ' (no pages: the agent is not running)'}.`);
+  }).catch((e) => say(`Not saved: ${e.message || e}`));
+  const doImport = () => {
+    if (!confirm('Import settings from a backup file?\n\nEverything the file holds replaces what you have now: interface settings, pages and profiles, the pet, plugin data and picture snapshots. Your current settings are saved first, so you can go back.')) return;
+    api.settingsImport().then((r) => {
+      if (!r || (!r.ok && !r.error)) return;
+      const back = r.safety ? ` Your previous settings are kept in ${r.safety}.` : '';
+      if (r.ok) say(`Imported from ${r.from}: ${r.done.join(', ') || 'nothing'}.${back}`);
+      else say(`${r.done && r.done.length ? `Imported ${r.done.join(', ')}; ` : ''}not imported: ${r.error}.${back}`);
+      if (typeof refreshAll === 'function') refreshAll();
+      if (typeof loadProfiles === 'function') loadProfiles();
+      api.appPrefsGet().then((p) => { if (p && typeof applyAppPrefsUi === 'function') applyAppPrefsUi(p); }).catch(() => {});
+    }).catch((e) => say(`Not imported: ${e.message || e}`));
+  };
+  return setCard('fa-solid fa-box-archive', 'Backup', 'Everything in one file',
     el('div', { class: 'set-btns' },
-      el('button', { class: 'btn btn-small', onclick: () => run(api.settingsExport, (r) => `Saved to ${r.path}${r.pages ? '' : ' (without pages: the agent is not running)'}`) },
-        icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export settings…'),
-      el('button', { class: 'btn btn-small', onclick: () => run(api.settingsImport, (r) => `Imported: ${r.done.join(', ') || 'nothing'}`) },
-        icon('fa-solid fa-file-import', 'margin-right:7px'), 'Import settings…'),
-      el('button', { class: 'btn btn-small', onclick: () => api.openConfigFolder() }, icon('fa-solid fa-folder-open', 'margin-right:7px'), 'Open the settings folder'),
-      el('button', {
-        class: 'btn btn-small',
-        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'last', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery', language: 'en' }); },
-      }, icon('fa-solid fa-rotate-left', 'margin-right:7px'), 'Reset to defaults')),
+      el('button', { class: 'btn btn-small btn-accent', onclick: doExport }, icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export all settings…'),
+      el('button', { class: 'btn btn-small', onclick: doImport }, icon('fa-solid fa-file-import', 'margin-right:7px'), 'Import settings…'),
+      moreMenu(() => [
+        { label: 'Open the settings folder', icon: 'fa-solid fa-folder-open', onclick: () => api.openConfigFolder() },
+        'sep',
+        { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'last', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery', language: 'en', fileManager: '', terminal: '' }); } },
+      ], { label: 'More backup actions' })),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
-    el('div', { class: 'set-msg' }, 'The export holds these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it.'),
+    el('div', { class: 'set-msg' }, 'In the file: these settings, the panel, every page and profile, the pet, plugin data and which plugins are on, picture snapshots, auto brightness and the monitor choice. Importing replaces all of that. Not in it: sign-ins (Discord, Spotify, Slack), plugin permissions and approved launcher commands, which you set again on a new computer.'),
     el('div', { class: 'mono', style: 'font-size:12px;line-height:1.6;color:var(--text4);word-break:break-all;padding:0 16px 14px' },
-      el('div', {}, sys.configPath || '—'), el('div', {}, sys.profilesPath || '—'), el('div', {}, sys.hidLog || '—')));
+      el('div', {}, sys.configPath || '—'), el('div', {}, sys.profilesPath || '—')));
+}
+
+// The file manager and terminal the launcher uses (Files and Terminal
+// buttons, folders, commands shown in a terminal).
+function defaultAppsCard() {
+  const p = prefs();
+  const d = setUi.apps;
+  if (!d && !setUi.appsLoading && api.defaultApps) {
+    setUi.appsLoading = true;
+    api.defaultApps().then((r) => { setUi.apps = r; setUi.appsLoading = false; render(); }).catch(() => { setUi.appsLoading = false; });
+  }
+  const pick = (key, list, sysId, sysName, what) => el('select', {
+    class: 'set-select', 'aria-label': what,
+    onchange: (e) => { setPref({ [key]: e.target.value }); },
+  },
+  el('option', { value: '', selected: !p[key] || null }, sysName ? `Automatic: ${sysName}` : 'Automatic'),
+  ...(list || []).map((a) => el('option', { value: a.id, selected: p[key] === a.id || null }, a.name)));
+  return setCard('fa-solid fa-window-restore', 'Default apps', 'For the launcher',
+    settingRow('File manager', d ? pick('fileManager', d.fileManagers, d.system.fileManager, d.system.fileManagerName, 'File manager')
+      : valueText('Looking…'), { note: 'Opens the Files button and folder buttons.' }),
+    settingRow('Terminal', d ? pick('terminal', d.terminals, d.system.terminal, d.system.terminalName, 'Terminal')
+      : valueText('Looking…'), { note: 'Opens the Terminal button and commands set to show in a terminal.', last: true }));
 }
 
 PAGES.settings = (host) => {
@@ -431,5 +465,6 @@ PAGES.settings = (host) => {
       startupCard(),
       systemCard(),
       updatesCard(),
+      defaultAppsCard(),
       backupCard()));
 };
