@@ -211,6 +211,53 @@ const edPrefs = (() => {
 })();
 function edSavePrefs() { localStorage.setItem('edgeline.editor', JSON.stringify(edPrefs)); }
 
+// How big the preview stage is drawn: a share of the room it has (0.35 to 1),
+// so the page leaves space for the tabs below. Three presets in the strip's
+// header, or drag the stage's corner.
+const ED_STAGE_SIZES = [[0.5, 'S', 'Small preview'], [0.75, 'M', 'Medium preview'], [1, 'L', 'Large preview']];
+function edStageScale() { const v = Number(edPrefs.stageScale); return v >= 0.35 && v <= 1 ? v : 1; }
+function edApplyStageSize() {
+  if (ed.root) ed.root.style.setProperty('--ed-stage-scale', String(edStageScale()));
+}
+function edSetStageSize(v, save = true) {
+  edPrefs.stageScale = Math.round(Math.min(1, Math.max(0.35, v)) * 100) / 100;
+  edApplyStageSize();
+  if (save) { edSavePrefs(); edRebuild('pages'); }
+}
+function edStageSizeSeg() {
+  const cur = edStageScale();
+  return el('div', { class: 'seg seg-sm', role: 'group', 'aria-label': 'Preview size' },
+    ...ED_STAGE_SIZES.map(([v, label, title]) => el('button', {
+      class: `seg-btn${Math.abs(cur - v) < 0.02 ? ' on' : ''}`, title, 'aria-label': title,
+      onclick: () => edSetStageSize(v),
+    }, label)));
+}
+// The corner grip: drag to size the stage freely (it stays centred, so the
+// width changes twice as fast as the pointer moves).
+function edStageGrip() {
+  const grip = el('div', { class: 'ed-stage-grip', title: 'Drag to resize the preview', 'aria-hidden': 'true' }, icon('fa-solid fa-up-right-and-down-left-from-center'));
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const stage = grip.parentElement;
+    const room = stage.parentElement.clientWidth;
+    const startW = stage.getBoundingClientRect().width;
+    const startX = e.clientX;
+    const full = startW / edStageScale();
+    grip.setPointerCapture(e.pointerId);
+    stage.classList.add('sizing');
+    const move = (ev) => edSetStageSize((startW + (ev.clientX - startX) * 2) / Math.min(full, room), false);
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      stage.classList.remove('sizing');
+      edSavePrefs(); edRebuild('pages');
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up, { once: true });
+    grip.addEventListener('pointercancel', up, { once: true });
+  });
+  return grip;
+}
+
 function edNewId(page, plugin) {
   let n = 1;
   while (page.tiles.some((t) => t.id === `${plugin}-${n}`)) n++;
@@ -826,6 +873,7 @@ function edPagesBar() {
       el('div', { class: 'card-kicker' }, `PAGES · ${doc.pages.length}`),
       el('div', { class: 'ed-dim' }, 'Click to edit · double-click to show on the panel · PgUp / PgDn to flip'),
       el('div', { class: 'ed-spacer' }),
+      edStageSizeSeg(),
       el('button', {
         class: `btn btn-small${live ? '' : ' btn-accent'}`, disabled: live || null,
         title: live ? 'This page is on the panel' : 'Make this the page the panel shows',
@@ -1629,13 +1677,14 @@ function edBuild() {
   ed.sourcesBox = el('div', { class: 'ed-sources', role: 'tabpanel', id: 'ed-panel-sources', 'aria-labelledby': 'ed-tab-sources' }, part('sources'));
   ed.root = el('div', { class: 'ed' },
     part('header'), part('banner'), part('pages'),
-    el('div', { class: 'ed-stage' }, frame, overlay),
+    el('div', { class: 'ed-stage' }, frame, overlay, edStageGrip()),
     part('tabs'),
     part('settings'),
     ed.cols,
     ed.inspectBox,
     ed.sourcesBox,
     part('gallery'));
+  edApplyStageSize();
   ed.parts.settings.setAttribute('role', 'tabpanel');
   ed.root.addEventListener('change', letGo);
   edDragScroll(ed.root);
