@@ -204,7 +204,40 @@ function render() {
   if (!(modal && holdingFormControl(layer))) layer.replaceChildren(...(modal ? [modal] : []));
 }
 
+// While the agent is away every page is showing old or no data: say so at
+// the top of whatever page is open, with the two things that can help.
+function renderAgentBanner() {
+  const main = $('#main');
+  if (!main) return;
+  let b = $('#agentBanner');
+  if (state.connected) { if (b) b.remove(); return; }
+  if (!b) {
+    b = el('div', { id: 'agentBanner', class: 'agent-banner', role: 'alert' });
+    main.prepend(b);
+  }
+  const lost = state.agentLostAt;
+  const busy = state.agentStarting;
+  const go = async () => {
+    state.agentStarting = true; renderAgentBanner();
+    try {
+      const r = await api.startAgent();
+      if (r && r.ok === false) UI.toast('Could not start the agent: edgeline-agent was not found. Reinstall Xenon-Edge (./install.sh).', { kind: 'error' });
+    } catch (e) { UI.toast(`Could not start the agent: ${e.message}`, { kind: 'error' }); }
+    setTimeout(() => { state.agentStarting = false; renderAgentBanner(); }, 2500);
+  };
+  b.replaceChildren(
+    el('i', { class: 'fa-solid fa-plug-circle-xmark agent-banner-ic', 'aria-hidden': 'true' }),
+    el('div', { class: 'agent-banner-text' },
+      el('strong', {}, lost ? 'Lost the connection to the Xenon-Edge agent' : 'The Xenon-Edge agent is not running'),
+      el('span', {}, lost
+        ? `Since ${new Date(lost).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Values on this page may be out of date; it reconnects by itself every few seconds.`
+        : 'The panel, touch, brightness and pages need it. It normally starts with your session.')),
+    el('button', { class: 'btn btn-small btn-primary', disabled: busy || null, onclick: go },
+      busy ? el('i', { class: 'fa-solid fa-circle-notch fa-spin' }) : null, busy ? ' Starting…' : (lost ? 'Reconnect now' : 'Start the agent')));
+}
+
 function renderChrome() {
+  renderAgentBanner();
   const st = $('#tbStatus');
   const txt = $('#tbStatusText');
   if (state.connected && state.ddc.ready) {
@@ -356,9 +389,16 @@ function syncRippleOverlay() {
 
 function wireAgent() {
   api.onStatus((st) => {
+    const was = state.connected;
     state.connected = st.connected;
-    if (st.connected) refreshAll();
-    else { emit(); render(); }
+    if (st.connected) {
+      if (state.agentLostAt && window.UI) UI.toast('Connected to the agent again.');
+      state.agentLostAt = 0;
+      refreshAll();
+    } else {
+      if (was && !state.agentLostAt) state.agentLostAt = Date.now();
+      emit(); render();
+    }
   });
 
   api.onEvent((msg) => {

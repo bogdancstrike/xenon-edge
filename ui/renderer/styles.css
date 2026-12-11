@@ -1279,3 +1279,12 @@ button.xk-item:hover { background: var(--sunken); }
 @keyframes xk-toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes xk-toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .xk-toast, .xk-toast.out, .xk-toast.bump { animation: none; } }
+
+/* The agent is away (app.js renderAgentBanner). */
+.agent-banner { position: sticky; top: 12px; z-index: 50; display: flex; align-items: center; gap: 14px; margin: 18px 26px 0; padding: 12px 14px 12px 16px;
+  border-radius: 12px; border: 1px solid color-mix(in srgb, #F0A030 45%, transparent);
+  background: color-mix(in srgb, #F0A030 10%, var(--bg2, #1c1c1c)); color: var(--text); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.agent-banner-ic { font-size: 18px; color: #F0A030; flex: none; }
+.agent-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.agent-banner-text span { color: var(--text3, #aaa); }
+.agent-banner .btn { flex: none; }

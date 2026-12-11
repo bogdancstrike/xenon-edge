@@ -1270,6 +1270,14 @@ ipcMain.handle('system-watch', (e, domains) => {
   return true;
 });
 ipcMain.handle('agent-connected', () => ({ connected, socket: SOCKET }));
+// The control window's "Start the agent" / "Reconnect now" buttons.
+ipcMain.handle('agent-start', () => {
+  if (connected) return { ok: true, already: true };
+  const ok = startAgent();
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  setTimeout(() => { if (!connected) connect(); }, ok ? 600 : 0);
+  return { ok };
+});
 
 ipcMain.handle('window-action', (e, action) => {
   const w = BrowserWindow.fromWebContents(e.sender);

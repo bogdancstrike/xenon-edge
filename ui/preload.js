@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('edgeline', {
 
   // Connection state, and a subscription for changes to it.
   connected: () => ipcRenderer.invoke('agent-connected'),
+  startAgent: () => ipcRenderer.invoke('agent-start'),
   onStatus: (cb) => ipcRenderer.on('agent-status', (_e, st) => cb(st)),
 
   // Unsolicited agent events: ddc, ddcLog, device, touch, touch.point,
