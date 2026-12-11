@@ -1,0 +1,222 @@
+/* widgets-ai2: more AI widgets (Ollama, prices, context windows, VRAM
+   planner, model card, agent launcher, run timer, glossary).
+   SPDX-License-Identifier: GPL-3.0-or-later
+
+   Every rule is scoped to these widgets' card classes (w-ai-*) through
+   :is(); inner classes carry an a2- prefix. Lists are their own size
+   containers: --n rows share the height and type comes from the row
+   height, never under 12 px. Numbers use tabular figures. */
+
+/* ------------------------------------------------------------ shared bits */
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) { font-variant-numeric: tabular-nums; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-hr { display: flex; align-items: center; gap: .5em; min-width: 0; overflow: hidden; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-sample {
+  flex: none; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; line-height: 1.3;
+  padding: .1em .55em; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color: var(--warn);
+}
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .meta.a2-okm { color: var(--ok); }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .meta.a2-warnm { color: var(--warn); }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .dim { color: var(--kicker); }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) [role=button] { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-tap:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-dot { width: .5em; height: .5em; border-radius: 50%; flex: none; background: var(--track); }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-dot.on { background: var(--ok); box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 60%, transparent); animation: a2Pulse 2.4s ease-in-out infinite; }
+@keyframes a2Pulse { 50% { opacity: .55; } }
+body.reduce-motion :is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-dot.on { animation: none; }
+
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-chip {
+  flex: none; display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; max-width: 14em; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--mono); font-size: max(12px, .78em); line-height: 1.25; letter-spacing: .02em;
+  padding: .12em .6em; border-radius: 999px; border: 1px solid var(--line); color: var(--text2);
+}
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-chip.dim { color: var(--kicker); }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-stat { display: flex; flex-direction: column; justify-content: center; gap: .1em; min-width: 0; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-stat-l { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-stat-v { font-family: var(--mono); font-weight: 500; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(16px, min(13cqh, 4.2cqw), 44px); }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-unit { font-size: max(12px, .5em); color: var(--kicker); margin-left: .3em; font-weight: 400; }
+
+/* A list: --n rows share its height; each row's type follows its height. */
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-list {
+  flex: 1 1 0; min-height: 0; min-width: 0; container-type: size;
+  display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); grid-template-columns: minmax(0, 1fr); overflow: hidden;
+}
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-row {
+  display: flex; align-items: center; gap: .75em; min-width: 0; min-height: 0; overflow: hidden; white-space: nowrap;
+  font-size: clamp(12px, calc(100cqh / var(--n) * .42), 22px);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--line) 80%, transparent);
+}
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-row:last-child { box-shadow: none; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-row.a2-tap { border-radius: 8px; padding: 0 .45em; margin: 0 -.45em; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-num { font-family: var(--mono); flex: none; white-space: nowrap; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-num.r, :is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .r { text-align: right; }
+:is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w-ai-model-card, .w-ai-agents, .w-ai-run-timer, .w-ai-glossary) .a2-w3 { min-width: 2.6em; }
+
+/* ------------------------------------------------------------------ Ollama */
+.w-ai-ollama .a2-ol-split { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(14px, 2.4cqw, 34px); }
+.w-ai-ollama .a2-ol-right { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.w-ai-ollama .a2-ol-live { flex: none; display: grid; grid-auto-rows: minmax(0, auto); align-content: start; gap: .5em; min-width: 0; min-height: 0; }
+.w-ai-ollama .a2-ol-live.side { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: .6em; }
+.w-ai-ollama .a2-ol-run {
+  display: flex; flex-direction: column; gap: .3em; padding: .55em .75em; border-radius: 12px; min-width: 0;
+  background: color-mix(in srgb, var(--ok) 7%, var(--item)); border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
+}
+.w-ai-ollama .a2-ol-live.side .a2-ol-run { flex: 1 1 0; justify-content: center; gap: .6em; max-height: 220px; }
+.w-ai-ollama .a2-ol-rn { display: flex; align-items: center; gap: .5em; min-width: 0; white-space: nowrap; overflow: hidden; font-size: clamp(14px, min(4.2cqh, 2.2cqw), 30px); }
+.w-ai-ollama .a2-ol-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.w-ai-ollama .a2-ol-base { font-weight: 600; }
+.w-ai-ollama .a2-ol-tag { font-family: var(--mono); color: var(--kicker); font-size: .9em; }
+.w-ai-ollama .a2-row .a2-ol-base { font-weight: 500; }
+.w-ai-ollama .a2-ol-bar { height: clamp(5px, 1.2cqh, 9px); border-radius: 999px; background: var(--track); overflow: hidden; flex: none; }
+.w-ai-ollama .a2-ol-fill { height: 100%; border-radius: 999px; background: var(--ok); }
+.w-ai-ollama .a2-ol-rs { display: flex; gap: 1em; align-items: baseline; font-family: var(--mono); font-size: clamp(12px, min(2.8cqh, 1.5cqw), 20px); color: var(--text2); white-space: nowrap; overflow: hidden; }
+.w-ai-ollama .a2-ol-v { color: var(--text); font-weight: 500; }
+.w-ai-ollama .a2-ol-exp { margin-left: auto; color: var(--kicker); overflow: hidden; text-overflow: ellipsis; }
+.w-ai-ollama .a2-ol-idle { display: flex; align-items: center; gap: .55em; font-size: clamp(15px, .8em, 26px); color: var(--text2); font-weight: 500; }
+.w-ai-ollama .a2-ol-hint { font-size: max(12px, .56em); color: var(--kicker); }
+.w-ai-ollama .a2-ol-live.side > .a2-ol-idle { margin-top: auto; }
+.w-ai-ollama .a2-ol-live.side > .a2-ol-hint { margin-bottom: auto; }
+.w-ai-ollama .a2-ol-disk { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1em; padding-top: .5em; border-top: 1px solid var(--line); }
+.w-ai-ollama .a2-ol-disk .a2-stat-v { font-size: clamp(16px, min(9cqh, 2.4cqw), 34px); }
+.w-ai-ollama .a2-row.a2-on .a2-ol-base { color: var(--ok); }
+
+/* ------------------------------------------------------------------ prices */
+.w-ai-prices .a2-pr-cols { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.w-ai-prices .a2-pr-cols.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; }
+.w-ai-prices .a2-pr-list { grid-template-rows: auto repeat(calc(var(--n) - 1), minmax(0, 1fr)); }
+.w-ai-prices .a2-pr-list .a2-row { display: grid; grid-template-columns: var(--cols); column-gap: 1em; }
+.w-ai-prices .a2-th { font-family: var(--mono); font-size: 12px !important; letter-spacing: .14em; color: var(--kicker); align-items: end; padding-bottom: .3em; }
+.w-ai-prices .a2-pr-v { color: var(--kicker); }
+.w-ai-prices .a2-pr-n { color: var(--text); font-weight: 500; }
+.w-ai-prices .a2-pin { color: var(--text2); }
+.w-ai-prices .a2-pout { color: var(--text); font-weight: 500; }
+
+/* --------------------------------------------------------- context windows */
+.w-ai-context .a2-cx { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.w-ai-context .a2-cx-axis, .w-ai-context .a2-cx-list .a2-row { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr) var(--tail); column-gap: 1em; align-items: center; }
+.w-ai-context .a2-cx-axis { flex: none; height: 18px; font-family: var(--mono); font-size: 12px; color: var(--kicker); letter-spacing: .06em; }
+.w-ai-context .a2-cx-axr { text-align: right; letter-spacing: .12em; }
+.w-ai-context .a2-cx-ticks { position: relative; height: 100%; }
+.w-ai-context .a2-cx-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.w-ai-context .a2-cx-list { position: relative; }
+.w-ai-context .a2-cx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-ai-context .a2-cx-name .a2-pr-v { color: var(--kicker); }
+.w-ai-context .a2-cx-track { position: relative; height: 62%; max-height: 30px; min-height: 12px; border-radius: 8px; background: color-mix(in srgb, var(--track) 70%, transparent); }
+.w-ai-context .a2-cx-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 35%, transparent), var(--accent)); }
+.w-ai-context .a2-cx-val { font-weight: 500; color: var(--text); }
+
+
+/* ------------------------------------------------------------ VRAM planner */
+.w-ai-vram .a2-vr-split { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 26cqw, 380px); gap: clamp(16px, 2.4cqw, 36px); }
+.w-ai-vram .a2-vr-grid {
+  flex: 1 1 0; min-height: 0; min-width: 0; container-type: size; display: grid; gap: 4px;
+  grid-template-columns: minmax(3.4em, .8fr) repeat(var(--q), minmax(0, 1fr)); grid-template-rows: auto repeat(calc(var(--n) - 1), minmax(0, 1fr));
+}
+.w-ai-vram .a2-vr-h { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: var(--kicker); text-align: center; padding-bottom: 2px; white-space: nowrap; overflow: hidden; }
+.w-ai-vram .a2-vr-c0 { text-align: left; }
+.w-ai-vram .a2-vr-size { display: flex; align-items: center; font-family: var(--mono); font-weight: 500; font-size: clamp(12px, calc(100cqh / var(--n) * .42), 22px); color: var(--text); }
+.w-ai-vram .a2-vr-cell {
+  display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; border-radius: 7px;
+  font-family: var(--mono); font-size: clamp(12px, calc(100cqh / var(--n) * .38), 20px); color: var(--text2);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.w-ai-vram .a2-vr-cell.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--text); }
+.w-ai-vram .a2-vr-cell.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--text); }
+.w-ai-vram .a2-vr-cell.hot { background: color-mix(in srgb, var(--hot) 9%, transparent); color: color-mix(in srgb, var(--hot) 70%, var(--kicker)); }
+.w-ai-vram .a2-vr-cell.best { box-shadow: inset 0 0 0 2px var(--ok); font-weight: 600; }
+.w-ai-vram .a2-vr-side { display: flex; flex-direction: column; justify-content: space-between; gap: .8em; min-width: 0; min-height: 0; padding-left: clamp(14px, 2cqw, 28px); border-left: 1px solid var(--line); }
+.w-ai-vram .a2-vr-big { display: flex; flex-direction: column; gap: .15em; }
+.w-ai-vram .a2-vr-bv { font-family: var(--mono); font-weight: 500; letter-spacing: -.02em; line-height: 1.05; font-size: clamp(28px, 16cqh, 84px); color: var(--ok); }
+.w-ai-vram .a2-vr-bs { font-size: clamp(12px, 4.4cqh, 19px); color: var(--text2); }
+.w-ai-vram .a2-vr-key { display: grid; grid-template-columns: 1fr 1fr; gap: .45em 1em; font-size: clamp(12px, 3.8cqh, 17px); color: var(--text2); }
+.w-ai-vram .a2-vr-key > span { display: flex; align-items: center; gap: .5em; }
+.w-ai-vram .a2-vr-key i { width: 1.1em; height: .8em; border-radius: 3px; flex: none; }
+.w-ai-vram .a2-vr-key .ok i { background: color-mix(in srgb, var(--ok) 45%, transparent); }
+.w-ai-vram .a2-vr-key .warn i { background: color-mix(in srgb, var(--warn) 45%, transparent); }
+.w-ai-vram .a2-vr-key .hot i { background: color-mix(in srgb, var(--hot) 25%, transparent); }
+.w-ai-vram .a2-vr-key .best i { box-shadow: inset 0 0 0 2px var(--ok); }
+.w-ai-vram .a2-vr-use { display: flex; flex-direction: column; gap: .45em; }
+.w-ai-vram .a2-vr-ul { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; font-size: clamp(12px, 4cqh, 18px); }
+.w-ai-vram .a2-vr-ub { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.w-ai-vram .a2-vr-ub > div { height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--text2) 60%, transparent); }
+.w-ai-vram .a2-vr-note { font-size: 12px; color: var(--kicker); line-height: 1.35; }
+
+/* --------------------------------------------------------------- model card */
+.w-ai-model-card .a2-mc-top { flex: none; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .45em; }
+.w-ai-model-card .a2-mc-title { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; overflow: hidden; line-height: 1.3; flex: none; font-size: clamp(20px, min(14cqh, 5.4cqw), 56px); border-radius: 8px; }
+.w-ai-model-card .a2-mc-org { color: var(--kicker); font-weight: 400; flex: none; font-size: .62em; margin-right: .3em; }
+.w-ai-model-card .a2-mc-name { font-weight: 600; letter-spacing: -.015em; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.w-ai-model-card .a2-mc-chips { display: flex; gap: .5em; flex-wrap: nowrap; overflow: hidden; font-size: clamp(12px, min(6cqh, 2.4cqw), 20px); }
+.w-ai-model-card .a2-mc-stats { flex: 1 1 0; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1em; align-items: center; border-top: 1px solid var(--line); padding-top: .4em; }
+.w-ai-model-card .a2-mc-stats.two { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.w-ai-model-card .a2-mc-mem { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6em; }
+.w-ai-model-card .a2-mc-q { display: flex; flex-direction: column; gap: .1em; padding: .4em .7em; border-radius: 10px; background: var(--item); border: 1px solid var(--item-line); min-width: 0; }
+.w-ai-model-card .a2-mc-qv { font-family: var(--mono); font-weight: 500; font-size: clamp(14px, min(6cqh, 2.6cqw), 26px); white-space: nowrap; }
+.w-ai-model-card .a2-mc-q.ok .a2-mc-qv { color: var(--ok); }
+.w-ai-model-card .a2-mc-q.warn .a2-mc-qv { color: var(--warn); }
+.w-ai-model-card .a2-mc-q.hot .a2-mc-qv { color: var(--hot); }
+.w-ai-model-card .a2-mc-more { flex: none; display: flex; flex-direction: column; gap: .45em; }
+.w-ai-model-card .a2-mc-base { font-size: clamp(12px, 3.4cqh, 18px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-ai-model-card .a2-mc-tags { display: flex; gap: .45em; flex-wrap: wrap; max-height: 2.1em; overflow: hidden; font-size: clamp(12px, 3.2cqh, 17px); }
+
+/* ---------------------------------------------------------- agent launcher */
+.w-ai-agents .a2-ag-grid { flex: 1 1 0; min-height: 0; display: grid; gap: clamp(6px, 1.4cqmin, 14px); }
+.w-ai-agents .a2-ag-btn {
+  container-type: size; min-width: 0; min-height: 0; display: flex; align-items: center; gap: clamp(8px, 6cqh, 18px);
+  padding: 0 clamp(10px, 7cqh, 22px); border-radius: 14px; background: var(--item); border: 1px solid var(--item-line);
+  transition: transform .12s ease, background .2s ease;
+}
+.w-ai-agents .a2-ag-btn:active { transform: scale(.97); background: color-mix(in srgb, var(--accent) 16%, var(--item)); }
+.w-ai-agents .a2-ag-btn.busy { background: color-mix(in srgb, var(--accent) 12%, var(--item)); }
+.w-ai-agents .a2-ag-ic {
+  flex: none; display: flex; align-items: center; justify-content: center; border-radius: 28%;
+  width: clamp(26px, min(52cqh, 26cqw), 64px); aspect-ratio: 1; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent); font-size: clamp(13px, min(24cqh, 12cqw), 30px);
+}
+.w-ai-agents .a2-ag-tx { display: flex; flex-direction: column; gap: .15em; min-width: 0; }
+.w-ai-agents .a2-ag-l { font-weight: 600; font-size: clamp(14px, min(22cqh, 10cqw), 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.w-ai-agents .a2-ag-c { font-family: var(--mono); font-size: clamp(12px, min(13cqh, 6cqw), 17px); color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-height: 52px) { .w-ai-agents .a2-ag-c { display: none; } }
+@container (max-width: 120px) { .w-ai-agents .a2-ag-tx { display: none; } .w-ai-agents .a2-ag-btn { justify-content: center; } }
+.w-ai-agents .a2-ag-msg { flex: none; display: flex; align-items: center; gap: .5em; font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-ai-agents .a2-ag-msg span { overflow: hidden; text-overflow: ellipsis; }
+.w-ai-agents .a2-ag-msg.ok i { color: var(--ok); }
+.w-ai-agents .a2-ag-msg.hot { color: var(--hot); }
+
+/* --------------------------------------------------------------- run timer */
+.w-ai-run-timer .a2-rt { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: .5em; }
+.w-ai-run-timer .a2-rt.wide { flex-direction: row; align-items: center; gap: clamp(14px, 3cqw, 40px); }
+.w-ai-run-timer .a2-rt-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .35em; }
+.w-ai-run-timer .a2-rt-time {
+  font-family: var(--mono); font-weight: 500; letter-spacing: -.03em; line-height: .95; white-space: nowrap;
+  font-size: clamp(26px, min(34cqh, 15cqw), 150px); color: var(--text);
+}
+.w-ai-run-timer .a2-rt.wide .a2-rt-time { font-size: clamp(26px, min(42cqh, 11cqw), 150px); }
+.w-ai-run-timer .a2-rt-time.warn { color: var(--warn); }
+.w-ai-run-timer .a2-rt-time.done { color: var(--ok); }
+.w-ai-run-timer .a2-rt-bar { height: clamp(5px, 3cqh, 10px); border-radius: 999px; background: var(--track); overflow: hidden; flex: none; }
+.w-ai-run-timer .a2-rt-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .9s linear; }
+.w-ai-run-timer .a2-rt-bar.warn .a2-rt-fill { background: var(--warn); }
+.w-ai-run-timer .a2-rt-bar.done .a2-rt-fill { background: var(--ok); }
+.w-ai-run-timer .a2-rt-sub { font-family: var(--mono); font-size: clamp(12px, min(8cqh, 3.2cqw), 22px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-ai-run-timer .a2-rt-btns { flex: none; display: flex; gap: .5em; }
+.w-ai-run-timer .a2-rt.wide .a2-rt-btns { flex-direction: column; }
+.w-ai-run-timer .a2-rt-btns .pill { font-size: clamp(13px, min(9cqh, 3.4cqw), 22px); text-align: center; }
+.w-ai-run-timer .a2-rt:not(.wide) .a2-rt-btns .pill { flex: 1; }
+
+/* ---------------------------------------------------------------- glossary */
+.w-ai-glossary .a2-gl-tl { flex: none; display: flex; align-items: center; gap: .6em; min-width: 0; }
+.w-ai-glossary .a2-gl-term { flex: 1; min-width: 0; font-weight: 600; letter-spacing: -.015em; color: var(--accent); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-ai-glossary .a2-gl-nav { flex: none; display: flex; gap: .4em; }
+.w-ai-glossary .a2-gl-b {
+  display: flex; align-items: center; justify-content: center; width: clamp(30px, 11cqh, 44px); aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text2); font-size: clamp(12px, 4.4cqh, 17px);
+}
+.w-ai-glossary .a2-gl-b:active { background: color-mix(in srgb, var(--accent) 20%, var(--btn-bg)); }
+.w-ai-glossary .a2-gl-def { color: var(--text2); }
+.w-ai-glossary .a2-gl-rel { flex: none; display: flex; align-items: center; gap: .5em; overflow: hidden; white-space: nowrap; font-size: clamp(12px, 4cqh, 18px); }
+.w-ai-glossary .a2-gl-rel .a2-stat-l { margin-right: .3em; }
+.w-ai-glossary .a2-gl-rel .a2-chip { font-size: max(12px, .9em); }

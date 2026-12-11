@@ -87,8 +87,12 @@ const t = (name, fn) => { fn(); n++; };
 const same = (a, b, msg) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), msg);
 
 // ------------------------------------------------------------- registry
-const AI = W.order.filter((id) => W.registry[id].category === 'ai');
-const DEV = W.order.filter((id) => W.registry[id].category === 'dev');
+// This test covers the widgets of widgets-ai.js and widgets-dev.js; later
+// files (widgets-ai2.js, widgets-dev2.js) add to the same categories and
+// have their own test.
+const mine = (id) => (definedBy[id] || []).some((f) => f === 'widgets-ai.js' || f === 'widgets-dev.js');
+const AI = W.order.filter((id) => W.registry[id].category === 'ai' && mine(id));
+const DEV = W.order.filter((id) => W.registry[id].category === 'dev' && mine(id));
 t('ten AI and ten software engineering widgets', () => {
   assert.strictEqual(AI.length, 10, `ai: ${AI.join(', ')}`);
   assert.strictEqual(DEV.length, 10, `dev: ${DEV.join(', ')}`);
