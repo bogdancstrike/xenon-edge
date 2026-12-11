@@ -1287,9 +1287,13 @@
       const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
       const [word, pos, meaning, ex] = list[((day + st.bump) % list.length + list.length) % list.length];
       add(c, head('WORD OF THE DAY', pos ? pos.toUpperCase() : ''));
-      add(c, h('div', 'xa-word', word));
-      if (meaning) add(c, h('div', 'xa-mean', meaning));
-      if (p.example && ex && tile.h >= 2) add(c, h('div', 'xa-ex', `“${ex}”`));
+      // The word, its meaning and the example as one block sized to fill the
+      // tile (measured after layout), the word largest.
+      const showEx = p.example && ex && tile.h >= 2;
+      const block = add(h('div', 'xa-wod'), h('div', 'xa-word', word), meaning ? h('div', 'xa-mean', meaning) : null,
+        showEx ? h('div', 'xa-ex', `“${ex}”`) : null);
+      W.kit.fitText(block, `${word} ${word} ${meaning} ${showEx ? ex : ''}`, tile, { minusH: 30, fill: 0.5, max: 90, share: 0.9 });
+      add(c, block);
       c.setAttribute('role', 'button');
       c.addEventListener('click', () => { st.bump += 1; rerender(); });
     },

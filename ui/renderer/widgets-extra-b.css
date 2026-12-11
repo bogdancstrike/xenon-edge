@@ -234,3 +234,16 @@
 .w-data-usage .xb-du-io { display: flex; gap: 1.2em; font-family: var(--mono); font-size: clamp(12px, .62em, 20px); color: var(--text2); white-space: nowrap; }
 .w-data-usage .xb-over { color: var(--hot); }
 @container (max-height: 200px) { .w-data-usage .ds-actions { display: none; } }
+
+/* Lists share the tile's height: each row's text grows with its share,
+   limited by the width, so a big tile reads from across the room. */
+.xb-list { container-type: size; justify-content: space-evenly; }
+.xb-list > .xb-item { max-height: none; font-size: clamp(12px, min(calc(100cqh / var(--n, 5) * .38), 3.6cqw), 44px); }
+.xb-list > .xb-item .xb-badge { font-size: .72em; }
+
+/* The article measured to fill its tile (kit fitText): sizes in em of the
+   measured block; the extract shows whole, so the measure is honest. */
+.w-wikipedia .xb-article.fit-text { justify-content: center; }
+.w-wikipedia .xb-article.fit-text .xb-atitle { font-size: 1.7em; -webkit-line-clamp: 3; }
+.w-wikipedia .xb-article.fit-text .xb-adesc { font-size: .8em; }
+.w-wikipedia .xb-article.fit-text .xb-extract { flex: none; font-size: 1em; -webkit-mask-image: none; mask-image: none; overflow: visible; }

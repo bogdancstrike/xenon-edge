@@ -483,3 +483,9 @@
 .w-status-sign .xa-since { font-size: clamp(12px, min(7cqh, 2.6cqw), 32px); }
 .w-status-sign .xa-pick { gap: clamp(6px, 1cqw, 14px); }
 .w-status-sign .xa-pick .pill { font-size: clamp(12px, min(7.5cqh, 2.4cqw), 30px); padding: .45em 1.1em; }
+
+/* Word of the day: one block measured to fill the tile. */
+.w-word-of-day .xa-wod { justify-content: center; gap: .25em; }
+.w-word-of-day .xa-wod .xa-word { font-size: 2.3em; }
+.w-word-of-day .xa-wod .xa-mean { font-size: 1em; -webkit-line-clamp: 3; }
+.w-word-of-day .xa-wod .xa-ex { font-size: .85em; margin-bottom: 0; -webkit-line-clamp: 3; }

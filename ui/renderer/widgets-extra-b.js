@@ -86,6 +86,8 @@
         }
         const body = add(item('xb-article', f.url, p.open, act, preview),
           h('div', 'xb-atitle', f.title), f.desc ? h('div', 'xb-adesc', f.desc) : null, h('div', 'xb-extract', f.extract));
+        // The article fills the tile: measured after layout, title largest.
+        W.kit.fitText(body, `${f.title} ${f.title} ${f.desc || ''} ${f.extract || ''}`, tile, { minusH: 30, fill: 0.55, max: 60, share: 0.94 });
         return add(c, body);
       });
     },

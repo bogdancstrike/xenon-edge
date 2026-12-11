@@ -166,3 +166,8 @@
 .aid-card .aid-sub { font-size: clamp(12px, min(13cqh, 7cqw), 19px); }
 .aid-prompt .aid-ptitle { font-size: clamp(13px, min(18cqh, 11cqw), 30px); }
 .aid-prompt .aid-pbody { font-size: clamp(12px, min(11cqh, 7.5cqw), 20px); -webkit-line-clamp: 4; }
+
+/* Single-column lists share the tile's height and grow with it. */
+.aid-list:not(.two) { container-type: size; }
+.aid-list:not(.two) > .aid-row { font-size: clamp(12px, min(calc(100cqh / var(--n, 6) * .42), 3.6cqw), 40px); }
+.aid-list.wrap2:not(.two) > .aid-row { font-size: clamp(12px, min(calc(100cqh / var(--n, 6) * .3), 3.4cqw), 36px); }

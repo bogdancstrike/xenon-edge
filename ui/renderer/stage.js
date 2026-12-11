@@ -132,7 +132,7 @@
     for (const l of card.querySelectorAll('.w-kv .kv')) l.style.setProperty('--n', String(Math.max(1, Math.ceil(l.childElementCount / 2))));
     const rowCount = card.querySelectorAll(':scope > .mrow, :scope > .erow, :scope > .prow').length;
     if (rowCount) card.style.setProperty('--rows', String(rowCount));
-    for (const l of card.querySelectorAll('.w-todo .items, .w-health .units')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
+    for (const l of card.querySelectorAll('.w-todo .items, .w-health .units, .xb-list, .fn-bl-list, .aid-list:not(.two)')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
     const old = tileEl.firstElementChild;
     if (old && tileEl._plugin === tile.plugin) carryMotion(old, card);
     tileEl._plugin = tile.plugin;
@@ -143,7 +143,7 @@
   // A list shows whole rows only: a row the tile has no room for is left
   // out rather than drawn cut in half at the bottom edge. Measured once the
   // tile is laid out, all tiles of a frame together.
-  const WHOLE_ROWS = '.aid-list, .ds-list, .xa-list, .dev-runs';
+  const WHOLE_ROWS = '.aid-list, .ds-list, .xa-list, .dev-runs, .a2-list, .d2-list, .xb-list, .fn-bl-list';
   const wholeQueue = new Set();
   let wholeFrame = 0;
   function queueWholeRows(card) {
