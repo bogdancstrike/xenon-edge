@@ -201,17 +201,18 @@ function homePages() {
 }
 
 function homeProfiles() {
-  const list = (typeof profileState !== 'undefined' && profileState.list) || [];
+  const doc = typeof ed !== 'undefined' ? ed.doc : null;
+  const list = ((doc && doc.profiles) || []).filter((p) => p.enabled !== false);
   return el('div', { class: 'card home-profiles' },
     el('div', { class: 'home-glance-head' },
       el('div', { class: 'card-kicker' }, 'PROFILES'),
       el('button', { class: 'btn btn-small', onclick: () => setTab('profiles') }, 'Manage')),
     list.length
       ? el('div', { class: 'home-bright-row' }, ...list.map((p) => el('button', {
-          class: `chip${profileState.active === p.name ? ' on' : ''}`,
-          onclick: () => homeRun('prof', async () => { await api.call('profiles.apply', { name: p.name }); await loadProfiles(); }),
-        }, p.name)))
-      : el('div', { class: 'home-dim' }, 'Save the picture settings you like as a profile, then switch with one click (or per app with rules).'));
+          class: `chip${doc.profile === p.id ? ' on' : ''}`,
+          onclick: () => homeRun('prof', () => pfRun(p.id)),
+        }, el('i', { class: p.icon || 'fa-solid fa-layer-group', style: 'margin-right:6px' }), p.name)))
+      : el('div', { class: 'home-dim' }, 'A profile is a collection of pages: the panel steps through the running one. Make one on the Profiles page.'));
 }
 
 function homeHelp() {

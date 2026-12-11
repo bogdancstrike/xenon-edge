@@ -28,7 +28,7 @@
 - [ ] 5.2 Layer architecture. Move ripple and calibration into overlays. Remove the three old windows (AC-2.9)
 - [ ] 5.3 Hide/show with throttling and plugin visibility messages. Re-show at most 150 ms (AC-2.10)
 - [ ] 5.4 Touch-to-DOM translator in main (tap, drag, wheel with momentum, long press) (AC-2.11)
-- [ ] 5.5 Page picker overlay (partial: the control window's page strip has live thumbnails, edit vs "Show on panel", PgUp/PgDn; no on-panel overlay yet): cards with live thumbnails (rendered at 1/8 scale on page change), keyboard and touch navigation (AC-2.2, AC-2.3)
+- [~] 5.5 Page picker overlay (partial: on-panel page menu with tile maps per page and profile chips, tap to pick, 9 s idle close; no keyboard navigation, see note): cards with live thumbnails (rendered at 1/8 scale on page change), keyboard and touch navigation (AC-2.2, AC-2.3)
 - [ ] 5.6 Hold-progress ring overlay
 
 ## 6. Control window
@@ -44,3 +44,11 @@
 - [ ] T.2 `pages.addFromTemplate`, `pages.create`, `pages.duplicate`, `pages.rename`, `pages.reorder`, `pages.delete` RPCs (agent is the single writer) (AC-2.13, AC-2.15)
 - [ ] T.3 Gallery in the page picker and in the control window, with live thumbnails; placeholders for plugins that are missing (AC-2.13)
 - [ ] T.4 Personal page settings: skin, grid, input-lock override; tile editing comes with the M3 layout editor (AC-2.15)
+
+## Profiles and the Alt+` hold (owner request, 2026-12-11)
+- [x] P.1 `profiles` + `profile` in the pages document; agent validation, normalise, `runningPages`; `stepPage` inside the running profile (unit tests) (AC-2.17)
+- [x] P.2 Five starter profiles from the template gallery, added once (`renderer/profile-presets.js`, `test/profiles.test.js`) (AC-2.18)
+- [x] P.3 Profiles page: create, rename, icon and colour, on/off, add (own page or template), reorder and remove pages, run, duplicate, delete; picture snapshot per profile; title-bar switcher
+- [x] P.4 Press vs hold from key repeats (`ui/shortcut-press.js`, fake-clock tests); page menu on the panel; `pages.menu` RPC and `edgeline pages menu [hide]` (AC-2.16)
+- [x] P.5 Verified on GNOME 50 Wayland with a uinput keyboard: press, 2 s hold from both modes, press-to-close, tap a profile and a page
+  Note: GNOME custom keybindings report no key release, so AC-2.2's progress ring and AC-2.3's Alt-held cycling need the portal back end (still open).

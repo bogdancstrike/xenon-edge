@@ -69,3 +69,23 @@ offer an explicit "Show on panel" action that makes the edited page active.
 - **WHEN** the user selects page Media in the editor and moves a tile
 - **THEN** the panel still shows System
 - **AND** after "Show on panel" the panel shows Media
+
+### Requirement: Profiles are collections of pages
+The pages document SHALL hold `profiles` (at most 16; each `{id, name, enabled, pages[], icon,
+color, picture}`) and `profile`, the running one. Paging (`pages.activate {step}`, gestures, the
+page menu) SHALL stay inside the running profile; with no running profile that is switched on and
+has pages, it SHALL use every page. Unknown and repeated page ids SHALL be dropped on save, and a
+switched-off running profile SHALL give way to the first one that is on. Deleting a profile SHALL
+NOT delete its pages. First use SHALL add five starter profiles (Everyday with the user's existing
+pages, Gaming, Work, Streaming, Night) built from the template gallery. A profile MAY name a
+picture snapshot that is applied when it starts running.
+
+#### Scenario: AC-2.17 Paging inside a profile
+- **GIVEN** profile Gaming with pages gaming, discord, system-monitor is running
+- **WHEN** next page is requested three times from discord
+- **THEN** the panel shows system-monitor, gaming, discord in turn and no page outside Gaming
+
+#### Scenario: AC-2.18 Starter profiles
+- **GIVEN** a pages document with pages system and media and no profiles
+- **WHEN** the Profiles page opens
+- **THEN** five profiles exist, Everyday holds system and media, and the pages they use were added once

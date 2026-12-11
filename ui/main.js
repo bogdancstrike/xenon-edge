@@ -365,6 +365,35 @@ function createMainWindow() {
 }
 
 let dashWindow = null;
+
+// ---- Alt+` : a press switches desktop / dashboard; held (or pressed twice)
+// it shows the page menu of the running profile on the panel.
+const { createPressTracker } = require('./shortcut-press');
+let pageMenuOpen = false;
+function showPageMenu() {
+  if (!dashWindow) return;
+  pageMenuOpen = true;
+  const send = () => { if (dashWindow) dashWindow.webContents.send('page-menu', { show: true }); };
+  if (dashWindow.webContents.isLoading()) dashWindow.webContents.once('did-finish-load', () => setTimeout(send, 400));
+  else send();
+}
+function hidePageMenu() {
+  pageMenuOpen = false;
+  if (dashWindow) dashWindow.webContents.send('page-menu', { show: false });
+}
+const altGrave = createPressTracker({
+  isOpen: () => !!dashWindow,
+  open: () => openDashboardWindow(),
+  close: () => { pageMenuOpen = false; closeDashboardWindow(); },
+  showMenu: showPageMenu,
+  hideMenu: hidePageMenu,
+  isMenuOpen: () => pageMenuOpen && !!dashWindow,
+});
+// The keyboard's repeat delay decides how long a press may wait for a repeat.
+execFile('gsettings', ['get', 'org.gnome.desktop.peripherals.keyboard', 'delay'], { timeout: 3000 }, (err, out) => {
+  const m = !err && /(\d+)\s*$/.exec(String(out).trim());
+  if (m) altGrave.setRepeatDelay(Number(m[1]));
+});
 let calWindow = null;
 let rippleWindow = null;
 
@@ -659,7 +688,13 @@ function noteAgentEvent(msg) {
   let dirty = false;
   // `edgeline mode toggle` (the Alt+` shortcut) asks the UI to switch,
   // because the dashboard window is the UI's to open or close.
+  if (msg.event === 'ui.action' && d.action === 'page-menu') {
+    if (d.show) { if (!dashWindow) openDashboardWindow(); showPageMenu(); } else hidePageMenu();
+    return;
+  }
   if (msg.event === 'ui.action' && d.action === 'mode-request') {
+    // The shortcut (a plain toggle): press, hold or double press.
+    if (d.toggle) { altGrave.press(); return; }
     if (d.mode === 'theme') openDashboardWindow();
     else closeDashboardWindow();
     return;
@@ -1027,6 +1062,10 @@ ipcMain.handle('dashboard', (_e, on) => {
   return { ...r, open: !!dashWindow };
 });
 ipcMain.handle('dashboard-state', () => ({ open: !!dashWindow }));
+// The panel closed its page menu (a page was picked, or it timed out).
+ipcMain.on('page-menu-closed', () => { pageMenuOpen = false; });
+// For testing and for a button: show the menu as a hold would.
+ipcMain.handle('page-menu', (_e, on) => { if (on) { if (!dashWindow) openDashboardWindow(); showPageMenu(); } else hidePageMenu(); return true; });
 // The panel's theme, page and tile visibility, written the moment they change.
 // A file here rather than the renderers' localStorage, which Chromium flushes
 // to disk lazily: a theme picked shortly before the app was stopped was simply

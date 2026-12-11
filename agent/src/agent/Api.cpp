@@ -1042,17 +1042,17 @@ bool Api::commitPages(const QJsonObject& doc, QString& error)
 
 void Api::stepPage(int delta)
 {
-    const QJsonArray list = m_pages.value(QStringLiteral("pages")).toArray();
-    if (list.size() < 2)
+    // Paging stays inside the running profile.
+    const QStringList list = pages::runningPages(m_pages);
+    if (list.isEmpty())
         return;
-    int cur = 0;
-    for (int i = 0; i < list.size(); ++i)
-        if (list.at(i).toObject().value(QStringLiteral("id")).toString()
-            == m_pages.value(QStringLiteral("active")).toString())
-            cur = i;
-    const int next = int(((cur + delta) % list.size() + list.size()) % list.size());
+    const int cur = int(list.indexOf(m_pages.value(QStringLiteral("active")).toString()));
+    if (list.size() < 2 && cur >= 0)
+        return;
+    // From a page outside the profile, the first step lands on its first page.
+    const int next = cur < 0 ? 0 : int(((cur + delta) % list.size() + list.size()) % list.size());
     QJsonObject doc = m_pages;
-    doc.insert(QStringLiteral("active"), list.at(next).toObject().value(QStringLiteral("id")));
+    doc.insert(QStringLiteral("active"), list.at(next));
     QString err;
     commitPages(doc, err);
 }
@@ -1319,12 +1319,27 @@ void Api::registerMethods()
             e = QStringLiteral("'mode' must be theme or desktop");
             return false;
         }
-        if (want.isEmpty())
+        // A plain toggle is what the Alt+` shortcut sends, once per press and
+        // again for every key repeat while it is held; the UI tells a press
+        // from a hold by that rhythm, so it gets told this was a toggle.
+        const bool toggle = want.isEmpty();
+        if (toggle)
             want = m_displayMode == QLatin1String("theme") ? QStringLiteral("desktop") : QStringLiteral("theme");
         m_rpc->broadcast(QStringLiteral("ui.action"),
                          QJsonObject{ { QStringLiteral("action"), QStringLiteral("mode-request") },
-                                      { QStringLiteral("mode"), want } });
+                                      { QStringLiteral("mode"), want },
+                                      { QStringLiteral("toggle"), toggle } });
         r = QJsonObject{ { QStringLiteral("requested"), want } };
+        return true;
+    });
+    // The page menu on the panel (what a held Alt+` shows), for the CLI and
+    // for other shortcuts: {show: true|false}, default true.
+    m_rpc->addMethod(QStringLiteral("pages.menu"), [this](const QJsonObject& p, QJsonObject& r, QString&) {
+        const bool show = p.value(QStringLiteral("show")).toBool(true);
+        m_rpc->broadcast(QStringLiteral("ui.action"),
+                         QJsonObject{ { QStringLiteral("action"), QStringLiteral("page-menu") },
+                                      { QStringLiteral("show"), show } });
+        r = QJsonObject{ { QStringLiteral("show"), show } };
         return true;
     });
     m_rpc->addMethod(QStringLiteral("touch.calibration"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {

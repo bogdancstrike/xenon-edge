@@ -114,5 +114,41 @@ int main()
     CHECK(!sawClock && sawCpu);
     CHECK(pages::validate(pages::fromPanelPrefs({}), &err));
 
+    // profiles: collections of pages; paging stays inside the running one
+    {
+        auto pg = [](const char* id) {
+            return QJsonObject{ { "id", id }, { "name", id }, { "grid", QJsonObject{ { "cols", 16 }, { "rows", 6 } } }, { "tiles", QJsonArray{} } };
+        };
+        QJsonObject d{ { "version", 1 }, { "active", "a" }, { "pages", QJsonArray{ pg("a"), pg("b"), pg("c") } },
+                       { "profile", "work" },
+                       { "profiles", QJsonArray{
+                           QJsonObject{ { "id", "work" }, { "name", "Work" }, { "pages", QJsonArray{ "c", "gone", "a", "c" } } },
+                           QJsonObject{ { "id", "off" }, { "name", "Off" }, { "enabled", false }, { "pages", QJsonArray{ "b" } } } } } };
+        QJsonObject n = pages::normalise(d);
+        CHECK(pages::validate(n, &err));
+        const QJsonArray work = n.value("profiles").toArray().at(0).toObject().value("pages").toArray();
+        CHECK(work.size() == 2 && work.at(0).toString() == "c" && work.at(1).toString() == "a");   // unknown + duplicate dropped
+        CHECK(n.value("profiles").toArray().at(0).toObject().value("enabled").toBool());          // default on
+        CHECK(pages::runningPages(n) == QStringList({ "c", "a" }));
+        // a switched-off running profile falls back to the first one that is on
+        QJsonObject d2 = d; d2.insert("profile", "off");
+        CHECK(pages::normalise(d2).value("profile").toString() == "work");
+        // no profile that is on: every page
+        QJsonObject d3 = d;
+        d3.insert("profiles", QJsonArray{ QJsonObject{ { "id", "off" }, { "name", "Off" }, { "enabled", false }, { "pages", QJsonArray{ "b" } } } });
+        QJsonObject n3 = pages::normalise(d3);
+        CHECK(!n3.contains("profile"));
+        CHECK(pages::runningPages(n3).size() == 3);
+        // structure errors
+        QJsonObject bad = n; bad.insert("profiles", QJsonArray{ QJsonObject{ { "id", "Bad Id" }, { "name", "x" } } });
+        CHECK(!pages::validate(bad, &err) && err.contains("id"));
+        bad.insert("profiles", QJsonArray{ QJsonObject{ { "id", "x" }, { "name", "" } } });
+        CHECK(!pages::validate(bad, &err) && err.contains("name"));
+        bad.insert("profiles", QJsonArray{ QJsonObject{ { "id", "x" }, { "name", "X" } }, QJsonObject{ { "id", "x" }, { "name", "Y" } } });
+        CHECK(!pages::validate(bad, &err) && err.contains("twice"));
+        bad.insert("profiles", "nope");
+        CHECK(!pages::validate(bad, &err));
+    }
+
     return xen::test::report("pages");
 }

@@ -152,7 +152,55 @@ bool validate(const QJsonObject& doc, QString* error)
                 }
         }
     }
+
+    // Profiles: structure only. Page ids that no longer exist are dropped by
+    // normalise(), so deleting a page never makes the document invalid.
+    if (doc.contains(QStringLiteral("profiles"))) {
+        if (!doc.value(QStringLiteral("profiles")).isArray())
+            return fail(QStringLiteral("profiles must be a list"));
+        const QJsonArray profs = doc.value(QStringLiteral("profiles")).toArray();
+        if (profs.size() > kMaxProfiles)
+            return fail(QStringLiteral("at most %1 profiles").arg(kMaxProfiles));
+        static const QRegularExpression pid(QStringLiteral("^[a-z0-9-]{1,32}$"));
+        QSet<QString> profIds;
+        for (int i = 0; i < profs.size(); ++i) {
+            const QJsonObject pr = profs.at(i).toObject();
+            const QString id = pr.value(QStringLiteral("id")).toString();
+            const QString name = pr.value(QStringLiteral("name")).toString().trimmed();
+            if (!pid.match(id).hasMatch())
+                return fail(QStringLiteral("profile %1: id must be 1 to 32 of a-z, 0-9 and -").arg(i + 1));
+            if (profIds.contains(id))
+                return fail(QStringLiteral("profile id \"%1\" is used twice").arg(id));
+            profIds.insert(id);
+            if (name.isEmpty() || name.size() > 32)
+                return fail(QStringLiteral("profile %1 needs a name of 1 to 32 characters").arg(i + 1));
+            if (pr.contains(QStringLiteral("pages")) && !pr.value(QStringLiteral("pages")).isArray())
+                return fail(QStringLiteral("profile \"%1\": pages must be a list").arg(name));
+            if (pr.value(QStringLiteral("pages")).toArray().size() > kMaxPages)
+                return fail(QStringLiteral("profile \"%1\" has too many pages").arg(name));
+        }
+    }
     return true;
+}
+
+QStringList runningPages(const QJsonObject& doc)
+{
+    QStringList all;
+    for (const QJsonValue& v : doc.value(QStringLiteral("pages")).toArray())
+        all << v.toObject().value(QStringLiteral("id")).toString();
+    const QString running = doc.value(QStringLiteral("profile")).toString();
+    for (const QJsonValue& v : doc.value(QStringLiteral("profiles")).toArray()) {
+        const QJsonObject pr = v.toObject();
+        if (pr.value(QStringLiteral("id")).toString() != running || !pr.value(QStringLiteral("enabled")).toBool(true))
+            continue;
+        QStringList out;
+        for (const QJsonValue& pv : pr.value(QStringLiteral("pages")).toArray())
+            if (all.contains(pv.toString()) && !out.contains(pv.toString()))
+                out << pv.toString();
+        if (!out.isEmpty())
+            return out;
+    }
+    return all;
 }
 
 QJsonObject normalise(const QJsonObject& doc)
@@ -193,6 +241,35 @@ QJsonObject normalise(const QJsonObject& doc)
         out.insert(QStringLiteral("active"), firstId);
     if (!out.value(QStringLiteral("defaults")).isObject())
         out.insert(QStringLiteral("defaults"), QJsonObject{});
+    if (out.contains(QStringLiteral("profiles"))) {
+        QJsonArray profsOut;
+        QString firstEnabled;
+        bool runningOk = false;
+        const QString running = out.value(QStringLiteral("profile")).toString();
+        for (const QJsonValue& v : out.value(QStringLiteral("profiles")).toArray()) {
+            QJsonObject pr = v.toObject();
+            QJsonArray keep;
+            QSet<QString> seen;
+            for (const QJsonValue& pv : pr.value(QStringLiteral("pages")).toArray()) {
+                const QString id = pv.toString();
+                if (ids.contains(id) && !seen.contains(id)) { keep.append(id); seen.insert(id); }
+            }
+            pr.insert(QStringLiteral("pages"), keep);
+            pr.insert(QStringLiteral("name"), pr.value(QStringLiteral("name")).toString().trimmed());
+            if (!pr.value(QStringLiteral("enabled")).isBool())
+                pr.insert(QStringLiteral("enabled"), true);
+            const bool on = pr.value(QStringLiteral("enabled")).toBool();
+            const QString id = pr.value(QStringLiteral("id")).toString();
+            if (on && firstEnabled.isEmpty()) firstEnabled = id;
+            if (on && id == running) runningOk = true;
+            profsOut.append(pr);
+        }
+        out.insert(QStringLiteral("profiles"), profsOut);
+        if (!runningOk) {
+            if (firstEnabled.isEmpty()) out.remove(QStringLiteral("profile"));
+            else out.insert(QStringLiteral("profile"), firstEnabled);
+        }
+    }
     return out;
 }
 

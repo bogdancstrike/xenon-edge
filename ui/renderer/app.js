@@ -138,9 +138,12 @@ function renderChrome() {
 
   const pill = $('#profilePill');
   if (pill) {
-    const name = (typeof profileState !== 'undefined' && profileState.active) || '';
-    pill.textContent = name ? `Profile: ${name} \u25be` : 'Profile: none \u25be';
-    pill.onclick = () => setTab('profiles');
+    // The running profile (a collection of pages); a click opens a switcher.
+    const doc = typeof ed !== 'undefined' ? ed.doc : null;
+    if (!doc && state.connected && typeof edLoad === 'function') edLoad();
+    const running = doc && window.EdgeWidgets.runningProfile ? window.EdgeWidgets.runningProfile(doc) : null;
+    pill.textContent = running ? `Profile: ${running.name} \u25be` : 'Profile: all pages \u25be';
+    pill.onclick = (e) => { e.stopPropagation(); toggleProfileMenu(pill); };
   }
 
   const det = $('#footDetect');
@@ -361,3 +364,27 @@ async function boot() {
 }
 
 document.addEventListener('DOMContentLoaded', boot);
+
+
+// The title bar's profile switcher.
+function toggleProfileMenu(anchor) {
+  const old = document.getElementById('profileMenu');
+  if (old) { old.remove(); return; }
+  const doc = typeof ed !== 'undefined' ? ed.doc : null;
+  const list = ((doc && doc.profiles) || []).filter((p) => p.enabled !== false);
+  const menu = el('div', { id: 'profileMenu', class: 'pf-menu' },
+    ...list.map((p) => el('button', {
+      class: `pf-menu-item${doc.profile === p.id ? ' on' : ''}`, style: `--c:${p.color || 'var(--accent)'}`,
+      onclick: () => { menu.remove(); if (typeof pfRun === 'function') pfRun(p.id); },
+    }, el('i', { class: p.icon || 'fa-solid fa-layer-group' }), el('span', {}, p.name),
+      el('span', { class: 'pf-menu-n' }, String(p.pages.length)))),
+    el('button', { class: 'pf-menu-item manage', onclick: () => { menu.remove(); setTab('profiles'); } },
+      el('i', { class: 'fa-solid fa-sliders' }), el('span', {}, 'Manage profiles…')));
+  const r = anchor.getBoundingClientRect();
+  menu.style.top = `${r.bottom + 6}px`;
+  menu.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+  document.body.append(menu);
+  setTimeout(() => document.addEventListener('click', function off(e) {
+    if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', off); }
+  }), 0);
+}

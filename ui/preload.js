@@ -76,4 +76,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   pathForFile: (file) => { try { return webUtils.getPathForFile(file); } catch { return ''; } },
   // The dashboard panel window opened or closed.
   onDashboardStatus: (cb) => ipcRenderer.on('dashboard-status', (_e, v) => cb(v)),
+  // The page menu on the panel (Alt+` held): shown/hidden by main, closed here.
+  onPageMenu: (cb) => ipcRenderer.on('page-menu', (_e, v) => cb(v)),
+  pageMenuClosed: () => ipcRenderer.send('page-menu-closed'),
+  pageMenu: (on) => ipcRenderer.invoke('page-menu', on),
 });

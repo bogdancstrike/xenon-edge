@@ -9,6 +9,7 @@
 
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 
 namespace xen::pages {
 
@@ -19,6 +20,14 @@ constexpr int kMaxGrid = 16;
 constexpr int kCanvasCols = 320;
 constexpr int kCanvasRows = 90;
 constexpr int kMaxPages = 32;
+// Profiles: named, ordered collections of pages ("profiles" in the document,
+// the running one in "profile"). Paging on the panel stays inside the running
+// profile. A page may belong to several profiles.
+constexpr int kMaxProfiles = 16;
+
+// The ids of the pages of the running profile, in its order, or every page
+// when there is no usable profile.
+QStringList runningPages(const QJsonObject& doc);
 constexpr int kMaxTiles = 96;
 constexpr qsizetype kMaxDocBytes = 6 * 1024 * 1024;   // room for a few photo tiles
 

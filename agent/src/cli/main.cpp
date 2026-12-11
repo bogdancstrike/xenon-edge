@@ -154,7 +154,8 @@ static void printUsage(std::FILE* out, const char* argv0)
         "                      call any agent method, params from the argument or stdin\n"
         "  methods             list every method the agent answers\n"
         "  perf [--sample N]   agent loop lag, CPU, memory and spawn count\n"
-        "  mode [toggle|dashboard|desktop]\n"
+        "  mode [toggle|dashboard|desktop]   (Alt+`: press toggles, hold shows the page menu)\n"
+        "  pages menu [hide]                 page menu on the panel\n"
         "                      switch the panel between desktop and dashboard (Alt+`)\n"
         "  watch [<event>...]  print pushed events as JSON lines until interrupted\n"
         "\nDirect hardware inspection (no agent needed):\n"
@@ -624,6 +625,23 @@ static int cmdMode(int argc, char** argv)
     return 0;
 }
 
+// `edgeline pages menu [hide]`: the page menu on the panel, as a held Alt+`
+// shows it (for other shortcuts and scripts).
+static int cmdPages(int argc, char** argv)
+{
+    QCoreApplication app(argc, argv);
+    if (argc < 3 || std::strcmp(argv[2], "menu") != 0) {
+        std::fprintf(stderr, "usage: %s pages menu [hide]\n", argv[0]);
+        return 64;
+    }
+    const bool hide = argc >= 4 && std::strcmp(argv[3], "hide") == 0;
+    const auto rep = xen::RpcClient::call(QStringLiteral("pages.menu"),
+                                          QJsonObject{ { QStringLiteral("show"), !hide } });
+    if (!rep.ok)
+        return failRpc(rep);
+    return 0;
+}
+
 // `edgeline perf [--sample N] [--json]`: the agent's own performance figures
 // (agent.perf). With --sample the window is reset, N seconds pass, and the
 // figures for exactly that window are printed (PERFORMANCE-BUDGETS.md).
@@ -996,6 +1014,9 @@ int main(int argc, char** argv)
 
     if (std::strcmp(argv[1], "mode") == 0)
         return cmdMode(argc, argv);
+
+    if (std::strcmp(argv[1], "pages") == 0)
+        return cmdPages(argc, argv);
 
     if (std::strcmp(argv[1], "watch") == 0)
         return cmdWatch(argc, argv);
