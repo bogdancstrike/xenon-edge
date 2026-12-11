@@ -878,15 +878,38 @@
 
   // The gallery's groups, in order; a template's group is set here so the
   // list above stays readable.
+  // --------------------------------------------------- more ready-made pages
+  W.TEMPLATES.push(
+    { id: 'markets', name: 'Markets', skin: 'gold', bg: { id: 'twilight' }, desc: 'Crypto and currencies, the world’s trading hours, the time and how far the day has gone.', tiles: [
+      T('crypto', 0, 0, 6, 4), T('currency', 6, 0, 4, 4), T('world-clock', 10, 0, 6, 3, { zones: 'London = Europe/London\nNew York = America/New_York\nTokyo = Asia/Tokyo' }),
+      T('day-progress', 0, 4, 5, 2, { year: false }), T('quote', 5, 4, 5, 2), T('flip-clock', 10, 3, 6, 3)] },
+    { id: 'cinema', name: 'Movie Night', skin: 'rose', bg: { id: 'wine' }, desc: 'What is playing, big, with the controls, sound output, every app’s volume, Do Not Disturb and Night Light.', tiles: [
+      T('now-playing', 0, 0, 8, 4), T('media-controls', 0, 4, 4, 2), T('sound-output', 4, 4, 4, 2),
+      T('volume-mixer', 8, 0, 5, 6), T('dnd', 13, 0, 3, 2), T('night-light', 13, 2, 3, 2),
+      T('clock', 13, 4, 3, 2, { seconds: false, date: false, uptime: false, label: 'NOW' })] },
+    { id: 'arcade', name: 'Arcade', skin: 'cyber', bg: { id: 'synth', dim: 30 }, desc: 'A scoreboard, dice, a coin, the magic 8-ball, a game picker, a binary clock and the GPU speedometer.', tiles: [
+      T('scoreboard', 0, 0, 6, 3, { a: 'Player 1', b: 'Player 2' }), T('dice', 0, 3, 3, 3), T('coin-flip', 3, 3, 3, 3),
+      T('magic-8', 6, 0, 4, 3), T('random-pick', 6, 3, 4, 3, { title: 'WHAT DO WE PLAY?', options: 'Racing\nShooter\nCo-op\nStrategy\nPuzzle\nFighting' }),
+      T('binary-clock', 10, 0, 3, 3), T('speedometer', 13, 0, 3, 3, { metric: 'gpu', label: 'GPU' }), T('flip-clock', 10, 3, 6, 3)] },
+    { id: 'weather-sky', name: 'Weather & Sky', skin: 'fjord', bg: { id: 'constellation', dim: 20 }, desc: 'Five days of weather, the air, sunrise and sunset, the moon, a clock face and the time around the world.', tiles: [
+      T('weather', 0, 0, 8, 4, { days: 5 }), T('air-quality', 0, 4, 4, 2), T('sun-times', 4, 4, 4, 2),
+      T('moon-phase', 8, 0, 4, 3), T('analog-clock', 12, 0, 4, 3, { seconds: false }), T('world-clock', 8, 3, 8, 3)] },
+    { id: 'fitness', name: 'Fitness', skin: 'forest', bg: { id: 'pine' }, desc: 'An interval timer, habits, water, breathing, a step goal, workout music and a rest timer.', tiles: [
+      T('interval-timer', 0, 0, 5, 4), T('habits', 5, 0, 5, 4, { habits: 'Stretch\nWorkout\n10k steps\nSleep 8h' }),
+      T('water', 10, 0, 3, 3), T('breathe', 13, 0, 3, 3), T('goal', 10, 3, 6, 1, { label: 'Steps', current: 0, target: 10000, step: 500 }),
+      T(P('spotify'), 0, 4, 5, 2, { pane: 'none' }), T('day-progress', 5, 4, 5, 2, { year: false, month: false }),
+      T('timer', 10, 4, 6, 2, { presets: '1, 2, 3', label: 'REST' })] },
+  );
+
   W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['control', 'Desktop control'], ['calm', 'Calm'], ['canvas', 'Canvas']];
   const GROUP_OF = {
-    'command-center': 'everyday', 'morning-brief': 'everyday', launchpad: 'everyday', 'morning-coffee': 'everyday', kitchen: 'everyday', 'macro-deck': 'everyday',
+    'command-center': 'everyday', 'morning-brief': 'everyday', markets: 'everyday', 'weather-sky': 'everyday', launchpad: 'everyday', 'morning-coffee': 'everyday', kitchen: 'everyday', 'macro-deck': 'everyday',
     productivity: 'work', planner: 'work', 'screen-time': 'work', 'slack-hq': 'work', 'deep-work': 'work', 'world-office': 'work', 'team-hub': 'work', 'ai-pair': 'work', 'coding-ai': 'work', developer: 'work',
     'media-music': 'music', 'music-lounge': 'music', 'youtube-music': 'music', 'listening-party': 'music',
-    gaming: 'play', streaming: 'play', 'discord-focus': 'play', 'fun-games': 'play', 'game-night': 'play', 'creator-studio': 'play',
+    gaming: 'play', arcade: 'play', cinema: 'music', streaming: 'play', 'discord-focus': 'play', 'fun-games': 'play', 'game-night': 'play', 'creator-studio': 'play',
     'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine', 'docker': 'machine', 'docker-host': 'machine', 'docker-ops': 'machine',
     'quick-settings': 'control', 'network-hub': 'control', 'audio-desk': 'control', sysadmin: 'control', 'power-session': 'control',
-    wellbeing: 'calm', space: 'calm', 'minimal-clock': 'calm', ambient: 'calm', night: 'calm',
+    wellbeing: 'calm', fitness: 'calm', space: 'calm', 'minimal-clock': 'calm', ambient: 'calm', night: 'calm',
   };
   for (const t of W.TEMPLATES) t.group = t.layout === 'canvas' ? 'canvas' : (GROUP_OF[t.id] || 'everyday');
 
