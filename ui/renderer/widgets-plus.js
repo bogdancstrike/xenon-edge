@@ -59,11 +59,15 @@
     desc: 'The time in words, to the nearest five minutes: “twenty past ten”.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [{ key: 'prefix', label: 'Start with “It’s”', type: 'bool', default: true }, { key: 'part', label: 'Part of the day', type: 'bool', default: true }, TZ],
-    render(c, { props: p }) {
+    render(c, { props: p, tile }) {
       c.classList.add('w-words');
       const t = zoned(new Date(), p.tz);
       const part = t.h < 5 ? 'at night' : t.h < 12 ? 'in the morning' : t.h < 18 ? 'in the afternoon' : t.h < 22 ? 'in the evening' : 'at night';
-      add(c, add(h('div', 'sentence'), p.prefix ? h('span', 'dim', 'It’s ') : null, h('span', null, fuzzyTime(t.h, t.m))));
+      const words = fuzzyTime(t.h, t.m);
+      const sentence = add(h('div', 'sentence'), p.prefix ? h('span', 'dim', 'It’s ') : null, h('span', null, words));
+      // The sentence fills the tile (measured after layout).
+      W.kit.fitText(sentence, `${p.prefix ? 'It’s ' : ''}${words}`, tile, { minusH: p.part ? 34 : 0, fill: 0.6, lh: 1.12, max: 200, share: 0.94 });
+      add(c, sentence);
       if (p.part) add(c, h('div', 'part', part));
     },
   });

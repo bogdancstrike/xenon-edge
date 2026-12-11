@@ -247,3 +247,8 @@
 .w-wikipedia .xb-article.fit-text .xb-atitle { font-size: 1.7em; -webkit-line-clamp: 3; }
 .w-wikipedia .xb-article.fit-text .xb-adesc { font-size: .8em; }
 .w-wikipedia .xb-article.fit-text .xb-extract { flex: none; font-size: 1em; -webkit-mask-image: none; mask-image: none; overflow: visible; }
+
+/* Grow with the tile (large sizes). */
+.w-session-peaks .xb-peaks { font-size: clamp(12px, min(9cqh, 2.8cqw), 40px); }
+.w-data-usage .xb-du-v { font-size: clamp(18px, min(34cqh, 13cqw), 200px); }
+.w-data-usage .xb-du-io { font-size: clamp(12px, min(9cqh, 3cqw), 40px); }

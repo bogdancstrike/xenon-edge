@@ -489,3 +489,7 @@
 .w-word-of-day .xa-wod .xa-word { font-size: 2.3em; }
 .w-word-of-day .xa-wod .xa-mean { font-size: 1em; -webkit-line-clamp: 3; }
 .w-word-of-day .xa-wod .xa-ex { font-size: .85em; margin-bottom: 0; -webkit-line-clamp: 3; }
+
+/* Grow with the tile (large sizes). */
+.w-reaction-time .xa-hint, .w-reaction-time .xa-foot { font-size: clamp(12px, min(7cqh, 2.4cqw), 28px); }
+.w-reaction-time .xa-msg { font-size: clamp(18px, min(20cqh, 8cqw), 120px); }

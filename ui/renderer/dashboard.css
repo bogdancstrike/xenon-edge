@@ -1733,3 +1733,16 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
 @container (max-height: 90px) { .w-bignum .bn-back { display: none; } }
 .w-bignum .n { font-size: clamp(18px, min(58cqh, 24cqw), 260px); }
 .w-bignum .bn-back { left: var(--tile-pad, min(22px, 18cqmin)); right: var(--tile-pad, min(22px, 18cqmin)); bottom: var(--tile-pad, min(22px, 18cqmin)); height: 55%; }
+
+/* Round 4: tiles that still left room at large sizes. */
+.w-words .sentence.fit-text { display: block; align-content: center; }
+.w-gh .desc { font-size: clamp(12px, min(9cqh, 3cqw), 34px); -webkit-line-clamp: 3; }
+.w-gh .cell b { font-size: clamp(16px, min(24cqh, 6cqw), 120px); }
+.w-gh .cell .dim, .w-gh .cell span { font-size: clamp(12px, min(6cqh, 1.8cqw), 22px); }
+.w-unix .epoch { font-size: clamp(16px, min(40cqh, 9cqw), 200px); }
+.w-unix .iso { font-size: clamp(12px, min(14cqh, 3.6cqw), 56px); }
+.w-mini { font-size: clamp(14px, min(32cqh, 4cqw), 44px); }
+.w-mini .pill { font-size: 1em; padding: .3em .9em; }
+.w-stopwatch .big, .w-timer .big { font-size: clamp(22px, min(46cqh, 16cqw), 260px); }
+.w-timer .pill, .w-stopwatch .pill { font-size: clamp(13px, min(8cqh, 3cqw), 32px); padding: .4em .9em; }
+@container (max-height: 130px) { .w-unix .iso { display: none; } }
