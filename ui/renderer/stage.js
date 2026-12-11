@@ -144,7 +144,7 @@
   // A list shows whole rows only: a row the tile has no room for is left
   // out rather than drawn cut in half at the bottom edge. Measured once the
   // tile is laid out, all tiles of a frame together.
-  const WHOLE_ROWS = '.aid-list, .ds-list, .xa-list, .dev-runs, .a2-list, .d2-list, .xb-list, .fn-bl-list, .m2-pod-list, .m2-rp-list, .m2-pl-list, .w2-list, .cal-list';
+  const WHOLE_ROWS = '.aid-list, .ds-list, .xa-list, .dev-runs, .a2-list, .d2-list, .xb-list, .fn-bl-list, .m2-pod-list, .m2-rp-list, .m2-pl-list, .w2-list, .cal-list, .gm-list';
   const wholeQueue = new Set();
   let wholeFrame = 0;
   function queueWholeRows(card) {

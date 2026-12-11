@@ -378,6 +378,12 @@ function detached(cmd, args, opts = {}) {
 async function launch(spec, ctx) {
   const kind = spec && spec.kind;
   const target = String((spec && spec.target) || '').trim();
+  // Game links from the Gaming widgets: a fixed shape each, handed to the
+  // game's own launcher.
+  if (kind === 'url' && /^(steam:\/\/rungameid\/\d+|heroic:\/\/launch\?[\w=&%.:-]+|lutris:rungameid\/\d+)$/.test(target)) {
+    await ctx.openExternal(target);
+    return { ok: true };
+  }
   if (kind === 'url' || (!kind && /^https?:\/\//i.test(target))) {
     if (!/^https?:\/\//i.test(target)) return { ok: false, error: 'only http and https links open' };
     if (spec.browser) {

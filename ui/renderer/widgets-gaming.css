@@ -1,0 +1,578 @@
+/* widgets-gaming: the Gaming widgets.
+   SPDX-License-Identifier: GPL-3.0-or-later
+
+   Every rule is scoped to the widgets' card classes (w-gm-*); inner classes
+   carry a gm- prefix. Shared pieces use :is() over the card classes. Type
+   comes from cq units of the tile (or of a list, which is its own size
+   container, so rows share its height), never below 12 px. Numbers are in
+   tabular figures. */
+
+/* ------------------------------------------------------------ shared bits */
+
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) { font-variant-numeric: tabular-nums; --gm-ok: var(--ok); --gm-warn: var(--warn); --gm-hot: var(--hot); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-hr { display: flex; align-items: center; gap: .5em; min-width: 0; overflow: hidden; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-sample {
+  flex: none; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; line-height: 1.3;
+  padding: .1em .55em; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color: var(--warn);
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-sample.gm-corner { position: absolute; right: 10px; top: 8px; z-index: 3; background: color-mix(in srgb, var(--card) 80%, transparent); pointer-events: none; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .meta.gm-ok { color: var(--ok); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-ok { --tone: var(--ok); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-warn { --tone: var(--warn); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-hot { --tone: var(--hot); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) [role=button] { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-unit { font-family: var(--mono); font-size: max(12px, .42em); color: var(--kicker); margin-left: .35em; letter-spacing: .04em; font-weight: 400; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--kicker); font-size: clamp(14px, min(9cqh, 4cqw), 24px); line-height: 1.35; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-live { display: inline-flex; align-items: center; gap: .4em; font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--ok); flex: none; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); animation: gm-pulse 1.8s ease-out infinite; }
+@keyframes gm-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+
+/* A label over a value. */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-stat { display: flex; flex-direction: column; justify-content: center; gap: .1em; min-width: 0; min-height: 0; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-stat-l { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-stat-v {
+  font-family: var(--mono); font-weight: 500; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: clamp(15px, min(9cqh, 3.6cqw), 40px); color: var(--tone, var(--text));
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-stat .gm-unit { font-size: max(12px, .5em); }
+
+/* Lists share their height: --n rows, the type sized from the row height. */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-list {
+  flex: 1 1 0; min-height: 0; min-width: 0; container-type: size;
+  display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); grid-template-columns: minmax(0, 1fr); column-gap: 2em; overflow: hidden;
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-list.gm-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-row {
+  display: flex; align-items: center; gap: .75em; min-width: 0; min-height: 0; overflow: hidden; white-space: nowrap;
+  font-size: clamp(12px, calc(100cqh / var(--n) * .38), 24px);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--line) 80%, transparent);
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-row:last-child { box-shadow: none; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-row.gm-tap { border-radius: 8px; padding: 0 .4em; margin: 0 -.4em; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-row.gm-tap:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-num, :is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-fps, :is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-kda, :is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-pl { flex: none; font-family: var(--mono); font-size: max(12px, .9em); color: var(--text2); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-when, :is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-low, :is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-sec { flex: none; font-family: var(--mono); font-size: max(12px, .82em); color: var(--kicker); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-c-when.gm-new { color: var(--accent); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-dim { color: var(--kicker); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-badge {
+  flex: none; font-family: var(--mono); font-size: max(12px, .6em); letter-spacing: .12em; line-height: 1.3; padding: .1em .55em; border-radius: 999px;
+  border: 1px solid var(--btn-line); color: var(--text2);
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-badge.gm-ok, :is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-badge.gm-hot { border-color: color-mix(in srgb, var(--tone) 60%, transparent); color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-chips { display: flex; flex-wrap: wrap; gap: .4em; min-width: 0; flex: none; overflow: hidden; max-height: 2.4em; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-chip {
+  display: inline-flex; align-items: baseline; gap: .4em; padding: .18em .7em; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, var(--text) 8%, transparent); font-size: clamp(12px, min(4.6cqh, 1.8cqw), 17px); color: var(--text2);
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-chip > span:first-child { font-family: var(--mono); letter-spacing: .08em; font-size: max(12px, .82em); color: var(--kicker); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-chip b { color: var(--tone, var(--text)); font-weight: 600; font-family: var(--mono); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-chip-note { align-self: center; font-size: clamp(12px, min(4.6cqh, 1.6cqw), 16px); color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Buttons. */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-btns { display: flex; flex-wrap: wrap; gap: .45em; min-width: 0; flex: none; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 2.3em; padding: 0 1em; border-radius: 999px;
+  border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text);
+  font-size: clamp(13px, min(5.4cqh, 2.4cqw), 20px); font-weight: 500; white-space: nowrap;
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-btn.gm-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-btn:active, :is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-mini:active { filter: brightness(1.25); transform: scale(.97); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-mini {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: .4em; height: 30px; min-width: 34px; padding: 0 .75em; border-radius: 999px;
+  border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text2); font-family: var(--mono); font-size: 13px; white-space: nowrap;
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-mini.gm-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-flash {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: .6em; padding: .55em .9em; border-radius: 12px;
+  background: color-mix(in srgb, var(--hot) 22%, var(--card)); border: 1px solid color-mix(in srgb, var(--hot) 55%, transparent);
+  font-size: clamp(12px, min(5cqh, 2cqw), 16px); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-flash span { overflow: hidden; text-overflow: ellipsis; }
+
+/* An end-of-game sheet over a board. */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-over {
+  position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); z-index: 3; text-align: center; padding: .7em 1.3em; border-radius: 16px;
+  background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0, 0, 0, .45); max-width: 86%;
+  backdrop-filter: blur(6px);
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-over-h { font-size: clamp(16px, min(9cqh, 5cqw), 34px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-over.gm-won .gm-over-h { color: var(--ok); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-over.gm-lost .gm-over-h { color: var(--hot); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-over-s { font-size: clamp(12px, min(5cqh, 2.6cqw), 17px); color: var(--text2); margin-top: .2em; white-space: nowrap; }
+
+/* How to turn something on. */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1em; overflow: hidden; justify-content: center; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup.gm-row-layout { flex-direction: row; align-items: center; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup.gm-row-layout .gm-setup-t { flex: 1 1 auto; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup-t { min-width: 0; flex: 0 1 auto; display: flex; flex-direction: column; gap: .5em; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup-h { display: flex; align-items: center; gap: .55em; font-size: clamp(15px, min(8cqh, 3.2cqw), 26px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup-h i { color: var(--accent); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup-p { font-size: clamp(12px, min(5.4cqh, 2.4cqw), 18px); color: var(--text2); line-height: 1.4; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup-ol { margin: 0; padding-left: 1.8em; display: flex; flex-direction: column; gap: .35em; font-size: clamp(12px, min(4.8cqh, 1.9cqw), 18px); color: var(--text2); line-height: 1.45; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup-ol li::marker { color: var(--accent); font-family: var(--mono); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup code { font-family: var(--mono); font-size: max(12px, .9em); color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); padding: .05em .35em; border-radius: 5px; overflow-wrap: anywhere; }
+
+/* Live sensor cells. */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-sysrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6em; flex: none; min-width: 0; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-setup.gm-row-layout .gm-sysrow { flex: 0 0 44%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-sys { padding: .45em .7em; border-radius: 12px; background: color-mix(in srgb, var(--text) 5%, transparent); min-width: 0; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-sys-l { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-sys-v { font-family: var(--mono); font-weight: 500; font-size: clamp(16px, min(6.5cqh, 2.6cqw), 32px); color: var(--tone, var(--text)); white-space: nowrap; line-height: 1.2; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-sys-p { font-family: var(--mono); font-size: 12px; color: var(--kicker); white-space: nowrap; }
+
+/* An FPS line. */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-line polyline { fill: none; stroke: var(--accent); stroke-width: 2.2px; stroke-linejoin: round; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-line .gm-area { fill: var(--accent); opacity: .12; stroke: none; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-line.gm-past polyline { stroke: var(--spark2); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-line.gm-past .gm-area { fill: var(--spark2); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-line .gm-target { stroke: var(--kicker); stroke-width: 1px; stroke-dasharray: 5 5; opacity: .8; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-chart-l { position: absolute; left: .6em; bottom: .35em; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; color: var(--kicker); pointer-events: none; white-space: nowrap; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-chart-t { position: absolute; right: .5em; top: var(--ty, 50%); transform: translateY(-115%); font-family: var(--mono); font-size: 12px; color: var(--kicker); pointer-events: none; }
+
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-row-layout { flex-direction: row; }
+
+/* --------------------------------------------------------------- Game FPS */
+.w-gm-fps .gm-fps-body { flex: 1; min-height: 0; display: grid; gap: clamp(8px, 2cqmin, 18px); }
+.w-gm-fps .gm-fps-body.gm-wide { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.w-gm-fps .gm-fps-body.gm-wide .gm-fps-hero { grid-row: 1 / 3; }
+.w-gm-fps .gm-fps-body.gm-wide .gm-fps-stats { grid-column: 2; }
+.w-gm-fps .gm-fps-body.gm-wide .gm-fps-chart { grid-column: 2; }
+.w-gm-fps .gm-fps-body.gm-tall { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.w-gm-fps .gm-fps-body.gm-tall .gm-fps-chart { grid-column: 1 / 3; }
+.w-gm-fps .gm-fps-body.gm-tall .gm-sysrow { grid-column: 1 / 3; }
+.w-gm-fps .gm-fps-body.gm-tiny { grid-template-columns: minmax(0, 1fr); align-content: center; }
+.w-gm-fps .gm-fps-hero { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.w-gm-fps .gm-fps-n { font-family: var(--mono); font-weight: 600; line-height: .95; letter-spacing: -.03em; color: var(--tone, var(--text)); white-space: nowrap; font-size: clamp(30px, min(32cqh, 15cqw), 150px); }
+.w-gm-fps .gm-fps-body.gm-tiny .gm-fps-n { font-size: clamp(30px, min(34cqh, 21cqw), 150px); }
+.w-gm-fps .gm-fps-body.gm-tall .gm-fps-n { font-size: clamp(30px, min(20cqh, 13cqw), 150px); }
+.w-gm-fps .gm-fps-n .gm-unit { font-size: max(12px, .2em); letter-spacing: .14em; margin-left: .5em; }
+.w-gm-fps .gm-fps-sub { font-family: var(--mono); font-size: clamp(12px, min(5.4cqh, 2.2cqw), 20px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .3em; }
+.w-gm-fps .gm-fps-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8em; min-width: 0; }
+.w-gm-fps .gm-fps-chart { position: relative; min-height: 40px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--text) 4%, transparent); }
+
+/* ------------------------------------------------------- Session debrief */
+.w-gm-debrief .gm-verdict { display: flex; align-items: center; gap: .6em; flex: none; font-size: clamp(13px, min(6cqh, 2.4cqw), 22px); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-debrief .gm-verdict span { overflow: hidden; text-overflow: ellipsis; }
+.w-gm-debrief .gm-vdot { flex: none; width: .6em; height: .6em; border-radius: 50%; background: var(--tone, var(--kicker)); box-shadow: 0 0 .6em var(--tone, transparent); }
+.w-gm-debrief .gm-db-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .8em; flex: none; }
+.w-gm-debrief .gm-db-stats .gm-stat-v { font-size: clamp(18px, min(13cqh, 5cqw), 56px); }
+.w-gm-debrief .gm-db-stats.gm-big { flex: 1 1 auto; align-items: center; }
+.w-gm-debrief .gm-db-stats.gm-big .gm-stat-v { font-size: clamp(20px, min(26cqh, 8cqw), 80px); }
+.w-gm-debrief .gm-db-chart { position: relative; flex: 1; min-height: 40px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--text) 4%, transparent); }
+
+/* -------------------------------------------------------------- Play log */
+.w-gm-sessions .gm-days { flex: none; height: min(30cqh, 150px); display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; }
+.w-gm-sessions .gm-day { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.w-gm-sessions .gm-day-bar { flex: 1; min-height: 0; position: relative; border-radius: 6px; background: color-mix(in srgb, var(--text) 6%, transparent); overflow: hidden; }
+.w-gm-sessions .gm-day-fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--spark2); border-radius: 6px; opacity: .85; }
+.w-gm-sessions .gm-day.gm-today .gm-day-fill { background: var(--accent); opacity: 1; }
+.w-gm-sessions .gm-day-l { flex: none; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--kicker); line-height: 1.2; }
+.w-gm-sessions .gm-day.gm-today .gm-day-l { color: var(--accent); }
+.w-gm-sessions .gm-row.gm-on .gm-c-name { color: var(--ok); }
+.w-gm-sessions .gm-c-num { min-width: 4.4em; text-align: right; color: var(--text); }
+.w-gm-sessions .gm-c-fps { min-width: 4.6em; text-align: right; }
+
+/* -------------------------------------------------------- Break reminder */
+.w-gm-break.gm-due { border-color: color-mix(in srgb, var(--warn) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 40%, transparent); }
+.w-gm-break.gm-due .kicker { color: var(--warn); }
+.w-gm-break .gm-brk-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 2cqmin, 16px); }
+.w-gm-break .gm-brk-body.gm-row-layout { flex-direction: row; align-items: stretch; }
+.w-gm-break .gm-brk-ring { flex: 1 1 0; min-height: 0; min-width: 0; container-type: size; }
+.w-gm-break .gm-brk-ring .ring-value { font-size: clamp(14px, 18cqmin, 60px); }
+.w-gm-break .gm-brk-ring.gm-long .ring-value { font-size: clamp(12px, 12.5cqmin, 44px); }
+.w-gm-break .gm-brk-body.gm-row-layout .gm-brk-ring { flex: 0 0 auto; height: 100%; aspect-ratio: 1; }
+.w-gm-break .gm-brk-body.gm-row-layout .gm-brk-side { flex: 1 1 auto; }
+.w-gm-break .gm-brk-ring .ring-sub { font-size: clamp(12px, 9cqmin, 17px); color: var(--text2); white-space: nowrap; }
+.w-gm-break.gm-due .ring .value { stroke: var(--warn); }
+.w-gm-break .gm-brk-side { flex: 0 1 auto; display: flex; flex-direction: column; justify-content: center; gap: .5em; min-width: 0; }
+.w-gm-break .gm-brk-body:not(.gm-row-layout) .gm-brk-side { align-items: center; }
+.w-gm-break .gm-brk-line { display: flex; align-items: baseline; gap: .7em; white-space: nowrap; }
+.w-gm-break .gm-brk-k { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--kicker); min-width: 4.4em; }
+.w-gm-break .gm-brk-v { font-family: var(--mono); font-size: clamp(15px, min(10cqh, 4cqw), 36px); font-weight: 500; }
+
+/* ---------------------------------------------------------- Game library */
+.w-gm-library .gm-covers { flex: 1; min-height: 0; display: grid; gap: clamp(6px, 1.4cqmin, 12px); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cover {
+  position: relative; min-width: 0; min-height: 0; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--text) 6%, var(--card));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35), inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); transition: transform .12s ease;
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cover:active { transform: scale(.96); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cover.gm-starting { box-shadow: 0 0 0 3px var(--accent), 0 4px 18px rgba(0, 0, 0, .4); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cover-ph {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: .4em; padding: .6em .55em; container-type: inline-size;
+  background: linear-gradient(160deg, hsl(var(--hue) 45% 34%), hsl(calc(var(--hue) + 40) 50% 14%));
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-ph-ic { position: absolute; top: .5em; left: .55em; color: rgba(255, 255, 255, .55); font-size: 12px; }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-ph-name {
+  color: #fff; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; text-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+  font-size: clamp(12px, 15cqw, 26px); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cover-chip {
+  position: absolute; right: .35em; bottom: .35em; display: inline-flex; align-items: center; gap: .35em; padding: .15em .5em; border-radius: 999px;
+  background: rgba(0, 0, 0, .62); color: #fff; font-family: var(--mono); font-size: 12px; backdrop-filter: blur(4px);
+}
+.w-gm-library .gm-cover-ph ~ .gm-cover-chip { top: .35em; bottom: auto; }
+
+/* ------------------------------------------------------ Continue playing */
+.w-gm-continue .gm-cont-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 2cqmin, 14px); }
+.w-gm-continue .gm-cont-body.gm-row-layout { flex-direction: row; }
+.w-gm-continue .gm-cont-hero { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; border-radius: 14px; overflow: hidden; background: #111; }
+.w-gm-continue .gm-cont-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.w-gm-continue .gm-cont-art.gm-blur { filter: blur(18px) saturate(1.2); transform: scale(1.2); }
+.w-gm-continue .gm-cont-ph { position: absolute; inset: 0; background: radial-gradient(120% 140% at 80% 10%, hsl(var(--hue) 55% 40%), hsl(calc(var(--hue) + 50) 45% 10%) 70%); }
+.w-gm-continue .gm-cont-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, .35) 55%, rgba(0, 0, 0, .05) 100%); }
+.w-gm-continue .gm-cont-info { position: absolute; left: 0; bottom: 0; right: 30%; z-index: 1; padding: clamp(10px, 4cqmin, 26px); display: flex; flex-direction: column; gap: .3em; color: #fff; min-width: 0; }
+.w-gm-continue .gm-cont-k { display: flex; align-items: center; gap: .6em; font-family: var(--mono); font-size: 12px; letter-spacing: .2em; color: rgba(255, 255, 255, .75); }
+.w-gm-continue .gm-cont-name { font-weight: 700; letter-spacing: -.02em; line-height: 1.02; font-size: clamp(18px, min(16cqh, 6cqw), 64px); text-shadow: 0 2px 10px rgba(0, 0, 0, .5); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.w-gm-continue .gm-cont-meta { font-size: clamp(12px, min(5cqh, 2cqw), 18px); color: rgba(255, 255, 255, .82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-continue .gm-play {
+  position: absolute; right: clamp(10px, 4cqmin, 26px); bottom: clamp(10px, 4cqmin, 26px); z-index: 1; display: inline-flex; align-items: center; gap: .55em;
+  padding: .55em 1.2em; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: clamp(14px, min(7cqh, 3cqw), 26px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+}
+.w-gm-continue .gm-play.gm-starting i { animation: gm-spin 1s linear infinite; }
+@keyframes gm-spin { to { transform: rotate(360deg); } }
+.w-gm-continue .gm-cont-more { flex: 0 0 42%; display: grid; gap: clamp(6px, 1.4cqmin, 12px); min-height: 0; }
+
+/* ------------------------------------------------------------ Patch radar */
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cap { flex: none; height: 76%; aspect-ratio: 46 / 21; border-radius: 6px; object-fit: cover; background: color-mix(in srgb, var(--text) 8%, transparent); }
+:is(.w-gm-fps, .w-gm-debrief, .w-gm-sessions, .w-gm-break, .w-gm-library, .w-gm-continue, .w-gm-patches, .w-gm-free, .w-gm-releases, .w-gm-dota, .w-gm-helldivers, .w-gm-chess-puzzle, .w-gm-wordle, .w-gm-mines, .w-gm-stacker, .w-gm-blackjack, .w-gm-life, .w-gm-initiative) .gm-cap-ph {
+  display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, .85); font-weight: 700;
+  background: linear-gradient(150deg, hsl(var(--hue) 45% 34%), hsl(calc(var(--hue) + 40) 50% 16%));
+}
+.w-gm-patches .gm-cap-ph { font-size: max(12px, .9em); }
+.w-gm-patches .gm-c-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .1em; overflow: hidden; }
+.w-gm-patches .gm-c-top { display: flex; align-items: center; gap: .6em; min-width: 0; }
+.w-gm-patches .gm-c-game { font-family: var(--mono); font-size: max(12px, .72em); letter-spacing: .06em; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.w-gm-patches .gm-c-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-patches .gm-c-text { font-size: max(12px, .74em); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-patches .gm-list:not(.gm-rich) .gm-c-body { flex-direction: row; align-items: center; gap: .7em; }
+.w-gm-patches .gm-list:not(.gm-rich) .gm-c-top { flex: 0 1 auto; max-width: 38%; }
+.w-gm-patches .gm-list.gm-rich .gm-row { font-size: clamp(12px, calc(100cqh / var(--n) * .25), 22px); }
+
+/* ----------------------------------------------------- Free games & deals */
+.w-gm-free .gm-strip { flex: 1; min-height: 0; display: grid; gap: clamp(8px, 1.6cqmin, 14px); }
+.w-gm-free .gm-card {
+  min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .3em; overflow: hidden; container-type: size;
+  border-radius: 12px; padding: .5em; background: color-mix(in srgb, var(--text) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent);
+}
+.w-gm-free .gm-card:active { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.w-gm-free .gm-card-pic { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 8px; overflow: hidden; }
+.w-gm-free .gm-card-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.w-gm-free .gm-card-pic.gm-cap-ph { align-items: flex-end; justify-content: flex-start; padding: .4em .5em; }
+.w-gm-free .gm-card-pic.gm-cap-ph span { font-size: clamp(12px, 9cqw, 22px); line-height: 1.1; text-shadow: 0 1px 4px rgba(0, 0, 0, .45); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.w-gm-free .gm-tag {
+  flex: none; font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: .06em; padding: .15em .5em; border-radius: 6px;
+  background: var(--ok); color: #06130c;
+}
+.w-gm-free .gm-card-pic .gm-tag { position: absolute; top: .4em; right: .4em; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+.w-gm-free .gm-tag.gm-free-tag { background: var(--accent); color: var(--on-accent); }
+.w-gm-free .gm-card-t { flex: none; font-weight: 600; font-size: clamp(13px, min(13cqh, 8cqw), 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.w-gm-free .gm-card-m { flex: none; display: flex; align-items: baseline; gap: .55em; min-width: 0; white-space: nowrap; overflow: hidden; font-size: clamp(12px, min(10cqh, 6.6cqw), 16px); }
+.w-gm-free .gm-card-store { color: var(--kicker); min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
+.w-gm-free .gm-card-was { flex: none; color: var(--kicker); font-family: var(--mono); font-size: max(12px, .9em); }
+.w-gm-free .gm-card-price { flex: none; color: var(--ok); font-family: var(--mono); }
+.w-gm-free .gm-card-end { flex: none; color: var(--warn); font-family: var(--mono); font-size: max(12px, .9em); }
+.w-gm-free .gm-strip.gm-nopic .gm-card { justify-content: center; padding: .5em .7em; }
+.w-gm-free .gm-strip.gm-nopic .gm-card-m .gm-tag { align-self: center; }
+
+/* ---------------------------------------------------------- Release radar */
+.w-gm-releases .gm-rel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 2cqmin, 16px); }
+.w-gm-releases .gm-rel-body.gm-row-layout { flex-direction: row; }
+.w-gm-releases .gm-rel-hero {
+  flex: 0 1 auto; max-height: 55%; display: flex; flex-direction: column; justify-content: center; gap: .15em; min-width: 0; padding: .6em .9em; border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));
+}
+.w-gm-releases .gm-rel-body.gm-row-layout .gm-rel-hero { max-height: none; flex: 0 0 40%; }
+.w-gm-releases .gm-rel-n { font-family: var(--mono); font-weight: 600; line-height: 1; letter-spacing: -.03em; white-space: nowrap; font-size: clamp(26px, min(20cqh, 11cqw), 110px); }
+.w-gm-releases .gm-rel-n .gm-unit { font-size: max(12px, .22em); letter-spacing: .16em; }
+.w-gm-releases .gm-rel-name { font-weight: 600; font-size: clamp(14px, min(8cqh, 3.6cqw), 30px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-releases .gm-rel-date { font-size: clamp(12px, min(5cqh, 2.4cqw), 18px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-releases .gm-c-num { min-width: 3.4em; text-align: right; color: var(--text); }
+.w-gm-releases .gm-c-num.gm-dim { color: var(--kicker); }
+
+/* -------------------------------------------------------- Dota 2 matches */
+.w-gm-dota .gm-dota-top { flex: none; height: 64px; display: flex; align-items: center; gap: .8em; min-width: 0; }
+.w-gm-dota .gm-av { flex: none; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
+.w-gm-dota .gm-av-ph { display: flex; align-items: center; justify-content: center; background: linear-gradient(140deg, #A8322B, #3B0E0B); color: #fff; font-weight: 700; font-size: 22px; }
+.w-gm-dota .gm-dota-who { flex: 1 1 auto; min-width: 0; }
+.w-gm-dota .gm-dota-name { font-weight: 600; font-size: clamp(15px, min(7cqh, 3cqw), 26px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-dota .gm-dota-sub { font-family: var(--mono); font-size: clamp(12px, min(4.4cqh, 1.7cqw), 16px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-dota .gm-results { flex: 0 1 auto; display: flex; gap: 3px; height: 30px; align-items: stretch; min-width: 0; overflow: hidden; }
+.w-gm-dota .gm-results i { width: 9px; border-radius: 3px; }
+.w-gm-dota .gm-results .gm-w { background: var(--ok); }
+.w-gm-dota .gm-results .gm-l { background: color-mix(in srgb, var(--hot) 75%, transparent); height: 55%; align-self: flex-end; }
+.w-gm-dota .gm-wl { flex: none; width: 1.6em; text-align: center; font-family: var(--mono); font-weight: 700; border-radius: 5px; font-size: max(12px, .78em); line-height: 1.5; }
+.w-gm-dota .gm-wl.gm-w { background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
+.w-gm-dota .gm-wl.gm-l { background: color-mix(in srgb, var(--hot) 20%, transparent); color: var(--hot); }
+.w-gm-dota .gm-attr { flex: none; width: .55em; height: .55em; border-radius: 50%; background: var(--kicker); }
+.w-gm-dota .gm-attr.gm-str { background: #E2553E; }
+.w-gm-dota .gm-attr.gm-agi { background: #36C25B; }
+.w-gm-dota .gm-attr.gm-int { background: #3FA4F0; }
+.w-gm-dota .gm-attr.gm-uni { background: #D9A93A; }
+.w-gm-dota .gm-c-kda { color: var(--text); min-width: 5.2em; text-align: right; }
+
+/* ------------------------------------------------------- Helldivers 2 war */
+.w-gm-helldivers { --gm-terminids: #FFB800; --gm-automatons: #FF4D4D; --gm-illuminate: #A66BFF; --gm-humans: #4FB8FF; }
+.w-gm-helldivers .gm-terminids { --fc: var(--gm-terminids); }
+.w-gm-helldivers .gm-automatons { --fc: var(--gm-automatons); }
+.w-gm-helldivers .gm-illuminate { --fc: var(--gm-illuminate); }
+.w-gm-helldivers .gm-humans, .w-gm-helldivers .gm-unknown { --fc: var(--gm-humans); }
+.w-gm-helldivers .gm-hd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 2cqmin, 16px); }
+.w-gm-helldivers .gm-hd-body.gm-row-layout { flex-direction: row; }
+.w-gm-helldivers .gm-mo {
+  flex: none; display: flex; flex-direction: column; gap: .4em; min-width: 0; padding: .6em .85em; border-radius: 12px; overflow: hidden;
+  background: color-mix(in srgb, #FFE710 7%, transparent); box-shadow: inset 3px 0 0 #FFE710;
+}
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo { flex: 0 0 38%; }
+.w-gm-helldivers .gm-mo-top { display: flex; align-items: baseline; justify-content: space-between; gap: .8em; white-space: nowrap; min-width: 0; }
+.w-gm-helldivers .gm-mo-k { font-family: var(--mono); font-size: clamp(12px, min(4.6cqh, 1.6cqw), 16px); letter-spacing: .18em; color: #FFE710; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-helldivers .gm-mo-left { font-family: var(--mono); font-size: clamp(13px, min(5.4cqh, 2.2cqw), 20px); color: var(--text); flex: none; }
+.w-gm-helldivers .gm-mo-brief { font-size: clamp(12px, min(4.6cqh, 1.6cqw), 17px); color: var(--text2); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.w-gm-helldivers .gm-mo-brief.gm-one { -webkit-line-clamp: 1; }
+.w-gm-helldivers .gm-mo-tasks { display: flex; flex-direction: column; gap: .25em; min-height: 0; overflow: hidden; }
+.w-gm-helldivers .gm-mo-task { display: flex; align-items: center; gap: .55em; font-size: clamp(12px, min(5cqh, 1.8cqw), 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-helldivers .gm-mo-task i { color: var(--kicker); }
+.w-gm-helldivers .gm-mo-task.gm-done { color: var(--text2); }
+.w-gm-helldivers .gm-mo-task.gm-done i { color: var(--ok); }
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo { container-type: size; justify-content: center; gap: max(6px, 3cqh); }
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo-k { font-size: clamp(12px, 5cqh, 20px); }
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo-left { font-size: clamp(13px, 7cqh, 30px); }
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo-brief { font-size: clamp(12px, 5cqh, 22px); -webkit-line-clamp: 4; }
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo-brief.gm-one { -webkit-line-clamp: 1; }
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo-task { font-size: clamp(12px, 5.6cqh, 24px); }
+.w-gm-helldivers .gm-hd-body.gm-row-layout .gm-mo-reward { font-size: clamp(12px, 4.6cqh, 20px); }
+.w-gm-helldivers .gm-mo-reward { display: flex; align-items: center; gap: .5em; font-family: var(--mono); font-size: clamp(12px, min(4.4cqh, 1.6cqw), 16px); color: #FFE710; }
+.w-gm-helldivers .gm-fdot { flex: none; width: .55em; height: .55em; border-radius: 50%; background: var(--fc, var(--kicker)); box-shadow: 0 0 .5em color-mix(in srgb, var(--fc, transparent) 60%, transparent); }
+.w-gm-helldivers .gm-c-name { display: flex; align-items: baseline; gap: .6em; flex: 1 1 0; min-width: 4.5em; }
+.w-gm-helldivers .gm-c-name > span:first-child { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-helldivers .gm-c-name > .gm-c-sec { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.w-gm-helldivers .gm-hd-bar { flex: 0 1 26%; min-width: 2.5em; height: .42em; border-radius: 999px; background: color-mix(in srgb, var(--fc) 16%, transparent); overflow: hidden; }
+.w-gm-helldivers .gm-hd-fill { display: block; height: 100%; border-radius: 999px; background: var(--fc); }
+.w-gm-helldivers .gm-c-num { min-width: 4em; text-align: right; color: var(--text); }
+.w-gm-helldivers .gm-c-pl { min-width: 3.6em; text-align: right; color: var(--kicker); }
+.w-gm-helldivers .gm-chip b { color: var(--fc); }
+.w-gm-helldivers .gm-chip { align-items: center; }
+
+/* ----------------------------------------------------------- Chess puzzle */
+.w-gm-chess-puzzle .gm-pz-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2cqmin, 16px); }
+.w-gm-chess-puzzle .gm-pz-body.gm-row-layout { flex-direction: row; align-items: stretch; }
+.w-gm-chess-puzzle .gm-board {
+  flex: none; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 8px; overflow: hidden;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .4);
+}
+.w-gm-chess-puzzle .gm-sq { position: relative; display: flex; align-items: center; justify-content: center; }
+.w-gm-chess-puzzle .gm-lt { background: #E6D7B8; }
+.w-gm-chess-puzzle .gm-dk { background: #A9825C; }
+.w-gm-chess-puzzle .gm-lastmv.gm-lt { background: #D8CE73; }
+.w-gm-chess-puzzle .gm-lastmv.gm-dk { background: #B5A34A; }
+.w-gm-chess-puzzle .gm-sel { box-shadow: inset 0 0 0 max(2px, calc(var(--sq) * .07)) var(--accent); }
+.w-gm-chess-puzzle .gm-hint::after { content: ''; position: absolute; inset: 18%; border-radius: 50%; border: 3px solid #2FBF71; animation: gm-pulse2 1.2s ease-in-out infinite; }
+@keyframes gm-pulse2 { 50% { transform: scale(.85); opacity: .6; } }
+.w-gm-chess-puzzle .gm-pc { font-size: max(12px, calc(var(--sq) * .8)); line-height: 1; font-family: 'DejaVu Sans', 'Noto Sans Symbols 2', 'Segoe UI Symbol', sans-serif; pointer-events: none; }
+.w-gm-chess-puzzle .gm-pw { color: #FFFDF6; text-shadow: 0 0 1px #000, 0 0 2px #000, 0 2px 3px rgba(0, 0, 0, .5); }
+.w-gm-chess-puzzle .gm-pb { color: #17120E; text-shadow: 0 1px 1px rgba(255, 255, 255, .25); }
+.w-gm-chess-puzzle .gm-rk, .w-gm-chess-puzzle .gm-fl { position: absolute; font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 1; pointer-events: none; opacity: .75; }
+.w-gm-chess-puzzle .gm-rk { left: 3px; top: 3px; }
+.w-gm-chess-puzzle .gm-fl { right: 3px; bottom: 3px; }
+.w-gm-chess-puzzle .gm-lt .gm-rk, .w-gm-chess-puzzle .gm-lt .gm-fl { color: #A9825C; }
+.w-gm-chess-puzzle .gm-dk .gm-rk, .w-gm-chess-puzzle .gm-dk .gm-fl { color: #E6D7B8; }
+.w-gm-chess-puzzle .gm-pz-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .55em; }
+.w-gm-chess-puzzle .gm-pz-body:not(.gm-row-layout) .gm-pz-info { flex: none; align-items: center; }
+.w-gm-chess-puzzle .gm-pz-k { display: flex; align-items: center; gap: .6em; font-family: var(--mono); font-size: 15px; letter-spacing: .2em; color: var(--kicker); white-space: nowrap; }
+.w-gm-chess-puzzle .gm-pz-turn { font-weight: 700; font-size: clamp(18px, min(9cqh, 4cqw), 40px); letter-spacing: -.01em; line-height: 1.1; }
+.w-gm-chess-puzzle .gm-pz-turn.gm-ok { color: var(--ok); }
+.w-gm-chess-puzzle .gm-pz-msg { font-size: clamp(12px, min(5cqh, 2.2cqw), 19px); color: var(--text2); line-height: 1.35; }
+.w-gm-chess-puzzle .gm-pz-msg.gm-hot { color: var(--hot); }
+.w-gm-chess-puzzle .gm-pz-meta { display: flex; gap: 1em; font-family: var(--mono); font-size: clamp(12px, min(4.4cqh, 1.8cqw), 16px); color: var(--kicker); flex-wrap: wrap; }
+
+/* ----------------------------------------------------------- Five letters */
+.w-gm-wordle .gm-wd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2cqmin, 14px); }
+.w-gm-wordle .gm-wd-body.gm-row-layout { flex-direction: row; align-items: center; justify-content: center; gap: clamp(12px, 4cqw, 48px); }
+.w-gm-wordle .gm-wd-grid { flex: none; display: grid; grid-template-rows: repeat(6, var(--cell)); gap: calc(var(--cell) * .08); }
+.w-gm-wordle .gm-wd-row { display: grid; grid-template-columns: repeat(5, var(--cell)); gap: calc(var(--cell) * .08); }
+.w-gm-wordle .gm-wd-row.gm-shake { animation: gm-shake .35s; }
+@keyframes gm-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.w-gm-wordle .gm-wd-cell {
+  display: flex; align-items: center; justify-content: center; border-radius: 6px; font-weight: 700; font-size: max(12px, calc(var(--cell) * .55));
+  border: 2px solid color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); line-height: 1;
+}
+.w-gm-wordle .gm-wd-cell.gm-typed { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+.w-gm-wordle .gm-wd-cell.gm-g { background: #3FA15A; border-color: #3FA15A; color: #fff; }
+.w-gm-wordle .gm-wd-cell.gm-y { background: #C9A53A; border-color: #C9A53A; color: #fff; }
+.w-gm-wordle .gm-wd-cell.gm-x { background: color-mix(in srgb, var(--text) 16%, var(--card)); border-color: transparent; color: var(--text2); }
+.w-gm-wordle .gm-wd-side { flex: 1 1 auto; min-width: 0; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: .5em; max-width: 900px; }
+.w-gm-wordle .gm-wd-body.gm-row-layout .gm-wd-side { align-self: stretch; }
+.w-gm-wordle .gm-kb { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; max-height: 340px; min-height: 90px; }
+.w-gm-wordle .gm-kb-row { flex: 1; display: flex; gap: 5px; justify-content: center; min-height: 0; }
+.w-gm-wordle .gm-key {
+  flex: 1 1 0; max-width: 80px; display: flex; align-items: center; justify-content: center; border-radius: 7px; min-height: 0;
+  background: color-mix(in srgb, var(--text) 14%, var(--card)); color: var(--text); font-weight: 700; font-size: clamp(13px, min(7cqh, 2.4cqw), 24px);
+}
+.w-gm-wordle .gm-key.gm-key-wide { flex: 1.6 1 0; max-width: 100px; font-size: 12px; letter-spacing: .06em; }
+.w-gm-wordle .gm-key:active { filter: brightness(1.35); }
+.w-gm-wordle .gm-key.gm-g { background: #3FA15A; color: #fff; }
+.w-gm-wordle .gm-key.gm-y { background: #C9A53A; color: #fff; }
+.w-gm-wordle .gm-key.gm-x { background: color-mix(in srgb, var(--text) 5%, var(--card)); color: var(--kicker); }
+.w-gm-wordle .gm-wd-end { display: flex; flex-direction: column; align-items: center; gap: .3em; text-align: center; }
+.w-gm-wordle .gm-wd-end-h { font-size: clamp(16px, min(7cqh, 3cqw), 28px); color: var(--tone); font-weight: 600; }
+.w-gm-wordle .gm-wd-word { font-family: var(--mono); font-weight: 700; letter-spacing: .3em; font-size: clamp(22px, min(12cqh, 5cqw), 54px); }
+.w-gm-wordle .gm-wd-end-s { font-size: clamp(12px, min(4.6cqh, 2cqw), 17px); color: var(--text2); }
+.w-gm-wordle .gm-wd-end-s:empty { display: none; }
+.w-gm-wordle .gm-wd-msg { align-self: center; font-size: clamp(12px, min(4.6cqh, 2cqw), 16px); padding: .25em .9em; border-radius: 999px; background: var(--text); color: var(--card); font-weight: 600; }
+
+/* ------------------------------------------------------------ Minesweeper */
+.w-gm-mines .gm-ms-count { display: inline-flex; align-items: center; gap: .4em; font-family: var(--mono); font-size: 15px; color: var(--text); flex: none; }
+.w-gm-mines .gm-ms-count i { color: var(--kicker); font-size: 13px; }
+.w-gm-mines .gm-ms-grid { flex: 1; min-height: 0; display: grid; gap: 3px; container-type: size; }
+.w-gm-mines .gm-ms-c {
+  display: flex; align-items: center; justify-content: center; border-radius: 5px; min-width: 0; min-height: 0;
+  background: color-mix(in srgb, var(--text) 15%, var(--card)); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+  font-family: var(--mono); font-weight: 700; font-size: clamp(12px, min(calc(100cqh / 16 * 1.0), 3cqw), 24px);
+}
+.w-gm-mines .gm-ms-c:active:not(.gm-open) { filter: brightness(1.3); }
+.w-gm-mines .gm-ms-c.gm-open { background: color-mix(in srgb, var(--text) 4%, var(--card)); box-shadow: none; }
+.w-gm-mines .gm-ms-c.gm-flagged { color: var(--hot); }
+.w-gm-mines .gm-ms-c.gm-mine { color: var(--text); }
+.w-gm-mines .gm-ms-c.gm-boom { background: var(--hot); color: #fff; }
+.w-gm-mines .gm-ms-c.gm-wrongflag { background: color-mix(in srgb, var(--warn) 30%, var(--card)); }
+.w-gm-mines .gm-n1 { color: #5AA8FF; }
+.w-gm-mines .gm-n2 { color: #4CC771; }
+.w-gm-mines .gm-n3 { color: #FF6B5E; }
+.w-gm-mines .gm-n4 { color: #B07CFF; }
+.w-gm-mines .gm-n5 { color: #FFAA3B; }
+.w-gm-mines .gm-n6 { color: #3ED2D2; }
+.w-gm-mines .gm-n7 { color: #F0F0F0; }
+.w-gm-mines .gm-n8 { color: #A0A0A0; }
+.w-gm-mines .gm-ms-grid.gm-lost, .w-gm-mines .gm-ms-grid.gm-won { opacity: .55; }
+
+/* --------------------------------------------------------------- Stacker */
+.w-gm-stacker .gm-stk { flex: 1; min-height: 0; display: grid; gap: 3px; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--text) 4%, transparent); }
+.w-gm-stacker .gm-stk-c { border-radius: 4px; background: color-mix(in srgb, var(--text) 5%, transparent); min-height: 0; }
+.w-gm-stacker .gm-stk-c.gm-goal { background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.w-gm-stacker .gm-stk-c.gm-on { background: var(--spark2); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22); }
+.w-gm-stacker .gm-stk-c.gm-mv { background: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent); }
+.w-gm-stacker .gm-stk-c.gm-cut { background: color-mix(in srgb, var(--hot) 70%, transparent); animation: gm-fall .7s ease-in forwards; }
+@keyframes gm-fall { to { transform: translateY(160%); opacity: 0; } }
+.w-gm-stacker .gm-stk.gm-lost { opacity: .6; }
+
+/* ------------------------------------------------------------- Blackjack */
+.w-gm-blackjack .gm-bj-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 2cqmin, 14px); }
+.w-gm-blackjack .gm-bj-body.gm-row-layout { flex-direction: row; }
+.w-gm-blackjack .gm-bj-table {
+  flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; padding: 8px 14px; border-radius: 14px;
+  background: radial-gradient(120% 120% at 50% 0%, #1F5A3C, #0E2D1E 75%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
+.w-gm-blackjack .gm-bj-hand { display: flex; align-items: center; gap: 1em; min-width: 0; }
+.w-gm-blackjack .gm-bj-l { flex: none; width: 5.2em; display: flex; flex-direction: column; gap: .1em; font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: rgba(255, 255, 255, .7); }
+.w-gm-blackjack .gm-bj-l b { font-size: clamp(18px, calc(var(--card-h) * .32), 34px); color: #fff; letter-spacing: 0; font-weight: 600; white-space: nowrap; }
+.w-gm-blackjack .gm-bj-cards { display: flex; min-width: 0; }
+.w-gm-blackjack .gm-pcard {
+  position: relative; flex: none; height: var(--card-h); aspect-ratio: 5 / 7; border-radius: calc(var(--card-h) * .08); background: #FBFAF6; color: #1A1A1A;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .45); overflow: hidden;
+}
+.w-gm-blackjack .gm-pcard + .gm-pcard { margin-left: calc(var(--card-h) * -.32); }
+.w-gm-blackjack .gm-pcard.gm-red { color: #C8302B; }
+.w-gm-blackjack .gm-pc-r { position: absolute; left: 8%; top: 4%; font-weight: 700; font-size: max(12px, calc(var(--card-h) * .24)); line-height: 1; letter-spacing: -.04em; }
+.w-gm-blackjack .gm-pc-s { position: absolute; left: 9%; top: 30%; font-size: max(12px, calc(var(--card-h) * .17)); line-height: 1; }
+.w-gm-blackjack .gm-pc-big { position: absolute; right: 8%; bottom: 4%; font-size: max(12px, calc(var(--card-h) * .42)); line-height: 1; opacity: .9; }
+.w-gm-blackjack .gm-pcard.gm-back { background: repeating-linear-gradient(45deg, #7A1E2C 0 6px, #94283A 6px 12px); box-shadow: inset 0 0 0 3px #FBFAF6, 0 3px 10px rgba(0, 0, 0, .45); }
+.w-gm-blackjack .gm-pcard.gm-slot { background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
+.w-gm-blackjack .gm-pcard.gm-slot + .gm-pcard.gm-slot { margin-left: 10px; }
+.w-gm-blackjack .gm-bj-side { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .6em; min-width: 0; }
+.w-gm-blackjack .gm-bj-body:not(.gm-row-layout) .gm-bj-side { flex-direction: row; align-items: center; justify-content: space-between; }
+.w-gm-blackjack .gm-bj-body.gm-row-layout .gm-bj-side { width: clamp(150px, 30cqw, 300px); }
+.w-gm-blackjack .gm-bj-res { font-weight: 600; font-size: clamp(15px, min(7cqh, 3cqw), 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text2); }
+.w-gm-blackjack .gm-bj-res.gm-won { color: var(--ok); }
+.w-gm-blackjack .gm-bj-res.gm-lost { color: var(--hot); }
+.w-gm-blackjack .gm-bj-res.gm-push { color: var(--warn); }
+.w-gm-blackjack .gm-btn.gm-chipbtn { font-family: var(--mono); min-width: 2.6em; padding: 0 .7em; }
+
+/* ---------------------------------------------------------- Life counter */
+.w-gm-life { padding: 8px; }
+.w-gm-life .gm-life-grid { flex: 1; min-height: 0; display: grid; gap: 8px; }
+.w-gm-life .gm-life-grid.gm-2x2 { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.w-gm-life .gm-life-p {
+  position: relative; min-width: 0; min-height: 0; border-radius: 14px; overflow: hidden; container-type: size;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pc) 34%, var(--card)), color-mix(in srgb, var(--pc) 10%, var(--card)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 40%, transparent);
+}
+.w-gm-life .gm-life-p.gm-dead { filter: grayscale(.85); opacity: .6; }
+.w-gm-life .gm-life-half { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 2; }
+.w-gm-life .gm-life-half.gm-minus { left: 0; }
+.w-gm-life .gm-life-half.gm-plus { right: 0; }
+.w-gm-life .gm-life-half:active { background: rgba(255, 255, 255, .07); }
+.w-gm-life .gm-life-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.w-gm-life .gm-life-name { font-family: var(--mono); font-size: clamp(12px, min(9cqh, 7cqw), 18px); letter-spacing: .14em; color: rgba(255, 255, 255, .8); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.w-gm-life .gm-life-n { display: flex; align-items: center; gap: .2em; font-family: var(--mono); font-weight: 700; color: #fff; line-height: 1; letter-spacing: -.04em; font-size: clamp(28px, min(52cqh, 32cqw), 200px); text-shadow: 0 3px 14px rgba(0, 0, 0, .35); }
+.w-gm-life .gm-life-n i { font-size: max(12px, .45em); opacity: .8; }
+.w-gm-life .gm-life-d { height: 1.3em; font-family: var(--mono); font-weight: 600; font-size: clamp(12px, min(9cqh, 6cqw), 22px); }
+.w-gm-life .gm-life-d.gm-up { color: #8CF5B5; }
+.w-gm-life .gm-life-d.gm-down { color: #FFB1A8; }
+.w-gm-life .gm-life-g { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: clamp(16px, min(16cqh, 10cqw), 44px); color: rgba(255, 255, 255, .35); pointer-events: none; }
+.w-gm-life .gm-g-minus { left: 6%; }
+.w-gm-life .gm-g-plus { right: 6%; }
+.w-gm-life .gm-life-five { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 3; display: flex; justify-content: center; gap: 8px; }
+.w-gm-life .gm-life-five .gm-mini { background: rgba(0, 0, 0, .3); border-color: rgba(255, 255, 255, .2); color: #fff; }
+.w-gm-life .gm-life-reset {
+  position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 34px; height: 34px; padding: 0 .7em; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; font-size: 16px; white-space: nowrap;
+  background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--btn-line); color: var(--text2); box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
+.w-gm-life .gm-life-reset.armed { background: var(--hot); border-color: var(--hot); color: #fff; font-size: 13px; }
+
+/* ---------------------------------------------------- Initiative tracker */
+.w-gm-initiative .gm-row { padding: 0 .5em; margin: 0 -.2em; border-radius: 8px; }
+.w-gm-initiative .gm-row.gm-turn { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.w-gm-initiative .gm-row.gm-selrow { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.w-gm-initiative .gm-row.gm-down { color: var(--kicker); }
+.w-gm-initiative .gm-row.gm-down .gm-c-name { text-decoration: line-through; }
+.w-gm-initiative .gm-init { flex: none; min-width: 2em; text-align: center; font-family: var(--mono); font-weight: 600; padding: .05em .3em; border-radius: 6px; background: color-mix(in srgb, var(--text) 9%, transparent); }
+.w-gm-initiative .gm-row.gm-turn .gm-init { background: var(--accent); color: var(--on-accent); }
+.w-gm-initiative .gm-skull { flex: none; color: var(--hot); }
+.w-gm-initiative .gm-conds { flex: none; display: flex; gap: .3em; }
+.w-gm-initiative .gm-cond {
+  flex: none; font-size: max(12px, .62em); padding: .1em .55em; border-radius: 999px; white-space: nowrap; line-height: 1.4;
+  background: color-mix(in srgb, #B07CFF 20%, transparent); color: #D4B8FF;
+}
+.w-gm-initiative .gm-hpbar { flex: 0 1 7em; min-width: 3em; height: .42em; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.w-gm-initiative .gm-hpfill { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+.w-gm-initiative .gm-hpfill.gm-warn { background: var(--warn); }
+.w-gm-initiative .gm-hpfill.gm-hot { background: var(--hot); }
+.w-gm-initiative .gm-c-num { min-width: 4.2em; text-align: right; color: var(--text); }
+.w-gm-initiative .gm-ac { flex: none; display: inline-flex; align-items: center; gap: .3em; font-family: var(--mono); font-size: max(12px, .82em); color: var(--text2); min-width: 2.8em; }
+.w-gm-initiative .gm-ac i { font-size: max(12px, .8em); color: var(--kicker); }
+.w-gm-initiative .gm-in-bar {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; overflow: hidden; max-height: 96px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.w-gm-initiative .gm-in-who { font-weight: 600; font-size: 15px; margin-right: .3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 12em; }
+.w-gm-initiative .gm-mini.gm-dmg { color: #FF9A8F; }
+.w-gm-initiative .gm-mini.gm-heal { color: #8CF5B5; }
+.w-gm-initiative .gm-in-conds { display: flex; flex-wrap: wrap; gap: 6px; }
+.w-gm-initiative .gm-cond.gm-tapc { font-size: 13px; padding: .35em .75em; background: var(--btn-bg); border: 1px solid var(--btn-line); color: var(--text2); }
+.w-gm-initiative .gm-cond.gm-tapc.gm-on { background: color-mix(in srgb, #B07CFF 30%, transparent); border-color: #B07CFF; color: #fff; }
+
+/* Blackjack: the label column fits its words; the cards sit in the middle of the felt. */
+.w-gm-blackjack .gm-bj-l { width: auto; min-width: 5.2em; white-space: nowrap; }
+.w-gm-blackjack .gm-bj-hand { gap: clamp(12px, 3cqw, 40px); }
+.w-gm-blackjack .gm-bj-cards { flex: 1 1 auto; justify-content: center; }
+.w-gm-blackjack .gm-bj-body.gm-row-layout .gm-bj-side { justify-content: center; gap: 1em; }
+.w-gm-blackjack .gm-bj-body.gm-row-layout .gm-bj-side .gm-btns { flex-direction: column; align-items: stretch; }
+.w-gm-blackjack .gm-bj-body.gm-row-layout .gm-bj-side .gm-btn { min-height: clamp(36px, 14cqh, 64px); font-size: clamp(14px, min(6.5cqh, 2.4cqw), 22px); }
+.w-gm-blackjack .gm-bj-body.gm-row-layout .gm-bj-res { font-size: clamp(16px, min(10cqh, 3.4cqw), 36px); }
+
+/* Break reminder: the side is two large figures over large buttons. */
+.w-gm-break .gm-brk-body.gm-row-layout .gm-brk-side { justify-content: space-evenly; gap: clamp(8px, 4cqh, 22px); }
+.w-gm-break .gm-brk-stats { display: flex; flex-wrap: wrap; gap: clamp(8px, 2cqh, 18px) clamp(18px, 6cqw, 70px); }
+.w-gm-break .gm-brk-body.gm-row-layout .gm-brk-line { flex-direction: column; align-items: flex-start; gap: .15em; }
+.w-gm-break .gm-brk-body.gm-row-layout .gm-brk-v { font-size: clamp(18px, min(17cqh, 6cqw), 64px); line-height: 1; font-weight: 600; }
+.w-gm-break .gm-brk-body.gm-row-layout .gm-btn { min-height: clamp(34px, 15cqh, 60px); font-size: clamp(14px, min(7cqh, 2.6cqw), 22px); padding: 0 1.2em; }
+.w-gm-break .gm-brk-body.gm-row-layout .gm-brk-stats { flex-wrap: nowrap; }
+.w-gm-break .gm-brk-body.gm-row-layout .gm-brk-v { font-size: clamp(16px, min(17cqh, 4.6cqw), 64px); white-space: nowrap; }
+.w-gm-break .gm-brk-ring .ring-sub { font-family: var(--sans, 'IBM Plex Sans', sans-serif); letter-spacing: 0; }
+.w-gm-blackjack .gm-bj-l b { font-size: clamp(18px, calc(var(--card-h) * .32), 64px); }
+@container (max-height: 124px) { .w-gm-break .gm-brk-ring .ring-sub { display: none; } }
