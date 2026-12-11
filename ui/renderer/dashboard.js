@@ -329,6 +329,8 @@ function render() {
   const entering = !!page && page.id !== shownPageId && shownPageId !== '';
   shownPageId = page ? page.id : '';
   tileEls = W.renderPage(board, page, ctx());
+  // A tile set to red alert has crossed its line: the whole panel says so.
+  document.body.classList.toggle('red-alert', !!board.querySelector('.card.al-red'));
   if (entering && !document.body.classList.contains('reduce-motion')) {
     board.classList.remove('tiles-enter');
     void board.offsetWidth;

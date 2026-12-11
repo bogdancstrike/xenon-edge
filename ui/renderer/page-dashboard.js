@@ -1475,6 +1475,42 @@ function edLooks(tile) {
       EW.mediaPicker ? EW.mediaPicker({ selected: p._img ? [p._img] : [], kind: 'image', note: 'A photo or GIF behind this tile; it is darkened so the text stays readable.',
         onChange: (names) => set('_img', names[0] || undefined) }) : el('span', { class: 'ed-dim' }, 'Media library not available')),
     p._img && !String(tile.plugin || '').startsWith('plugin:') ? slider('_imgDim', 'Picture darkness', 0, 85, 45, '%') : null,
+    ...edAlert(tile, p, set),
+  ].filter(Boolean);
+}
+
+// Alert: light this tile up when a reading crosses a line.
+function edAlert(tile, p, set) {
+  const K = EW.kit;
+  const on = !!(p._alMetric && K.METRICS[p._alMetric]);
+  const m = on ? K.METRICS[p._alMetric] : null;
+  const seg = (k, opts, cur) => el('div', { class: 'seg' }, ...opts.map(([v, lab]) =>
+    el('button', { class: `seg-btn${cur === v ? ' on' : ''}`, 'aria-pressed': String(cur === v), onclick: () => set(k, v) }, lab)));
+  const pick = (id) => {
+    if (!id) { for (const k of ['_alMetric', '_alOp', '_alAt', '_alFor', '_alStyle']) set(k, undefined); return; }
+    const mm = K.METRICS[id];
+    set('_alMetric', id);
+    if (p._alAt === undefined) set('_alAt', mm.max ? Math.round(mm.max * (mm.hot || 0.9)) : 50);
+  };
+  const hist = on ? K.history(`m:${p._alMetric}`) : [];
+  const now = hist.length ? hist[hist.length - 1] : -1;
+  const unit = m ? (m.unit === '%' || m.unit === '°C' ? m.unit : m.unit ? ` ${m.unit}` : '') : '';
+  return [
+    el('div', { class: 'ed-sec' }, 'Alert'),
+    el('label', { class: 'ed-row' }, el('span', {}, 'Watch'),
+      el('select', { class: 'input', onchange: (e) => pick(e.target.value) },
+        el('option', { value: '', selected: !on }, 'Off'),
+        ...K.metricOptions().map(([id, lab]) => el('option', { value: id, selected: p._alMetric === id }, lab)))),
+    on ? el('div', { class: 'ed-row' }, el('span', {}, 'When it is'), seg('_alOp', [['above', 'Above'], ['below', 'Below']], p._alOp === 'below' ? 'below' : 'above')) : null,
+    on ? el('label', { class: 'ed-row' }, el('span', {}, 'Line'),
+      el('div', { class: 'ed-inline' },
+        el('input', { class: 'input num', type: 'number', step: 'any', value: p._alAt ?? '', onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) set('_alAt', v); } }),
+        el('span', { class: 'ed-dim mono' }, `${unit.trim() || ' '} · now ${now >= 0 ? K.metricValueText(m, now) + unit : '—'}`))) : null,
+    on ? el('div', { class: 'ed-row' }, el('span', {}, 'For at least'), seg('_alFor', [[0, 'At once'], [5, '5 s'], [30, '30 s'], [120, '2 min']], Number(p._alFor) || 0)) : null,
+    on ? el('div', { class: 'ed-row' }, el('span', {}, 'Show it as'), seg('_alStyle', [['glow', 'Red ring'], ['pulse', 'Pulsing'], ['red', 'Red alert']], p._alStyle || 'glow')) : null,
+    on ? el('div', { class: 'ed-dim', style: 'font-size:12px;margin-top:2px' },
+      (p._alStyle === 'red' ? 'Red alert frames the whole panel in red while the reading is over the line. ' : '')
+      + 'It clears once the reading is a little back on the safe side, so it does not flicker.') : null,
   ].filter(Boolean);
 }
 

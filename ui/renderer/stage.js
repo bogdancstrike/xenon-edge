@@ -126,6 +126,7 @@
       }
     }
     personalise(card, tile.props || {});
+    applyAlert(card, tile);
     // Lists that fill their tile know how many rows they hold, so each row
     // can grow (and its text with it) into the room the tile has.
     for (const l of card.querySelectorAll('.ds-list:not(.compact)')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
@@ -253,6 +254,57 @@
 
   // Per-tile looks (the editor's Personalization section): colours, opacity,
   // corners and border, as _-prefixed props so no widget setting collides.
+  // ------------------------------------------------------------- alerts
+  // Any tile can watch one reading (CPU, GPU temperature, memory, ...) and
+  // light up when it crosses a line, optionally only once it has stayed there
+  // a while. It clears a little the other side of the line (hysteresis), so
+  // a reading hovering at the threshold does not make the tile flicker.
+  // Style: 'glow' (a ring), 'pulse' (a ring that breathes) or 'red' (the
+  // whole panel turns to red alert).
+  const ALERT_STYLES = ['glow', 'pulse', 'red'];
+  const alertState = new Map();
+  function alertRule(p) {
+    const K = W.kit;
+    if (!p || !K || !K.METRICS || !K.METRICS[p._alMetric]) return null;
+    const at = Number(p._alAt);
+    if (!Number.isFinite(at)) return null;
+    return {
+      metric: p._alMetric, m: K.METRICS[p._alMetric], at,
+      below: p._alOp === 'below',
+      forMs: Math.max(0, Math.min(600, Number(p._alFor) || 0)) * 1000,
+      style: ALERT_STYLES.includes(p._alStyle) ? p._alStyle : 'glow',
+    };
+  }
+  // Pure: the next state from the last one, a reading and the time.
+  function alertStep(rule, prev, v, now) {
+    const st = { on: !!(prev && prev.on), since: prev ? prev.since : 0 };
+    if (!(v >= 0)) return { on: false, since: 0 };
+    const pad = Math.max(Math.abs(rule.at) * 0.03, 0.5);
+    const over = rule.below ? v < rule.at : v > rule.at;
+    const clear = rule.below ? v > rule.at + pad : v < rule.at - pad;
+    if (st.on) return clear ? { on: false, since: 0 } : st;
+    if (!over) return { on: false, since: 0 };
+    const since = st.since || now;
+    return { on: now - since >= rule.forMs, since };
+  }
+  function applyAlert(card, tile) {
+    const rule = alertRule(tile.props);
+    if (!rule) { alertState.delete(tile.id); return; }
+    const hist = W.kit.history(`m:${rule.metric}`);
+    const v = hist.length ? hist[hist.length - 1] : -1;
+    const st = alertStep(rule, alertState.get(tile.id), v, Date.now());
+    alertState.set(tile.id, st);
+    if (!st.on) return;
+    card.classList.add('alerting', `al-${rule.style}`);
+    const badge = h('div', 'al-badge');
+    const ic = h('i', 'fa-solid fa-triangle-exclamation');
+    const unit = rule.m.unit === '%' || rule.m.unit === '°C' ? rule.m.unit : rule.m.unit ? ` ${rule.m.unit}` : '';
+    badge.append(ic, h('span', null, `${rule.m.short} ${W.kit.metricValueText(rule.m, v)}${unit}`));
+    card.append(badge);
+  }
+  W.alertStep = alertStep;
+  W.alertRule = alertRule;
+
   function personalise(card, p) {
     const hex = (v) => typeof v === 'string' && HEX.test(v);
     if (hex(p._bg)) card.style.setProperty('--card', p._bg);

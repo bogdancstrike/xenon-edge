@@ -1762,3 +1762,16 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
 .w-mixer .ds-chips .ds-pill { font-size: clamp(12px, min(5cqh, 1.8cqw), 26px); }
 .w-mixer .ds-list.apps { flex: 1; min-height: 0; justify-content: space-evenly; }
 .w-mixer .ds-list.apps > .why { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: clamp(12px, min(7cqh, 2.4cqw), 34px); color: var(--kicker); }
+
+/* ------------------------------------------------------------- tile alerts */
+.card.alerting { --al: #FF453A; box-shadow: inset 0 0 0 2px var(--al), inset 0 0 clamp(12px, 8cqmin, 40px) color-mix(in srgb, var(--al) 38%, transparent) !important; }
+.card.alerting.al-pulse, .card.alerting.al-red { animation: al-breathe 1.6s ease-in-out infinite; }
+@keyframes al-breathe { 50% { box-shadow: inset 0 0 0 3px var(--al), inset 0 0 clamp(18px, 14cqmin, 70px) color-mix(in srgb, var(--al) 60%, transparent); } }
+.card .al-badge { position: absolute; top: clamp(6px, 3cqmin, 14px); right: clamp(6px, 3cqmin, 14px); z-index: 5; display: inline-flex; align-items: center; gap: .45em;
+  padding: .3em .75em; border-radius: 999px; background: var(--al); color: #fff; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-weight: 700; font-size: clamp(12px, 4.5cqmin, 18px); line-height: 1; letter-spacing: .02em;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--al) 45%, transparent); pointer-events: none; font-variant-numeric: tabular-nums; }
+body.red-alert::after { content: ''; position: fixed; inset: 0; z-index: 900; pointer-events: none;
+  box-shadow: inset 0 0 0 4px #FF453A, inset 0 0 140px rgba(255, 40, 30, .45); animation: al-red 1.6s ease-in-out infinite; }
+@keyframes al-red { 50% { box-shadow: inset 0 0 0 6px #FF453A, inset 0 0 240px rgba(255, 40, 30, .62); } }
+body.reduce-motion .card.alerting, body.reduce-motion.red-alert::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .card.alerting, body.red-alert::after { animation: none; } }

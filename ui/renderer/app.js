@@ -414,7 +414,7 @@ function wireAgent() {
         state.touch = d;
         syncRippleOverlay();
         break;
-      case 'sensors': state.sensors = d; break;
+      case 'sensors': state.sensors = d; if (window.EdgeWidgets && EdgeWidgets.kit) EdgeWidgets.kit.sample(d); break;
       case 'rules': state.rules = d; break;
       case 'touchConfig': state.touchConfig = d; break;
       case 'autoBrightness': state.autoBrightness = d; break;

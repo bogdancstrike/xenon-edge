@@ -94,6 +94,7 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
+- **Alerts on any tile.** Pick a reading and a line; the tile glows, pulses, or puts the whole panel on red alert, with a badge naming the value. Sustain times and hysteresis keep it calm and predictable.
 - **281 widgets in 13 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
   - *Calendars (ICS, webcal, GNOME/Evolution; no sign-in):* the next meeting as a countdown with a Join button for Meet, Zoom, Teams and Webex that pulses as it nears and flashes when it starts, an agenda grouped by day in each calendar's colour, today as a timeline of blocks, the week ahead, and free time with the next focus block. Recurring events, time zones and moved or cancelled meetings are handled; events never leave the machine.
   - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
