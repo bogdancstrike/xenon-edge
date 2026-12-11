@@ -387,6 +387,7 @@ function applyAppPrefsUi(p) {
   document.body.classList.toggle('compact-sidebar', !!p.compactSidebar);
   document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
   for (const b of document.querySelectorAll('#sidebar .nav-item')) if (!b.title) b.title = b.textContent.trim();
+  if (window.I18N) I18N.setLang(p.language || 'en');
 }
 
 document.addEventListener('DOMContentLoaded', boot);

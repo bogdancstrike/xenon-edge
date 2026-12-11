@@ -479,6 +479,7 @@ const dashPrefs = (() => {
   }
   function apply(next) {
     p = next || {};
+    if (window.I18N) I18N.setLang(p.language || 'en');
     bgTick();
     if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
     document.body.classList.toggle('hide-cursor', !!p.hideCursor);
@@ -512,3 +513,7 @@ const dashPrefs = (() => {
 })();
 
 if (!PREVIEW) dashPrefs.init();
+else if (window.I18N) {
+  // Previews (the editor, thumbnails) take the interface language of the window around them.
+  try { if (window.parent !== window && window.parent.I18N) I18N.setLang(window.parent.I18N.lang); } catch { /* not same-origin */ }
+}

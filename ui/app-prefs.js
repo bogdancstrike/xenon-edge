@@ -13,6 +13,8 @@ const APP_PREFS_DEFAULTS = Object.freeze({
   panelOrientation: 'auto',
   // Animated page backgrounds: 'on', 'battery' (still on battery power) or 'off' (always still).
   bgMotion: 'battery',
+  // Interface language: 'en' (default) or 'ro'.
+  language: 'en',
 });
 
 function clampNum(v, lo, hi) {
@@ -37,6 +39,7 @@ const RULES = {
   startPage: (v) => (/^[a-z]{2,20}$/.test(String(v)) ? String(v) : undefined),
   panelOrientation: (v) => (['auto', 'landscape', 'portrait'].includes(v) ? v : undefined),
   bgMotion: (v) => (['on', 'battery', 'off'].includes(v) ? v : undefined),
+  language: (v) => (['en', 'ro'].includes(v) ? v : undefined),
   nightFrom: hhmm,
   nightTo: hhmm,
 };

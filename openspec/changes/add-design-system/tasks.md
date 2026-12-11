@@ -38,4 +38,5 @@
 ## 7. Quality gates
 - [ ] 7.1 Playwright visual baselines: every skin x the default pages x both orientations (AC-3.4)
 - [ ] 7.2 Paint-count probe for the idle stage (AC-3.6)
-- [ ] 7.3 Localisation scaffold. English and Romanian strings for host and kit
+- [x] 7.3 Localisation scaffold. English and Romanian strings for host and kit
+  - `ui/renderer/i18n.js` translates the window and the panel as text appears (exact English strings plus patterns for text with numbers), restores English on switching back, and moves dates to `ro-RO`; `ui/renderer/i18n-ro.js` holds the Romanian strings. Settings › Appearance › Language (`language`: `en` default, `ro`). Previews in frames follow the window. Plugin tiles (sandboxed) and the Documentation text stay English. `ui/test/i18n.test.js`.

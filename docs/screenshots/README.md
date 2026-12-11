@@ -78,3 +78,4 @@ data, not a real account.
 | `docker-skins.png` | Docker Monitor in six skins: Black, Graphite, Abyss, Violet, Terminal, Light (sample data) |
 | `backgrounds-gallery.png` | The page editor's Background gallery: 26 animated backgrounds in four groups |
 | `backgrounds-panel.png` | One page with Purple haze, Synthwave, Aurora and Clouds (glass cards) |
+| `settings-romanian.png` | The window in Romanian (Settings › Appearance › Language) |

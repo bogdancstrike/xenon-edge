@@ -241,7 +241,8 @@ function appearanceCard() {
     settingRow('Accent hue', accentSliders(p), { note: 'Or fine-tune: drag for any colour, the second slider for lighter or darker.' }),
     settingRow('Interface size', prefSlider('zoom', 70, 160, 5, pctTxt), { note: 'Zoom for this window. Ctrl+scroll works too.' }),
     settingRow('Compact sidebar', prefToggle('compactSidebar'), { note: 'Icons only; names show on hover.' }),
-    settingRow('Reduce motion', prefToggle('reduceMotion'), { note: 'Turns off animations here and on the dashboard. The pet still walks.', last: true }));
+    settingRow('Reduce motion', prefToggle('reduceMotion'), { note: 'Turns off animations here and on the dashboard. The pet still walks.' }),
+    settingRow('Language', prefChips('language', [['en', 'English'], ['ro', 'Română']]), { note: 'The interface language. Plugins and the Documentation text may stay in English.', last: true }));
 }
 
 function startupCard() {
@@ -358,7 +359,7 @@ function backupCard() {
       el('button', { class: 'btn btn-small', onclick: () => api.openConfigFolder() }, icon('fa-solid fa-folder-open', 'margin-right:7px'), 'Open the settings folder'),
       el('button', {
         class: 'btn btn-small',
-        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'desktop', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery' }); },
+        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'desktop', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery', language: 'en' }); },
       }, icon('fa-solid fa-rotate-left', 'margin-right:7px'), 'Reset to defaults')),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
     el('div', { class: 'set-msg' }, 'The export holds these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it.'),

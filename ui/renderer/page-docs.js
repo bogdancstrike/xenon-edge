@@ -572,6 +572,7 @@ const DOCS = [
         ['Interface size', 'Zoom for the control window, 70 to 160 %.'],
         ['Compact sidebar', 'Icons only; hover one to see its name.'],
         ['Reduce motion', 'Turns off animations in the window and on the dashboard. The pet keeps walking.'],
+        ['Language', 'English (the default) or Română. It applies at once to this window, the dashboard on the panel and the editor\'s previews, dates included. Text without a translation, plugin tiles and this Documentation page stay in English.'],
       ]],
       ['h', 'Dashboard on the panel'],
       ['dl', [
