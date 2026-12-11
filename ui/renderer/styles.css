@@ -1215,3 +1215,12 @@ button.xk-item:hover { background: var(--sunken); }
 .xk-row, .set-row { max-width: 760px; }
 .xk-grid > .xk-row { max-width: none; }
 .ed-bg-tune .xk-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 380px)); justify-content: start; column-gap: 56px; }
+
+/* Settings › Data sources */
+.src-list { display: flex; flex-direction: column; gap: 6px; }
+.src-item { width: 100%; }
+.src-now { font-size: 12px; color: var(--text4); }
+.src-mark { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border2); display: inline-block; flex: none; transition: background .15s, border-color .15s; }
+.src-mark.round { border-radius: 50%; }
+.src-mark.on { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 48%, transparent 54%); }
+.src-mark.on:not(.round) { background: var(--accent); box-shadow: inset 0 0 0 3px var(--card); }

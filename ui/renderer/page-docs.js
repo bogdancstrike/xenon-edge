@@ -149,7 +149,7 @@ const DOCS = [
         ['Background', '26 animated backgrounds behind the tiles, in four groups: Minimal (Midnight, Black glow, Graphite, Carbon, Dots, Lines), Colour (Aurora, Nebula, Purple haze, Ocean, Sunset, Ember, Forest, Waves, Synthwave, Neon edge), Light (Daylight, Paper, Clouds, Mint, Sorbet) and Particles (Starfield, Snowfall, Fireflies, Bokeh, Code rain). Thumbnails move when you point at them. Pick a speed and how much to dim it. Solid cards cover most of it: the Glass cards button lets it show through. Settings › Dashboard on the panel › Animated backgrounds can keep them still on battery or always; they also stop while the dashboard is hidden or Reduce motion is on.'],
         ['Accent', 'Skin keeps the skin\'s own accent. Custom gives the whole page one of your own: drag the rainbow slider for the hue and the grey one for lighter or darker. Every tile follows it, plugins included, and the preview changes while you drag.'],
         ['Per tile', 'Personalization overrides the skin for one tile.'],
-        ['GPU and network sources', 'Data sources at the bottom: which graphics card(s) the GPU widgets read (NVIDIA through NVML, AMD from amdgpu) and which network interface the network widgets follow.'],
+        ['GPU and network sources', 'Settings › Data sources: which graphics card(s) the GPU widgets read (NVIDIA through NVML, AMD from amdgpu) and which network interface the network widgets follow.'],
       ]],
     ],
   },

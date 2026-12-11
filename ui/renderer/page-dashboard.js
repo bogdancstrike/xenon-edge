@@ -18,7 +18,6 @@
 
 const EW = window.EdgeWidgets;
 
-const pickUi = { gpus: [], gpuIds: [], gpusLoaded: false, ifaces: [], iface: '', ifacesLoaded: false };
 
 const ed = {
   root: null, frame: null, overlay: null, frameReady: false,
@@ -1526,123 +1525,6 @@ function edGallery() {
         }))));
 }
 
-// ------------------------------------------------------------- data sources
-function setGpuSelection(ids) {
-  pickUi.gpuIds = ids;
-  edBump(); render();
-  api.call('sensors.selectGpus', { ids }).then((r) => {
-    // The agent answers with what it kept, which drops any card that has been
-    // removed since the choice was saved.
-    pickUi.gpus = r.gpus || pickUi.gpus;
-    pickUi.gpuIds = r.selected || [];
-    edBump(); render();
-  }).catch(() => {});
-}
-
-function setNetInterface(name) {
-  pickUi.iface = name;
-  edBump(); render();
-  api.call('sensors.selectInterface', { name }).then((r) => {
-    pickUi.ifaces = r.interfaces || pickUi.ifaces;
-    pickUi.iface = r.selected || '';
-    edBump(); render();
-  }).catch(() => {});
-}
-
-const bytesText = (b) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB`
-  : b >= 1024 ** 2 ? `${Math.round(b / 1024 ** 2)} MB` : `${Math.round(b / 1024)} KB`);
-
-function netPickerCard() {
-  if (!pickUi.ifaces.length) return null;
-  const physical = pickUi.ifaces.filter((n) => !n.virtual);
-  const virtual = pickUi.ifaces.filter((n) => n.virtual);
-  // A saved virtual choice stays visible even with the list folded, so the
-  // selected row is never hidden.
-  const shown = [...physical, ...virtual.filter((n) => pickUi.showVirtual || n.name === pickUi.iface)];
-  const auto = !pickUi.iface;
-  const active = (state.sensors || {}).netInterface;
-
-  const row = (on, label, meta, onclick) => el('div', {
-    style: 'display:flex;align-items:center;gap:11px;font-size:14px;cursor:pointer;padding:3px 0',
-    onclick,
-  },
-    el('div', {
-      style: 'width:15px;height:15px;border-radius:50%;flex:none;border:1px solid '
-           + (on ? 'var(--accent);background:radial-gradient(circle,var(--accent) 45%,transparent 52%)' : 'var(--line)'),
-    }),
-    el('div', {
-      class: 'mono',
-      style: `font-size:13px;color:${on ? 'var(--text)' : 'var(--text4)'};min-width:0;`
-           + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap',
-    }, label),
-    el('div', {
-      style: 'margin-left:auto;font-size:12px;color:var(--text5);flex:none;padding-left:10px',
-    }, meta));
-
-  return el('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:8px' },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, 'NETWORK TILE'),
-      el('div', { class: 'mono', style: 'margin-left:auto;font-size:12px;color:var(--text4)' },
-        active ? `reading ${active}` : auto ? 'automatic' : pickUi.iface)),
-    el('div', { class: 'card-sub' }, 'Which interface the tile measures.'),
-    row(auto, 'Automatic', 'busiest interface that is up', () => setNetInterface('')),
-    ...shown.map((n) => row(
-      pickUi.iface === n.name,
-      n.name,
-      [n.up ? 'up' : 'down', n.wireless ? 'Wi-Fi' : n.virtual ? 'virtual' : '',
-       bytesText(n.rxBytes + n.txBytes)].filter(Boolean).join(' · '),
-      () => setNetInterface(n.name))),
-    virtual.length
-      ? el('div', {
-          style: 'font-size:12px;color:var(--text4);cursor:pointer;padding-top:2px',
-          onclick: () => { pickUi.showVirtual = !pickUi.showVirtual; edBump(); render(); },
-        }, pickUi.showVirtual
-          ? 'hide bridges, containers and tunnels'
-          : `show bridges, containers and tunnels (${virtual.length})`)
-      : null);
-}
-
-function gpuPickerCard() {
-  // Nothing to choose on a single-GPU machine, and a card explaining that
-  // would be noise on most of them.
-  if (pickUi.gpus.length < 2) return null;
-
-  const auto = pickUi.gpuIds.length === 0;
-  const row = (on, label, meta, onclick) => el('div', {
-    style: 'display:flex;align-items:center;gap:11px;font-size:14px;cursor:pointer;padding:3px 0',
-    onclick,
-  },
-    el('div', {
-      style: 'width:15px;height:15px;border-radius:4px;flex:none;border:1px solid '
-           + (on ? 'var(--accent)' : 'var(--line)') + (on ? ';background:var(--accent)' : ''),
-    }),
-    el('div', {
-      style: `color:${on ? 'var(--text)' : 'var(--text4)'};min-width:0;`
-           + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap',
-    }, label),
-    el('div', {
-      style: 'margin-left:auto;font-size:12px;color:var(--text5);flex:none;padding-left:10px',
-    }, meta));
-
-  return el('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:8px' },
-    el('div', { style: 'display:flex;align-items:baseline;gap:10px' },
-      el('div', { class: 'card-kicker' }, 'GPU TILE'),
-      el('div', { style: 'margin-left:auto;font-size:12px;color:var(--text4)' },
-        auto ? 'automatic' : `${pickUi.gpuIds.length} of ${pickUi.gpus.length}`)),
-    // The card only exists when there is more than one GPU, so saying so here
-    // would waste the line.
-    el('div', { class: 'card-sub' }, 'Show any one of them, or all side by side.'),
-    row(auto, 'Automatic', 'the card with the most VRAM', () => setGpuSelection([])),
-    ...pickUi.gpus.map((g) => row(
-      pickUi.gpuIds.includes(g.id),
-      g.name || g.id,
-      [g.memTotalGiB >= 0 ? `${Math.round(g.memTotalGiB)} GB` : '', g.source]
-        .filter(Boolean).join(' · '),
-      () => setGpuSelection(pickUi.gpuIds.includes(g.id)
-        ? pickUi.gpuIds.filter((x) => x !== g.id)
-        : [...pickUi.gpuIds, g.id]))));
-}
-
 // Theme chips sit where the page chips used to, so choosing a theme costs the
 // fixed-height page no extra room. Each carries a swatch of its own ground,
 // card and accent, which says more than the name does.
@@ -1674,7 +1556,6 @@ function edBuild() {
   // (the selected tile) are separate panels.
   ed.cols = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-widgets', 'aria-labelledby': 'ed-tab-widgets' }, part('palette'));
   ed.inspectBox = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-inspect', 'aria-labelledby': 'ed-tab-inspect' }, part('inspector'));
-  ed.sourcesBox = el('div', { class: 'ed-sources', role: 'tabpanel', id: 'ed-panel-sources', 'aria-labelledby': 'ed-tab-sources' }, part('sources'));
   ed.root = el('div', { class: 'ed' },
     part('header'), part('banner'), part('pages'),
     el('div', { class: 'ed-stage' }, frame, overlay, edStageGrip()),
@@ -1682,7 +1563,6 @@ function edBuild() {
     part('settings'),
     ed.cols,
     ed.inspectBox,
-    ed.sourcesBox,
     part('gallery'));
   edApplyStageSize();
   ed.parts.settings.setAttribute('role', 'tabpanel');
@@ -1696,7 +1576,6 @@ const ED_TABS = [
   ['page', 'Page', 'fa-regular fa-file'],
   ['look', 'Look', 'fa-solid fa-palette'],
   ['background', 'Background', 'fa-solid fa-mountain-sun'],
-  ['sources', 'Data sources', 'fa-solid fa-database'],
   ['inspect', 'Widget settings', 'fa-solid fa-sliders'],
 ];
 function edSetTab(id) { ed.tab = id; edBump(); render(); }
@@ -1710,7 +1589,7 @@ function edTabs() {
   return el('div', { class: 'ed-tabs', role: 'tablist', 'aria-label': 'Editor sections' },
     ...ED_TABS.map(([id, label, ic]) => el('button', {
       class: `ed-tab${ed.tab === id ? ' on' : ''}`, role: 'tab', id: `ed-tab-${id}`,
-      'aria-selected': ed.tab === id ? 'true' : 'false', 'aria-controls': ['widgets', 'sources', 'inspect'].includes(id) ? `ed-panel-${id}` : 'ed-panel-settings',
+      'aria-selected': ed.tab === id ? 'true' : 'false', 'aria-controls': ['widgets', 'inspect'].includes(id) ? `ed-panel-${id}` : 'ed-panel-settings',
       tabindex: ed.tab === id ? '0' : '-1',
       onclick: () => edSetTab(id),
       onkeydown: (e) => { if (e.key === 'ArrowRight') go(e, 1); else if (e.key === 'ArrowLeft') go(e, -1); },
@@ -1723,7 +1602,6 @@ function edShowTab() {
   ed.parts.settings.id = 'ed-panel-settings';
   if (ed.cols) ed.cols.hidden = t !== 'widgets';
   if (ed.inspectBox) ed.inspectBox.hidden = t !== 'inspect';
-  if (ed.sourcesBox) ed.sourcesBox.hidden = t !== 'sources';
 }
 
 // Chromium does not scroll while something is dragged. Near the top or bottom
@@ -1794,7 +1672,6 @@ function edRebuild(only) {
     const sc2 = p.inspector.querySelector('.li-bm-list');
     if (sc2) sc2.scrollTop = keep;
   }
-  if (want('sources')) fill(p.sources, gpuPickerCard(), netPickerCard());
   if (want('gallery')) fill(p.gallery, edGallery());
   const stage = ed.root.querySelector('.ed-stage');
   if (stage) stage.classList.toggle('portrait', !!ed.portrait);
@@ -1857,16 +1734,6 @@ PAGES.dashboard = (host) => {
     api.call('sensors.stream', { enabled: true, intervalMs: 1000, processes: true }).catch(() => { ed.streaming = false; });
     api.call('ddc.state').then((d) => { state.ddcRaw = d; }).catch(() => {});
     api.call('profiles.list').then((r) => { ed.profiles = r; }).catch(() => {});
-  }
-  if (!pickUi.gpusLoaded) {
-    pickUi.gpusLoaded = true;
-    api.call('sensors.gpus').then((r) => { pickUi.gpus = r.gpus || []; pickUi.gpuIds = r.selected || []; edBump(); render(); })
-      .catch(() => { pickUi.gpusLoaded = false; });
-  }
-  if (!pickUi.ifacesLoaded) {
-    pickUi.ifacesLoaded = true;
-    api.call('sensors.interfaces').then((r) => { pickUi.ifaces = r.interfaces || []; pickUi.iface = r.selected || ''; edBump(); render(); })
-      .catch(() => { pickUi.ifacesLoaded = false; });
   }
   if (ed.v !== ed.drawn) {
     ed.drawn = ed.v;

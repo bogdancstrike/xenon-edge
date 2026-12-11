@@ -423,6 +423,7 @@ PAGES.settings = (host) => {
     pageHeadBar('Settings', 'THE APP, THE PANEL AND YOUR MACHINE'),
     sectionHead('Dashboard screen', { note: 'No XENEON EDGE? Any monitor can show the dashboard: a small bar display, a second monitor, a strip of your main one, or a window.' }),
     panelScreenCard(),
+    ...SettingsSources.section(),
     sectionHead('Preferences'),
     el('div', { class: 'set-grid' },
       appearanceCard(),

@@ -39,7 +39,7 @@
     'Turn on companion': 'Pornește companionul',
     'In dashboard mode the mouse cannot press anything on the panel; touch still works. Pages can override this in the editor.': 'În modul panou mouse-ul nu poate apăsa nimic pe panou; atingerea merge în continuare. Paginile pot schimba asta în editor.',
     // ---- editor tabs, page menu, right-click menu, widget picker
-    'Widgets': 'Widgeturi', 'Page': 'Pagină', 'Look': 'Aspect', 'Background': 'Fundal', 'Data sources': 'Surse de date',
+    'Widgets': 'Widgeturi', 'Page': 'Pagină', 'Look': 'Aspect', 'Background': 'Fundal', 'Data sources': 'Surse de date', 'NETWORK TILES': 'WIDGETURI DE REȚEA', 'GPU TILES': 'WIDGETURI GPU', 'The interface the Network tiles measure.': 'Interfața măsurată de widgeturile de rețea.', 'Where the System tiles read from. These apply to every page.': 'De unde citesc widgeturile de sistem. Se aplică pe toate paginile.', 'Show any one card, or several side by side.': 'Arată o singură placă sau mai multe una lângă alta.', 'the busiest interface that is up': 'interfața activă cea mai folosită', 'the card with the most VRAM': 'placa cu cea mai multă memorie video',
     'Rename…': 'Redenumește…', 'Duplicate': 'Duplică', 'Move left': 'Mută la stânga', 'Move right': 'Mută la dreapta',
     'Export skin…': 'Exportă tema…', 'Import skin…': 'Importă tema…', 'Delete page…': 'Șterge pagina…', 'Delete (the last page stays)': 'Șterge (ultima pagină rămâne)',
     'Click to edit · double-click to show on the panel · PgUp / PgDn to flip': 'Clic pentru editare · dublu-clic pentru a o arăta pe panou · PgUp / PgDn pentru a răsfoi',
