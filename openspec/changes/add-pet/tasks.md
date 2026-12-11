@@ -25,3 +25,6 @@
 - [x] 5.2 Per-pet personality and quirks: nocturnal, glutton, hyper, vain (AC-5.10.8)
 - [x] 5.3 New behaviours: zoomies, trip, sneeze, hiccups, peek, scratch, meditate, sing, backflip, pose, tantrum, sleepwalk (AC-5.10.10)
 - [x] 5.4 Hide and seek, Trick, Zoomies and Sing commands; friendship level (AC-5.10.9)
+- [x] 5.5 Duo reactions, chats (30-70 per duo), every scene on demand, bubbles that never overlap (AC-5.10.11, AC-5.10.12)
+- [x] 5.6 Pet builder with live turntable, save, export and import of built pets (AC-5.10.13, AC-5.10.14)
+- [x] 5.7 Desk buddy, moments, photo booth, trophies (AC-5.10.15, AC-5.10.16)

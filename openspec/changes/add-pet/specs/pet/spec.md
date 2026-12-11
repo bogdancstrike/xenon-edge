@@ -54,3 +54,36 @@ The pet SHALL play hide and seek, do tricks on request, and keep a friendship le
 #### Scenario: AC-5.10.10 Living on its own
 - **WHEN** the pet is left alone
 - **THEN** besides walking, napping and dancing it sometimes gets the zoomies, trips, sneezes, gets hiccups after eating, peeks in from the edge, scratches, meditates, sings, does a backflip or poses, throws a tantrum when very cross, and sleepwalks, never leaving the screen except when peeking or hiding
+
+### Requirement: Duos interact and talk
+The two pets of a duo SHALL notice each other: a camera move makes the partner pose, a dentist move or coat makes a man nervous, dancing is joined or filmed, a tantrum is comforted, and two pets brought close are happy. Each duo SHALL have 30 to 70 chats of its own, played without repeats, and every scene SHALL be playable on demand. Two speech bubbles SHALL never overlap.
+
+#### Scenario: AC-5.10.11 A reaction
+- **WHEN** Bog takes a photo in the Photo shoot duo
+- **THEN** Mia turns to him and poses within a few seconds
+
+#### Scenario: AC-5.10.12 Chats and scenes
+- **WHEN** the Pet page lists a duo's scenes and one is tapped
+- **THEN** it starts on the panel at once, cutting short a running scene; the duo's chats number between 30 and 70 (70 for Bog & Mia)
+
+### Requirement: Pet builder
+The Pet page SHALL let the user build a person from known parts (body, hair, face, skin, outfit, 3 to 10 moves, special, walk, personality, lines) with a live preview, save it, and export or import it as a .edgepet file. A built pet file SHALL carry no drawing; anything outside the known parts SHALL be dropped.
+
+#### Scenario: AC-5.10.13 Build and save
+- **WHEN** the user changes the hair in the builder and saves
+- **THEN** the preview follows each change and the new pet appears among the pets
+
+#### Scenario: AC-5.10.14 Safe files
+- **WHEN** a built pet file names an unknown hairstyle, a bad colour or more than ten moves
+- **THEN** defaults replace them and at most ten known moves are kept
+
+### Requirement: Life together
+The pet SHALL offer reminders (water, stretch, eye breaks, Pomodoro) outside quiet hours, mark moments of the day and the year at most once a day, take a photo of the panel with the pets posing into Pictures › Xenon-Edge, and award trophies from play.
+
+#### Scenario: AC-5.10.15 Desk buddy
+- **WHEN** a reminder is due outside quiet hours
+- **THEN** an awake pet says it with an emote and an effect
+
+#### Scenario: AC-5.10.16 Photo booth
+- **WHEN** Take a photo is pressed with the pet on the panel
+- **THEN** the pets pose and a captioned PNG of the panel is saved and shown as a thumbnail

@@ -27,6 +27,9 @@ work stands.
 
 | Task | State | Notes |
 |---|---|---|
+| Pet: turntable preview, right-click menus, pet builder, desk buddy, moments, photo booth, trophies | done | `page-pet-builder.js`, `page-pet-life.js`, `pet-life.js`; review in docs/PET.md |
+| Pet: duo reactions, 340 chats, tenth duo (Studio session), matching outfits, bubbles that never overlap | done | `pet-chats.js`, `P.reactions` in `pet-combos.js` |
+| Pet ideas backlog (calendar, weather, mini-games, diary, animal builder) | pending | docs/PET.md › Ideas for next |
 | Desktop control over D-Bus: Wi-Fi, Bluetooth, VPN, power profiles, DND, lock, session, printers, USB, Night Light, mixer, services | done | M5.13 (AC-5.13.1..10); `agent/src/integrations/`, `ui/renderer/widgets-desktop.js`, docs/DBUS.md. Open: Bluetooth actions with bluetoothd running; slider drag by a real finger |
 | System-control pages ("dashboards/pages for system control") | done | Quick Settings, Network Hub, Audio Desk, Sysadmin, Power & Session; System Control profile |
 | D-Bus interface of our own, integrated with the notifications widget | done | `dev.edgeline.Ctl1`; Notification center widget (urgency, dismiss, DND) |
@@ -179,3 +182,4 @@ Counted from `openspec/changes/*/tasks.md` (done / open):
 | M5.10 Pet | 11 | 1 | real-mouse check of the window shape |
 | M5.11 Notes & Tasks | 10 | 1 | real-finger sign-off |
 | M6 update-packaging-ubuntu | 0 | 10 | `install.sh` and the .deb cover part of it |
+

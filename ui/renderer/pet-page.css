@@ -211,3 +211,25 @@
 .pb-err { color: #FC8181; font-size: 12px; min-height: 1em; }
 .pb-foot { display: flex; gap: 8px; align-items: center; padding-top: 10px; border-top: 1px solid var(--border, rgba(255,255,255,.08)); }
 @media (max-width: 1000px) { .pb-main { grid-template-columns: 1fr; overflow: auto; } }
+
+/* ---- life together ---- */
+.petp-life { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 1200px) { .petp-life { grid-template-columns: 1fr; } }
+.petp-buddy-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border, rgba(255,255,255,.06)); }
+.petp-buddy-row > i { width: 18px; text-align: center; color: var(--accent); }
+.petp-buddy-l { flex: 1; font-size: 13px; display: flex; flex-direction: column; }
+.petp-buddy-l small { color: var(--text-dim); font-size: 11.5px; }
+.petp-buddy-row select { width: auto; min-width: 120px; }
+.petp-photo-head { display: flex; gap: 10px; align-items: center; }
+.petp-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.petp-photo { padding: 0; border: 1px solid var(--border, rgba(255,255,255,.08)); border-radius: 8px; overflow: hidden; background: none; cursor: pointer; }
+.petp-photo img { display: block; width: 100%; }
+.petp-trophies { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.petp-trophy { display: flex; flex-direction: column; gap: 5px; align-items: center; text-align: center; padding: 10px 8px; border-radius: 10px; background: rgba(255,255,255,.03); opacity: .55; }
+.petp-trophy i { font-size: 18px; color: var(--text-dim); }
+.petp-trophy b { font-size: 12px; font-weight: 600; }
+.petp-trophy small { font-size: 11px; color: var(--text-dim); }
+.petp-trophy.won { opacity: 1; background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.petp-trophy.won i { color: #F6C445; }
+.petp-trophy-bar { width: 100%; height: 3px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+.petp-trophy-bar span { display: block; height: 100%; background: var(--accent); }

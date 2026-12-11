@@ -12,6 +12,9 @@
     onStatus: (st) => api.petStatus(st),
   });
   window.petEngine = engine;   // for the developer tools and tests
+  let cfgNow = boot.config;
+  const life = window.EdgePet.createLife(engine, () => cfgNow);
+  window.petLife = life;
   // A pet or duo this window has never heard of means the app's files were
   // updated under it: reload once to pick up the new cast instead of showing
   // a stand-in.
@@ -21,10 +24,17 @@
   };
   api.onPetConfig((cfg) => {
     if (!knows(cfg) && !sessionStorage.getItem('pet-reloaded')) { sessionStorage.setItem('pet-reloaded', '1'); location.reload(); return; }
-    engine.setConfig(cfg);
+    cfgNow = cfg; engine.setConfig(cfg); life.configure();
   });
   setTimeout(() => sessionStorage.removeItem('pet-reloaded'), 30000);
-  api.onPetCommand((c) => engine.command(c.name, c.arg));
+  api.onPetCommand((c) => {
+    if (c.name === 'buddy') return life.test(String(c.arg || 'water'));
+    if (c.name === 'photo') {   // the photo booth: everyone looks at the camera and poses
+      engine.engines().forEach((e, i) => { if (e.where().asleep) e.command('wake'); setTimeout(() => { e.command('emote', 'pose'); e.command('line', ['Cheese! 📸', 'Say cheese!', '✌️ Peace!', 'Is my hair okay?'][Math.floor(Math.random() * 4)]); }, 200 + i * 150); });
+      return undefined;
+    }
+    return engine.command(c.name, c.arg);
+  });
   api.onPetPointer((p) => { window.lastPointer = p; engine.pointer(p && p.inside ? p.x : null, p && p.inside ? p.y : null); });
   // Touch on the panel (Theme mode: the agent owns the digitizer and sends
   // contacts to every window). A contact that starts on the pet is the pet's;

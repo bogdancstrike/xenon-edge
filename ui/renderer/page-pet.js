@@ -13,6 +13,20 @@ const petUi = {
 };
 
 const PET_SPECIALS = {
+  photo: ['Photo shoot', 'he raises the camera: flash, flash, and a perfect shot'],
+  runway: ['Runway', 'a catwalk across the screen, a turn and a pose at the end'],
+  hotfix: ['Hotfix', 'laptop open, types like mad, bug fixed, ship it'],
+  dancefloor: ['Dance floor', 'lights, music and her best moves'],
+  yogaflow: ['Yoga flow', 'breathes in, stretches up, a calm warrior pose'],
+  fitcheck: ['Fit check', 'turns for the camera to show off today\'s outfit'],
+  wanderlust: ['Wanderlust', 'a little plane flies by and she waves it off'],
+  glowup: ['Glow-up', 'a brush of make-up and a sparkle of glitter'],
+  kpop: ['K-pop routine', 'a sharp, perfectly timed dance with a finger heart'],
+  serenade: ['Serenade', 'a song with notes and hearts in the air'],
+  clutch: ['Clutch play', 'a tense moment at the controller, then the winning shot'],
+  chefkiss: ['Chef\'s kiss', 'tastes, nods, and kisses his fingertips'],
+  kickflip: ['Kickflip', 'a board, a jump, a flip and a clean landing'],
+  guitarsolo: ['Guitar solo', 'head down, eyes closed, a long solo'],
   pounce: ['Pounce', 'a huge leap across the screen'],
   superhop: ['Super hop', 'a sky-high jump in a ring of stars'],
   foxfire: ['Foxfire', 'blue spirit flames that dance around her'],
@@ -265,6 +279,7 @@ function petShowStatus(st) {
     fill(petUi.friendEl, el('span', { class: 'hearts' }, '♥'.repeat(f.hearts), el('span', { class: 'off' }, '♥'.repeat(5 - f.hearts))),
       `Friendship level ${f.level}: ${f.name}`);
   }
+  if (petUi.drawTrophies) petUi.drawTrophies();
 }
 
 // ------------------------------------------------------------ the studio
@@ -301,7 +316,7 @@ function petStudio(cfg, ch, slot = 'studio') {
   box.addEventListener('wheel', (e) => { e.preventDefault(); st.zoom = Math.min(1.6, Math.max(0.6, st.zoom - Math.sign(e.deltaY) * 0.08)); apply(); }, { passive: false });
   box.addEventListener('dblclick', () => { st.angle = 0; st.zoom = 1; vel = 0; apply(); });
   const views = el('div', { class: 'seg petp-studio-views' }, [[0, 'Front'], [35, '¾'], [90, 'Side'], [180, 'Back']].map(([a, l]) =>
-    el('button', { 'data-a': a, onclick: () => { st.spin = false; vel = 0; st.angle = a; spinBtn.classList.remove('on'); apply(); } }, l)));
+    el('button', { class: 'seg-btn', 'data-a': a, onclick: () => { st.spin = false; vel = 0; st.angle = a; spinBtn.classList.remove('on'); apply(); } }, l)));
   const spinBtn = el('button', { class: `icon-btn${st.spin ? ' on' : ''}`, title: 'Turn slowly', 'aria-label': 'Turn slowly',
     onclick: () => { st.spin = !st.spin; spinBtn.classList.toggle('on', st.spin); kick(); } }, el('i', { class: 'fa-solid fa-rotate' }));
   const zoom = el('input', { type: 'range', min: 60, max: 160, value: Math.round(st.zoom * 100), 'aria-label': 'Zoom',
@@ -591,6 +606,7 @@ function petControls() {
       })(),
       el('div', { class: 'petp-custom-acts' }, UI.Btn('Back to one pet', { small: true, icon: 'fa-solid fa-paw', onclick: () => petSet({ combo: '' }, true) }))) : null);
   left.append(sectionHead('Duos', { count: P.COMBOS.length, note: combo ? `${combo.name} is on the panel. Choose any single pet above to go back to one.` : 'Two pets together on the panel, each living its own life, now and then acting out a scene.' }), duoCard);
+  if (typeof petLifeSection === 'function') left.append(...petLifeSection());
 
   fill(right, sectionHead('Make it yours', { note: 'Looks, personality and what it reacts to. Changes apply at once.' }),
     petStudio(cfg, ch),

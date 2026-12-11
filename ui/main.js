@@ -853,6 +853,32 @@ ipcMain.handle('panel-quick', (e, op, arg) => {
   }
 });
 
+// The photo booth: the pet poses, then the panel and the pet window are
+// captured; the control window puts them together and sends back the PNG.
+ipcMain.handle('pet-photo', async (e) => {
+  if (!fromControl(e)) return null;
+  if (!petWindow || petWindow.isDestroyed() || !petWindow.isVisible()) return { error: 'The pet is not on the panel right now.' };
+  petWindow.webContents.send('pet-command', { name: 'photo', arg: null });
+  await new Promise((r) => setTimeout(r, 1300));
+  const grab = async (w) => { try { return w && !w.isDestroyed() && w.isVisible() ? (await w.capturePage()).toDataURL() : null; } catch { return null; } };
+  return { bg: await grab(dashWindow), fg: await grab(petWindow) };
+});
+ipcMain.handle('pet-photo-save', async (e, dataUrl) => {
+  if (!fromControl(e) || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) return null;
+  const dir = path.join(app.getPath('pictures'), 'Xenon-Edge');
+  await fs.promises.mkdir(dir, { recursive: true });
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  const file = path.join(dir, `pet-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`);
+  await fs.promises.writeFile(file, Buffer.from(dataUrl.slice(22), 'base64'));
+  return { file };
+});
+ipcMain.handle('pet-photo-show', (e, file) => {
+  if (!fromControl(e) || typeof file !== 'string') return false;
+  const dir = path.join(app.getPath('pictures'), 'Xenon-Edge');
+  if (!path.resolve(file).startsWith(dir + path.sep)) return false;
+  shell.showItemInFolder(file);
+  return true;
+});
 ipcMain.handle('pet-command', (e, name, arg) => {
   if (!fromControl(e)) return false;
   if (!petWindow || petWindow.isDestroyed()) return false;

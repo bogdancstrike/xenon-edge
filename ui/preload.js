@@ -125,5 +125,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   panelQuick: (op, arg) => ipcRenderer.invoke('panel-quick', op, arg),
   onOpenTab: (cb) => ipcRenderer.on('open-tab', (_e, tab) => cb(tab)),
   petCommand: (name, arg) => ipcRenderer.invoke('pet-command', name, arg),
+  petPhoto: () => ipcRenderer.invoke('pet-photo'),
+  petPhotoSave: (dataUrl) => ipcRenderer.invoke('pet-photo-save', dataUrl),
+  petPhotoShow: (file) => ipcRenderer.invoke('pet-photo-show', file),
   onPetStatus: (cb) => ipcRenderer.on('pet-status', (_e, v) => cb(v)),
 });

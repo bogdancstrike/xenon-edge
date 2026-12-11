@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 175
+Total acceptance criteria: 181
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -142,6 +142,12 @@ Total acceptance criteria: 175
 | AC-5.10.8 | M5.10 | `add-pet` | pet | Pet stays out of the way | Its own personality | Auto | Not started |
 | AC-5.10.9 | M5.10 | `add-pet` | pet | Pet games and friendship | Hide and seek | Auto | Not started |
 | AC-5.10.10 | M5.10 | `add-pet` | pet | Pet games and friendship | Living on its own | Auto | Not started |
+| AC-5.10.11 | M5.10 | `add-pet` | pet | Duos interact and talk | A reaction | Auto | Not started |
+| AC-5.10.12 | M5.10 | `add-pet` | pet | Duos interact and talk | Chats and scenes | Auto | Not started |
+| AC-5.10.13 | M5.10 | `add-pet` | pet | Pet builder | Build and save | Auto | Not started |
+| AC-5.10.14 | M5.10 | `add-pet` | pet | Pet builder | Safe files | Auto | Not started |
+| AC-5.10.15 | M5.10 | `add-pet` | pet | Life together | Desk buddy | Auto | Not started |
+| AC-5.10.16 | M5.10 | `add-pet` | pet | Life together | Photo booth | Auto | Not started |
 | AC-3.4.1 | M3.4 | `add-settings-page` | settings | Interface settings | Accent colour | Auto | Not started |
 | AC-3.4.2 | M3.4 | `add-settings-page` | settings | Interface settings | Bad values | Auto | Not started |
 | AC-3.4.3 | M3.4 | `add-settings-page` | settings | Dashboard comfort settings | Dim when idle | Auto | Not started |

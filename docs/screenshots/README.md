@@ -34,6 +34,10 @@ data, not a real account.
 | `panel-notes-tasks.png` | Notes & Tasks (sample data, Planner layout): task lists with priority and due days, the sticky board, notes |
 | `panel-notes-keyboard.png` | Notes & Tasks editing on the panel: the new-task and new-note sheets with the built-in touch keyboard |
 | `pets-all-16.png` | All sixteen pets |
+| `pet-builder.png` | The pet builder: a person from parts with a live turntable (here started from Sofia, hair changed) |
+| `pet-turntable.png` | Preview window: Mia on the turntable at three-quarter view, her moves, emotes and outfits |
+| `pet-right-click.png` | Right-click on a pet: put on the panel, preview, moves, outfits, customize, make your own, its duo |
+| `pet-life-together.png` | Life together: desk buddy reminders and Pomodoro, the photo booth, trophies |
 | `pet-luna-spell.png` | Luna's colour spell on the panel |
 | `pet-boba-concert.png` | Boba's concert with a spotlight |
 | `pet-mira-rainbow.png` | Mira's rainbow leap |
