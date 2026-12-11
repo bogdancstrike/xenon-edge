@@ -50,8 +50,9 @@ function homeStatuses() {
     detail: edge
       ? [disp && disp.connector, disp && disp.found ? `${disp.widthPx || 2560}×${disp.heightPx || 720}` : '', disp && disp.scale ? `scale ${disp.scale}` : '']
         .filter(Boolean).join(' · ') || (state.device.serial ? `serial ${state.device.serial}` : '')
-      : 'Plug the Edge in by USB-C (video and USB on one cable) or HDMI + USB.',
-    health: edge ? 'ok' : 'bad',
+      : state.app.panel ? `Not connected: the dashboard uses ${state.app.panel.area === 'window' ? 'a window' : state.app.panel.label}. Plug the Edge in by USB-C or HDMI + USB.`
+        : 'Plug the Edge in by USB-C (video and USB on one cable) or HDMI + USB.',
+    health: edge ? 'ok' : state.app.panel ? 'warn' : 'bad',
   }));
   const ddcReady = !!state.ddc.ready;
   const bl = vcp(0x10);
@@ -116,7 +117,7 @@ async function homeRun(key, fn) {
 function homeQuick() {
   const doc = typeof ed !== 'undefined' ? ed.doc : null;
   const open = typeof ed !== 'undefined' && ed.open;
-  const edge = !!state.app.edgePresent;
+  const edge = !!state.app.panel;   // a screen for the dashboard (the Edge or any other)
   const bl = vcp(0x10);
   const blPct = bl ? Math.round(bl.value * 100 / (bl.max || 100)) : null;
   const ab = state.autoBrightness || {};
@@ -243,6 +244,7 @@ PAGES.home = (host) => {
   }
   const now = new Date();
   const edge = !!state.app.edgePresent;
+  const panel = state.app.panel;
   const open = typeof ed !== 'undefined' && ed.open;
   fill(host,
     el('div', { class: 'home' },
@@ -253,10 +255,13 @@ PAGES.home = (host) => {
           el('div', { class: 'home-date' }, now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))),
         el('div', { class: 'home-hero-right' },
           el('div', { class: 'home-hero-edge' },
-            el('span', { class: `home-dot ${edge ? 'ok' : 'bad'}` }),
-            edge ? 'XENEON EDGE connected' : 'XENEON EDGE not found'),
+            el('span', { class: `home-dot ${edge ? 'ok' : panel ? 'warn' : 'bad'}` }),
+            edge ? 'XENEON EDGE connected'
+              : panel ? el('span', {}, `No XENEON EDGE · dashboard ${panel.area === 'window' ? 'in a window' : `on ${panel.label}`} `,
+                  el('a', { href: '#', style: 'color:var(--accent)', onclick: (e) => { e.preventDefault(); setTab('settings'); } }, 'change'))
+              : 'No screen for the dashboard'),
           el('button', {
-            class: `btn${open ? '' : ' btn-accent'} home-hero-btn`, disabled: !edge || !state.connected || null,
+            class: `btn${open ? '' : ' btn-accent'} home-hero-btn`, disabled: !panel || !state.connected || null,
             onclick: () => toggleDashboard(),
           }, icon(open ? 'fa-solid fa-desktop' : 'fa-solid fa-gauge-high', 'margin-right:8px'),
             open ? 'Back to desktop' : 'Show dashboard'),

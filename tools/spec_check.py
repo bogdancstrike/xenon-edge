@@ -24,6 +24,7 @@ MILESTONE = {
     "add-evdev-touch-ownership": "M1",
     "add-gnome-shell-companion": "M1b",
     "add-display-modes-and-pages": "M2",
+    "add-any-monitor": "M2b",
     "add-design-system": "M3",
     "add-plugin-platform": "M4",
     "add-icue-widget-compat": "M4b",

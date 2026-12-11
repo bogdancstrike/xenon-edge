@@ -61,8 +61,19 @@ async function edLoad() {
     ed.doc = d;
     edBump();
     render();
+    edMigrateLegacy(0);
   } catch { /* agent not up yet: the next render tries again */ }
   ed.loading = false;
+}
+
+// Saves tiles from older templates as the plugins that replaced them, once
+// the plugins have registered (they load a moment after the editor).
+function edMigrateLegacy(attempt) {
+  if (!ed.doc) return;
+  const probe = edClone(ed.doc);
+  if (EW.migrateDoc(probe) > 0) { edCommit((doc) => (EW.migrateDoc(doc) > 0 ? undefined : false), { noUndo: true }); return; }
+  const legacy = (ed.doc.pages || []).some((p) => (p.tiles || []).some((t) => EW.LEGACY[t.plugin]));
+  if (legacy && attempt < 5) setTimeout(() => edMigrateLegacy(attempt + 1), 2000);
 }
 
 // Applies mutate to a copy of the document and saves it. Optimistic: the
@@ -628,16 +639,19 @@ async function toggleDashboard() {
 const dashUi = { get open() { return ed.open; }, set open(v) { ed.open = v; edBump(); } };
 
 function edHeader() {
-  const edge = !!state.app.edgePresent;
+  const panel = state.app.panel;
+  const where = !panel ? '' : panel.isEdge && panel.area === 'full' ? 'on the panel · touch belongs to the dashboard'
+    : panel.area === 'window' ? 'in a window' : `on ${panel.isEdge ? 'the Edge' : panel.label}`;
   return el('div', { class: 'ed-header' },
     el('div', { class: 'page-title' }, 'Dashboard'),
     el('button', {
-      class: `toggle lg${ed.open ? ' on' : ''}`, disabled: !edge || !state.connected,
-      title: 'Show the dashboard on the Edge (Alt+`)', onclick: toggleDashboard,
+      class: `toggle lg${ed.open ? ' on' : ''}`, disabled: !panel || !state.connected,
+      title: 'Show the dashboard (Alt+`)', onclick: toggleDashboard,
     }, el('div', { class: 'knob' })),
     el('div', { class: 'ed-sub' },
-      !edge ? 'the Edge is not attached to this session'
-        : ed.open ? 'on the panel · touch belongs to the dashboard' : 'off · Alt+` shows it'),
+      !panel ? 'no screen to show it on' : ed.open ? where : 'off · Alt+` shows it',
+      el('button', { class: 'ed-screen-link', title: 'Choose the screen for the dashboard', onclick: () => setTab('settings') },
+        icon('fa-solid fa-display', 'margin-right:5px'), panel ? (panel.isEdge ? 'XENEON EDGE' : panel.label) + (panel.area === 'window' ? ' · window' : panel.area !== 'full' ? ` · ${panel.area} strip` : '') : 'choose screen')),
     el('div', { class: 'ed-spacer' }),
     el('button', { class: 'btn btn-small', disabled: !ed.undo.length, title: 'Undo (Ctrl+Z)', onclick: edUndo },
       icon('fa-solid fa-rotate-left', 'margin-right:6px'), 'Undo'),

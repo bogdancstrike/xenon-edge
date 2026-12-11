@@ -75,7 +75,7 @@ function pvIcon(m, big) {
 
 function pvBadges(m) {
   return el('div', { class: 'pv-badges' },
-    m.kind === 'icue' ? el('span', { class: 'pv-badge icue' }, 'iCUE widget') : el('span', { class: 'pv-badge' }, 'EdgeLine plugin'),
+    m.kind === 'icue' ? el('span', { class: 'pv-badge icue' }, 'iCUE widget') : el('span', { class: 'pv-badge' }, 'Xenon-Edge plugin'),
     m.bundled ? el('span', { class: 'pv-badge' }, 'Built in') : null,
     m.enabled === false ? el('span', { class: 'pv-badge off' }, 'Off') : null);
 }
@@ -110,7 +110,7 @@ function pvLog(m) {
     }, 'Refresh')),
     lines.length ? el('div', { class: 'pv-log' }, ...lines.slice(-80).reverse().map((l) => el('div', { class: `pv-log-line ${l.level}` },
       el('span', {}, new Date(l.t).toLocaleTimeString()), el('b', {}, l.level), el('span', {}, l.msg))))
-      : el('div', { class: 'pv-muted' }, 'Nothing logged since EdgeLine started.'));
+      : el('div', { class: 'pv-muted' }, 'Nothing logged since Xenon-Edge started.'));
 }
 
 function pvCard(m) {

@@ -131,13 +131,25 @@ function act(kind, payload, tile) {
 // ---------------------------------------------------------------- render
 
 function fit() {
-  // Fill both axes rather than letterboxing: the artboard already has the
-  // panel's proportions, and letterboxing turned a pixel's difference into a
-  // visible band.
-  const sx = window.innerWidth / W.ARTBOARD.w;
-  const sy = window.innerHeight / W.ARTBOARD.h;
-  board.style.setProperty('--sx', String(sx > 0 ? sx : 1));
-  board.style.setProperty('--sy', String(sy > 0 ? sy : 1));
+  // On the Edge (and bar displays close to 32:9) fill both axes rather than
+  // letterboxing: the artboard already has the panel's proportions, and
+  // letterboxing turned a pixel's difference into a visible band. On any
+  // other shape (a 16:9 monitor, a window) one scale for both axes, centred,
+  // so tiles keep their proportions instead of stretching.
+  let sx = window.innerWidth / W.ARTBOARD.w;
+  let sy = window.innerHeight / W.ARTBOARD.h;
+  if (!(sx > 0) || !(sy > 0)) { sx = 1; sy = 1; }
+  let left = 0, top = 0;
+  if (Math.abs(sx / sy - 1) > 0.04) {
+    const k = Math.min(sx, sy);
+    left = Math.round((window.innerWidth - W.ARTBOARD.w * k) / 2);
+    top = Math.round((window.innerHeight - W.ARTBOARD.h * k) / 2);
+    sx = sy = k;
+  }
+  board.style.setProperty('--sx', String(sx));
+  board.style.setProperty('--sy', String(sy));
+  board.style.left = `${left}px`;
+  board.style.top = `${top}px`;
 }
 
 function activePage() {

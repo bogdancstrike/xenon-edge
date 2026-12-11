@@ -21,7 +21,7 @@
     command: { label: 'Command', icon: 'fa-solid fa-terminal' },
     group: { label: 'Multi-launch', icon: 'fa-solid fa-layer-group' },
     folder: { label: 'Folder', icon: 'fa-solid fa-folder' },
-    action: { label: 'EdgeLine action', icon: 'fa-solid fa-bolt' },
+    action: { label: 'Xenon-Edge action', icon: 'fa-solid fa-bolt' },
   };
   const ACTIONS = {
     desktop: { label: 'Back to desktop', icon: 'fa-solid fa-desktop' },

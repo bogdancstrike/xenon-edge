@@ -47,7 +47,7 @@ function settingsListCard() {
         if (r && r.ok) state.autostart = r.enabled;
         render();
       }),
-      { note: 'Opens EdgeLine in the tray and starts the agent with it.' }),
+      { note: 'Opens Xenon-Edge in the tray and starts the agent with it.' }),
 
     settingRow('Apply profile at startup',
       valueText(active || 'none'),
@@ -108,13 +108,13 @@ function updatesCard() {
     el('div', { style: 'display:flex;align-items:center;gap:16px;flex-wrap:wrap' },
       el('div', { style: 'display:flex;flex-direction:column;gap:5px;min-width:0' },
         el('div', { style: 'font-size:14px' },
-          `EdgeLine ${version} `,
+          `Xenon-Edge ${version} `,
           codename ? el('span', { style: 'color:var(--text3)' }, `“${codename}”`) : null),
         el('div', { class: 'card-sub' },
           available ? `${u.version} is available` : 'the newest stable release'),
         el('div', { class: 'mono', style: `font-size:12px;color:${mismatch ? '#f99b11' : 'var(--text4)'}` },
           mismatch
-            ? `interface ${version} · agent ${agentVersion}: the agent serving the panel is another version; quit EdgeLine from the tray and start it again`
+            ? `interface ${version} · agent ${agentVersion}: the agent serving the panel is another version; quit Xenon-Edge from the tray and start it again`
             : `interface ${version} · agent ${agentVersion}`)),
       el('div', { style: 'margin-left:auto;display:flex;align-items:center;gap:12px' },
         el('button', {
@@ -162,9 +162,60 @@ function configCard() {
       el('div', {}, sys.hidLog || '—')));
 }
 
+// Where the dashboard goes: the Edge, any other monitor (whole, or a 32:9
+// strip at its top or bottom) or a normal window. For setups without an
+// Edge, and for ones with more screens than one.
+const screenUi = { data: null, loading: false };
+function loadPanelScreen() {
+  if (screenUi.loading) return;
+  screenUi.loading = true;
+  api.panelScreenGet().then((d) => { screenUi.data = d; screenUi.loading = false; render(); }).catch(() => { screenUi.loading = false; });
+}
+function setPanelScreen(patch) {
+  api.panelScreenSet(patch).then((panel) => { if (panel) state.app.panel = panel; screenUi.data = null; loadPanelScreen(); }).catch(() => {});
+}
+function panelScreenCard() {
+  if (!screenUi.data) { loadPanelScreen(); return el('div', { class: 'card', style: 'padding:var(--card-pad)' }, el('div', { class: 'card-sub' }, 'Looking at your screens…')); }
+  const { prefs, displays, panel } = screenUi.data;
+  const auto = !prefs.screen || prefs.screen === 'auto';
+  const chosen = displays.find((d) => d.id === prefs.screen);
+  const area = auto ? null : prefs.area || 'full';
+  const shape = (w, h) => { const k = Math.min(150 / w, 34 / h); return el('div', { style: `width:${Math.round(w * k)}px;height:${Math.round(h * k)}px` }); };
+  const screenBtn = (id, title, sub, on, w, h) => el('button', { class: `ps-screen${on ? ' on' : ''}`, onclick: () => setPanelScreen({ screen: id }) },
+    el('div', { class: 'ps-shape' }, w ? shape(w, h) : el('i', { class: 'fa-solid fa-wand-magic-sparkles', style: 'font-size:22px;color:var(--accent)' })),
+    el('b', {}, title), el('span', {}, sub));
+  const areaBtn = (id, label, mini, disabled) => el('button', {
+    class: `ps-area${area === id ? ' on' : ''}`, disabled: disabled || null, onclick: () => setPanelScreen({ area: id }),
+  }, el('div', { class: 'ps-mini' }, el('i', { style: mini })), label);
+  const where = !panel ? 'No screen found.'
+    : panel.isEdge && panel.area === 'full' ? 'The dashboard fills the XENEON EDGE, and touch belongs to it while it shows.'
+    : panel.area === 'window' ? `The dashboard opens as a normal window${panel.isEdge ? ' on the Edge' : ` on ${panel.label}`}: move it, resize it, put it on any screen.`
+    : `The dashboard covers ${panel.area === 'full' ? 'all of' : `a ${panel.width}×${panel.height} strip at the ${panel.area} of`} ${panel.isEdge ? 'the Edge' : panel.label}. The mouse works on it as usual.`;
+  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:14px' },
+    el('div', {},
+      el('div', { class: 'card-title' }, 'Dashboard screen'),
+      el('div', { class: 'card-sub' }, 'No XENEON EDGE? Any monitor can show the dashboard: a small bar display, a second monitor, a strip of your main one, or a window.')),
+    el('div', { class: 'ps-grid' },
+      screenBtn('auto', 'Automatic', 'the XENEON EDGE when connected, else a window on the main screen', auto),
+      displays.map((d) => screenBtn(d.id, d.edge ? 'XENEON EDGE' : d.label, `${d.width}×${d.height}${d.primary ? ' · main screen' : ''}`, !auto && prefs.screen === d.id, d.width, d.height))),
+    !auto && chosen ? el('div', { style: 'display:flex;flex-direction:column;gap:8px' },
+      el('div', { style: 'font-size:12px;color:var(--text4);text-transform:uppercase;letter-spacing:.06em' }, 'Use'),
+      el('div', { class: 'ps-areas' },
+        areaBtn('full', 'Whole screen', 'inset:2px'),
+        areaBtn('bottom', 'Strip at the bottom', 'left:2px;right:2px;bottom:2px;height:9px'),
+        areaBtn('top', 'Strip at the top', 'left:2px;right:2px;top:2px;height:9px'),
+        areaBtn('window', 'A window', 'left:14px;right:14px;top:9px;bottom:9px'))) : null,
+    (auto ? panel && panel.area === 'window' : area === 'window')
+      ? settingRow('Keep the window above other windows', toggle(!!prefs.onTop, () => setPanelScreen({ onTop: !prefs.onTop })), { last: true }) : null,
+    el('div', { style: 'display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text3)' },
+      el('span', { class: `home-dot ${panel ? 'ok' : 'bad'}` }), where));
+}
+
 PAGES.settings = (host) => {
   fill(host,
     pageHead('Settings'),
+    panelScreenCard(),
+    el('div', { style: 'height:var(--gap-section)' }),
     settingsListCard(),
     el('div', { style: 'height:var(--gap-section)' }),
     updatesCard(),

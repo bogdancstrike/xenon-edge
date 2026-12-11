@@ -93,6 +93,9 @@ contextBridge.exposeInMainWorld('edgeline', {
   onPetCommand: (cb) => ipcRenderer.on('pet-command', (_e, v) => cb(v)),
   onPetPointer: (cb) => ipcRenderer.on('pet-pointer', (_e, v) => cb(v)),
   onPetRect: (cb) => ipcRenderer.on('pet-rect', (_e, v) => cb(v)),
+  // Which screen (and which part of it) shows the dashboard.
+  panelScreenGet: () => ipcRenderer.invoke('panel-screen-get'),
+  panelScreenSet: (v) => ipcRenderer.invoke('panel-screen-set', v),
   petGet: () => ipcRenderer.invoke('pet-get'),
   petSet: (cfg) => ipcRenderer.invoke('pet-set', cfg),
   petCommand: (name, arg) => ipcRenderer.invoke('pet-command', name, arg),

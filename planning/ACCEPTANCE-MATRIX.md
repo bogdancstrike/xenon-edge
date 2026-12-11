@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 113
+Total acceptance criteria: 119
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -50,6 +50,12 @@ Total acceptance criteria: 113
 | AC-2.16 | M2 | `add-display-modes-and-pages` | hotkeys | Hold detection without key release (GNOME custom shortcut) | Press and hold on the real shortcut | Auto | Not started |
 | AC-2.17 | M2 | `add-display-modes-and-pages` | pages | Profiles are collections of pages | Paging inside a profile | Auto | Not started |
 | AC-2.18 | M2 | `add-display-modes-and-pages` | pages | Profiles are collections of pages | Starter profiles | Auto | Not started |
+| AC-2b.1 | M2b | `add-any-monitor` | any-monitor | Picture control on any DDC/CI monitor | Choosing another monitor | Auto | Not started |
+| AC-2b.2 | M2b | `add-any-monitor` | any-monitor | Picture control on any DDC/CI monitor | The choice survives a reboot | Auto | Not started |
+| AC-2b.3 | M2b | `add-any-monitor` | any-monitor | Dashboard on any screen | No Edge | Auto | Not started |
+| AC-2b.4 | M2b | `add-any-monitor` | any-monitor | Dashboard on any screen | Strip on an ordinary monitor | Auto | Not started |
+| AC-2b.5 | M2b | `add-any-monitor` | any-monitor | Dashboard on any screen | Other proportions | Auto | Not started |
+| AC-2b.6 | M2b | `add-any-monitor` | any-monitor | Pet on any screen | Pet screen | Auto | Not started |
 | AC-3.1 | M3 | `add-design-system` | design-system | Accessible palettes | CI palette gate | Auto | Not started |
 | AC-3.2 | M3 | `add-design-system` | design-system | Token-driven styling | Three-seed skin renders everything | Auto | Not started |
 | AC-3.3 | M3 | `add-design-system` | design-system | Touch-sized components | Automated target audit | Auto | Not started |

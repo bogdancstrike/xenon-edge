@@ -29,6 +29,7 @@ function petLoad() {
     petUi.loading = false;
     if (!r) return;
     petUi.cfg = { ...window.EdgePetEngine.DEFAULTS, ...r.config };
+    if (api.panelScreenGet) api.panelScreenGet().then((d) => { petUi.displays = (d && d.displays) || []; if (petUi.root) petControls(); }).catch(() => {});
     petUi.running = !!r.running;
     if (r.status) petUi.status = r.status;
     petBuild();
@@ -167,7 +168,9 @@ function petStatusLine() {
   if (!petUi.whereEl) return;
   const c = petUi.cfg;
   const txt = !c.enabled ? 'Off: only here on this page'
-    : petUi.running ? `Living on ${c.display === 'primary' ? 'your main screen' : 'the Edge'}`
+    : petUi.running ? `Living on ${c.display === 'primary' ? 'your main screen'
+      : c.display === 'edge' ? (state.app.panel && !state.app.panel.isEdge ? state.app.panel.label : 'the Edge')
+      : ((petUi.displays || []).find((d) => d.id === c.display) || {}).label || 'its screen'}`
     : c.show === 'dashboard' ? 'Waiting for the dashboard to open'
     : c.show === 'desktop' ? 'Waiting for desktop mode'
     : c.display === 'primary' ? 'Starting…' : 'The Edge is not connected';
@@ -284,7 +287,9 @@ function petControls() {
   const whereCard = el('div', { class: 'card petp-card' },
     el('div', { class: 'petp-card-title' }, 'Where it lives'),
     el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Screen'),
-      petChips([['edge', 'XENEON EDGE'], ['primary', 'Main screen']], cfg.display, (v) => petSet({ display: v }, true))),
+      petChips([['edge', 'Dashboard screen'], ['primary', 'Main screen'],
+        ...(petUi.displays || []).filter((d) => !d.primary).map((d) => [d.id, d.edge ? 'XENEON EDGE' : d.label])],
+      cfg.display, (v) => petSet({ display: v }, true))),
     el('div', { class: 'petp-field' }, el('div', { class: 'petp-label' }, 'Show it'),
       petChips([['always', 'Always'], ['dashboard', 'With the dashboard'], ['desktop', 'In desktop mode']], cfg.show, (v) => petSet({ show: v }, true))),
     el('div', { class: 'petp-note' }, 'It walks along the bottom of the screen and only takes clicks on itself; everything else on that screen works as usual. In dashboard mode, a tap on the pet goes to the pet, not to the tile underneath.'),

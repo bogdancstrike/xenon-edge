@@ -10,7 +10,7 @@ const DOCS = [
   {
     id: 'start', icon: 'fa-solid fa-flag-checkered', title: 'Getting started',
     blocks: [
-      ['p', 'EdgeLine drives the Corsair Xeneon Edge (2560 × 720, 14.5″) on Linux: picture settings, a live dashboard on the panel, touch, profiles and per-app rules. Two parts work together: this window, and a small background agent (edgeline-agent) that talks to the hardware. The agent keeps running when the window is closed, so schedules and rules keep working.'],
+      ['p', 'Xenon-Edge drives the Corsair Xeneon Edge (2560 × 720, 14.5″) on Linux: picture settings, a live dashboard on the panel, touch, profiles and per-app rules. Two parts work together: this window, and a small background agent (edgeline-agent) that talks to the hardware. The agent keeps running when the window is closed, so schedules and rules keep working.'],
       ['h', 'Connecting the panel'],
       ['ul', [
         'Video: one USB-C cable with DisplayPort Alt Mode, or HDMI. USB-C also carries touch and the panel\'s HID channel.',
@@ -18,20 +18,20 @@ const DOCS = [
         'If the panel shows “no panel”, see Troubleshooting below.',
       ]],
       ['h', 'Start at login'],
-      ['p', 'Settings → Start on login adds an autostart entry. At login EdgeLine restores your last picture values and dashboard, then stays in the tray.'],
+      ['p', 'Settings → Start on login adds an autostart entry. At login Xenon-Edge restores your last picture values and dashboard, then stays in the tray.'],
       ['h', 'The tray'],
       ['ul', [
         'Profile: switch the running profile (the pages the panel steps through).',
         'Dashboard on panel: show or hide the dashboard on the Edge.',
         'Blank panel: turn the picture off and on (the panel stays connected).',
-        'Quit EdgeLine: closes the window and the tray; the panel keeps its last settings.',
+        'Quit Xenon-Edge: closes the window and the tray; the panel keeps its last settings.',
       ]],
     ],
   },
   {
     id: 'home', icon: 'fa-solid fa-house', title: 'Home',
     blocks: [
-      ['p', 'Where EdgeLine opens. It shows whether everything is working and puts the common actions one click away.'],
+      ['p', 'Where Xenon-Edge opens. It shows whether everything is working and puts the common actions one click away.'],
       ['dl', [
         ['Status', 'The Edge (connector, resolution, scale), picture control (DDC/CI), touch, the dashboard, auto brightness and the agent, each green, amber or red. Anything not working says why and has a button that goes to the fix.'],
         ['Quick actions', 'Dashboard on/off, next page on the panel, edit the layout, auto brightness on/off, and backlight presets (Night 15 %, Low 35 %, Day 60 %, Bright 90 %).'],
@@ -51,7 +51,7 @@ const DOCS = [
         ['Contrast, Sharpness', 'As reported by the panel. Sharpness on this panel goes 0–4.'],
         ['Preset', 'Colour presets from the panel: sRGB, Display Native, 5000 K … 9300 K and User 1.'],
         ['RGB gain', 'Per-channel gain. Editable only under “User 1”: every other preset drives the channels itself and would ignore a write. Locked while a measured ICC profile is bound, to keep that calibration valid.'],
-        ['Input source', 'USB-C or HDMI. USB-C video is DisplayPort Alt Mode, so the panel reports it as “DisplayPort-1”; EdgeLine shows it as USB-C. “+5 codes” reveals the scaler\'s generic list (VGA, DVI …): the Edge has none of those sockets, and choosing one blanks the panel until you switch back.'],
+        ['Input source', 'USB-C or HDMI. USB-C video is DisplayPort Alt Mode, so the panel reports it as “DisplayPort-1”; Xenon-Edge shows it as USB-C. “+5 codes” reveals the scaler\'s generic list (VGA, DVI …): the Edge has none of those sockets, and choosing one blanks the panel until you switch back.'],
         ['Blank panel', 'Turns the picture off without disconnecting the display.'],
         ['Reset to defaults', 'Runs the panel\'s own factory reset. This also resets RGB gain.'],
         ['ICC profile', 'Shows the colour profile colord has bound to the Edge. An automatic EDID profile is not a calibration and does not lock anything.'],
@@ -90,7 +90,7 @@ const DOCS = [
       ['dl', [
         ['Alt + ` (press)', 'Switches between the desktop and the dashboard.'],
         ['Alt + ` (hold)', 'Shows the page menu on the panel: big cards for the running profile’s pages, and the other profiles below. Tap a page to put it on screen, or a profile to switch to it. Pressing twice quickly does the same; a press while the menu is up closes it. It closes by itself after 9 seconds.'],
-        ['Shortcut setup', 'Installed as a GNOME keyboard shortcut the first time EdgeLine starts. GNOME normally uses Alt + ` for “switch windows of an app”; that one moves to Super + ` only, and comes back if you turn the shortcut off in Settings.'],
+        ['Shortcut setup', 'Installed as a GNOME keyboard shortcut the first time Xenon-Edge starts. GNOME normally uses Alt + ` for “switch windows of an app”; that one moves to Super + ` only, and comes back if you turn the shortcut off in Settings.'],
         ['From a terminal', 'edgeline mode toggle, edgeline mode dashboard, edgeline mode desktop. Bind any of them to another key in GNOME Settings → Keyboard → Custom Shortcuts if you prefer.'],
       ]],
       ['note', 'GNOME ignores custom shortcuts on the lock screen, so Alt + ` works only once you are logged in.'],
@@ -126,11 +126,11 @@ const DOCS = [
         ['Command', 'A command line, run with sh -c, e.g. “code ~/projects/site”.'],
         ['Multi-launch', 'One button that starts several apps, sites, scripts or commands in order, with a pause between them (400 ms by default). Good for “start my work setup”.'],
         ['Folder', 'A button that opens more buttons in place, with a back arrow. Its icon shows a preview of what is inside.'],
-        ['EdgeLine action', 'Back to desktop, next / previous page, play/pause and tracks, brighter / dimmer, clear notifications.'],
+        ['Xenon-Edge action', 'Back to desktop, next / previous page, play/pause and tracks, brighter / dimmer, clear notifications.'],
         ['Import saved sites', 'Reads bookmarks from Chrome, Chromium, Brave, Edge, Vivaldi and Firefox (including Snap and Flatpak). Search, tick the ones you want, and add them here or as a folder.'],
       ]],
       ['p', 'Each button can have its own label, icon (automatic, a symbol, an emoji or a picture) and colour. The tile has a title, layout (grid, one row, list, dock), columns, button style (tiles, glass, outline, icons only, coloured), icon shape and size, labels below, beside or hidden, and a flash when tapped.'],
-      ['note', 'Safety: scripts, commands and multi-launches need a second tap on the panel (turn that off per tile if you prefer). A script or command runs only after it has been approved on this computer: choosing a file or typing a command in EdgeLine approves it; one that arrived inside an imported page shows a shield and an Approve button until you check it.'],
+      ['note', 'Safety: scripts, commands and multi-launches need a second tap on the panel (turn that off per tile if you prefer). A script or command runs only after it has been approved on this computer: choosing a file or typing a command in Xenon-Edge approves it; one that arrived inside an imported page shows a shield and an Approve button until you check it.'],
       ['h', 'Grid or canvas'],
       ['p', 'Each page has a Layout, chosen next to its skin.'],
       ['dl', [
@@ -154,7 +154,7 @@ const DOCS = [
       ['ol', [
         'In the Discord Developer Portal create an application (or use yours) and copy its Application ID.',
         'Under OAuth2 › Redirects add http://localhost:47850/api/discord/callback, then press Reset Secret and copy the Client Secret.',
-        'In EdgeLine open Plugins › Discord Command Center › Set up, paste both and press Save. The secret goes into your keyring.',
+        'In Xenon-Edge open Plugins › Discord Command Center › Set up, paste both and press Save. The secret goes into your keyring.',
         'Press Connect Discord (here or on the tile) and approve the prompt that opens inside Discord. The login is kept, encrypted, and refreshed on its own.',
       ]],
       ['p', 'Discord only allows this for the application\'s owner and the accounts listed under App Testers in the portal.'],
@@ -163,13 +163,13 @@ const DOCS = [
         ['Call', 'Everyone in your voice channel, with a green ring while they talk, mute and deafen badges, camera and stream markers, and a call timer. Tap someone to set their volume (0 to 200%) or mute them only for you.'],
         ['Buttons', 'Mute, Deafen, Voice settings (microphone and output device, volumes, noise suppression) and Leave. Leave asks for a second tap unless you turn that off.'],
         ['Servers and channels', 'Pick a server on the left rail. Voice channels show who is in them before you join; tap Join. Tap a text channel to read it on the panel (or open it in Discord, if you prefer). The star keeps a channel under Favourites.'],
-        ['Messages', 'The bell lists the mentions and DMs Discord notified you about since EdgeLine connected; new ones pop up on the tile. Tap one to open it in Discord.'],
+        ['Messages', 'The bell lists the mentions and DMs Discord notified you about since Xenon-Edge connected; new ones pop up on the tile. Tap one to open it in Discord.'],
       ]],
       ['h', 'Making it yours'],
       ['p', 'In the Dashboard inspector: Standard or Compact style, call-first or chat-first, which panes to show, people as cards, avatars or a list, themes (panel skin, Midnight, Graphite, Blurple, Aurora and Nebula animated, Light, or your own gradient), accent and speaking colours, see-through panels, text size, avatar shape, timer, ping, pop-up time, and hiding message text. Sample data shows a pretend call, to try looks without being in one.'],
       ['p', 'The tile adapts to its size: a one-line bar at small sizes (who is in the call, mute, deafen, leave), tabs for Call, Channels and Chat at medium, and side-by-side panes at large and full width.'],
       ['h', 'What Discord does not allow'],
-      ['p', 'Discord\'s local RPC cannot send messages, turn on the camera, share the screen, play soundboard sounds or list your friends, so the plugin does not pretend to. The unread count only covers notifications since EdgeLine connected. If another app controls Discord\'s voice settings, the buttons say so instead of failing quietly.'],
+      ['p', 'Discord\'s local RPC cannot send messages, turn on the camera, share the screen, play soundboard sounds or list your friends, so the plugin does not pretend to. The unread count only covers notifications since Xenon-Edge connected. If another app controls Discord\'s voice settings, the buttons say so instead of failing quietly.'],
     ],
   },
   {
@@ -177,7 +177,7 @@ const DOCS = [
     blocks: [
       ['p', 'The Codenotch plugin is the Codenotch GNOME extension on the Edge: a ring per AI tool showing how much of its allowance is used, your live coding sessions with auto-continue, and the clock, weather and system widgets. It is drawn by Codenotch\'s own renderer, so the panel and the notch on your main screen look the same.'],
       ['h', 'Where the numbers come from'],
-      ['p', 'Only from the Codenotch worker, the same program the extension runs. When Codenotch is installed (the codenotch .deb) EdgeLine uses that worker, so both share one settings file and one cache. Without it, EdgeLine runs its own copy of the worker. Tools you switch off are never read: their sign-ins are left alone. A figure the worker does not have shows as a dash, never as 0%, and an old reading says how old it is.'],
+      ['p', 'Only from the Codenotch worker, the same program the extension runs. When Codenotch is installed (the codenotch .deb) Xenon-Edge uses that worker, so both share one settings file and one cache. Without it, Xenon-Edge runs its own copy of the worker. Tools you switch off are never read: their sign-ins are left alone. A figure the worker does not have shows as a dash, never as 0%, and an old reading says how old it is.'],
       ['h', 'Adding it'],
       ['ol', [
         'Open Dashboard, press Add widget and pick Codenotch under Plugins (or start from the Coding & AI page template).',
@@ -196,6 +196,24 @@ const DOCS = [
       ['h', 'Settings'],
       ['p', 'The sheet behind the gear changes Codenotch itself, so the extension sees every change and its changes show up here: which tools are on, which widgets sit on the notch, the weather place (search for it by name), 24-hour clock and seconds, showing what is left instead of what is used, the run-out forecast, stepped colours, and where a ring turns orange and red.'],
       ['p', 'The tile\'s own look is in its Dashboard inspector: layout, which tool the big ring shows, widgets on or off, size, notch position (hanging from the top, centred, or standing on the bottom), background, text contrast, the weekly ring, the time-left arc, animations, tap cards and how long they stay open. Sample data shows pretend accounts, for trying looks or taking screenshots.'],
+    ],
+  },
+  {
+    id: 'monitors', icon: 'fa-solid fa-display', title: 'Without a XENEON EDGE (ordinary monitors)',
+    blocks: [
+      ['p', 'Everything except the Edge\'s own touch works on any setup. With no Edge connected, the dashboard opens as a normal window on your main screen; Settings › Dashboard screen chooses something else.'],
+      ['h', 'Where the dashboard goes'],
+      ['dl', [
+        ['Automatic', 'The XENEON EDGE when it is connected, filling it; otherwise a window on the main screen.'],
+        ['Whole screen', 'Any monitor, for example a small bar display (1920×480, 1920×720…) or a second monitor. The dashboard covers it and stays on top.'],
+        ['Strip at the bottom or top', 'A band of the panel\'s proportions (32:9) across a monitor\'s full width; at the bottom it sits above the taskbar.'],
+        ['A window', 'A normal window with a title bar: move it, resize it, put it on any screen. It remembers where you left it; it can be kept above other windows.'],
+      ]],
+      ['p', 'On a screen that is not 32:9 the dashboard keeps its proportions and is centred, so tiles never stretch. Alt+` shows and hides it wherever it is. The mouse works on it as usual; on the Edge, touch belongs to it while it shows.'],
+      ['h', 'Picture control on any monitor'],
+      ['p', 'The Picture page drives any monitor that speaks DDC/CI (most do; it may need switching on in the monitor\'s own menu). With several, the Monitor card chooses which one: brightness, contrast, colour presets, RGB gain, input, auto brightness and profiles act on that monitor. Automatic means the Edge when connected, else the first monitor found.'],
+      ['h', 'The pet'],
+      ['p', 'It lives on the dashboard\'s screen by default, or on the main screen, or any screen you pick on the Pet page.'],
     ],
   },
   {
@@ -248,17 +266,17 @@ const DOCS = [
       ['dl', [
         ['Read …', 'Live data: sensors, what is playing, notifications, busiest processes, panel pages, picture settings.'],
         ['Control … / Switch …', 'Actions on your behalf: playback, page on the panel, picture, notifications, profiles, mode.'],
-        ['Connect to …', 'A web service (one domain, optionally one port). Requests go through EdgeLine, never from the tile directly.'],
-        ['Store a secret', 'A token kept encrypted with your keyring. The plugin can set, test and clear it, never read it back; EdgeLine adds it to requests for the plugin.'],
+        ['Connect to …', 'A web service (one domain, optionally one port). Requests go through Xenon-Edge, never from the tile directly.'],
+        ['Store a secret', 'A token kept encrypted with your keyring. The plugin can set, test and clear it, never read it back; Xenon-Edge adds it to requests for the plugin.'],
         ['Keep data', 'Its own storage per tile (1 MB, or up to 50 MB if asked).'],
       ]],
-      ['p', 'On the Plugins page, Permissions lists what each plugin may do: Revoke takes effect on its next request, Allow grants it. The switch turns a plugin off everywhere; Log shows its errors and anything it tried and was refused. Plugins that ship with EdgeLine can be turned off but not removed.'],
+      ['p', 'On the Plugins page, Permissions lists what each plugin may do: Revoke takes effect on its next request, Allow grants it. The switch turns a plugin off everywhere; Log shows its errors and anything it tried and was refused. Plugins that ship with Xenon-Edge can be turned off but not removed.'],
       ['h', 'iCUE widgets'],
-      ['p', 'Widgets made for Corsair iCUE (the .icuewidget files of the Xeneon Edge widget store, or your own) run unchanged. EdgeLine gives them what iCUE would: their settings (as a form in the inspector, grouped like in iCUE), tr() translations, localStorage, and the Sensors and Media data providers, fed from EdgeLine\'s own sensors and MPRIS.'],
+      ['p', 'Widgets made for Corsair iCUE (the .icuewidget files of the Xeneon Edge widget store, or your own) run unchanged. Xenon-Edge gives them what iCUE would: their settings (as a form in the inspector, grouped like in iCUE), tr() translations, localStorage, and the Sensors and Media data providers, fed from Xenon-Edge\'s own sensors and MPRIS.'],
       ['ul', [
         'The import sheet lists the providers a widget needs and which exist on Linux. Others (FPS, Stream Deck, …) report themselves as unavailable, so the widget shows its own fallback.',
         'A widget\'s url permissions (for example a companion service on localhost) are honoured as in iCUE. Widgets that depend on a Windows-only helper show their own "offline" state.',
-        'Sensor settings list EdgeLine\'s sensors: CPU package temperature, loads, GPU temperature, power, clock and fan, memory and disk.',
+        'Sensor settings list Xenon-Edge\'s sensors: CPU package temperature, loads, GPU temperature, power, clock and fan, memory and disk.',
       ]],
       ['h', 'When a plugin misbehaves'],
       ['p', 'If a plugin stops responding for five seconds, its tile shows "not responding" with Reload and Turn off plugin. The other tiles keep working: every plugin runs in its own process.'],
@@ -272,11 +290,11 @@ const DOCS = [
       ['code', 'edgeline-plugin new ~/my-plugin --name "My Plugin"\nedgeline-plugin dev ~/my-plugin'],
       ['ol', [
         'new writes a working template (a CPU meter) with manifest.json, index.html, main.js, style.css and icon.svg.',
-        'dev links the folder into EdgeLine. Open Plugins, allow its permission once, then add it to a page from the Dashboard\'s widget list.',
+        'dev links the folder into Xenon-Edge. Open Plugins, allow its permission once, then add it to a page from the Dashboard\'s widget list.',
         'Edit and save: its tiles reload within a second. edgeline-plugin dev --off <id> removes the link.',
         'edgeline-plugin validate checks the manifest and finds bridge calls your permissions do not cover; pack makes a .edgeplugin to share.',
       ]],
-      ['p', 'The System Pulse example ships with EdgeLine (Plugins page) and is a complete plugin to copy.'],
+      ['p', 'The System Pulse example ships with Xenon-Edge (Plugins page) and is a complete plugin to copy.'],
       ['h', 'manifest.json'],
       ['code', '{\n  "id": "com.example.weather",      // a-z 0-9 . -, unique\n  "name": "Weather", "version": "1.0.0", "api": "1",\n  "author": "You", "description": "…", "category": "info",\n  "entry": "index.html", "icon": "icon.svg",\n  "size": { "min": [2, 2], "def": [4, 2], "max": [16, 6] },   // grid cells\n  "props": [\n    { "key": "city", "label": "City", "type": "text", "default": "Bucharest" },\n    { "key": "units", "label": "Units", "type": "select", "options": [["c", "Celsius"], ["f", "Fahrenheit"]], "default": "c" }\n  ],\n  "permissions": [\n    { "type": "url", "domain": "api.open-meteo.com" },\n    { "type": "topic", "name": "sensors" }\n  ]\n}'],
       ['dl', [
@@ -290,7 +308,7 @@ const DOCS = [
         ['props() / onProps(cb)', 'The tile\'s settings; cb runs at start and on every change in the editor.'],
         ['subscribe(topic, cb)', 'Live data, about once a second. Returns an unsubscribe function. Topics: sensors, media, notifications, processes, pages, display. Needs a topic permission.'],
         ['call(action, params)', 'media.control {action: playpause|next|previous}, pages.activate {id} or {step}, ddc.set {code, value}, notifications.clear, profiles.apply {name}, mode.toggle {mode}. Needs an action permission. Returns a promise.'],
-        ['fetch(url, init)', 'HTTP(S) through EdgeLine: {method, headers, body, secret}. Resolves {status, headers, body}; 2 MB cap, 15 s timeout. With secret: "name", EdgeLine adds Authorization: Bearer <secret> (or secretHeader / secretFormat).'],
+        ['fetch(url, init)', 'HTTP(S) through Xenon-Edge: {method, headers, body, secret}. Resolves {status, headers, body}; 2 MB cap, 15 s timeout. With secret: "name", Xenon-Edge adds Authorization: Bearer <secret> (or secretHeader / secretFormat).'],
         ['storage.get/set/del/keys', 'Per-tile key-value storage, any JSON value.'],
         ['secrets.set/has/clear', 'Store a token in the keyring. There is no get.'],
         ['theme() / onTheme(cb)', 'The panel\'s colours: bg, card, text, text2, accent, line, muted, track, font. Also set as CSS variables --edgeline-<name>.'],
@@ -303,11 +321,11 @@ const DOCS = [
       ['ul', [
         'No direct network: fetch, WebSocket, WebRTC, remote images and fonts are blocked. Use edgeline.fetch with a url permission.',
         'No access to the window around it, to other plugins, to cookies or to files outside its own folder; window.open is replaced by openExternal.',
-        'localStorage is not available to EdgeLine plugins (it is emulated for iCUE widgets); use edgeline.storage.',
+        'localStorage is not available to Xenon-Edge plugins (it is emulated for iCUE widgets); use edgeline.storage.',
         'At most 50 requests a second per tile. Errors and refused requests appear in the plugin\'s log.',
       ]],
       ['h', 'Porting an iCUE widget'],
-      ['p', 'Usually nothing to do: import the .icuewidget or its folder. Its x-icue-property meta tags become settings, x-icue-groups become headings, and plugins.Sensorsdataprovider / Mediadataprovider work as in iCUE. To go further, add edgeline.* calls; EdgeLine sets window.edgeline in iCUE widgets too.'],
+      ['p', 'Usually nothing to do: import the .icuewidget or its folder. Its x-icue-property meta tags become settings, x-icue-groups become headings, and plugins.Sensorsdataprovider / Mediadataprovider work as in iCUE. To go further, add edgeline.* calls; Xenon-Edge sets window.edgeline in iCUE widgets too.'],
     ],
   },
   {
@@ -315,8 +333,8 @@ const DOCS = [
     blocks: [
       ['p', 'The Edge has a 10-point touch screen. Who receives a touch depends on what the panel shows.'],
       ['dl', [
-        ['Desktop', 'The Edge is an ordinary touchscreen for GNOME: tap, scroll, drag. EdgeLine maps it to the Edge (GNOME Settings stores which monitor a touchscreen belongs to), so a touch never lands on your other monitor.'],
-        ['Dashboard', 'EdgeLine owns touch exclusively: taps press the dashboard’s buttons, gestures run their actions, the lock zone applies, and nothing reaches the desktop. If EdgeLine stops or crashes, the kernel gives touch back to the desktop at once.'],
+        ['Desktop', 'The Edge is an ordinary touchscreen for GNOME: tap, scroll, drag. Xenon-Edge maps it to the Edge (GNOME Settings stores which monitor a touchscreen belongs to), so a touch never lands on your other monitor.'],
+        ['Dashboard', 'Xenon-Edge owns touch exclusively: taps press the dashboard’s buttons, gestures run their actions, the lock zone applies, and nothing reaches the desktop. If Xenon-Edge stops or crashes, the kernel gives touch back to the desktop at once.'],
       ]],
       ['p', 'The Touch page shows who owns touch right now and switches between the two.'],
       ['h', 'Gestures'],
@@ -374,7 +392,7 @@ const DOCS = [
         ['“no panel” / DDC not ready', 'Picture control uses DDC/CI over the video cable, through /dev/i2c-*. Your user must be in the i2c group: run  sudo usermod -aG i2c $USER  and log out and in. Check with  ddcutil detect.'],
         ['No HID access (Brightness greyed out)', 'Run edgeline list. It shows the hidraw node and whether you can open it. The package’s udev rule grants it to the logged-in user; unplug and replug the panel once after installing.'],
         ['Touch not working', 'Run edgeline touch. The digitizer is the “wch.cn TouchScreen” device (USB 27c0:0859); the package’s udev rule gives the logged-in user access to it and nothing else.'],
-        ['Dashboard on the wrong screen', 'EdgeLine identifies the Edge by its EDID (“XENEON EDGE”) through the desktop’s display configuration. Run edgeline call display.edge to see what it found.'],
+        ['Dashboard on the wrong screen', 'Xenon-Edge identifies the Edge by its EDID (“XENEON EDGE”) through the desktop’s display configuration. Run edgeline call display.edge to see what it found.'],
         ['Something is slow', 'edgeline perf --sample 10 reports the agent’s event-loop lag; anything over a few milliseconds is a bug worth reporting.'],
       ]],
       ['p', 'Found a bug or want a feature? Use “Open an issue” at the bottom of the sidebar.'],

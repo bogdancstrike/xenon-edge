@@ -55,7 +55,34 @@
     if (tokens) for (const [k, v] of Object.entries(tokens)) el.style.setProperty(k, v);
   };
 
-  function renderTileInto(tileEl, tile, ctx) {
+  // Tiles saved before a feature became a plugin (or from older templates)
+  // name a widget id that no longer exists. Each maps to the plugin that
+  // replaced it, with settings that give the same view.
+  W.LEGACY = {
+    'discord-voice': ['plugin:dev.edgeline.discord', { priority: 'call' }],
+    'discord-status': ['plugin:dev.edgeline.discord', { style: 'compact' }],
+    'ai-usage': ['plugin:dev.edgeline.codenotch', { layout: 'auto' }],
+    'ai-sessions': ['plugin:dev.edgeline.codenotch', { layout: 'cards' }],
+    'ai-approvals': ['plugin:dev.edgeline.codenotch', { layout: 'cards' }],
+    'codenotch': ['plugin:dev.edgeline.codenotch', { layout: 'auto' }],
+  };
+  W.resolveTile = function resolveTile(tile) {
+    if (!tile || W.registry[tile.plugin]) return tile;
+    const to = W.LEGACY[tile.plugin];
+    if (!to || !W.registry[to[0]]) return tile;
+    return { ...tile, plugin: to[0], props: { ...to[1], ...(tile.props || {}) } };
+  };
+  // Rewrites legacy tiles in a pages document in place; the number changed.
+  W.migrateDoc = function migrateDoc(doc) {
+    let n = 0;
+    for (const page of (doc && doc.pages) || []) {
+      page.tiles = (page.tiles || []).map((t) => { const r = W.resolveTile(t); if (r !== t) n++; return r; });
+    }
+    return n;
+  };
+
+  function renderTileInto(tileEl, rawTile, ctx) {
+    const tile = W.resolveTile(rawTile);
     const def = W.registry[tile.plugin];
     const card = h('div', 'card');
     if (!def) {
@@ -67,7 +94,7 @@
           tile: { id: tile.id, w: tile.w, h: tile.h, px: ctx.page ? W.tileRect(ctx.page, tile) : null },
           props: W.propsOf(def, tile.props),
           act: (kind, payload) => ctx.act(kind, payload, tile),
-          rerender: () => renderTileInto(tileEl, tile, ctx),
+          rerender: () => renderTileInto(tileEl, rawTile, ctx),
         });
       } catch (err) {
         card.replaceChildren(h('div', 'none', def.name), h('div', 'why', `could not draw: ${err.message}`));
@@ -140,7 +167,7 @@
   W.liveInterval = function liveInterval(page) {
     let ms = 0;
     for (const t of (page && page.tiles) || []) {
-      const d = W.registry[t.plugin];
+      const d = W.registry[W.resolveTile(t).plugin];
       if (d && d.live && (!ms || d.live < ms)) ms = d.live;
     }
     return ms;
@@ -148,7 +175,7 @@
 
   W.pageNeeds = function pageNeeds(page) {
     const needs = {};
-    for (const t of (page && page.tiles) || []) Object.assign(needs, (W.registry[t.plugin] || {}).needs || {});
+    for (const t of (page && page.tiles) || []) Object.assign(needs, (W.registry[W.resolveTile(t).plugin] || {}).needs || {});
     return needs;
   };
 
@@ -278,14 +305,14 @@
       T('now-playing', 0, 0, 10, 4), T('clock', 10, 0, 6, 3, { uptime: false }), T('weather', 10, 3, 6, 3),
       T('media-controls', 0, 4, 5, 2), T('notifications', 5, 4, 5, 2, { clear: false })] },
     { id: 'gaming', name: 'Gaming', skin: 'neon', desc: 'GPU and CPU, Discord voice, Steam.', tiles: [
-      T('gpu', 0, 0, 4, 3), T('cpu', 4, 0, 4, 3), T('discord-voice', 8, 0, 4, 6), T('steam-library', 12, 0, 4, 4),
+      T('gpu', 0, 0, 4, 3), T('cpu', 4, 0, 4, 3), T('plugin:dev.edgeline.discord', 8, 0, 4, 6), T('steam-library', 12, 0, 4, 4),
       T('gpu-temp', 0, 3, 2, 3), T('cpu-temp', 2, 3, 2, 3), T('memory', 4, 3, 4, 3, { style: 'ring' }),
       T('clock', 12, 4, 4, 2, { date: false, uptime: false, label: '' })] },
     { id: 'streaming', name: 'Streaming', skin: 'neon', desc: 'Upload, encoder load, stream timer.', tiles: [
       T('obs-control', 0, 0, 6, 4), T('clock', 6, 0, 4, 2, { uptime: false, date: false }),
       T('graph', 10, 0, 6, 2, { metric: 'netTx', label: 'Upload' }),
       T('cpu', 6, 2, 5, 2), T('gpu', 11, 2, 5, 2),
-      T('discord-voice', 0, 4, 6, 2), T('now-playing', 6, 4, 6, 2), T('stopwatch', 12, 4, 4, 2)] },
+      T('plugin:dev.edgeline.discord', 0, 4, 6, 2), T('now-playing', 6, 4, 6, 2), T('stopwatch', 12, 4, 4, 2)] },
     { id: 'coding-ai', name: 'Coding & AI', skin: 'night', desc: 'Codenotch: AI allowances, live sessions with auto-continue, and the machine.', tiles: [
       T('plugin:dev.edgeline.codenotch', 0, 0, 16, 4, { layout: 'board' }),
       T('plugin:dev.edgeline.codenotch', 0, 4, 4, 2, { layout: 'single', provider: 'busiest', showWidgets: false }),
@@ -295,7 +322,7 @@
       T('pomodoro', 9, 0, 3, 3), T('weather', 12, 0, 4, 3), T('countdown', 9, 3, 3, 3),
       T('note', 12, 3, 4, 3, { title: 'Today', text: 'One thing at a time.', tone: 'sticky' })] },
     { id: 'discord-focus', name: 'Discord Focus', skin: 'night', desc: 'Voice channel front and centre.', tiles: [
-      T('discord-voice', 0, 0, 8, 6), T('discord-status', 8, 0, 4, 3), T('clock', 8, 3, 4, 3, { uptime: false }),
+      T('plugin:dev.edgeline.discord', 0, 0, 12, 6, { priority: 'call' }),
       T('notifications', 12, 0, 4, 6)] },
     { id: 'macro-deck', name: 'Macro Deck', skin: 'ocean', desc: 'Launch buttons, media and brightness.', tiles: [
       T('launcher', 0, 0, 12, 4), T('profiles', 12, 0, 4, 3), T('page-switcher', 12, 3, 4, 1),

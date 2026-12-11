@@ -186,7 +186,7 @@ function gesturesCard() {
       el('button', {
         class: `toggle${on ? ' on' : ''}`,
         disabled: !live || !state.connected,
-        title: on ? 'Turn gestures off' : 'Recognise gestures while EdgeLine owns touch',
+        title: on ? 'Turn gestures off' : 'Recognise gestures while Xenon-Edge owns touch',
         onclick: () => saveTouchCfg((c) => {
           c.gestures = c.gestures || {};
           c.gestures.enabled = !on;
@@ -228,7 +228,7 @@ function gesturesCard() {
       })()),
 
     comingSoon(live
-      ? 'Gestures act while the dashboard is on the panel (EdgeLine owns touch). In Desktop mode a touch is a normal click.'
+      ? 'Gestures act while the dashboard is on the panel (Xenon-Edge owns touch). In Desktop mode a touch is a normal click.'
       : 'Needs access to the touch controller: see Troubleshooting in Documentation.'));
 }
 
@@ -397,22 +397,22 @@ function ownershipCard() {
       el('div', { class: 'card-kicker' }, 'WHO OWNS TOUCH'),
       el('div', { style: 'margin-left:auto;display:flex;gap:8px' },
         modeBtn('Desktop', false, 'The panel is a normal touchscreen for your desktop'),
-        modeBtn('Dashboard', true, 'Show the dashboard; EdgeLine takes over touch'))),
+        modeBtn('Dashboard', true, 'Show the dashboard; Xenon-Edge takes over touch'))),
     el('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
       chip(ev.available ? 'digitizer open' : 'no digitizer', !!ev.available),
-      chip(t.owner === 'agent' ? 'EdgeLine owns touch' : 'desktop owns touch', t.owner === 'agent'),
+      chip(t.owner === 'agent' ? 'Xenon-Edge owns touch' : 'desktop owns touch', t.owner === 'agent'),
       mapped ? chip('desktop touch mapped to the Edge', true) : null,
       ev.node ? el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text4)' },
         `${ev.node}${ev.contacts ? ` · ${ev.contacts} down` : ''}`) : null),
     el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px' },
       el('div', { style: 'font-size:12.5px;line-height:1.5;color:var(--text3)' },
         el('b', { style: 'color:var(--text2);font-weight:500' }, 'Desktop. '),
-        'The Edge is an ordinary touchscreen: tap, scroll and drag like on a phone. EdgeLine maps it to the Edge, '
+        'The Edge is an ordinary touchscreen: tap, scroll and drag like on a phone. Xenon-Edge maps it to the Edge, '
         + 'so a touch never lands on your other monitor.'),
       el('div', { style: 'font-size:12.5px;line-height:1.5;color:var(--text3)' },
         el('b', { style: 'color:var(--text2);font-weight:500' }, 'Dashboard. '),
-        'EdgeLine owns touch: taps press dashboard buttons, gestures run their actions, the lock zone applies, '
-        + 'and nothing reaches the desktop. If EdgeLine stops, touch returns to the desktop at once.')),
+        'Xenon-Edge owns touch: taps press dashboard buttons, gestures run their actions, the lock zone applies, '
+        + 'and nothing reaches the desktop. If Xenon-Edge stops, touch returns to the desktop at once.')),
     ev.error && !ev.available ? unavailableNote(ev.error) : null);
 }
 

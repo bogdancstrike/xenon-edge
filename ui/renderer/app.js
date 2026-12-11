@@ -354,6 +354,8 @@ async function boot() {
     api.onDisplaysChanged((v) => {
       if (state.app && v && typeof v.edgePresent === 'boolean') {
         state.app.edgePresent = v.edgePresent;
+        if ('panel' in v) state.app.panel = v.panel;
+        if (typeof screenUi !== 'undefined') screenUi.data = null;
         render();
       }
     });

@@ -300,10 +300,24 @@ function devSwitch(name) {
 // Edge, so the matching itself, with the guards against that, lives in
 // edge-display.js, where a table of display layouts tests it.
 const { findEdgeDisplay } = require('./edge-display');
+const { choosePanel, describeDisplays, AREAS } = require('./panel-screen');
 const { detectDistro } = require('./distro');
 function edgeDisplay() {
   const primary = screen.getPrimaryDisplay();
   return findEdgeDisplay(screen.getAllDisplays(), primary ? primary.id : null);
+}
+
+// Where the dashboard goes: the Edge, a monitor the user chose (whole, or a
+// 32:9 strip at its top or bottom), or a normal window. See panel-screen.js.
+function currentPanel() {
+  const primary = screen.getPrimaryDisplay();
+  return choosePanel(screen.getAllDisplays(), primary ? primary.id : null, readPanelPrefs().screen || {});
+}
+function panelSummary() {
+  const c = currentPanel();
+  if (!c) return null;
+  return { label: c.isEdge ? 'XENEON EDGE' : (c.display.label || displayNameCache.get(c.display.id) || 'Screen'), isEdge: c.isEdge, area: c.area, chosen: c.chosen,
+    width: c.rect.width, height: c.rect.height };
 }
 
 function createMainWindow() {
@@ -353,7 +367,7 @@ function createMainWindow() {
       trayHintShown = true;
       if (Notification.isSupported()) {
         new Notification({
-          title: 'EdgeLine is still running',
+          title: 'Xenon-Edge is still running',
           body: 'It is in the top bar. Quit it from there when you are done.',
           icon: APP_ICON,
         }).show();
@@ -435,21 +449,24 @@ function applyHyprlandRules(edge) {
     if (m) monitorName = m[1];
   }
   const monArg = monitorName ? `, monitor = "${monitorName}"` : '';
-  const lua = `if o and o.window then o.window({ title = "EdgeLine dashboard" }, { float = true${monArg}, move = "0 0", size = "2560 720", pin = true }) elseif hl and hl.window_rule then hl.window_rule({ match = { title = "^(EdgeLine dashboard)$" }, float = true${monArg}, move = "0 0", size = "2560 720", pin = true }) end`;
+  const lua = `if o and o.window then o.window({ title = "Xenon-Edge dashboard" }, { float = true${monArg}, move = "0 0", size = "2560 720", pin = true }) elseif hl and hl.window_rule then hl.window_rule({ match = { title = "^(Xenon-Edge dashboard)$" }, float = true${monArg}, move = "0 0", size = "2560 720", pin = true }) end`;
   execFile('hyprctl', ['eval', lua], (err) => {
     if (err) {
-      execFile('hyprctl', ['keyword', 'windowrulev2', 'float,title:^(EdgeLine dashboard)$'], () => {});
-      if (monitorName) execFile('hyprctl', ['keyword', 'windowrulev2', `monitor ${monitorName},title:^(EdgeLine dashboard)$`], () => {});
-      execFile('hyprctl', ['keyword', 'windowrulev2', 'move 0 0,title:^(EdgeLine dashboard)$'], () => {});
-      execFile('hyprctl', ['keyword', 'windowrulev2', 'size 2560 720,title:^(EdgeLine dashboard)$'], () => {});
-      execFile('hyprctl', ['keyword', 'windowrulev2', 'pin,title:^(EdgeLine dashboard)$'], () => {});
+      execFile('hyprctl', ['keyword', 'windowrulev2', 'float,title:^(Xenon-Edge dashboard)$'], () => {});
+      if (monitorName) execFile('hyprctl', ['keyword', 'windowrulev2', `monitor ${monitorName},title:^(Xenon-Edge dashboard)$`], () => {});
+      execFile('hyprctl', ['keyword', 'windowrulev2', 'move 0 0,title:^(Xenon-Edge dashboard)$'], () => {});
+      execFile('hyprctl', ['keyword', 'windowrulev2', 'size 2560 720,title:^(Xenon-Edge dashboard)$'], () => {});
+      execFile('hyprctl', ['keyword', 'windowrulev2', 'pin,title:^(Xenon-Edge dashboard)$'], () => {});
     }
   });
 }
 
 function openDashboardWindow() {
-  const edge = edgeDisplay();
-  if (!edge) return { ok: false, error: 'the Edge is not attached to this session' };
+  const choice = currentPanel();
+  if (!choice) return { ok: false, error: 'no screen to show the dashboard on' };
+  const edge = choice.display;
+  const asWindow = choice.area === 'window';
+  const screenPrefs = readPanelPrefs().screen || {};
   if (dashWindow && !dashWindow.isDestroyed()) {
     dashWindow.show();
     notify('dashboard-status', { open: true });
@@ -457,23 +474,27 @@ function openDashboardWindow() {
     return { ok: true };
   }
 
-  applyHyprlandRules(edge);
+  if (!asWindow) applyHyprlandRules(edge);
+  const rect = choice.rect;
 
   dashWindow = new BrowserWindow({
-    title: 'EdgeLine dashboard',
+    title: 'Xenon-Edge dashboard',
     icon: APP_ICON,
-    x: edge.bounds.x, y: edge.bounds.y,
-    width: edge.bounds.width, height: edge.bounds.height,
+    x: rect.x, y: rect.y,
+    width: rect.width, height: rect.height,
     // Resizable on purpose. resizable:false publishes a minimum and maximum
     // size of exactly 2560x720, and with both pinned mutter will neither
     // fullscreen the window nor place it at the monitor's full size: it came
     // up 2559x719. With no frame and no focus nobody can drag it anyway.
-    frame: false, alwaysOnTop: true, skipTaskbar: true, resizable: true,
+    // As a normal window (setups without an Edge) it has a frame, a taskbar
+    // entry and focus like any app; on a panel it is a borderless overlay.
+    frame: asWindow, alwaysOnTop: asWindow ? !!screenPrefs.onTop : true, skipTaskbar: !asWindow, resizable: true,
+    minWidth: asWindow ? 480 : undefined, minHeight: asWindow ? 135 : undefined,
     show: false,   // shown once ready, then sized exactly; see below
     // A readout, not an input surface. Focusable it would sit on top of the
     // panel and swallow keyboard focus, and since it does nothing with keys
     // that looks exactly like the keyboard having stopped working.
-    focusable: false,
+    focusable: asWindow,
     backgroundColor: '#07080A',   // the panel's own ground, so there is no white flash
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -481,7 +502,22 @@ function openDashboardWindow() {
     },
   });
   dashWindow.removeMenu();
-  dashWindow.setAlwaysOnTop(true, 'screen-saver');
+  if (!asWindow) dashWindow.setAlwaysOnTop(true, 'screen-saver');
+  if (asWindow) {
+    // Remember where the user put it.
+    let saveTimer = null;
+    const remember = () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        if (!dashWindow || dashWindow.isDestroyed()) return;
+        const next = readPanelPrefs();
+        next.screen = { ...(next.screen || {}), windowBounds: dashWindow.getNormalBounds() };
+        writePanelPrefs(next);
+      }, 400);
+    };
+    dashWindow.on('moved', remember);
+    dashWindow.on('resized', remember);
+  }
 
   let shown = false;
   const showWindow = () => {
@@ -490,7 +526,7 @@ function openDashboardWindow() {
     dashWindow.show();
     setTimeout(() => {
       if (!dashWindow || dashWindow.isDestroyed()) return;
-      dashWindow.setBounds(panelBounds(edge));
+      dashWindow.setBounds(choice.area === 'full' ? panelBounds(edge) : rect);
       const b = dashWindow.getBounds();
       console.log(`[panel] bounds ${b.width}x${b.height}+${b.x}+${b.y}`);
     }, 250);
@@ -512,8 +548,9 @@ function openDashboardWindow() {
   // The pet stays above the dashboard (or appears/leaves with it).
   dashWindow.once('show', () => setTimeout(() => { syncPetWindow(); notifyPetRect(); }, 400));
   // Theme mode: the agent takes the digitizer from the compositor and
-  // delivers contacts to the dashboard instead (M1).
-  setDisplayMode('theme');
+  // delivers contacts to the dashboard instead (M1). Only when the dashboard
+  // fills the Edge; on any other screen the desktop keeps its input.
+  if (choice.isEdge && choice.area === 'full') setDisplayMode('theme');
   notify('dashboard-status', { open: true });
   refreshTray();
   return { ok: true };
@@ -601,7 +638,13 @@ function writeJson(file, value) {
 function petConfig() { return { ...PET_DEFAULTS, ...readJson(petFile('pet.json'), {}) }; }
 function petDisplay(cfg) {
   if (cfg.display === 'primary') return screen.getPrimaryDisplay();
-  return edgeDisplay();
+  if (cfg.display && cfg.display !== 'edge') {
+    const d = screen.getAllDisplays().find((x) => String(x.id) === String(cfg.display));
+    if (d) return d;
+  }
+  // 'edge': the panel's screen (the Edge, or the monitor chosen for the panel).
+  const c = currentPanel();
+  return c ? c.display : screen.getPrimaryDisplay();
 }
 function petWanted(cfg = petConfig()) {
   if (!cfg.enabled) return false;
@@ -621,7 +664,7 @@ function syncPetWindow() {
     else { petWindow.moveTop(); return; }
   }
   petWindow = new BrowserWindow({
-    title: 'EdgeLine pet', icon: APP_ICON,
+    title: 'Xenon-Edge pet', icon: APP_ICON,
     x: disp.bounds.x, y: disp.bounds.y, width: disp.bounds.width, height: disp.bounds.height,
     frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false,
     hasShadow: false, resizable: false, show: false, backgroundColor: '#00000000',
@@ -644,9 +687,13 @@ function closePetWindow() {
 // The dashboard needs the pet's box: taps there go to the pet, not the tile.
 function notifyPetRect() {
   if (!dashWindow || dashWindow.isDestroyed()) return;
-  // Only when the pet lives on the Edge does its box sit over the dashboard.
-  const onEdge = !!petWindow && petConfig().display !== 'primary';
-  dashWindow.webContents.send('pet-rect', onEdge ? petShapeRects : []);
+  // The pet's box in the dashboard window's own coordinates (the two windows
+  // may differ: a strip, a normal window, another screen altogether).
+  if (!petWindow || petWindow.isDestroyed()) { dashWindow.webContents.send('pet-rect', []); return; }
+  const pb = petWindow.getBounds(), db = dashWindow.getBounds();
+  dashWindow.webContents.send('pet-rect', petShapeRects
+    .map((r) => ({ x: r.x + pb.x - db.x, y: r.y + pb.y - db.y, width: r.width, height: r.height }))
+    .filter((r) => r.x < db.width && r.y < db.height && r.x + r.width > 0 && r.y + r.height > 0));
 }
 const fromPet = (e) => !!petWindow && !petWindow.isDestroyed() && e.sender === petWindow.webContents;
 ipcMain.handle('pet-boot', (e) => (fromPet(e) ? { config: petConfig(), state: readJson(petFile('pet-state.json'), null) } : null));
@@ -751,7 +798,7 @@ function buildTrayMenu() {
       label: 'Dashboard on panel',
       type: 'checkbox',
       checked: !!dashWindow,
-      enabled: !!edgeDisplay(),
+      enabled: !!currentPanel(),
       click: () => { if (dashWindow) closeDashboardWindow(); else openDashboardWindow(); refreshTray(); },
     });
 
@@ -766,7 +813,7 @@ function buildTrayMenu() {
   }
 
   items.push({ type: 'separator' });
-  items.push({ label: 'Quit EdgeLine', click: () => { quitting = true; app.quit(); } });
+  items.push({ label: 'Quit Xenon-Edge', click: () => { quitting = true; app.quit(); } });
   return Menu.buildFromTemplate(items);
 }
 
@@ -774,8 +821,8 @@ function refreshTray() {
   if (!tray) return;
   tray.setContextMenu(buildTrayMenu());
   tray.setToolTip(connected_()
-    ? `EdgeLine${agentState.activeProfile ? ' - ' + agentState.activeProfile : ''}`
-    : 'EdgeLine (agent not running)');
+    ? `Xenon-Edge${agentState.activeProfile ? ' - ' + agentState.activeProfile : ''}`
+    : 'Xenon-Edge (agent not running)');
 }
 
 function connected_() { return connected; }
@@ -886,7 +933,7 @@ function setAutostart(on) {
     fs.writeFileSync(AUTOSTART_FILE,
       '[Desktop Entry]\n'
       + 'Type=Application\n'
-      + 'Name=EdgeLine\n'
+      + 'Name=Xenon-Edge\n'
       + 'Comment=Picture, touch and a dashboard for the Corsair Xeneon Edge\n'
       + `Exec=${relaunchCommand()}\n`
       + 'Icon=dev.edgeline.Ctl\n'
@@ -992,7 +1039,7 @@ ipcMain.handle('launcher-icon', async (_e, key) => {
 // Approving a script or command happens only here, in the control window,
 // when the user picks a file or confirms a command they typed.
 ipcMain.handle('launcher-approve', (e, spec) => {
-  if (!mainWindow || e.sender !== mainWindow.webContents) return { ok: false, error: 'only the EdgeLine window can approve' };
+  if (!mainWindow || e.sender !== mainWindow.webContents) return { ok: false, error: 'only the Xenon-Edge window can approve' };
   const kind = spec && spec.kind;
   const target = String((spec && spec.target) || '').trim();
   if (!target || (kind !== 'script' && kind !== 'command')) return { ok: false, error: 'nothing to approve' };
@@ -1103,12 +1150,12 @@ ipcMain.handle('plugin-pick', async (e, kind) => {
   return r.canceled ? null : r.filePaths[0] || null;
 });
 ipcMain.handle('plugin-inspect', (e, src) => {
-  if (!fromControl(e)) return { errors: ['only the EdgeLine window can import plugins'] };
+  if (!fromControl(e)) return { errors: ['only the Xenon-Edge window can import plugins'] };
   try { return pluginRegistry().inspect(String(src || '')); }
   catch (err) { return { errors: [err.message], warnings: [], manifest: null }; }
 });
 const pluginOp = (fn) => (e, ...args) => {
-  if (!fromControl(e)) return { ok: false, error: 'only the EdgeLine window can change plugins' };
+  if (!fromControl(e)) return { ok: false, error: 'only the Xenon-Edge window can change plugins' };
   try { return { ok: true, value: fn(...args) }; } catch (err) { return { ok: false, error: err.message }; }
 };
 ipcMain.handle('plugin-install', pluginOp((token, grants) => pluginRegistry().install(String(token), Array.isArray(grants) ? grants.map(String) : [])));
@@ -1145,7 +1192,7 @@ ipcMain.handle('codenotch-prefs', (e) => {
 });
 ipcMain.handle('discord-config', (e) => (fromControl(e) ? discordProvider().publicConfig() : null));
 ipcMain.handle('discord-setup', (e, cfg) => {
-  if (!fromControl(e)) return { ok: false, error: 'only the EdgeLine window can change Discord settings' };
+  if (!fromControl(e)) return { ok: false, error: 'only the Xenon-Edge window can change Discord settings' };
   try {
     const value = discordProvider().setConfig(cfg || {});
     if (value.clientId) discordProvider().start();
@@ -1248,6 +1295,62 @@ function writePanelPrefs(prefs) {
 // and firmware string, and the serial reads as zeros after a warm replug. So
 // the only honest way to tell "the black one" from "the white one" is a label
 // the owner types, kept with the other panel preferences.
+// Which screen the dashboard uses, for setups without an Edge or with more
+// monitors than one.
+// Electron has no monitor names under XWayland; the agent knows each one's
+// connector (Mutter) and the model behind each connector (DDC/CI).
+let displayNameCache = new Map();
+async function displayNames() {
+  const names = new Map();
+  try {
+    const [edge, ddc] = await Promise.all([rpc('display.edge', {}), rpc('ddc.monitors', {})]);
+    const layout = (edge && edge.layout) || [];
+    const mons = (ddc && ddc.monitors) || [];
+    for (const d of screen.getAllDisplays()) {
+      const l = layout.find((m) => Math.abs(m.x - d.bounds.x) <= 2 && Math.abs(m.y - d.bounds.y) <= 2);
+      if (!l) continue;
+      const m = mons.find((x) => x.connector && x.connector.endsWith(`-${l.connector}`));
+      names.set(d.id, m && m.model ? `${m.model}` : l.connector);
+    }
+  } catch { /* the agent is not up: Electron's own labels */ }
+  if (names.size) displayNameCache = names;
+  return names;
+}
+ipcMain.handle('panel-screen-get', async () => {
+  const primary = screen.getPrimaryDisplay();
+  const names = await displayNames();
+  const all = screen.getAllDisplays().map((d) => (names.has(d.id) && !d.label ? { ...d, label: names.get(d.id) } : d));
+  return {
+    prefs: { screen: 'auto', area: 'full', onTop: false, ...(readPanelPrefs().screen || {}) },
+    displays: describeDisplays(all, primary ? primary.id : null),
+    panel: panelSummary(),
+    areas: AREAS,
+  };
+});
+ipcMain.handle('panel-screen-set', (e, next) => {
+  if (!fromControl(e) || !next || typeof next !== 'object') return null;
+  const prefs = readPanelPrefs();
+  const cur = prefs.screen || {};
+  const upd = { ...cur };
+  if (typeof next.screen === 'string') {
+    upd.screen = next.screen.slice(0, 40);
+    const d = screen.getAllDisplays().find((x) => String(x.id) === upd.screen);
+    upd.screenLabel = d && d.label ? d.label : '';
+  }
+  if (AREAS.includes(next.area)) upd.area = next.area;
+  if (typeof next.onTop === 'boolean') upd.onTop = next.onTop;
+  prefs.screen = upd;
+  writePanelPrefs(prefs);
+  // An open dashboard moves to the new place at once.
+  if (dashWindow && !dashWindow.isDestroyed()) {
+    closeDashboardWindow();
+    setTimeout(() => openDashboardWindow(), 300);
+  }
+  setTimeout(syncPetWindow, 500);
+  notify('displays-changed', { edgePresent: !!edgeDisplay(), panel: panelSummary() });
+  return panelSummary();
+});
+
 ipcMain.handle('device-label-get', () => readPanelPrefs().deviceLabel || '');
 ipcMain.handle('device-label-set', (_e, label) => {
   const next = readPanelPrefs();
@@ -1298,6 +1401,7 @@ ipcMain.handle('app-info', () => ({
   chrome: process.versions.chrome,
   node: process.versions.node,
   edgePresent: !!edgeDisplay(),
+  panel: panelSummary(),
   prefersDark: nativeTheme.shouldUseDarkColors,
   // The theme family matching this machine: ubuntu, fedora or nixos.
   distro: detectDistro(),
@@ -1330,6 +1434,8 @@ if (!app.requestSingleInstanceLock()) {
     });
     connect();
     startDiscordIfConfigured();
+    // Monitor names for the screen chooser and the status lines.
+    setTimeout(() => displayNames().then(() => notify('displays-changed', { edgePresent: !!edgeDisplay(), panel: panelSummary() })), 4000);
     // The pet comes up a moment after the control window, on its screen.
     setTimeout(syncPetWindow, 2500);
     screen.on('display-added', () => setTimeout(syncPetWindow, 1500));
@@ -1344,7 +1450,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     const onDisplaysChanged = () => {
       const present = !!edgeDisplay();
-      notify('displays-changed', { edgePresent: present });
+      notify('displays-changed', { edgePresent: present, panel: panelSummary() });
       refreshTray();
     };
     screen.on('display-added', onDisplaysChanged);
