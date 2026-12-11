@@ -516,7 +516,7 @@ const DOCS = [
         'At most 50 requests a second per tile. Errors and refused requests appear in the plugin\'s log.',
       ]],
       ['h', 'Porting an iCUE widget'],
-      ['p', 'Usually nothing to do: import the .icuewidget or its folder. Its x-icue-property meta tags become settings, x-icue-groups become headings, and plugins.Sensorsdataprovider / Mediadataprovider work as in iCUE. To go further, add edgeline.* calls; Xenon-Edge sets window.edgeline in iCUE widgets too.'],
+      ['p', 'Usually nothing to do: import the .icuewidget or its folder. Its x-icue-property meta tags become settings, x-icue-groups become headings, and plugins.Sensorsdataprovider, Mediadataprovider and Notificationsprovider (the number of notifications waiting) work as in iCUE. To go further, add edgeline.* calls; Xenon-Edge sets window.edgeline in iCUE widgets too.'],
     ],
   },
   {

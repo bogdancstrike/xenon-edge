@@ -1,0 +1,11 @@
+{
+  "author": "EdgeLine tests",
+  "id": "com.example.icuenotes",
+  "name": "Notification Count",
+  "description": "An iCUE-style widget that shows how many notifications are waiting (compatibility fixture).",
+  "version": "1.0.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd" }],
+  "interactive": false,
+  "required_plugins": ["widgetbuilder.notificationsprovider:Notifications:1.0"]
+}

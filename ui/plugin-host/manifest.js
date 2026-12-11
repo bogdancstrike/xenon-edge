@@ -319,6 +319,7 @@ function normaliseColor(v) {
 const ICUE_PROVIDERS = {
   sensorsdataprovider: { ok: true, label: 'Sensors', note: 'from EdgeLine\'s sensors (CPU, GPU, memory, disks, fans where the board reports them)' },
   mediadataprovider: { ok: true, label: 'Media', note: 'now playing from MPRIS players (Spotify, browsers, VLC…)' },
+  notificationsprovider: { ok: true, label: 'Notifications', note: 'the number of desktop notifications waiting (the panel keeps the latest 20)' },
 };
 
 function icueProvider(spec) {
@@ -340,6 +341,7 @@ function fromIcue(im, html, translations) {
   }
   if (providers.some((p) => p.id === 'sensorsdataprovider')) perms.push({ type: 'topic', name: 'sensors' });
   if (providers.some((p) => p.id === 'mediadataprovider')) perms.push({ type: 'topic', name: 'media' }, { type: 'action', name: 'media.control' });
+  if (providers.some((p) => p.id === 'notificationsprovider')) perms.push({ type: 'topic', name: 'notifications' });
   const platforms = (Array.isArray(im.os) ? im.os : []).map((o) => o && o.platform).filter(Boolean);
   return {
     supported,

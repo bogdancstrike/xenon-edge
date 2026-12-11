@@ -4,7 +4,8 @@
 // Injected after bridge.js and before the widget's own scripts, so an iCUE
 // widget finds what iCUE gives it: settings as globals, tr(), uniqueId,
 // window.iCUE, icueEvents callbacks, localStorage, and the Qt WebChannel
-// shaped data providers (plugins.Sensorsdataprovider, .Mediadataprovider).
+// shaped data providers (plugins.Sensorsdataprovider, .Mediadataprovider,
+// .Notificationsprovider).
 // Providers with no Linux equivalent report themselves as not initialised and
 // never fire onInitialized, so the widget shows its own fallback.
 (function () {
@@ -148,6 +149,13 @@
   Media.triggerPreviousTrack = control('previous');
   if (wants.mediadataprovider) window.plugins.Mediadataprovider = Media;
 
+  // ---------------------------------------------------------------- notifications
+  // iCUE's Notifications provider is a count and a change signal.
+  var noteCount = 0;
+  var Notes = { asyncResponse: signal(), notificationCountChanged: signal() };
+  Notes.getNotificationCount = asyncMethod(Notes, function () { return noteCount; });
+  if (wants.notificationsprovider) window.plugins.Notificationsprovider = Notes;
+
   // ---------------------------------------------------------------- settings
   var RESERVED = /^(location|top|parent|self|window|document|frames|opener|length|closed|history|navigator|plugins|iCUE|edgeline|localStorage|sessionStorage)$/;
   var defs = boot.props || [];
@@ -196,6 +204,21 @@
           else if (before[id].value !== next[id].value) Sensors.sensorValueChanged(id, next[id].value);
         });
         Object.keys(before).forEach(function (id) { if (!next[id]) Sensors.sensorRemoved(id); });
+      });
+    }
+    if (wants.notificationsprovider) {
+      var notesReady = false;
+      edgeline.subscribe('notifications', function (list) {
+        var n = Array.isArray(list) ? list.length : 0;
+        var changed = n !== noteCount;
+        noteCount = n;
+        if (!notesReady) {
+          notesReady = true;
+          setInitialised('notificationsprovider', true);
+          call(providerEvents('notificationsprovider'), 'onInitialized');
+          return;
+        }
+        if (changed) Notes.notificationCountChanged();
       });
     }
     if (wants.mediadataprovider) {

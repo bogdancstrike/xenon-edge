@@ -44,6 +44,48 @@ ok('manifest validation', () => {
   assert.deepStrictEqual(M.validate({ id: 'com.e.c', name: 'C', version: '1.0.0', slots: { landscape: ['M', 'L'] } }).manifest.size.def, [8, 3]);
 });
 
+ok('iCUE notifications widget: provider and permission', () => {
+  const d = path.join(FIX, 'icue-notes');
+  const conv = M.fromIcue(JSON.parse(fs.readFileSync(path.join(d, 'manifest.json'), 'utf8')), fs.readFileSync(path.join(d, 'index.html'), 'utf8'), null);
+  assert.strictEqual(conv.supported, true);
+  const prov = conv.manifest.icue.providers[0];
+  assert.deepStrictEqual([prov.id, prov.ok], ['notificationsprovider', true]);
+  assert.ok(conv.manifest.permissions.some((p) => p.type === 'topic' && p.name === 'notifications'));
+});
+
+ok('iCUE shim: Notificationsprovider counts and signals', () => {
+  const vm = require('vm');
+  const subs = {};
+  let readyCb = null;
+  const win = {
+    location: { search: '' },
+    __edgelineBoot: { tile: 't1', providers: [{ id: 'notificationsprovider', ok: true }], props: [] },
+    edgeline: {
+      ready: (cb) => { readyCb = cb; }, props: () => ({}), onProps: () => {}, isPreview: () => false,
+      subscribe: (t, cb) => { subs[t] = cb; return () => {}; }, call: async () => true,
+      storage: { set: async () => true },
+    },
+    setTimeout: (f) => f(), clearTimeout: () => {}, console, URLSearchParams,
+  };
+  win.window = win;
+  vm.createContext(win);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'plugin-kit', 'icue-shim.js'), 'utf8'), win);
+  const log = [];
+  win.pluginNotificationsproviderEvents = { onInitialized: () => {
+    const p = win.plugins.Notificationsprovider;
+    p.asyncResponse.connect((id, v) => log.push(`${id}:${v}`));
+    p.notificationCountChanged.connect(() => { log.push('changed'); p.getNotificationCount(2); });
+    p.getNotificationCount(1);
+  } };
+  assert.strictEqual(win.pluginNotificationsprovider_initialized, false);
+  readyCb();
+  subs.notifications([{ id: 1 }, { id: 2 }]);
+  assert.strictEqual(win.pluginNotificationsprovider_initialized, true);
+  subs.notifications([{ id: 1 }, { id: 2 }]);
+  subs.notifications([{ id: 1 }, { id: 2 }, { id: 3 }]);
+  assert.deepStrictEqual(log, ['1:2', 'changed', '2:3']);
+});
+
 ok('iCUE widget becomes a plugin', () => {
   const d = path.join(FIX, 'icue-mini');
   const html = fs.readFileSync(path.join(d, 'index.html'), 'utf8');

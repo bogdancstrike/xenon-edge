@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Notification Count</title></head>
+<body>
+  <div id="n">--</div>
+  <script>
+    var log = [];
+    function ask(id) { plugins.Notificationsprovider.getNotificationCount(id); }
+    pluginNotificationsproviderEvents = {
+      onInitialized: function () {
+        var p = plugins.Notificationsprovider;
+        log.push('init');
+        p.asyncResponse.connect(function (id, v) { log.push('count ' + v); document.getElementById('n').textContent = String(v); });
+        p.notificationCountChanged.connect(function () { log.push('changed'); ask(2); });
+        ask(1);
+      }
+    };
+    window.__log = log;
+  </script>
+</body>
+</html>

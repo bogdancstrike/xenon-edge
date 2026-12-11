@@ -2,7 +2,7 @@
 
 ## 1. Research (first, 2 days)
 - [ ] 1.1 Read Elgato docs pages: Specification, iCUE Global Object, Device Object, Sensors/Media/Notifications Data Provider, File System Provider, Permissions, Local Storage, Controls. Write `docs/icue-api-map.md` mapping every symbol to an EdgeLine equivalent or "unsupported"
-- [~] 1.2 Fixtures: the owner's five widgets (`.icuewidget` = plain ZIP, verified) plus `ui/test/fixtures/icue-mini` (own, sensors + an unavailable provider). *A notifications widget is still missing.*
+- [x] 1.2 Fixtures: the owner's five widgets (`.icuewidget` = plain ZIP, verified) plus `ui/test/fixtures/icue-mini` (own, sensors + an unavailable provider) and `ui/test/fixtures/icue-notes` (own, the Notifications provider).
 
 ## 2. Importer
 - [x] 2.1 Unpack and validate (manifest fields `id`, `name`, `version`, `supported_devices` containing `dashboard_lcd`, `required_plugins`, `permissions`, `interactive`)
@@ -12,7 +12,7 @@
 ## 3. Shim
 - [x] 3.1 Property globals (with JS-expression defaults), `iCUE_initialized`, `icueEvents` dispatch, `uniqueId` per tile, `tr()` in markup and scripts
 - [x] 3.2 `localStorage` (and `sessionStorage`) shim backed by tile storage, preloaded so reads are synchronous
-- [~] 3.3 Provider adapters: Sensorsdataprovider and Mediadataprovider (Qt WebChannel shape: request ids, asyncResponse and change signals). *Notificationsprovider not yet.*
+- [x] 3.3 Provider adapters: Sensorsdataprovider, Mediadataprovider and Notificationsprovider (Qt WebChannel shape: request ids, asyncResponse and change signals). Notificationsprovider: `getNotificationCount()` and `notificationCountChanged()`, from the panel's notification list (topic `notifications`).
 - [x] 3.4 Unsupported providers: `_initialized=false`, no `onInitialized` call
 - [x] 3.5 Settings controls: color, combobox, slider, switch, textfield, tab-buttons, media-selector (picture picker), sensors-combobox (EdgeLine sensors)
 
