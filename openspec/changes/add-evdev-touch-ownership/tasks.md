@@ -3,7 +3,7 @@
 ## 1. Spike (2 days, do first)
 - [x] 1.1 On Ubuntu 26.04 hardware: confirm which event node carries contacts, its axis ranges, and that `EVIOCGRAB` stops Mutter (`libinput debug-events` shows nothing) (event4, 15 slots, X 0..16383 res 76, Y 0..9599 res 106; grab verified with tools/grabprobe)
 - [ ] 1.2 Test grab while a finger is down: does Mutter cancel the touch or leave it stuck? Record the result in design.md (AC-1.8)
-- [ ] 1.3 Record 30 replay fixtures per gesture plus a noise set with `edgeline touch record`
+- [ ] 1.3 Record 30 replay fixtures per gesture plus a noise set with `edgeline touch record` (the recorder and `edgeline touch replay` are done; the fixtures need real fingers on the panel)
 
 ## 2. Input core
 - [x] 2.1 `UdevMonitor`: enumerate and watch for add/remove of the digitizer (capability-based selection) (`linux/UdevMonitor`, `input/EvdevTouch::findDevice`)
@@ -21,7 +21,7 @@
 ## 4. Desktop mapping and permissions
 - [x] 4.1 Write the GNOME touchscreen `output` mapping from the Edge identity. Verify desktop touch lands on the Edge (AC-1.9) (gsettings path for 27c0:0859 -> CRX / XENEON EDGE / serial)
 - [x] 4.2 `udev/61-edgeline-touch.rules`. postinst runs `udevadm trigger --subsystem-match=input`
-- [ ] 4.3 Diagnostics: `edgeline touch doctor` reports the node, its permissions, grab state, mapping and last frame
+- [x] 4.3 Diagnostics: `edgeline touch doctor` reports the node, its permissions, grab state, mapping and last frame (`agent/src/cli/TouchTools.cpp`; also the controller on USB, the udev rule, calibration; `--json`; exit 1 on a problem; covered by `test_m1_touch.py`)
 
 ## 5. RPC and UI
 - [x] 5.1 `touch.state` gains `{owner:"agent"|"compositor", node, grabbed, contacts}`

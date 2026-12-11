@@ -11,6 +11,7 @@ a FIFO; this test runs unprivileged:
 A runtime udev rule must mark "EdgeLine test TouchScreen" LIBINPUT_IGNORE_DEVICE
 so the compositor never acts on simulated touches (see docs/TESTING-TOUCH.md).
 """
+import json
 import os
 import signal
 import subprocess
@@ -192,6 +193,37 @@ with Agent(binary, extra_env=env) as agent:
     c2.close(); time.sleep(0.3)
     st = c.call("touch.state")["result"]
     check("stage client gone: back to desktop, released", st["displayMode"] == "desktop" and not st["evdev"]["grabbed"])
+
+    # 4.3 / 6.2: `edgeline touch doctor` and `touch record` against this agent.
+    cli = os.path.join(os.path.dirname(binary), "edgeline")
+    cenv = dict(agent.env)
+    node = panel.nodes()[-1]
+    doc = json.loads(subprocess.run([cli, "touch", "doctor", "--json"], env=cenv, capture_output=True, text=True).stdout)
+    by = {x["check"]: x for x in doc["checks"]}
+    check("touch doctor: node and owner", doc["node"] == node and by["Owner"]["status"] == "ok"
+          and "desktop mode" in by["Owner"]["detail"], by["Owner"]["detail"])
+    rec_path = os.path.join(agent.dir, "rec.jsonl")
+    rec = subprocess.Popen([cli, "touch", "record", rec_path, "--seconds", "1.5"], env=cenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(0.4)
+    panel.down(0, 0.25, 0.5)
+    for i in range(1, 9):
+        panel.send("w 15"); panel.move(0, 0.25 + i * 0.06, 0.5)
+    panel.up(0)
+    out, _ = rec.communicate(timeout=10)
+    lines = open(rec_path).read().splitlines()
+    head = json.loads(lines[0]) if lines else {}
+    check("touch record: touch-replay/v1 with the device's axes", head.get("format") == "touch-replay/v1"
+          and head.get("device", {}).get("xMax") == W and len(lines) > 5, f"{len(lines)} lines")
+    check("touch record: replay recognises the swipe", "swipe-right" in out, out.strip().splitlines()[-1] if out else "")
+    rp = subprocess.run([cli, "touch", "replay", rec_path], env=cenv, capture_output=True, text=True)
+    check("touch replay: same gestures from the file", rp.returncode == 0 and "swipe-right" in rp.stdout, rp.stdout.strip())
+    c.call("mode.set", {"mode": "theme"}); time.sleep(0.2)
+    doc = json.loads(subprocess.run([cli, "touch", "doctor", "--json"], env=cenv, capture_output=True, text=True).stdout)
+    owner = {x["check"]: x for x in doc["checks"]}["Owner"]
+    check("touch doctor: sees the dashboard's grab", "holds the panel" in owner["detail"] and owner["status"] == "ok", owner["detail"])
+    r = subprocess.run([cli, "touch", "record", rec_path, "--seconds", "0.3"], env=cenv, capture_output=True, text=True)
+    check("touch record: refuses while the dashboard holds the panel", r.returncode == 2, r.stderr.strip().splitlines()[0] if r.stderr else "")
+    c.call("mode.set", {"mode": "desktop"}); time.sleep(0.2)
 
     # AC-1.4 fail open: SIGKILL in theme mode releases the grab.
     c.call("mode.set", {"mode": "theme"}); time.sleep(0.1)

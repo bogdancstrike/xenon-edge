@@ -30,7 +30,7 @@
 
 ## 6. Replay harness
 - [ ] 6.1 Fixture format `touch-replay/v1` (JSONL: `{t_us, slot, id, x, y, phase}` plus a device header with axis ranges)
-- [ ] 6.2 `edgeline touch record <file> --seconds N` (evdev source from M1. XI2 source for legacy fixtures)
+- [x] 6.2 `edgeline touch record <file> --seconds N` (evdev source from M1. XI2 source for legacy fixtures) (evdev source done, kernel timestamps, refuses while the dashboard holds the grab; plus `edgeline touch replay <file>`. The XI2 source is dropped: Tier 1 is Wayland, where XI2 sees no touch)
 - [ ] 6.3 `touch_replay` test driver that feeds the gesture engine with the original timestamps
 
 ## 7. Verification

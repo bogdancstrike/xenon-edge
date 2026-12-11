@@ -23,6 +23,22 @@ edgeline touch            # static report: kernel + X server view
 edgeline touch --live 15  # measure real contacts under your fingers
 ```
 
+## Diagnostics and recordings
+
+```
+edgeline touch doctor [--json]            # node, permission, udev rule, owner, GNOME mapping, calibration, last frame
+edgeline touch record take.jsonl --seconds 20
+edgeline touch replay take.jsonl          # the gestures the recognizer finds in a recording
+```
+
+`touch doctor` prints one line per check with a fix for anything wrong and
+exits 1 when touch has a problem. `touch record` reads the panel directly
+(kernel timestamps, raw axis units) into a `touch-replay/v1` file (JSON
+Lines: a device header, then one line per contact begin/update/end). It needs
+desktop mode: while the dashboard is on the panel the agent holds an
+exclusive grab, so the recorder says so instead of writing an empty file.
+Recordings are the fixtures the gesture tests replay (spec M1 tasks 1.3, 3.2).
+
 ## 1. The Edge is two USB devices: VERIFIED
 
 | Device | USB ID | Role |

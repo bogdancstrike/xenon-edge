@@ -8,6 +8,7 @@
 #include "ipc/RpcServer.h"
 #include "core/UpdateChecker.h"
 #include "x11/TouchProbe.h"
+#include "cli/TouchTools.h"
 
 #include <QCoreApplication>
 #include <QJsonArray>
@@ -144,6 +145,9 @@ static void printUsage(std::FILE* out, const char* argv0)
         "  reset <scope>       restore panel defaults\n"
         "                      factory | brightness | colour\n"
         "  touch mode [<mode>] show or set the touch mode\n"
+        "  touch doctor [--json]   check the touch node, permissions, owner, mapping, last frame\n"
+        "  touch record <file> [--seconds N]   record the panel to a touch-replay/v1 file\n"
+        "  touch replay <file>   run a recording through the gesture recognizer\n"
         "                      off | main-cursor | own-pointer | ripple\n"
         "  gain <r> <g> <b>    set the RGB gain in one go\n"
         "  profile <sub>       list | show <name> | save <name> [--overwrite]\n"
@@ -982,6 +986,12 @@ int main(int argc, char** argv)
         // hardware probe. Order matters: the probe would otherwise swallow it.
         if (argc >= 3 && std::strcmp(argv[2], "mode") == 0)
             return cmdTouchMode(argc, argv);
+        if (argc >= 3 && std::strcmp(argv[2], "doctor") == 0)
+            return xen::cli::touchDoctor(argc, argv);
+        if (argc >= 3 && std::strcmp(argv[2], "record") == 0)
+            return xen::cli::touchRecord(argc, argv);
+        if (argc >= 3 && std::strcmp(argv[2], "replay") == 0)
+            return xen::cli::touchReplay(argc, argv);
         return cmdTouch(argc, argv);
     }
 

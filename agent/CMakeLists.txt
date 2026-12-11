@@ -120,7 +120,8 @@ add_executable(edgeline-agent
 target_link_libraries(edgeline-agent PRIVATE edgeline_core)
 
 # --- the CLI ---
-add_executable(edgeline src/cli/main.cpp)
+add_executable(edgeline src/cli/main.cpp src/cli/TouchTools.cpp)
+target_include_directories(edgeline PRIVATE src)
 target_link_libraries(edgeline PRIVATE edgeline_core)
 
 # --- tests ---

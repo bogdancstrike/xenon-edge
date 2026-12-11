@@ -299,6 +299,8 @@ edgeline pages menu              # the page menu on the panel
 edgeline call pages.get          # any agent method, JSON in and out
 edgeline watch touch.point       # stream events as JSON lines
 edgeline touch --live 15         # measure real contacts under your fingers
+edgeline touch doctor            # is touch healthy? one line per check, with fixes
+edgeline touch record take.jsonl # record the panel; touch replay take.jsonl plays it back
 ```
 
 `edgeline methods` lists every method the agent answers.

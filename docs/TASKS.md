@@ -6,8 +6,8 @@ work stands.
 
 ## Where things stand
 
-- **Now:** the remaining specs, starting with `edgeline touch doctor` / `touch record`.
-- **Last done:** page templates remade: 23 (was 14), 18 grid + 5 canvas (Glass Cockpit, Poster, Studio, Zen, Dock with see-through tiles), all using the new widgets; Canvas badge in the gallery; picture of the day falls back to Wikimedia Commons when NASA's demo key is over quota; `ui/test/templates.test.js` checks every template (widgets exist, fit, no grid overlap, size limits, presets). Before that: 103 widgets (was 43): 60 new across time, system, media, controls, a new Tools & fun group and a new Web & feeds group (named sources only, through `ui/feeds.js`). Before that: rich Settings page (M3.4): accent colour, interface size, compact sidebar, reduce motion; dashboard page cycling, idle and night dimming, burn-in shift, hidden pointer, tap sound; start in tray, dashboard at start, first page, close action; export/import of settings, pet, pages and profiles. Before that: new app logo. Before that: pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
+- **Now:** the remaining specs: M0 CI + HARDWARE.md next.
+- **Last done:** `edgeline touch doctor` (M1 4.3), `edgeline touch record` (M0 6.2) and `edgeline touch replay`, tested on the virtual panel (M1 suite 26/26). Before that: page templates remade: 23 (was 14), 18 grid + 5 canvas (Glass Cockpit, Poster, Studio, Zen, Dock with see-through tiles), all using the new widgets; Canvas badge in the gallery; picture of the day falls back to Wikimedia Commons when NASA's demo key is over quota; `ui/test/templates.test.js` checks every template (widgets exist, fit, no grid overlap, size limits, presets). Before that: 103 widgets (was 43): 60 new across time, system, media, controls, a new Tools & fun group and a new Web & feeds group (named sources only, through `ui/feeds.js`). Before that: rich Settings page (M3.4): accent colour, interface size, compact sidebar, reduce motion; dashboard page cycling, idle and night dimming, burn-in shift, hidden pointer, tap sound; start in tray, dashboard at start, first page, close action; export/import of settings, pet, pages and profiles. Before that: new app logo. Before that: pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
   (build the .deb + install with apt; replaces install-dev.sh); the .deb is built locally into `build/` (not committed); repo made public;
   any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
   old-template tiles become the plugins that replaced them (Discord, Codenotch). Before that: Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
@@ -18,7 +18,7 @@ work stands.
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
 - **Next, in order:** a Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
-  (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
+  (M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
 
 ## Owner requests (UI)
@@ -111,7 +111,7 @@ work stands.
 | 5.2 Record real EDID in `docs/HARDWARE.md` + fixtures | doing | fixtures saved in `agent/tests/fixtures/displays`; HARDWARE.md pending |
 | 5.3 `edge-display.js` prefers agent identity; "guessed" label | pending | |
 | 6.1 `touch-replay/v1` format | done | `core/TouchReplay` |
-| 6.2 `edgeline touch record` | pending | needs the evdev source from M1 |
+| 6.2 `edgeline touch record` | done | evdev source, kernel timestamps, refuses during the dashboard's grab; plus `touch replay` |
 | 6.3 `touch_replay` test driver | done | synthetic fixture; real recordings come with M1 |
 | 7.1 CI perf job | pending | |
 | 7.2 Signal soak test (100 x SIGTERM, 5 clients) | done | `ctest -L slow` |
@@ -153,7 +153,7 @@ Counted from `openspec/changes/*/tasks.md` (done / open):
 | Change | Done | Open | Notes |
 |---|---|---|---|
 | M0 harden-agent-runtime | 0 | 24 | several items already built (NVML sensors, spawn counter, perf probe, soak scripts) but not ticked; CI, HARDWARE.md, budgets |
-| M1 add-evdev-touch-ownership | 17 | 6 | real-finger sign-offs (controller off USB), `touch doctor` / `touch record` |
+| M1 add-evdev-touch-ownership | 18 | 5 | real-finger sign-offs (controller off USB): fixtures (1.3), thresholds (3.2), replay suite (3.3), grab with a finger down (1.2), hardware soak (6.2) |
 | M1b add-gnome-shell-companion | 0 | 15 | not started |
 | M2 add-display-modes-and-pages | 7 | 26 | much is built (pages, modes, templates, profiles) but tasks not ticked; review and tick |
 | M2b add-any-monitor | 15 | 1 | sign-off with no Edge |
