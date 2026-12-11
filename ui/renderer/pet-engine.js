@@ -64,6 +64,7 @@
     stage.append(fx, wrap, bubble);
 
     let cfg = { ...DEFAULTS, ...(opts.config || {}) };
+    if (P.registerAll) P.registerAll(cfg.customPets);
     let svg = null;
     let W = 0, H = 0, ground = 0;
     let destroyed = false;
@@ -112,6 +113,7 @@
       const accessory = cfg.accessory === 'auto' ? (ch.accessory || 'none') : cfg.accessory;
       flip.innerHTML = P.svgFor(id, accessory);
       svg = flip.firstElementChild;
+      svg.classList.add(`g-${ch.gait || 'trot'}`);
       const pal = P.paletteFor(id, disguise ? {} : cfg);
       for (const k of ['c1', 'c2', 'c3']) svg.style.setProperty(`--${k}`, pal[k]);
       b.size = clamp(Number(cfg.size) || 110, 50, 260);
@@ -183,7 +185,7 @@
       const top = petTop();
       for (let i = 0; i < n; i++) {
         const p = el('div', `pfx pfx-${kind}`);
-        p.textContent = { z: 'z', heart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', hic: 'hic!' }[kind] || '';
+        p.textContent = { z: 'z', heart: '♥', bigheart: '♥', note: pick(['♪', '♫']), spark: '✦', bang: '!', q: '?', star: '★', hic: 'hic!' }[kind] || '';
         const ox = opts2.x != null ? opts2.x : b.x + rand(-b.size * 0.25, b.size * 0.25) + (kind === 'z' ? b.size * 0.22 * b.facing : 0);
         const oy = opts2.y != null ? opts2.y : top + b.size * (kind === 'sweat' ? 0.3 : kind === 'crumb' ? 0.55 : 0.12) + rand(-6, 6);
         p.style.left = `${ox}px`; p.style.top = `${oy}px`;
@@ -248,6 +250,7 @@
         ['flip', mood.fun > 70 ? 1 + cfg.playful * 0.02 : 0],
         ['scratch', 2],
         ['pose', trait('vain') ? 6 : 0.6],
+        ['signature', (P.CHARACTERS[realId()].moves || []).length ? 4 + cfg.playful * 0.05 + (trait('vain') ? 3 : 0) : 0],
       ];
       let sum = w.reduce((s, x) => s + Math.max(0, x[1]), 0), r = Math.random() * sum;
       let choice = 'idle';
@@ -262,6 +265,7 @@
         case 'dance': say('dance'); return start('dance', rand(3500, 7000));
         case 'wave': say('hello'); return start('wave', 1800);
         case 'special': return special();
+        case 'signature': return signature();
         case 'chat': say(chance(50) ? 'idle' : mood.fun > 60 ? 'love' : 'idle'); return start('idle', rand(2000, 4000));
         case 'zoomies': say('zoomies'); return zoomies(4 + Math.round(Math.random() * 2));
         case 'trip': return start('walkTo', 0, null, { target: walkTarget(), trip: true, from: b.x });
@@ -420,9 +424,79 @@
         });
         return undefined;
       }
+      if (kind === 'catwalk') {
+        // Down the runway (as far as the panel allows), cameras flashing, then
+        // the hair and the pose.
+        const far = clamp(b.x + b.facing * b.size * 3.4, b.size * 0.6, W - b.size * 0.6);
+        const tgt = Math.abs(far - b.x) < b.size * 1.5 ? clamp(b.x - b.facing * b.size * 3.4, b.size * 0.6, W - b.size * 0.6) : far;
+        return start('walkTo', 0, () => { say('pose', { force: true }); start('hairflip', 1200, () => { puff('spark', 5, { gap: 90, always: true }); start('pose', 2200); }); }, { target: tgt, catwalk: true });
+      }
+      if (kind === 'kiss') {
+        setFace({ mouth: 'o', eyes: 'happy', blush: 'love' }, 2000);
+        later(650, () => {
+          for (let i = 0; i < 9; i++) later(i * 90, () => puff('bigheart', 1, { x: b.x + b.facing * b.size * 0.4, y: petTop() + b.size * 0.4, dx: b.facing * rand(60, 240), always: true }));
+        });
+        return start('kiss', 1800, () => { setFace({ mouth: 'smile', blush: 'love' }, 1400); start('wink', 1400); });
+      }
+      if (kind === 'blossom') {
+        for (let i = 0; i < 16; i++) later(i * 110, () => puff('petal', 1, { x: b.x + rand(-b.size * 1.6, b.size * 1.6), y: petTop() - b.size * rand(0.2, 0.8), dx: rand(-40, 40), always: true }));
+        setFace({ mouth: 'grin', eyes: 'happy' }, 3200);
+        return start('twirl', 1300, () => start('twirl', 1300, () => start('bow', 1500)));
+      }
+      if (kind === 'transform') {
+        puff('star', 8, { orbit: b.size * 0.6, gap: 90, always: true });
+        for (let i = 0; i < 10; i++) later(150 + i * 170, () => puff('spark', 1, { x: b.x + rand(-b.size, b.size), y: petTop() + rand(-b.size * 0.4, b.size * 0.7), always: true }));
+        setFace({ mouth: 'grin', eyes: 'happy' }, 2600);
+        return start('transform', 2400, () => { say('peace', { force: true }); setFace({ mouth: 'grin', eyes: 'happy' }, 1800); start('peace', 1800); });
+      }
       return start('happy', 1500);
     }
     function jump(vx, vy) { b.vx = vx; b.vy = vy; b.airborne = true; }
+
+    // A pet's own moves (P.CHARACTERS[id].moves), one picked at random now and
+    // then, or by name from the Pet page.
+    function signature(name) {
+      const id = realId();
+      const moves = P.CHARACTERS[id].moves || [];
+      const m = name || pick(moves);
+      if (!m) return start('happy', 900);
+      const talk = (kind, p = 55) => { if (chance(p)) say(kind, { force: true }); };
+      const at = (fx, fy) => ({ x: b.x + b.facing * b.size * fx, y: petTop() + b.size * fy });
+      switch (m) {
+        case 'wink':
+          setFace({ mouth: 'smile', blush: 'love' }, 1400); talk('wink');
+          later(350, () => puff('spark', 1, { ...at(0.12, 0.28), always: true }));
+          return start('wink', 1400);
+        case 'kiss':
+          setFace({ mouth: 'o', eyes: 'happy', blush: 'love' }, 1600); talk('kiss', 70);
+          later(700, () => puff('heart', 3, { ...at(0.4, 0.42), dx: b.facing * 80, gap: 150, always: true }));
+          return start('kiss', 1600, () => start('love', 900));
+        case 'hairflip':
+          talk('hairflip'); later(260, () => puff('spark', 2, { gap: 90, always: true }));
+          return start('hairflip', 1200, () => { setFace({ mouth: 'smile', eyes: 'half' }, 1400); start('pose', 1400); });
+        case 'twirl':
+          setFace({ mouth: 'grin', eyes: 'happy' }, 1500); puff('spark', 3, { orbit: b.size * 0.45, gap: 100, always: true });
+          return start('twirl', 1300, () => start('happy', 700));
+        case 'peace':
+          setFace({ mouth: 'grin', eyes: 'happy' }, 1800); talk('peace'); puff('star', 2, { orbit: b.size * 0.35, always: true });
+          return start('peace', 1800);
+        case 'bow': talk('bow', 45); return start('bow', 1700);
+        case 'flex': setFace({ mouth: 'grin', brow: 'angry' }, 1800); talk('flex'); return start('flex', 1800);
+        case 'moonwalk': talk('moonwalk', 40); return start('moonwalk', 2400, () => start('pose', 1200), { vx: -b.facing * b.size * 1.1, face: b.facing });
+        case 'shimmy': setFace({ mouth: 'grin', eyes: 'happy' }, 1700); talk('shimmy', 35); return start('shimmy', 1700);
+        case 'salute': talk('salute', 45); return start('salute', 1500);
+        case 'kick':
+          setFace({ mouth: 'open', brow: 'angry' }, 900); talk('kick', 45);
+          later(260, () => puff('bang', 1, { ...at(0.6, 0.72), always: true }));
+          return start('kick', 900);
+        case 'sniff': talk('sniff', 35); return start('sniff', 1900);
+        case 'loaf': setFace({ eyes: 'half', mouth: 'smile' }); return start('loaf', rand(4000, 8000));
+        case 'tailflick': setFace({ eyes: 'half', mouth: 'smile' }, 1600); return start('tailflick', 1600);
+        case 'pose': say('pose'); puff('spark', 4, { gap: 100 }); return start('pose', 2200);
+        case 'fly': return start('fly', 3400, () => start('happy', 900), { vx: b.facing * b.size * 2.4 });
+        default: return start('happy', 900);
+      }
+    }
 
     // Back and forth across the screen, flat out.
     function zoomies(n) {
@@ -647,6 +721,7 @@
         const tgt = a.data.target != null ? a.data.target : b.x;
         if (a.data.zoom && chance(dt * 45)) puff('dash', 1, { x: b.x - b.facing * b.size * 0.45, y: petTop() + b.size * rand(0.35, 0.8), dx: -b.facing * 30, always: true });
         if (a.data.sleepwalk && chance(dt * 30)) puff('z', 1);
+        if (a.data.catwalk && chance(dt * 7)) puff('flash', 1, { x: b.x + rand(-b.size * 1.8, b.size * 1.8), y: petTop() + rand(-b.size * 0.4, b.size * 0.5), always: true });
         if (a.data.trip && Math.abs(b.x - a.data.from) > Math.abs(tgt - a.data.from) * 0.5) {
           a.data.trip = false;
           say('trip', { force: true }); puff('bang', 1);
@@ -678,6 +753,12 @@
         b.facing = a.data.vx < 0 ? -1 : 1;
         a.data.vx *= Math.pow(a.name === 'slide' ? 0.5 : 0.75, dt);
         if (a.name === 'slide' && chance(dt * 50)) puff('spark', 1, { y: ground - b.size * 0.15, always: true });
+        place();
+        if (t >= a.until) finish();
+      } else if (a.name === 'moonwalk') {
+        b.x += a.data.vx * dt;
+        if (b.x < b.size / 2 || b.x > W - b.size / 2) { b.x = clamp(b.x, b.size / 2, W - b.size / 2); a.data.vx = 0; }
+        b.facing = a.data.face || b.facing;
         place();
         if (t >= a.until) finish();
       } else if (a.name === 'fly') {
@@ -865,8 +946,10 @@
       setConfig(next) {
         const old = cfg;
         cfg = { ...DEFAULTS, ...(next || {}) };
+        const petsChanged = JSON.stringify(old.customPets || []) !== JSON.stringify(cfg.customPets || []);
+        if (petsChanged && P.registerAll) P.registerAll(cfg.customPets);
         if (old.character !== cfg.character) disguise = null;
-        if (old.character !== cfg.character || old.palette !== cfg.palette || old.accessory !== cfg.accessory
+        if (petsChanged || old.character !== cfg.character || old.palette !== cfg.palette || old.accessory !== cfg.accessory
           || JSON.stringify(old.colors) !== JSON.stringify(cfg.colors) || old.size !== cfg.size || old.bubbleSize !== cfg.bubbleSize) {
           rebuild(); resize();
           if (old.character !== cfg.character) { say('hello', { force: true }); start('wave', 1600); }
@@ -904,6 +987,7 @@
           case 'pet': stats.pets++; mood.fun = clamp(mood.fun + 10, 0, 100); mood.temper = clamp(mood.temper - 25, 0, 100); puff('heart', 3, { gap: 140 }); say('love', { force: true }); if (!wakeUp(false)) start('love', 2400); return undefined;
           case 'dance': if (!wakeUp(false)) { say('dance', { force: true }); start('dance', 8000); } return undefined;
           case 'special': if (!wakeUp(false)) special(); return undefined;
+          case 'move': if (!wakeUp(false)) signature(arg); return undefined;
           case 'sleep': say('sleep', { force: true }); return start('yawn', 1600, () => start('sleep', 120000));
           case 'wake': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1500); } return undefined;
           case 'hello': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1800); } return undefined;

@@ -1,0 +1,24 @@
+{
+  "format": "xenon-edge-pet",
+  "id": "pip",
+  "name": "Pip",
+  "kind": "Chick",
+  "gender": "m",
+  "voice": "peep",
+  "blurb": "A round little chick who hops everywhere and salutes anyone who passes.",
+  "gait": "hop",
+  "special": "superhop",
+  "moves": ["salute", "peace", "twirl"],
+  "traits": { "playful": 80, "lazy": 25, "grumpy": 15, "chatty": 70, "speed": 110 },
+  "palettes": [
+    { "id": "sunny", "label": "Sunny", "c1": "#FFD84D", "c2": "#FFF3B8", "c3": "#FF8A3D" },
+    { "id": "mint", "label": "Mint", "c1": "#9BE7C4", "c2": "#E6FFF3", "c3": "#2F9E6E" }
+  ],
+  "anchor": { "head": [60, 34], "eyes": [60, 60, 9], "neck": [60, 80, 14], "headR": 26 },
+  "svg": "<g class=\"pet-legL\"><path d=\"M51 100 v10 M47 110 h8\" class=\"stroke-c3\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/></g><g class=\"pet-legR\"><path d=\"M69 100 v10 M65 110 h8\" class=\"stroke-c3\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/></g><g class=\"pet-body\"><ellipse cx=\"60\" cy=\"80\" rx=\"27\" ry=\"24\" class=\"c1\"/><ellipse cx=\"60\" cy=\"88\" rx=\"15\" ry=\"12\" class=\"c2\"/></g><g class=\"pet-armL\"><ellipse cx=\"35\" cy=\"82\" rx=\"5\" ry=\"10\" class=\"c1\"/></g><g class=\"pet-armR\"><ellipse cx=\"85\" cy=\"82\" rx=\"5\" ry=\"10\" class=\"c1\"/></g><g class=\"pet-head\"><path d=\"M57 36 C 55 28, 60 26, 61 31 C 63 25, 68 28, 64 36 Z\" class=\"c3\"/>{{eyes:51,69,60,4.2,5.2}}{{brows:51,69,52}}{{cheeks:44,76,67,4}}<path d=\"M55 65 L65 65 L60 71 Z\" class=\"c3\"/>{{mouth:60,74}}</g>",
+  "lines": {
+    "hello": ["Peep peep!", "Hi hi hi!"],
+    "special": ["To the sky!", "Peeeep!"],
+    "poke": ["Peep?!", "Hey!"]
+  }
+}

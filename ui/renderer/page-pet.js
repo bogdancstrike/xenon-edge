@@ -29,7 +29,61 @@ const PET_SPECIALS = {
   chomp: ['Big chomp', 'a snap of the jaws (balls are not safe)'],
   roll: ['Panda roll', 'curls up and rolls until she is dizzy'],
   tongue: ['Fly snack', 'a fly buzzes by, a tongue goes thwip'],
+  catwalk: ['Catwalk', 'struts down the runway under camera flashes, flips her pompom and strikes a pose'],
+  kiss: ['Killer kiss', 'blows a kiss that fills the panel with hearts, then winks'],
+  blossom: ['Sakura storm', 'a whirl of cherry blossoms, two graceful spins and a bow'],
+  transform: ['Magical transformation', 'a sparkling spin into idol form, finished with a peace sign'],
 };
+const PET_MOVES = {
+  wink: ['Wink', 'fa-solid fa-face-grin-wink'], kiss: ['Blow a kiss', 'fa-solid fa-heart'], hairflip: ['Hair flip', 'fa-solid fa-wind'],
+  twirl: ['Twirl', 'fa-solid fa-rotate'], peace: ['Peace sign', 'fa-solid fa-hand-peace'], bow: ['Bow', 'fa-solid fa-person-praying'],
+  flex: ['Flex', 'fa-solid fa-dumbbell'], moonwalk: ['Moonwalk', 'fa-solid fa-moon'], shimmy: ['Shimmy', 'fa-solid fa-music'],
+  salute: ['Salute', 'fa-solid fa-hand'], kick: ['Kick', 'fa-solid fa-shoe-prints'], sniff: ['Sniff around', 'fa-solid fa-magnifying-glass'],
+  loaf: ['Loaf', 'fa-solid fa-bread-slice'], tailflick: ['Tail flick', 'fa-solid fa-feather'], pose: ['Pose', 'fa-solid fa-camera'],
+  fly: ['Fly', 'fa-solid fa-dove'],
+};
+const PET_GAITS = {
+  trot: 'trots', prance: 'prances on light paws', march: 'marches in step', hop: 'hops', sneak: 'sneaks low and quiet', glide: 'glides',
+  fly: 'flies when it walks', scurry: 'scurries', bounce: 'bounces', waddle: 'waddles', strut: 'struts with a hip sway, chin up',
+  sway: 'sways slowly, tail curling', skip: 'skips', stomp: 'stomps',
+};
+
+// Imported pets (.edgepet files) live in the pet settings, so the panel's pet
+// and this page load the same ones.
+function petImport() {
+  const input = el('input', { type: 'file', accept: '.edgepet,.json,application/json', style: 'display:none' });
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    input.remove();
+    if (!f) return;
+    try {
+      if (f.size > 200000) throw new Error('the file is larger than 200 KB');
+      const def = JSON.parse(await f.text());
+      const { ch } = window.EdgePet.validate(def);
+      const list = (petUi.cfg.customPets || []).filter((d) => String(d.id).toLowerCase() !== ch.id);
+      list.push(def);
+      window.EdgePet.registerAll(list);
+      petSet({ customPets: list, character: ch.id, palette: '', colors: null, accessory: 'auto', name: '', ...(ch.traits || {}) }, true);
+      petUi.msg = `${ch.name} moved in.`;
+    } catch (e) { petUi.msg = `Could not import that pet: ${e.message}.`; }
+    petControls();
+  });
+  document.body.append(input);
+  input.click();
+}
+function petRemove(id) {
+  const list = (petUi.cfg.customPets || []).filter((d) => String(d.id).toLowerCase() !== id);
+  window.EdgePet.registerAll(list);
+  petSet({ customPets: list, ...(petUi.cfg.character === id ? { character: 'mochi', palette: '', colors: null } : {}) }, true);
+  petUi.msg = 'Removed.';
+  petControls();
+}
+function petExport(id) {
+  const def = (petUi.cfg.customPets || []).find((d) => String(d.id).toLowerCase() === id);
+  if (!def) return;
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(def, null, 2)], { type: 'application/json' })), download: `${id}.edgepet` });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
 const PET_QUIRKS = { nocturnal: 'Night owl: naps in the afternoon, wide awake at night', glutton: 'Always hungry', hyper: 'Hyper: rarely tired, gets the zoomies', vain: 'Vain: poses a lot' };
 // Friendship grows with everything you do together.
 function petFriendship(s) {
@@ -49,6 +103,7 @@ function petLoad() {
     petUi.loading = false;
     if (!r) return;
     petUi.cfg = { ...window.EdgePetEngine.DEFAULTS, ...r.config };
+    if (window.EdgePet.registerAll) petUi.loadProblems = window.EdgePet.registerAll(petUi.cfg.customPets);
     petUi.running = !!r.running;
     if (r.status) petUi.status = r.status;
     petBuild();
@@ -227,7 +282,8 @@ function petControls() {
     },
       petPortrait(id, cfg),
       el('div', { class: 'petp-char-name' }, c.name,
-        el('span', { class: `petp-g ${c.gender}`, title: c.gender === 'f' ? 'Female' : 'Male' }, c.gender === 'f' ? '♀' : '♂')),
+        el('span', { class: `petp-g ${c.gender}`, title: c.gender === 'f' ? 'Female' : 'Male' }, c.gender === 'f' ? '♀' : '♂'),
+        c.custom ? el('span', { class: 'petp-custom', title: 'Imported' }, el('i', { class: 'fa-solid fa-file-import' })) : null),
       el('div', { class: 'petp-char-kind' }, c.kind));
   }));
   const chooseCard = el('div', { class: 'card petp-card petp-choose' },
@@ -237,7 +293,18 @@ function petControls() {
       el('div', { class: 'petp-traits' },
         ch.traits ? [['playful', 'Playful'], ['lazy', 'Lazy'], ['grumpy', 'Grumpy'], ['chatty', 'Chatty']].filter(([k]) => ch.traits[k] >= 60).map(([, l]) => el('span', { class: 'petp-trait' }, l)) : null,
         Object.keys(PET_QUIRKS).filter((k) => ch[k]).map((k) => el('span', { class: 'petp-trait', title: PET_QUIRKS[k] }, PET_QUIRKS[k].split(':')[0]))),
-      el('div', { class: 'petp-special' }, el('i', { class: 'fa-solid fa-wand-magic-sparkles' }), el('b', {}, sp[0]), `: ${sp[1]}. Double-tap the pet, or press Special.`)));
+      el('div', { class: 'petp-special' }, el('i', { class: 'fa-solid fa-wand-magic-sparkles' }), el('b', {}, sp[0]), `: ${sp[1]}. Double-tap the pet, or press Special.`),
+      el('div', { class: 'petp-special' }, el('i', { class: 'fa-solid fa-shoe-prints' }), el('b', {}, 'Walk'), `: ${ch.name} ${PET_GAITS[ch.gait] || 'trots'}.`),
+      (ch.moves || []).length ? el('div', { class: 'petp-moves' },
+        el('span', { class: 'petp-label' }, 'Signature moves'),
+        el('div', { class: 'petp-move-row' }, ch.moves.map((m) => el('button', {
+          class: 'chip petp-move', title: `Play it now (${ch.name} also does it on its own)`, onclick: () => petCommand('move', m),
+        }, el('i', { class: (PET_MOVES[m] || [])[1] || 'fa-solid fa-star' }), (PET_MOVES[m] || [m])[0])))) : null,
+      ch.custom ? el('div', { class: 'petp-custom-acts' },
+        UI.Btn('Export', { small: true, icon: 'fa-solid fa-file-export', onclick: () => petExport(ch.id) }),
+        UI.Btn('Remove', { small: true, danger: true, icon: 'fa-regular fa-trash-can', onclick: () => { if (confirm(`Remove ${ch.name}? You can import the file again later.`)) petRemove(ch.id); } })) : null,
+      petUi.msg ? el('div', { class: 'petp-msg' }, petUi.msg) : null,
+      (petUi.loadProblems || []).length ? el('div', { class: 'petp-msg warn' }, `Some imported pets could not load: ${petUi.loadProblems.join('; ')}`) : null));
 
   // Looks
   const pal = P.paletteFor(cfg.character, cfg);
@@ -314,7 +381,8 @@ function petControls() {
     el('div', { class: 'petp-howto' },
       ['Tap: poke (too many pokes and it gets cross)', 'Double tap: special move', 'Rub back and forth: pet it', 'Drag: pick it up · fling: throw it', 'Treat and Ball: feed it and play'].map((t) => el('div', {}, t))));
 
-  fill(left, sectionHead('Choose a pet', { count: P.ORDER.length, note: 'Each has its own walk, jump, special move and temper.' }), chooseCard);
+  fill(left, sectionHead('Choose a pet', { count: P.ORDER.length, note: 'Each has its own walk, signature moves, special and temper.',
+    actions: [UI.Btn('Import pet…', { small: true, icon: 'fa-solid fa-file-import', onclick: petImport, title: 'Load a .edgepet file (see Documentation › Pets)' })] }), chooseCard);
   fill(right, sectionHead('Make it yours', { note: 'Looks, personality and what it reacts to. Changes apply at once.' }),
     el('div', { class: 'petp-grid' }, lookCard, persCard, el('div', { class: 'petp-col' }, behCard, whereCard)));
 }

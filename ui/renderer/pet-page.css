@@ -121,3 +121,12 @@
 .petp-presets { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .petp-presets .petp-label { margin-right: 4px; }
 .petp-howto { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; color: var(--text3); padding: 10px 12px; border-radius: 10px; background: var(--sunken); }
+
+/* signature moves, imported pets */
+.petp-moves { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.petp-move-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.petp-move i { margin-right: 6px; color: var(--accent); }
+.petp-custom { margin-left: 6px; font-size: 11px; color: var(--text4); }
+.petp-custom-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.petp-msg { font-size: 13px; color: var(--text3); }
+.petp-msg.warn { color: #F6AD55; }

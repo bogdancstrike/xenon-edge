@@ -585,9 +585,200 @@
           <g class="pet-mouth" transform="translate(60 63)">${MOUTHS}</g>
         </g>`,
     },
+
+    coco: {
+      name: 'Coco', kind: 'Poodle starlet', gender: 'f', voice: 'oui', accessory: 'none', special: 'catwalk', vain: true,
+      traits: { playful: 55, lazy: 45, grumpy: 40, chatty: 85, speed: 95 },
+      blurb: 'A Parisian poodle and a star in her own head. Struts like it is a runway, flips her pompom and blows kisses at the camera.',
+      palettes: [
+        { id: 'blush', label: 'Blush', c1: '#F9E4EC', c2: '#FFFFFF', c3: '#E2558F' },
+        { id: 'noir', label: 'Noir', c1: '#2E2A33', c2: '#4A4352', c3: '#F2C14E' },
+        { id: 'champagne', label: 'Champagne', c1: '#F3E2C7', c2: '#FFF8EC', c3: '#B9862F' },
+        { id: 'lilac', label: 'Lilac', c1: '#E4D6FA', c2: '#FFFFFF', c3: '#8A5CF6' },
+        { id: 'ruby', label: 'Ruby', c1: '#FFE3E6', c2: '#FFFFFF', c3: '#C8102E' },
+      ],
+      anchor: { head: [60, 22], eyes: [60, 50, 9], neck: [60, 74, 14], headR: 21 },
+      svg: () => `
+        <g class="pet-tail"><path d="M78 96 Q 89 92 90 82" style="stroke:var(--c1)" stroke-width="4" fill="none" stroke-linecap="round" /><circle cx="90" cy="77" r="7" class="c1" /><circle cx="87" cy="75" r="3" class="c2" opacity=".6" /></g>
+        <g class="pet-legL"><rect x="45" y="97" width="7" height="11" rx="3.5" class="c1" /><circle cx="48.5" cy="109" r="5.6" class="c1" /><path d="M44 111.5 h9" class="stroke-c3" stroke-width="1.6" stroke-linecap="round" /></g>
+        <g class="pet-legR"><rect x="68" y="97" width="7" height="11" rx="3.5" class="c1" /><circle cx="71.5" cy="109" r="5.6" class="c1" /><path d="M67 111.5 h9" class="stroke-c3" stroke-width="1.6" stroke-linecap="round" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="91" rx="18" ry="15" class="c1" />
+          <circle cx="49" cy="83" r="8" class="c1" /><circle cx="60" cy="80" r="9" class="c1" /><circle cx="71" cy="83" r="8" class="c1" />
+          <ellipse cx="60" cy="94" rx="9" ry="8" class="c2" opacity=".55" />
+          <g fill="#FFFFFF" stroke="#E7D9E0" stroke-width=".6"><circle cx="47" cy="75" r="1.9" /><circle cx="50.5" cy="77.2" r="1.9" /><circle cx="54.4" cy="78.6" r="1.9" /><circle cx="58.3" cy="79.3" r="1.9" /><circle cx="62.2" cy="79.3" r="1.9" /><circle cx="66" cy="78.6" r="1.9" /><circle cx="69.8" cy="77.2" r="1.9" /><circle cx="73.2" cy="75" r="1.9" /></g></g>
+        <g class="pet-armL"><ellipse cx="44" cy="91" rx="4.4" ry="7" class="c1" /><circle cx="44" cy="98.5" r="4.6" class="c1" /></g>
+        <g class="pet-armR"><ellipse cx="76" cy="91" rx="4.4" ry="7" class="c1" /><circle cx="76" cy="98.5" r="4.6" class="c1" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><ellipse cx="38" cy="57" rx="8" ry="14" class="c1" /><circle cx="36" cy="67" r="6.4" class="c1" /></g>
+          <g class="pet-earR"><ellipse cx="82" cy="57" rx="8" ry="14" class="c1" /><circle cx="84" cy="67" r="6.4" class="c1" /></g>
+          <circle cx="60" cy="51" r="21" class="c1" />
+          <circle cx="60" cy="30" r="10.5" class="c1" /><circle cx="49" cy="34" r="7.5" class="c1" /><circle cx="71" cy="34" r="7.5" class="c1" />
+          <path d="M60 22 L51 16.5 L51 27.5 Z M60 22 L69 16.5 L69 27.5 Z" class="c3" /><circle cx="60" cy="22" r="2.6" class="c3" />
+          <ellipse cx="60" cy="60" rx="10.5" ry="7.5" class="c2" opacity=".75" />
+          ${eyes(51, 69, 50, 4.3, 5.5, 'var(--c1)')}
+          <path d="M46.4 48 l-3.4 -1.8 M46.8 45.6 l-2.6 -2.8 M48.6 44.2 l-1.2 -3.2 M73.6 48 l3.4 -1.8 M73.2 45.6 l2.6 -2.8 M71.4 44.2 l1.2 -3.2" stroke="#1E1B24" stroke-width="1.25" stroke-linecap="round" />
+          ${brows(51, 69, 42)}
+          ${cheeks(44, 76, 58, 4)}
+          <ellipse cx="60" cy="57" rx="2.7" ry="1.9" class="ink" />
+          <g class="pet-mouth" transform="translate(60 62)">${MOUTHS}</g>
+          <circle cx="68.5" cy="63" r=".8" class="ink" opacity=".7" />
+        </g>`,
+    },
+
+    bella: {
+      name: 'Bella', kind: 'Black cat femme fatale', gender: 'f', voice: 'mrrow', accessory: 'none', special: 'kiss', vain: true,
+      traits: { playful: 45, lazy: 55, grumpy: 50, chatty: 50, speed: 85 },
+      blurb: 'Sleek, slow and fully aware of it. Sways when she walks, winks at the cursor, and her kiss fills the whole panel with hearts.',
+      palettes: [
+        { id: 'midnight', label: 'Midnight', c1: '#2A2630', c2: '#4A4354', c3: '#E0245E' },
+        { id: 'velvet', label: 'Velvet', c1: '#3B1F33', c2: '#5E3352', c3: '#FFB3C7' },
+        { id: 'silver', label: 'Silver', c1: '#8E8A99', c2: '#C9C5D3', c3: '#7A2BD9' },
+        { id: 'cream', label: 'Cream', c1: '#F1E4D3', c2: '#FFF7EC', c3: '#C2185B' },
+        { id: 'smoke', label: 'Smoke', c1: '#4D4A55', c2: '#6F6B79', c3: '#25C4A1' },
+      ],
+      anchor: { head: [60, 29], eyes: [60, 51, 9], neck: [60, 74, 14], headR: 21 },
+      svg: () => `
+        <g class="pet-tail"><path d="M77 100 C 96 99, 101 82, 93 71 C 90 67, 94 62, 98 65" style="stroke:var(--c1)" stroke-width="5.5" fill="none" stroke-linecap="round" /></g>
+        <g class="pet-legL"><ellipse cx="51" cy="108" rx="5.6" ry="6.2" class="c1" /><ellipse cx="51" cy="112" rx="4.2" ry="1.8" class="c2" /></g>
+        <g class="pet-legR"><ellipse cx="69" cy="108" rx="5.6" ry="6.2" class="c1" /><ellipse cx="69" cy="112" rx="4.2" ry="1.8" class="c2" /></g>
+        <g class="pet-body"><ellipse cx="60" cy="91" rx="18" ry="18" class="c1" /><ellipse cx="60" cy="95" rx="9.5" ry="10.5" class="c2" opacity=".8" />
+          <path d="M46 77 Q60 85 74 77" class="stroke-c3" stroke-width="3.6" fill="none" stroke-linecap="round" /><circle cx="60" cy="82.6" r="3" fill="#F5C542" /><path d="M58.4 83.4 h3.2" stroke="#B8891A" stroke-width=".8" /></g>
+        <g class="pet-armL"><ellipse cx="46" cy="95" rx="4.6" ry="7.2" class="c1" /></g>
+        <g class="pet-armR"><ellipse cx="74" cy="95" rx="4.6" ry="7.2" class="c1" /></g>
+        <g class="pet-head">
+          <g class="pet-earL"><path d="M40 43 L37 18 L56 32 Z" class="c1" /><path d="M42 38 L40 24 L52 33 Z" class="c3" opacity=".55" /></g>
+          <g class="pet-earR"><path d="M80 43 L83 18 L64 32 Z" class="c1" /><path d="M78 38 L80 24 L68 33 Z" class="c3" opacity=".55" /></g>
+          <circle cx="60" cy="51" r="21" class="c1" />
+          <ellipse cx="60" cy="60" rx="11" ry="7.6" class="c2" opacity=".85" />
+          ${eyes(51, 69, 50, 4.6, 5.2, 'var(--c1)')}
+          <path d="M45.6 48.6 L41 46 M45.4 51 L41.4 50.2 M74.4 48.6 L79 46 M74.6 51 L78.6 50.2" class="stroke-c3" stroke-width="1.5" stroke-linecap="round" />
+          ${brows(51, 69, 43)}
+          ${cheeks(44, 76, 58, 3.6)}
+          <path d="M58.2 56.6 L61.8 56.6 L60 58.8 Z" fill="#FF8FA3" />
+          <path d="M48 60 L38 58 M48 62 L38 63 M72 60 L82 58 M72 62 L82 63" stroke="#B8B0C6" stroke-width=".8" stroke-linecap="round" opacity=".7" />
+          <g class="pet-mouth" transform="translate(60 62)">${MOUTHS}</g>
+          <circle cx="68" cy="63.5" r=".8" fill="#F2E6EE" />
+        </g>`,
+    },
+
+    sakura: {
+      name: 'Sakura', kind: 'Kitsune shrine maiden', gender: 'f', voice: 'kon', accessory: 'none', special: 'blossom',
+      traits: { playful: 65, lazy: 30, grumpy: 25, chatty: 70, speed: 105 },
+      blurb: 'A three-tailed fox spirit who keeps a mountain shrine and sweeps it with grace. Bows politely, spins in falling petals, flusters easily.',
+      palettes: [
+        { id: 'blossom', label: 'Blossom', c1: '#F7A8C4', c2: '#FFF4EC', c3: '#D93A4F' },
+        { id: 'snow', label: 'Snow', c1: '#EDEFF7', c2: '#FFF7F0', c3: '#4A6CF7' },
+        { id: 'autumn', label: 'Autumn', c1: '#F0A050', c2: '#FFF3E6', c3: '#B5361E' },
+        { id: 'moon', label: 'Moon', c1: '#C9B6FF', c2: '#FFF5F0', c3: '#3B2F6B' },
+        { id: 'jade', label: 'Jade', c1: '#8FD9B6', c2: '#FFF6EE', c3: '#1F7A5A' },
+      ],
+      anchor: { head: [60, 24], eyes: [60, 55, 8], neck: [60, 76, 12], headR: 22 },
+      svg: () => `
+        <g class="pet-tail">
+          <path d="M76 96 C 95 92, 104 77, 98 64 C 94 74, 88 82, 76 89 Z" class="c1" /><circle cx="98" cy="65" r="3.6" fill="#FFFFFF" />
+          <path d="M77 100 C 99 103, 110 92, 109 79 C 102 89, 92 95, 77 95 Z" class="c1" /><circle cx="108.5" cy="80" r="3.6" fill="#FFFFFF" />
+          <path d="M75 104 C 94 113, 106 108, 111 98 C 101 103, 90 103, 75 99 Z" class="c1" /><circle cx="110" cy="98.5" r="3.4" fill="#FFFFFF" /></g>
+        <g class="pet-legL"><ellipse cx="51" cy="110" rx="5.4" ry="3.6" fill="#3A2A33" /><path d="M48 108 h6" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" /></g>
+        <g class="pet-legR"><ellipse cx="69" cy="110" rx="5.4" ry="3.6" fill="#3A2A33" /><path d="M66 108 h6" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" /></g>
+        <g class="pet-body">
+          <path d="M43 88 L77 88 L84 108 L36 108 Z" class="c3" /><path d="M52 92 L50 107 M60 92 L60 107 M68 92 L70 107" stroke="rgba(0,0,0,.18)" stroke-width="1.2" />
+          <ellipse cx="60" cy="84" rx="16" ry="10" fill="#FFFFFF" /><path d="M53 76 L60 87 L67 76" class="stroke-c3" stroke-width="2.4" fill="none" stroke-linejoin="round" />
+          <rect x="43" y="87" width="34" height="4.2" rx="2" class="c3" /></g>
+        <g class="pet-armL"><path d="M47 78 L35 96 L45 101 L51 85 Z" fill="#FFFFFF" /><path d="M35 96 L45 101" class="stroke-c3" stroke-width="1.6" /><circle cx="41" cy="100" r="3.2" class="c2" /></g>
+        <g class="pet-armR"><path d="M73 78 L85 96 L75 101 L69 85 Z" fill="#FFFFFF" /><path d="M85 96 L75 101" class="stroke-c3" stroke-width="1.6" /><circle cx="79" cy="100" r="3.2" class="c2" /></g>
+        <g class="pet-head">
+          <ellipse cx="60" cy="55" rx="25" ry="25" class="c1" />
+          <path d="M37 52 C 33 66, 35 76, 40 84 C 43 73, 44 62, 44 52 Z M83 52 C 87 66, 85 76, 80 84 C 77 73, 76 62, 76 52 Z" class="c1" />
+          <g class="pet-earL"><path d="M41 37 L35 13 L55 30 Z" class="c1" /><path d="M42 33 L38.5 19 L51 30 Z" fill="#FFD9E6" /></g>
+          <g class="pet-earR"><path d="M79 37 L85 13 L65 30 Z" class="c1" /><path d="M78 33 L81.5 19 L69 30 Z" fill="#FFD9E6" /></g>
+          <circle cx="60" cy="56" r="19.5" class="c2" />
+          <path d="M39 53 C 37 33, 50 26, 60 27 C 70 26, 83 33, 81 53 L 77 45 L 72 50 L 67 43 L 62 49 L 57 42 L 52 49 L 47 43 L 43 49 Z" class="c1" />
+          <g transform="translate(76 37)">${[0, 72, 144, 216, 288].map((r) => `<ellipse rx="2.4" ry="4" cy="-3.6" transform="rotate(${r})" fill="#FFFFFF" />`).join('')}<circle r="2.2" class="c3" /></g>
+          ${eyes(52, 68, 56, 4.8, 6.6, 'var(--c2)')}
+          <path d="M46.6 52.4 Q52 48.2 57.4 52.4 M73.4 52.4 Q68 48.2 62.6 52.4 M46.8 52.6 l-2.2 -1.6 M73.2 52.6 l2.2 -1.6" stroke="#1E1B24" stroke-width="1.6" fill="none" stroke-linecap="round" />
+          ${brows(52, 68, 46.5)}
+          ${cheeks(46, 74, 63, 3.6)}
+          <g class="pet-mouth" transform="translate(60 66)">${MOUTHS}</g>
+        </g>`,
+    },
+
+    hana: {
+      name: 'Hana', kind: 'Neko magical idol', gender: 'f', voice: 'nyan', accessory: 'none', special: 'transform', hyper: true,
+      traits: { playful: 85, lazy: 20, grumpy: 20, chatty: 85, speed: 120 },
+      blurb: 'A cat-eared magical girl and part-time idol. Skips everywhere, twirls her twin tails, blows kisses to her fans and transforms in a burst of stars.',
+      palettes: [
+        { id: 'lilac', label: 'Lilac', c1: '#B9A2FF', c2: '#FFEDE3', c3: '#FF5FA2' },
+        { id: 'mint', label: 'Mint', c1: '#7FE0C4', c2: '#FFEFE6', c3: '#7A5CFF' },
+        { id: 'cherry', label: 'Cherry', c1: '#FF7FA6', c2: '#FFEEE6', c3: '#FFC93C' },
+        { id: 'sky', label: 'Sky', c1: '#8EC5FF', c2: '#FFF0E8', c3: '#FF6B8B' },
+        { id: 'starlight', label: 'Starlight', c1: '#3D3A6B', c2: '#FFEDE3', c3: '#FFD36E' },
+      ],
+      anchor: { head: [60, 25], eyes: [60, 55, 8], neck: [60, 77, 12], headR: 22 },
+      svg: () => `
+        <g class="pet-tail"><path d="M74 102 C 90 104, 94 92, 90 84 C 88 79, 92 75, 96 78" style="stroke:var(--c1)" stroke-width="3.6" fill="none" stroke-linecap="round" /><path d="M85 100.5 l-3 -3.5 l-1 4.8 Z M85 100.5 l4 -2.6 l.4 4.6 Z" class="c3" /></g>
+        <g class="pet-legL"><rect x="48" y="99" width="6" height="9" rx="2.5" fill="#FFFFFF" /><ellipse cx="51" cy="110" rx="5" ry="3.6" class="c3" /></g>
+        <g class="pet-legR"><rect x="66" y="99" width="6" height="9" rx="2.5" fill="#FFFFFF" /><ellipse cx="69" cy="110" rx="5" ry="3.6" class="c3" /></g>
+        <g class="pet-body">
+          <path d="M40 92 Q44 106 48 100 Q52 108 56 100 Q60 108 64 100 Q68 108 72 100 Q76 106 80 92 Z" class="c3" />
+          <path d="M42 97 Q46 104 50 100 Q54 106 58 101 Q62 106 66 101 Q70 106 74 100 Q77 104 79 97" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".9" />
+          <ellipse cx="60" cy="86" rx="14" ry="10" class="c3" /><path d="M60 82 l-6 -3.5 v7 Z M60 82 l6 -3.5 v7 Z" fill="#FFFFFF" /><circle cx="60" cy="82" r="1.8" class="c1" /></g>
+        <g class="pet-armL"><circle cx="47" cy="82" r="4.6" class="c3" /><rect x="44" y="84" width="5.4" height="12" rx="2.7" class="c2" /><circle cx="46.7" cy="97" r="3" class="c2" /></g>
+        <g class="pet-armR"><circle cx="73" cy="82" r="4.6" class="c3" /><rect x="70.6" y="84" width="5.4" height="12" rx="2.7" class="c2" /><circle cx="73.3" cy="97" r="3" class="c2" />
+          <path d="M74 98 L86 80" stroke="#FFD36E" stroke-width="2" stroke-linecap="round" /><path d="M87 72.5 l1.9 4 l4.4 .5 l-3.3 3 l.9 4.3 l-3.9 -2.2 l-3.9 2.2 l.9 -4.3 l-3.3 -3 l4.4 -.5 Z" fill="#FFD36E" stroke="#F0A81E" stroke-width=".7" /></g>
+        <g class="pet-head">
+          <path d="M39 44 C 24 52, 20 76, 28 96 C 33 80, 35 64, 44 52 Z M81 44 C 96 52, 100 76, 92 96 C 87 80, 85 64, 76 52 Z" class="c1" />
+          <path d="M37 43 l-6 -5 l1 8 Z M37 43 l5 -6 l2 7 Z M83 43 l6 -5 l-1 8 Z M83 43 l-5 -6 l-2 7 Z" class="c3" />
+          <ellipse cx="60" cy="53" rx="23" ry="23" class="c1" />
+          <g class="pet-earL"><path d="M42 38 L38 15 L56 31 Z" class="c1" /><path d="M43 34 L41 21 L52 31 Z" fill="#FFC6DB" /></g>
+          <g class="pet-earR"><path d="M78 38 L82 15 L64 31 Z" class="c1" /><path d="M77 34 L79 21 L68 31 Z" fill="#FFC6DB" /></g>
+          <circle cx="60" cy="57" r="19" class="c2" />
+          <path d="M40 54 C 38 36, 49 29, 60 29 C 71 29, 82 36, 80 54 C 76 46, 70 42, 63 41 L 60 47 L 57 41 C 50 42, 44 46, 40 54 Z" class="c1" />
+          <path d="M71 36.5 l1.4 2.9 l3.2 .4 l-2.4 2.2 l.7 3.1 l-2.9 -1.6 l-2.9 1.6 l.7 -3.1 l-2.4 -2.2 l3.2 -.4 Z" fill="#FFD36E" />
+          ${eyes(52, 68, 57, 5.2, 7, 'var(--c2)')}
+          <path d="M46.2 53 Q52 48.6 57.8 53 M73.8 53 Q68 48.6 62.2 53 M46.4 53.4 l-2.6 -1.2 M73.6 53.4 l2.6 -1.2" stroke="#1E1B24" stroke-width="1.7" fill="none" stroke-linecap="round" />
+          ${brows(52, 68, 47)}
+          ${cheeks(46, 74, 64, 3.8)}
+          <g class="pet-mouth" transform="translate(60 67)">${MOUTHS}</g>
+        </g>`,
+    },
   };
 
-  P.ORDER = ['mochi', 'kenta', 'momo', 'kage', 'yuki', 'ember', 'luna', 'pixel', 'boba', 'taro', 'mira', 'sora', 'nyx', 'chomp', 'bao', 'kero'];
+  P.ORDER = ['mochi', 'kenta', 'momo', 'kage', 'yuki', 'ember', 'luna', 'pixel', 'boba', 'taro', 'mira', 'sora', 'nyx', 'chomp', 'bao', 'kero', 'coco', 'bella', 'sakura', 'hana'];
+
+  // How each pet walks, and the signature moves it plays now and then on its
+  // own (besides its one special). Gaits are CSS (pet.css, g-<gait>); moves
+  // are actions in the engine (signature()).
+  P.GAITS = ['trot', 'prance', 'march', 'hop', 'sneak', 'glide', 'fly', 'scurry', 'bounce', 'waddle', 'strut', 'sway', 'skip', 'stomp'];
+  P.MOVES = ['wink', 'kiss', 'hairflip', 'twirl', 'peace', 'bow', 'flex', 'moonwalk', 'shimmy', 'salute', 'kick', 'sniff', 'loaf', 'tailflick', 'pose', 'fly'];
+  P.SPECIALS = ['pounce', 'superhop', 'foxfire', 'slash', 'vanish', 'fire', 'spell', 'zoomies', 'concert', 'disguise', 'rainbow', 'slide', 'fly', 'chomp', 'roll', 'tongue', 'catwalk', 'kiss', 'blossom', 'transform'];
+  const STYLE = {
+    mochi: ['prance', ['loaf', 'tailflick', 'wink']],
+    kenta: ['march', ['salute', 'kick', 'flex']],
+    momo: ['hop', ['twirl', 'peace', 'sniff']],
+    kage: ['sneak', ['bow', 'kick', 'moonwalk']],
+    yuki: ['glide', ['twirl', 'wink', 'tailflick']],
+    ember: ['fly', ['flex', 'fly', 'shimmy']],
+    luna: ['fly', ['bow', 'twirl', 'fly']],
+    pixel: ['scurry', ['moonwalk', 'shimmy', 'sniff']],
+    boba: ['bounce', ['peace', 'kiss', 'twirl']],
+    taro: ['waddle', ['shimmy', 'wink', 'bow']],
+    mira: ['strut', ['hairflip', 'kiss', 'pose']],
+    sora: ['waddle', ['salute', 'moonwalk', 'bow']],
+    nyx: ['fly', ['fly', 'hairflip', 'wink']],
+    chomp: ['stomp', ['flex', 'shimmy', 'sniff']],
+    bao: ['waddle', ['loaf', 'shimmy', 'peace']],
+    kero: ['hop', ['moonwalk', 'shimmy', 'peace']],
+    coco: ['strut', ['hairflip', 'kiss', 'wink', 'pose']],
+    bella: ['sway', ['wink', 'kiss', 'tailflick', 'shimmy']],
+    sakura: ['glide', ['twirl', 'bow', 'peace', 'wink']],
+    hana: ['skip', ['twirl', 'kiss', 'peace', 'wink']],
+  };
+  for (const [id, [gait, moves]] of Object.entries(STYLE)) {
+    if (!P.CHARACTERS[id]) continue;
+    P.CHARACTERS[id].gait = P.CHARACTERS[id].gait || gait;
+    P.CHARACTERS[id].moves = P.CHARACTERS[id].moves || moves;
+  }
+  P.BUILTIN = new Set(P.ORDER);
 
   // Accessories, drawn around the character's anchors (top of head, eyes, neck).
   P.ACCESSORIES = {
@@ -638,8 +829,23 @@
     hidden: ['Still here… somewhere.', 'Getting bored in here…'],
     lunch: ['Lunch time?', 'Is it lunch yet?'],
     sleepwalk: ['zzz… five more… zzz', '…mm, cookies… zzz'],
+    wink: ['*wink*', 'Heh.', 'You saw that.'],
+    kiss: ['Mwah!', '*kiss*', 'For you ♥'],
+    hairflip: ['*hair flip*', 'Effortless.'],
+    peace: ['Peace!', '✌', 'Peace peace~'],
+    bow: ['*bows*', 'At your service.'],
+    flex: ['Look at these muscles!', 'Strong!', 'Hnngh!'],
+    moonwalk: ['Hee-hee!', '*smooth*', 'Shamone!'],
+    salute: ['Reporting for duty!', 'Yes sir!'],
+    kick: ['Hi-yah!', 'Kick!', 'Hai!'],
+    sniff: ['*sniff sniff*', 'Smells like… snacks?'],
+    shimmy: ['*shimmy*', 'Feel the groove!'],
   };
   P.CHAR_LINES = {
+    coco: { hello: ['Bonjour, darling~', 'Did you miss me? Of course you did.'], love: ['Mwah ♥', 'You have impeccable taste ♥'], special: ['Strike a pose!', 'Make way, runway coming through!', 'Flash those cameras!'], poke: ['Not the hair, darling!', 'Careful, this coat is couture.'], angry: ['Ugh. Talk to my agent.', 'How dare you!'], hairflip: ['*pompom flip*', 'Because I’m worth it.'], kiss: ['Mwah! ♥', 'Catch it, darling!'], pose: ['Paparazzi, this side!', 'Ma bonne side.'] },
+    bella: { hello: ['Well, hello there…', 'Mrrrow~ hi.'], love: ['Purrr… ♥', 'You may stay.'], special: ['Catch this ♥', 'Mwah~', 'Try not to fall for me.'], poke: ['Paws off, handsome.', 'Hmm? Bold.'], angry: ['*hiss* Don’t push it.', 'I have claws, you know.'], wink: [';)', 'Mmm-hm.'], dance: ['*slow sway*', 'Smooth jazz only.'], kiss: ['Mwah ♥', 'Don’t blush.'] },
+    sakura: { hello: ['Konnichiwa~!', 'Ah, you came! ♪'], love: ['Ehehe~ ♥', 'S-so kind…'], special: ['Sakura, dance!', 'Hanabira~!', 'Blossom storm!'], poke: ['Kyaa!', 'M-mou!'], angry: ['Baka!', 'Hmph! Not cute!'], bow: ['*bows* Yoroshiku~', 'Welcome to the shrine.'], peace: ['Peace peace~ ✌'] },
+    hana: { hello: ['Hana is here! ☆', 'Nyan~ hello!'], love: ['Nya~ ♥', 'Love love beam! ♥'], special: ['Magical… transformation!', 'Kira kira, nyan nyan!', 'Idol mode: ON ☆'], poke: ['Nyaa!', 'Not the ears!'], angry: ['Nyaaa! Angry beam!', 'Hmph! No autographs!'], kiss: ['Muah~ ☆', 'Fan service!'], peace: ['✌ Peace & nya!'], sing: ['♪ Nyan nyan love ♪', '☆ Sparkle sparkle ☆'] },
     mochi: { love: ['purr~', 'Purrrr ♥', 'mrrp ♥'], hello: ['meow!', 'mrrp?'] },
     kage: { love: ['…♥', '*quiet purr*'], hello: ['…', '*bows*', 'Shh. Hello.'], angry: ['You will not see me coming.', 'Hmph. *vanishes*'], poke: ['!', 'Too slow.'] },
     momo: { love: ['pyon ♥', 'Hehe~ ♥'], hello: ['Pyon pyon!', 'H-hi…'], poke: ['Kyaa!', 'Eep!'] },
@@ -712,5 +918,115 @@
     const base = ch.palettes.find((p) => p.id === (cfg && cfg.palette)) || ch.palettes[0];
     const custom = (cfg && cfg.colors) || {};
     return { c1: custom.c1 || base.c1, c2: custom.c2 || base.c2, c3: custom.c3 || base.c3 };
+  };
+  // ------------------------------------------------------------- imported pets
+  // A pet file (.edgepet, JSON) describes one character: a drawing made of the
+  // named parts the engine animates, colours, a gait, signature moves and one
+  // built-in special. The drawing is cleaned before use (shapes only: no
+  // scripts, links, images or outside references), and may use these helpers:
+  //   {{eyes:lx,rx,y,rx,ry}}  {{brows:lx,rx,y}}  {{cheeks:lx,rx,y,r}}  {{mouth:x,y}}
+  // See Documentation › Pets › Make your own pet.
+  const SAFE_TAGS = new Set(['g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'defs', 'lineargradient', 'radialgradient', 'stop', 'clippath']);
+  const SAFE_ATTRS = new Set(['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'points', 'fill', 'stroke',
+    'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'fill-opacity', 'stroke-opacity', 'fill-rule', 'transform',
+    'class', 'id', 'offset', 'stop-color', 'stop-opacity', 'gradientunits', 'gradienttransform', 'fx', 'fy', 'clip-path', 'style']);
+  const BAD_VALUE = /url\(\s*(?!['"]?#)|javascript:|expression\s*\(|@import|\\|<|behavior\s*:/i;
+  const num = (v) => { const n = Number(v); if (!Number.isFinite(n) || Math.abs(n) > 400) throw new Error(`"${v}" is not a number the pet can use`); return n; };
+
+  function cleanSvg(src) {
+    if (typeof DOMParser === 'undefined') throw new Error('cannot read drawings here');
+    if (typeof src !== 'string' || src.length > 60000) throw new Error('the drawing is missing or larger than 60 KB');
+    const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${src}</svg>`, 'image/svg+xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('the drawing is not valid SVG');
+    const walk = (node) => {
+      for (const c of [...node.children]) {
+        if (!SAFE_TAGS.has(c.localName.toLowerCase())) { c.remove(); continue; }
+        for (const at of [...c.attributes]) {
+          const n = at.name.toLowerCase();
+          if (!SAFE_ATTRS.has(n) || BAD_VALUE.test(at.value)) c.removeAttribute(at.name);
+        }
+        walk(c);
+      }
+    };
+    walk(doc.documentElement);
+    const ser = new XMLSerializer();
+    return [...doc.documentElement.childNodes].map((n) => (n.nodeType === 1 ? ser.serializeToString(n) : n.nodeType === 3 ? n.textContent.replace(/[<>&]/g, '') : '')).join('');
+  }
+  function expand(svg) {
+    return svg.replace(/\{\{\s*(eyes|brows|cheeks|mouth)\s*:\s*([-\d.,\s]+)\}\}/g, (_m, kind, args) => {
+      const a = args.split(',').map(num);
+      if (kind === 'eyes' && a.length >= 5) return eyes(a[0], a[1], a[2], a[3], a[4], 'var(--c1)');
+      if (kind === 'brows' && a.length >= 3) return brows(a[0], a[1], a[2]);
+      if (kind === 'cheeks' && a.length >= 3) return cheeks(a[0], a[1], a[2], a[3] || 4);
+      if (kind === 'mouth' && a.length >= 2) return `<g class="pet-mouth" transform="translate(${a[0]} ${a[1]})">${MOUTHS}</g>`;
+      return '';
+    });
+  }
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const text = (v, max, what) => { const t = String(v == null ? '' : v).trim(); if (!t || t.length > max) throw new Error(`${what} is missing or longer than ${max} characters`); return t; };
+
+  // Check a pet file; returns a ready character (with id) or throws.
+  P.validate = function validate(def) {
+    if (!def || typeof def !== 'object') throw new Error('not a pet file');
+    if (def.format && def.format !== 'xenon-edge-pet') throw new Error('not a Xenon-Edge pet file');
+    const id = String(def.id || '').trim().toLowerCase();
+    if (!/^[a-z][a-z0-9-]{1,23}$/.test(id)) throw new Error('the id must be 2-24 letters, digits or dashes, starting with a letter');
+    if (P.BUILTIN.has(id)) throw new Error(`"${id}" is one of the built-in pets; choose another id`);
+    const palettes = (Array.isArray(def.palettes) ? def.palettes : []).slice(0, 8).map((p, i) => {
+      if (!p || ![p.c1, p.c2, p.c3].every((c) => HEX.test(String(c)))) throw new Error(`colour set ${i + 1} needs c1, c2 and c3 as #rrggbb`);
+      return { id: String(p.id || `p${i}`).slice(0, 24), label: String(p.label || `Colours ${i + 1}`).slice(0, 24), c1: p.c1, c2: p.c2, c3: p.c3 };
+    });
+    if (!palettes.length) throw new Error('at least one colour set is needed');
+    const an = def.anchor || {};
+    const anchor = {
+      head: [num((an.head || [60, 26])[0]), num((an.head || [60, 26])[1])],
+      eyes: [num((an.eyes || [60, 50, 9])[0]), num((an.eyes || [60, 50, 9])[1]), num((an.eyes || [60, 50, 9])[2])],
+      neck: [num((an.neck || [60, 74, 14])[0]), num((an.neck || [60, 74, 14])[1]), num((an.neck || [60, 74, 14])[2])],
+      headR: num(an.headR || 21),
+    };
+    const drawing = expand(cleanSvg(def.svg));
+    if (!/pet-head/.test(drawing) || !/pet-body/.test(drawing)) throw new Error('the drawing needs at least a pet-head and a pet-body group');
+    const traits = {};
+    for (const k of ['playful', 'lazy', 'grumpy', 'chatty', 'speed']) if (def.traits && def.traits[k] != null) traits[k] = Math.max(0, Math.min(k === 'speed' ? 250 : 100, Math.round(num(def.traits[k]))));
+    const lines = {};
+    if (def.lines && typeof def.lines === 'object') {
+      for (const [k, v] of Object.entries(def.lines).slice(0, 40)) {
+        if (!/^[a-z]{2,16}$/.test(k) || !Array.isArray(v)) continue;
+        lines[k] = v.slice(0, 8).map((x) => String(x).slice(0, 80)).filter(Boolean);
+      }
+    }
+    const ch = {
+      id, name: text(def.name, 24, 'name'), kind: text(def.kind || 'Pet', 32, 'kind'),
+      gender: def.gender === 'm' ? 'm' : 'f', voice: String(def.voice || '').slice(0, 16),
+      accessory: P.ACCESSORIES[def.accessory] ? def.accessory : 'none',
+      special: P.SPECIALS.includes(def.special) ? def.special : 'pounce',
+      gait: P.GAITS.includes(def.gait) ? def.gait : 'trot',
+      moves: (Array.isArray(def.moves) ? def.moves : []).filter((m) => P.MOVES.includes(m)).slice(0, 6),
+      blurb: String(def.blurb || '').slice(0, 240), traits, palettes, anchor, custom: true,
+      nocturnal: !!def.nocturnal, glutton: !!def.glutton, hyper: !!def.hyper, vain: !!def.vain,
+      svg: () => drawing,
+    };
+    return { ch, lines };
+  };
+
+  // Load the imported pets (from the pet settings); replaces earlier imports.
+  // Returns the problems, one per pet that could not be loaded.
+  let loaded = [];
+  P.registerAll = function registerAll(list) {
+    for (const id of loaded) { delete P.CHARACTERS[id]; delete P.CHAR_LINES[id]; }
+    P.ORDER = P.ORDER.filter((id) => P.BUILTIN.has(id));
+    loaded = [];
+    const problems = [];
+    for (const def of Array.isArray(list) ? list.slice(0, 24) : []) {
+      try {
+        const { ch, lines } = P.validate(def);
+        if (P.CHARACTERS[ch.id]) continue;
+        P.CHARACTERS[ch.id] = ch;
+        if (Object.keys(lines).length) P.CHAR_LINES[ch.id] = lines;
+        P.ORDER.push(ch.id);
+        loaded.push(ch.id);
+      } catch (e) { problems.push(`${(def && def.name) || (def && def.id) || 'a pet'}: ${e.message}`); }
+    }
+    return problems;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
