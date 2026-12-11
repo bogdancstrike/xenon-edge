@@ -1,0 +1,41 @@
+{
+  "id": "dev.edgeline.codenotch",
+  "name": "Codenotch",
+  "version": "1.0.0",
+  "api": "1",
+  "author": "EdgeLine (port of codenotch-ubuntu)",
+  "license": "GPL-3.0-or-later AND MIT",
+  "description": "Your AI allowances on the panel, drawn by Codenotch's own renderer: a ring per provider (Claude, Codex, Antigravity, Copilot and more), live sessions with auto-continue, and the clock, weather and system widgets. Uses the same worker and settings as the Codenotch GNOME extension, so both always agree.",
+  "category": "dev",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "size": { "min": [2, 1], "def": [8, 3], "max": [16, 6] },
+  "props": [
+    { "key": "layout", "label": "Layout", "type": "select", "group": "Layout", "default": "auto",
+      "options": [["auto", "Fit the tile"], ["notch", "Notch (like the extension)"], ["board", "Notch and cards"], ["cards", "Cards only"], ["single", "One big ring"]] },
+    { "key": "provider", "label": "One big ring shows", "type": "select", "group": "Layout", "default": "busiest",
+      "options": [["busiest", "The most used"], ["claude", "Claude"], ["codex", "Codex"], ["gemini", "Antigravity"], ["copilot", "GitHub Copilot"], ["cursor", "Cursor"], ["glm", "GLM"], ["grok", "Grok"], ["kimi", "Kimi"], ["opencode", "OpenCode"]] },
+    { "key": "showWidgets", "label": "Widgets on the notch", "type": "bool", "group": "Layout", "default": true },
+    { "key": "showGear", "label": "Settings gear", "type": "bool", "group": "Layout", "default": true },
+    { "key": "zoom", "label": "Zoom", "type": "range", "group": "Layout", "min": 60, "max": 160, "step": 5, "unit": "%", "default": 100 },
+    { "key": "align", "label": "Notch position", "type": "select", "group": "Layout", "default": "top",
+      "options": [["top", "Hanging from the top"], ["center", "Centred"], ["bottom", "Standing on the bottom"]] },
+
+    { "key": "background", "label": "Background", "type": "select", "group": "Look", "default": "clear",
+      "options": [["clear", "Transparent"], ["black", "Black (OLED)"], ["shell", "Codenotch grey"], ["panel", "Follow the panel skin"]] },
+    { "key": "contrast", "label": "Text contrast", "type": "select", "group": "Look", "default": "shared",
+      "options": [["shared", "Same as the extension"], ["normal", "Normal"], ["high", "High"], ["higher", "Higher"]] },
+    { "key": "weeklyRing", "label": "Weekly ring", "type": "select", "group": "Look", "default": "shared",
+      "options": [["shared", "Same as the extension"], ["off", "Off"], ["inner", "Inside"], ["outer", "Outside"]] },
+    { "key": "windowClock", "label": "Time-left arc", "type": "bool", "group": "Look", "default": false },
+    { "key": "animate", "label": "Animations", "type": "bool", "group": "Look", "default": true },
+
+    { "key": "tapCards", "label": "Tap a ring for its card", "type": "bool", "group": "Behaviour", "default": true },
+    { "key": "cardSeconds", "label": "Close cards after", "type": "range", "group": "Behaviour", "min": 3, "max": 60, "step": 1, "unit": " s", "default": 12 },
+    { "key": "sample", "label": "Sample data (for trying looks)", "type": "bool", "group": "Behaviour", "default": false }
+  ],
+  "permissions": [
+    { "type": "topic", "name": "codenotch", "reason": "To show your AI allowances, sessions and widgets" },
+    { "type": "action", "name": "codenotch.control", "reason": "So the card and the settings sheet can switch auto-continue, providers, widgets and the weather place" }
+  ]
+}

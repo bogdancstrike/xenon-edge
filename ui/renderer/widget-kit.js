@@ -30,10 +30,10 @@
     'discord-voice': 'Discord voice',
     'discord-status': 'Discord status',
     'steam-library': 'Steam library',
-    'ai-usage': 'AI usage rings',
-    'ai-sessions': 'AI agent sessions',
+    'ai-usage': 'AI usage rings (now the Codenotch plugin)',
+    'ai-sessions': 'AI agent sessions (now the Codenotch plugin)',
     'ai-approvals': 'AI approvals',
-    'codenotch': 'Codenotch',
+    'codenotch': 'Codenotch (now a plugin)',
     'obs-control': 'OBS control',
     'clipboard': 'Clipboard history',
   };

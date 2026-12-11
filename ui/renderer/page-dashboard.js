@@ -285,7 +285,7 @@ api.onProviderTopic((m) => {
   edProviders[m.topic] = m.data;
   edPost({ type: 'state', providers: { [m.topic]: m.data } });
 });
-api.providerState('discord').then((d) => { if (d) edProviders.discord = d; }).catch(() => {});
+for (const topic of PF.providerTopics) api.providerState(topic).then((d) => { if (d) edProviders[topic] = d; }).catch(() => {});
 
 window.addEventListener('message', (e) => {
   const m = e.data || {};

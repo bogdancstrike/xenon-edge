@@ -286,9 +286,10 @@
       T('graph', 10, 0, 6, 2, { metric: 'netTx', label: 'Upload' }),
       T('cpu', 6, 2, 5, 2), T('gpu', 11, 2, 5, 2),
       T('discord-voice', 0, 4, 6, 2), T('now-playing', 6, 4, 6, 2), T('stopwatch', 12, 4, 4, 2)] },
-    { id: 'coding-ai', name: 'Coding & AI', skin: 'night', desc: 'AI usage, agent sessions, approvals.', tiles: [
-      T('ai-usage', 0, 0, 5, 3), T('ai-sessions', 5, 0, 6, 3), T('ai-approvals', 11, 0, 5, 3),
-      T('codenotch', 0, 3, 5, 3), T('cpu', 5, 3, 4, 3), T('memory', 9, 3, 3, 3), T('clock', 12, 3, 4, 3, { uptime: false })] },
+    { id: 'coding-ai', name: 'Coding & AI', skin: 'night', desc: 'Codenotch: AI allowances, live sessions with auto-continue, and the machine.', tiles: [
+      T('plugin:dev.edgeline.codenotch', 0, 0, 16, 4, { layout: 'board' }),
+      T('plugin:dev.edgeline.codenotch', 0, 4, 4, 2, { layout: 'single', provider: 'busiest', showWidgets: false }),
+      T('cpu', 4, 4, 4, 2), T('memory', 8, 4, 4, 2), T('clock', 12, 4, 4, 2, { uptime: false })] },
     { id: 'productivity', name: 'Productivity', skin: 'daylight', desc: 'Tasks, calendar, focus timer.', tiles: [
       T('clock', 0, 0, 4, 3, { uptime: false }), T('calendar', 0, 3, 4, 3), T('todo', 4, 0, 5, 6),
       T('pomodoro', 9, 0, 3, 3), T('weather', 12, 0, 4, 3), T('countdown', 9, 3, 3, 3),
@@ -322,7 +323,7 @@
     for (let n = 2; takenIds.includes(id); n++) id = `${tpl.id}-${n}`;
     return {
       id, name: tpl.name, skin: tpl.skin, orientation: 'landscape', grid: { cols: 16, rows: 6 }, inputLock: null,
-      tiles: tpl.tiles.map((t, i) => ({ id: `${t.plugin}-${i + 1}`, plugin: t.plugin, x: t.x, y: t.y, w: t.w, h: t.h,
+      tiles: tpl.tiles.map((t, i) => ({ id: `${t.plugin.replace(/^plugin:(?:[a-z0-9-]+\.)*/, '').slice(0, 26)}-${i + 1}`, plugin: t.plugin, x: t.x, y: t.y, w: t.w, h: t.h,
         props: JSON.parse(JSON.stringify(t.props || {})) })),
     };
   };

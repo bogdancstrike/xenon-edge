@@ -6,8 +6,9 @@ work stands.
 
 ## Where things stand
 
-- **Now:** Codenotch plugin (port of codenotch-ubuntu, owner: very important). Pet paused after characters + styles.
-- **Last done:** profiles = collections of pages, 5 starter profiles, Alt+` hold page menu (verified
+- **Now:** Pet: engine, overlay window over the Edge, Pet page (characters + styles already done).
+- **Last done:** Codenotch plugin, installed and verified with live data (rings, landscape cards, notch+card board,
+  settings sheet writing the shared Codenotch settings); profiles = collections of pages, 5 starter profiles, Alt+` hold page menu (verified
   with real key presses); Discord plugin (e0ce7ed); plugin host + iCUE compatibility (fffa7aa); Launcher plugin (2e2197f); dashboard
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
@@ -25,7 +26,7 @@ work stands.
 | 5 starter profiles (Everyday, Gaming, Work, Streaming, Night) | done | `renderer/profile-presets.js`, added once on first visit; Everyday keeps the user's pages; tested |
 | Profiles page: create, name, switch on/off, add/reorder pages, run | done | picture snapshots kept below; a profile can restore one |
 | Alt+`: press switches desktop/dashboard, hold shows the page menu on the panel | done | `ui/shortcut-press.js` (fake-clock tests); hold = GNOME key repeats; menu overlay in the panel window; `edgeline pages menu`; verified with a uinput keyboard on GNOME 50 (press, 2 s hold from both modes, press closes menu, taps) |
-| Codenotch plugin: port codenotch-ubuntu (rings, sessions, widgets) and install it | doing | same worker as the extension; shared settings |
+| Codenotch plugin: port codenotch-ubuntu (rings, sessions, widgets) and install it | done | `ui/providers/codenotch.js` runs the installed worker (else a vendored copy, unpacked from the asar); `bundled-plugins/dev.edgeline.codenotch` draws with Codenotch's own render.js through a cairo-on-canvas adapter; layouts: notch, notch + landscape card, card grid, one big ring; tap cards with auto-continue; settings sheet writes the shared settings (24 h clock and weather place round-tripped live); Coding & AI template uses it; tests: fake worker + renderer-through-adapter |
 | Pet: a desktop companion (6 anime-style animals: 3 female, 3 male incl. a ninja and a swordsman) | doing | characters + styles done (`renderer/pet-characters.js`, `pet.css`); next: engine, overlay window, Pet page |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
 | Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |
@@ -64,7 +65,7 @@ work stands.
 | U1 | "Plugins compatible with envato plugins" | resolved: Elgato marketplace (iCUE) widgets, so M4b `add-icue-widget-compat` |
 | U4 | Owner's Elgato/iCUE widgets (`~/workspace/dev/plugins-xenon-envato`): test with them, refactor, add to `plugins/`, more customisation and features, work well on Ubuntu | imported into `plugins/icue-widgets/` (no secrets, no Corsair SDK files); mapped to M4b fixtures and M5.1/5.2/5.3/5.7/5.8 starting code |
 | U5 | About 10 preconfigured pages (dashboards) to choose from, plus personal pages the user creates and configures | specified in M2 `add-display-modes-and-pages` (pages spec: template gallery with 12 templates, user-defined pages; AC-2.13 to AC-2.15; tasks T.1 to T.4) |
-| U3 | Codenotch plugin (port of `codenotch-ubuntu`, same features and design) | planned as M5.9 `openspec/changes/add-plugin-codenotch` |
+| U3 | Codenotch plugin (port of `codenotch-ubuntu`, same features and design) | done: M5.9 `openspec/changes/add-plugin-codenotch` |
 | U2 | Discord plugin must look at least as good as "Sidekick for Discord" | recorded in `openspec/changes/add-plugin-discord/REFERENCE-sidekick.md` (M5.8) |
 
 ## Setup
@@ -129,5 +130,5 @@ work stands.
 | M4 add-plugin-platform | pending |
 | M4b add-icue-widget-compat | pending |
 | M5.1 to M5.8 plugins | pending |
-| M5.9 add-plugin-codenotch (new, owner request) | pending |
+| M5.9 add-plugin-codenotch (new, owner request) | done (3.4 pixel diff vs the extension harness pending) |
 | M6 update-packaging-ubuntu | pending |

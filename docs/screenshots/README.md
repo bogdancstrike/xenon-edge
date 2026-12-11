@@ -17,3 +17,8 @@ data, not a real account.
 | `launcher-editor.png`, `panel-launcher.png` | Launcher plugin: editor and on the panel |
 | `panel-*.png` | What the Edge shows: pages, plugins, the Alt+` hold page menu |
 | `discord-*-sample.png` | Discord Command Center at every size, per-person volume and voice settings sheets |
+| `codenotch-layouts-sample.png` | Codenotch plugin: the notch across a wide tile, one big ring, and cards in a grid (sample data) |
+| `codenotch-board-sample.png` | Codenotch: notch and card on a large tile, notch on a short tile, one big ring |
+| `codenotch-tap-card-sample.png` | Codenotch: a ring tapped in a short tile opens its card laid across, with auto-continue switches |
+| `codenotch-settings-sample.png` | Codenotch settings sheet (gear or long press): tools, widgets, weather place, clock and colours |
+| `codenotch-full-sample.png` | Codenotch on a full-panel tile: the notch with the chosen tool's card under it |

@@ -203,8 +203,10 @@ async function start() {
     PF.setList(await api.pluginsList().catch(() => []));
     PF.push({ sensors, pages: pagesDoc, ddc });
     if (!PREVIEW) {
-      const dc = await api.providerState('discord').catch(() => null);
-      if (dc) PF.push({ providers: { discord: dc } });
+      for (const topic of PF.providerTopics) {
+        const st = await api.providerState(topic).catch(() => null);
+        if (st) PF.push({ providers: { [topic]: st } });
+      }
     }
     await refreshProfiles();
     lastNeeds = '';

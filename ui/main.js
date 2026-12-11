@@ -905,6 +905,7 @@ ipcMain.handle('bookmarks-read', (_e, id) => {
 // ---- Plugins: install, permissions, serving, and requests from tiles
 const { createRegistry } = require('./plugin-host/registry');
 const { DiscordProvider } = require('./providers/discord');
+const { CodenotchProvider } = require('./providers/codenotch');
 let plugins = null;
 
 // ---- Discord: local RPC to the Discord app, shared by every Discord tile
@@ -928,10 +929,27 @@ function startDiscordIfConfigured() {
   if (d.config().clientId) d.start();
 }
 
+// ---- Codenotch: the same worker as the GNOME extension, shared by every tile.
+// It scans only once a tile (or the Plugins page) has asked for it.
+let codenotch = null;
+let codenotchState = null;
+function codenotchProvider() {
+  if (!codenotch) {
+    codenotch = new CodenotchProvider({ log: (m) => console.log(`[codenotch] ${m}`) });
+    codenotch.on('state', (st) => { codenotchState = st; notify('provider-topic', { topic: 'codenotch', data: st }); });
+    codenotchState = codenotch.snapshot();
+  }
+  return codenotch;
+}
+const CODENOTCH_READS = ['codenotch.state', 'codenotch.search', 'codenotch.info'];
+
 function pluginRegistry() {
   if (!plugins) {
     plugins = createRegistry({
-      providers: { discord: { reads: DISCORD_READS, act: (a, p) => { discordProvider().start(); return discordProvider().act(a, p); } } },
+      providers: {
+        discord: { reads: DISCORD_READS, act: (a, p) => { discordProvider().start(); return discordProvider().act(a, p); } },
+        codenotch: { reads: CODENOTCH_READS, act: (a, p) => { codenotchProvider().start(); return codenotchProvider().act(a, p); } },
+      },
       userData: app.getPath('userData'),
       kitDir: path.join(__dirname, 'plugin-kit'),
       bundledDir: path.join(__dirname, 'bundled-plugins'),
@@ -987,7 +1005,27 @@ ipcMain.handle('plugin-disable', (_e, id) => { try { pluginRegistry().setEnabled
 ipcMain.handle('plugin-logs', (_e, id) => pluginRegistry().logs(String(id || '')));
 ipcMain.handle('plugin-open-folder', (e) => { if (fromControl(e)) shell.openPath(pluginRegistry().userDir); });
 // Requests from plugin tiles, relayed by the panel (or the editor's preview).
-ipcMain.handle('provider-state', (_e, topic) => (String(topic) === 'discord' ? (discordState || discordProvider().snapshot()) : null));
+ipcMain.handle('provider-state', (_e, topic) => {
+  if (String(topic) === 'discord') return discordState || discordProvider().snapshot();
+  if (String(topic) === 'codenotch') return codenotch ? codenotchState : null;
+  return null;
+});
+// The Plugins page's Codenotch card: the same actions a tile has, from the
+// control window only.
+ipcMain.handle('codenotch-act', async (e, action, params) => {
+  if (!fromControl(e)) return { ok: false, error: 'not allowed' };
+  try {
+    const c = codenotchProvider();
+    c.start();
+    return { ok: true, value: await c.act(String(action), params || {}) };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+// Codenotch's own preferences window (the GNOME extension's), when installed.
+ipcMain.handle('codenotch-prefs', (e) => {
+  if (!fromControl(e)) return false;
+  execFile('gnome-extensions', ['prefs', 'codenotch@ubuntu.local'], () => {});
+  return true;
+});
 ipcMain.handle('discord-config', (e) => (fromControl(e) ? discordProvider().publicConfig() : null));
 ipcMain.handle('discord-setup', (e, cfg) => {
   if (!fromControl(e)) return { ok: false, error: 'only the EdgeLine window can change Discord settings' };

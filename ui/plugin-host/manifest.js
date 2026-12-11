@@ -23,6 +23,7 @@ const TOPICS = {
   pages: 'See the panel pages',
   display: 'Read the panel picture settings',
   discord: 'See your Discord call, servers and notifications (from the Discord app on this computer)',
+  codenotch: 'See your AI allowances, sessions, weather and system meters (from the Codenotch worker)',
 };
 const ACTIONS = {
   'media.control': 'Control playback (play, pause, next, previous)',
@@ -32,6 +33,7 @@ const ACTIONS = {
   'profiles.apply': 'Apply a saved profile',
   'mode.toggle': 'Switch between Desktop and Dashboard mode',
   'discord.control': 'Control Discord: mute, deafen, volumes, join and leave voice, open channels',
+  'codenotch.control': 'Change Codenotch: refresh, auto-continue a session, providers, widgets and weather place',
 };
 // Permission types that exist in the spec but have no implementation yet are
 // reported as unavailable rather than silently granted.

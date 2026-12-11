@@ -15,7 +15,7 @@
     W.CATEGORIES.push({ id: 'plugins', label: 'Plugins', icon: 'fa-solid fa-puzzle-piece' });
   }
   PF.list = [];
-  PF.providerTopics = ['discord'];
+  PF.providerTopics = ['discord', 'codenotch'];
   PF.records = new Set();
   // Set by the page that hosts the stage: (id, tile, op, args) => Promise.
   PF.hostRpc = null;

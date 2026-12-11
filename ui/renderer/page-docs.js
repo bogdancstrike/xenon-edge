@@ -173,6 +173,32 @@ const DOCS = [
     ],
   },
   {
+    id: 'codenotch', icon: 'fa-solid fa-robot', title: 'Codenotch: AI usage on the panel',
+    blocks: [
+      ['p', 'The Codenotch plugin is the Codenotch GNOME extension on the Edge: a ring per AI tool showing how much of its allowance is used, your live coding sessions with auto-continue, and the clock, weather and system widgets. It is drawn by Codenotch\'s own renderer, so the panel and the notch on your main screen look the same.'],
+      ['h', 'Where the numbers come from'],
+      ['p', 'Only from the Codenotch worker, the same program the extension runs. When Codenotch is installed (the codenotch .deb) EdgeLine uses that worker, so both share one settings file and one cache. Without it, EdgeLine runs its own copy of the worker. Tools you switch off are never read: their sign-ins are left alone. A figure the worker does not have shows as a dash, never as 0%, and an old reading says how old it is.'],
+      ['h', 'Adding it'],
+      ['ol', [
+        'Open Dashboard, press Add widget and pick Codenotch under Plugins (or start from the Coding & AI page template).',
+        'Resize it: the tile picks its own layout from its size.',
+        'Tap the gear on the notch (or press and hold anywhere on the tile) for Codenotch\'s settings.',
+      ]],
+      ['h', 'Layouts'],
+      ['dl', [
+        ['Notch', 'The extension\'s black notch: rings, then widgets, then the gear. Tap a ring for its card: every allowance with its reset time, and the sessions. Tap a widget for its details.'],
+        ['Notch and cards', 'The notch on top and the chosen tool\'s card laid across the tile under it. Tap another ring to switch; a short bar marks which ring the card belongs to. This is what a large tile uses.'],
+        ['Cards only', 'A card per tool, in a grid that fits the tile.'],
+        ['One big ring', 'A single tool, the most used one or the one you choose, for small tiles.'],
+      ]],
+      ['h', 'Sessions and auto-continue'],
+      ['p', 'Each running Claude Code, Codex or other agent session is listed under its tool, marked working or waiting. A session started in tmux can auto-continue: when its limit resets, Codenotch nudges it to carry on. Flip the switch on the card; the line under it says when the next nudge is due.'],
+      ['h', 'Settings'],
+      ['p', 'The sheet behind the gear changes Codenotch itself, so the extension sees every change and its changes show up here: which tools are on, which widgets sit on the notch, the weather place (search for it by name), 24-hour clock and seconds, showing what is left instead of what is used, the run-out forecast, stepped colours, and where a ring turns orange and red.'],
+      ['p', 'The tile\'s own look is in its Dashboard inspector: layout, which tool the big ring shows, widgets on or off, size, notch position (hanging from the top, centred, or standing on the bottom), background, text contrast, the weekly ring, the time-left arc, animations, tap cards and how long they stay open. Sample data shows pretend accounts, for trying looks or taking screenshots.'],
+    ],
+  },
+  {
     id: 'plugins', icon: 'fa-solid fa-puzzle-piece', title: 'Plugins and iCUE widgets',
     blocks: [
       ['p', 'Plugins add widgets to the panel. Each one runs in its own sandbox: it cannot reach the network, your files or other plugins except through what you allow, and a plugin that hangs cannot freeze the panel.'],

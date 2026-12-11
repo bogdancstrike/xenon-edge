@@ -32,3 +32,17 @@ The plugin SHALL use the same settings store as the Codenotch extension.
 #### Scenario: AC-5.9.6 Settings shared live
 - **WHEN** the weather location is changed in the plugin settings panel
 - **THEN** the GNOME extension shows the new location on its next refresh, and the reverse also holds
+
+### Requirement: Codenotch layouts fit the tile
+The plugin SHALL choose a layout from the tile's size (one big ring, the notch, the notch with a card, or cards only), and SHALL keep card text readable by laying a card across a short, wide tile instead of shrinking the tall card.
+
+#### Scenario: AC-5.9.7 Short tile gets a landscape card
+- **WHEN** a ring is tapped in a tile two grid rows high
+- **THEN** its card opens laid across the tile, with every allowance in its own column and each session's auto-continue switch, at no less than 0.85 times the notch's scale
+
+### Requirement: Panel actions are bounded
+The plugin SHALL change Codenotch only through the worker's own commands, and SHALL refuse settings outside a fixed list, malformed session keys and provider ids, and bad coordinates before the worker runs.
+
+#### Scenario: AC-5.9.8 Refused before the worker runs
+- **WHEN** a tile asks to change `disabled`, to auto-continue the session key `claude#x; rm -rf ~`, or to enable the provider `../../etc`
+- **THEN** the request is refused with a reason and the worker is not started
