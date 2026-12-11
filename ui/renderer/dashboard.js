@@ -65,6 +65,28 @@ function weather(city, units) {
   return hit ? hit.value : null;
 }
 
+// ------------------------------------------------------------ web feeds
+
+// Named feeds (currency, crypto, …) fetched by the main process; the answer is
+// cached here per feed and parameters for its own refresh time.
+const FEED_TTL = { currency: 60, crypto: 5, air: 30, sun: 180, github: 30, hn: 15, onthisday: 360, joke: 30, apod: 360, ping: 1 };
+let previewFeeds = {};
+const feedCache = new Map();
+function feed(name, params) {
+  const key = `${name}|${JSON.stringify(params || {})}`;
+  if (PREVIEW) {
+    if (!(key in previewFeeds)) { previewFeeds[key] = null; parent.postMessage({ type: 'need-feed', name, params, key }, '*'); }
+    return previewFeeds[key];
+  }
+  const hit = feedCache.get(key);
+  const ttl = (FEED_TTL[name] || 30) * 60 * 1000;
+  if (hit && (hit.pending || Date.now() - hit.at < (hit.value && hit.value.ok ? ttl : 60000))) return hit.value;
+  feedCache.set(key, { pending: true, at: Date.now(), value: hit ? hit.value : null });
+  api.feed(name, params).then((value) => { feedCache.set(key, { at: Date.now(), value }); render(); })
+    .catch((err) => feedCache.set(key, { at: Date.now(), value: { ok: false, error: err.message } }));
+  return hit ? hit.value : null;
+}
+
 // ----------------------------------------------------------- launcher icons
 
 // App icons and site favicons, fetched once per key by the main process (or,
@@ -158,7 +180,7 @@ function activePage() {
 }
 
 function ctx() {
-  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon } };
+  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon, feed } };
 }
 
 let lastNeeds = '';
@@ -240,6 +262,7 @@ if (PREVIEW) {
       if (m.ddc) ddc = m.ddc;
       if (m.profiles) profiles = m.profiles;
       if (m.weather) previewWeather = { ...previewWeather, ...m.weather };
+      if (m.feeds) previewFeeds = { ...previewFeeds, ...m.feeds };
       if (m.icons) previewIcons = { ...previewIcons, ...m.icons };
       if (m.plugins) PF.setList(m.plugins);
       PF.push({ sensors, pages: pagesDoc, ddc });

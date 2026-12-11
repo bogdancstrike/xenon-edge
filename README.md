@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 48 widgets, plugins (Discord, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, sixteen pets that live on your dashboard, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 100+ widgets, plugins (Discord, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, sixteen pets that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -82,7 +82,13 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-- **48 widgets in 6 categories.** Clock, analog clock, calendar, countdown, CPU, GPU, cores, temperatures, memory, disks, network, power, processes, services, now playing, media buttons, brightness, to-do, notes, focus timer, weather, a launcher and more, plus plugin tiles.
+- **103 widgets in 7 categories, plus plugin tiles.**
+  - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
+  - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, and gauges, graphs and big numbers for any reading.
+  - *Media & controls:* now playing, a track card with a spinning record, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
+  - *Tools & fun:* counter, dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker, goal progress, magic 8-ball.
+  - *Words & decoration:* notes, to-do, quotes, headlines, a ticker, stickers, colour blocks, section labels, upcoming dates, tip of the day, pictures.
+  - *Web & feeds (no accounts):* weather, exchange rates, crypto prices, air quality, GitHub repository stats, Hacker News, on this day, dad jokes, NASA's picture of the day, site ping.
 - **Grid or canvas.** Tiles snap to a 16×6 grid with even gutters, or go anywhere on a free canvas with smart alignment guides and layers.
 - **Move and resize** with the mouse (eight handles) or the keyboard. Duplicate, delete, undo and redo, and S/M/L/XL presets.
 - **Ten skins** (Night, Ember, Ocean, Neon, OLED, Midnight, Daylight, Porcelain, Sage, Custom), plus per-tile colours, opacity, corners and borders.
@@ -93,6 +99,12 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 | Template gallery: 14 pages ready to go | Canvas: free placement with smart guides |
 | --- | --- |
 | <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
+
+A few of the newer widgets, as the panel shows them:
+
+<img src="docs/screenshots/widgets-time.png" alt="Binary, word and flip clocks, progress of time, moon phase, alarm, week number, Unix time" width="100%">
+<img src="docs/screenshots/widgets-tools.png" alt="Dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker" width="100%">
+<img src="docs/screenshots/widgets-web.png" alt="Upcoming dates, tip of the day, exchange rates, crypto, air quality, sunrise and sunset, GitHub repository, Hacker News" width="100%">
 
 More of what the panel can look like:
 
@@ -209,11 +221,15 @@ No XENEON EDGE? Xenon-Edge still works:
 - **Picture control on any DDC/CI monitor**, with a monitor picker on the Picture page.
 - **The pet** follows the dashboard to whichever screen shows it.
 
-<img src="docs/screenshots/control-settings.png" alt="Settings: dashboard screen chooser" width="100%">
-
 ### Settings and documentation
 
-Start on login, updates, interface themes, the dashboard screen, the Alt+` shortcut, and a full **in-app Documentation** page that explains every feature and how to write a plugin.
+- **Appearance:** six themes, an accent colour of your choice, interface size, a compact sidebar, reduced motion.
+- **The panel:** where the dashboard goes, page cycling, dimming when idle and at night, burn-in protection, a hidden pointer, tap sounds.
+- **Startup:** start on login or in the tray, open the dashboard at start, the first page, what the close button does.
+- **Backup:** export and import settings, pages, profiles and the pet as one file.
+- A full **in-app Documentation** page explains every feature and how to write a plugin.
+
+<img src="docs/screenshots/control-settings.png" alt="Settings: dashboard screen, appearance with accent colours, dashboard on the panel" width="100%">
 
 | Documentation | Developer |
 | --- | --- |
@@ -320,7 +336,7 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 48 widgets, 14 templates, skins | ✅ done; more widgets on the way (goal ~100) |
+| Dashboard: grid and canvas editor, 103 widgets, 14 templates, skins | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
 | Discord, Codenotch, Launcher, Notes & Tasks plugins | ✅ done |

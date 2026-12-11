@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('edgeline', {
   dashboard: (on) => ipcRenderer.invoke('dashboard', on),
   shortcutGet: () => ipcRenderer.invoke('shortcut-get'),
   weather: (q) => ipcRenderer.invoke('weather', q),
+  feed: (name, params) => ipcRenderer.invoke('feed', name, params),
   launch: (spec) => ipcRenderer.invoke('launch', spec),
   appsList: () => ipcRenderer.invoke('apps-list'),
   launcherIcon: (key) => ipcRenderer.invoke('launcher-icon', key),

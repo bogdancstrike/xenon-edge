@@ -989,6 +989,10 @@ ipcMain.handle('open-external', (_e, url) => {
   return true;
 });
 
+// ---- Web feeds for dashboard widgets: named sources only (feeds.js).
+const { feed: webFeed } = require('./feeds');
+ipcMain.handle('feed', (_e, name, params) => webFeed(String(name || ''), params));
+
 // ---- Weather for the dashboard's weather widget (Open-Meteo, no account).
 // Fetched here because the panel window's content policy allows no network.
 // Only the city name the user typed into the widget leaves the machine.

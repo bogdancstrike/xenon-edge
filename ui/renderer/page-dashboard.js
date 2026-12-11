@@ -320,6 +320,9 @@ window.addEventListener('message', (e) => {
   }
   if (!ed.frame || e.source !== ed.frame.contentWindow) return;
   if (m.type === 'preview-ready') { ed.frameReady = true; edSyncPreview(true); }
+  if (m.type === 'need-feed') {
+    api.feed(String(m.name || ''), m.params || {}).then((value) => edPost({ type: 'state', feeds: { [m.key]: value } })).catch(() => {});
+  }
   if (m.type === 'need-weather') {
     const key = `${(m.city || '').trim().toLowerCase()}|${m.units}`;
     api.weather({ city: m.city, units: m.units }).then((value) => edPost({ type: 'state', weather: { [key]: value } }))

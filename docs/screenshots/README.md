@@ -38,3 +38,10 @@ data, not a real account.
 | `pet-boba-concert.png` | Boba's concert with a spotlight |
 | `pet-mira-rainbow.png` | Mira's rainbow leap |
 | `pet-pixel-zoomies.png` | Pixel with the zoomies |
+| `widgets-time.png` | New time widgets: binary, word and flip clocks, progress of time, moon phase, alarm, week number, Unix time |
+| `widgets-system.png` | Interval timer, VRAM, network and disk graphs, temperatures, readings as bars, four numbers, uptime |
+| `widgets-gauges.png` | Speedometer, thermometer, health light, sparklines, track card, visualizer, track progress, notification count |
+| `widgets-controls.png` | Media strip, brightness presets, contrast, page arrows, link button, quick links, night switch, counter |
+| `widgets-tools.png` | Dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker |
+| `widgets-words.png` | Goal progress, magic 8-ball, quote, headline, ticker, sticker, colour block, section label |
+| `widgets-web.png` | Upcoming dates, tip of the day, exchange rates, crypto, air quality, sunrise and sunset, GitHub repository, Hacker News |
