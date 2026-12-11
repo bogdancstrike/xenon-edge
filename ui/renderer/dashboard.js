@@ -82,7 +82,7 @@ function weatherRetry(city, units) {
 // cached here per feed and parameters for its own refresh time.
 const FEED_TTL = { currency: 60, crypto: 5, air: 30, sun: 180, github: 30, hn: 15, onthisday: 360, joke: 30, apod: 360, ping: 1, ai_status: 5, dev_status: 5, ai_hf_models: 60, ai_papers: 60, ai_hn: 20, ai_gh_trending: 120, ai_releases: 60, dev_packages: 180, dev_ci: 5, dev_pulls: 15, dev_eol: 720, b_wiki: 60, b_rss: 15, b_lobsters: 15, b_epic: 180, b_steam: 60, b_feargreed: 120, b_hourly: 30, b_quakes: 10, b_fxtrend: 360, b_holidays: 720, b_launches: 60, fin_quotes: 5, fin_crypto: 10, fin_metals: 15, fin_cpi: 1440,
   ai2_ollama: 1, ai2_openrouter: 60, ai2_hf_model: 60, dev2_so: 15, dev2_http: 1, dev2_npm_versions: 180, dev2_docker_tags: 60,
-  cal_agenda: 10,
+  cal_agenda: 10, probe_value: 1, probe_list: 1, probe_prom: 1,
   mw_lyrics: 1440, mw_radio: 360, mw_podcasts: 60, mw_devto: 60, mw_scores: 2, mw_table: 60, mw_news: 15, mw_radar: 10, mw_trending: 180, mw_xkcd: 360, mw_fedi: 30, mw_tv: 180, mw_f1: 60, mw_books: 360,
   sp_iss: 180, sp_crew: 360, sp_aurora: 15, sp_spacewx: 10, sp_cycle: 720, sp_sun: 30, sp_neo: 360, sp_mars: 240, sp_exoplanets: 720 };
 let previewFeeds = {};
@@ -91,6 +91,8 @@ const feedCache = new Map();
 // tried: when the last request ended, ok: whether it worked, pending }.
 // A failed refresh keeps the last good answer (tiles mark it stale) and is
 // tried again after a minute; a failure with nothing to show is shown.
+// A tile may set its own refresh time (params._ttlSec, at least 5 s).
+const feedTtl = (name, params) => (params && params._ttlSec >= 5 ? Math.min(86400, params._ttlSec) * 1000 : (FEED_TTL[name] || 30) * 60 * 1000);
 const feedKey = (name, params) => `${name}|${JSON.stringify(params || {})}`;
 function feed(name, params) {
   const key = feedKey(name, params);
@@ -99,8 +101,8 @@ function feed(name, params) {
     return previewFeeds[key];
   }
   const e = feedCache.get(key) || { value: null, good: 0, tried: 0, ok: false, pending: false };
-  const ttl = (FEED_TTL[name] || 30) * 60 * 1000;
-  if (!e.pending && Date.now() - e.tried >= (e.ok ? ttl : 60000)) {
+  const ttl = feedTtl(name, params);
+  if (!e.pending && Date.now() - e.tried >= (e.ok ? ttl : Math.min(ttl, 60000))) {
     e.pending = true;
     feedCache.set(key, e);
     Promise.resolve(api.feed(name, params)).catch((err) => ({ ok: false, error: (err && err.message) || String(err) })).then((value) => {
@@ -115,7 +117,7 @@ function feed(name, params) {
 function feedMeta(name, params) {
   const e = feedCache.get(feedKey(name, params));
   if (!e || !e.good) return null;
-  const ttl = (FEED_TTL[name] || 30) * 60 * 1000;
+  const ttl = feedTtl(name, params);
   return { at: e.good, offline: !e.ok && e.tried > e.good, stale: Date.now() - e.good > ttl * 2 + 60000 };
 }
 function feedRetry(name, params) {

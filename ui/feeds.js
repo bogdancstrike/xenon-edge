@@ -134,11 +134,13 @@ async function feed(name, params) {
   const fn = FEEDS[name];
   if (!fn) return { ok: false, error: 'unknown feed' };
   const p = params && typeof params === 'object' ? params : {};
-  const key = `${name}|${JSON.stringify(p)}`.slice(0, 400);
+  const key = `${name}|${JSON.stringify(p)}`.slice(0, 4000);
+  // A tile may ask for its own refresh time (_ttlSec, at least 5 s).
+  const ttl = p._ttlSec >= 5 ? Math.min(86400, p._ttlSec) * 1000 : TTL[name] * 60 * 1000;
   const hit = memo.get(key);
   // A failure is kept for a minute only: an offline start must not leave a
   // tile showing an error for its feed's whole refresh time (12 h for some).
-  if (hit && Date.now() - hit.at < (hit.value.ok ? TTL[name] * 60 * 1000 : 60 * 1000)) return hit.value;
+  if (hit && Date.now() - hit.at < (hit.value.ok ? ttl : Math.min(ttl, 60 * 1000))) return hit.value;
   let value;
   try { value = { ok: true, at: Date.now(), ...(await fn(p)) }; } catch (err) {
     value = { ok: false, error: err.name === 'TimeoutError' ? 'the service did not answer' : err.message };
