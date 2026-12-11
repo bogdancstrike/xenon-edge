@@ -29,7 +29,7 @@ for (const pre of W.PROFILE_PRESETS) for (const ref of pre.pages)
 {
   const d2 = JSON.parse(JSON.stringify(doc));
   W.addPresetProfiles(d2);
-  assert.ok(d2.pages.length <= 32, 'page limit kept');
+  assert.ok(d2.pages.length <= W.MAX_PAGES && W.MAX_PAGES === 69 && W.MAX_PROFILES === 32, 'page limit kept');
   for (const pr of d2.profiles) {
     const pre = W.PROFILE_PRESETS.find((p) => p.id === pr.id);
     if (pre && !pre.pages.includes('*')) assert.strictEqual(pr.pages.length, pre.pages.length, `${pr.id}: whole`);
