@@ -313,6 +313,35 @@ const DOCS = [
     ],
   },
   {
+    id: 'docker', icon: 'fa-brands fa-docker', title: 'Docker Monitor',
+    blocks: [
+      ['p', 'The Docker Monitor plugin shows and runs your Docker host from the panel. Add it from the Plugins category of the palette, or start from the Docker Host page template (Docker Monitor with CPU, memory, GPU, RAM history and VRAM tiles) or Docker Ops (three Docker tiles with CPU, RAM and GPU graphs).'],
+      ['h', 'The five tabs'],
+      ['dl', [
+        ['Overview', 'Daemon version, containers by state (running, stopped, paused, unhealthy), images, a security score, host CPU and memory with Docker\'s share, Docker\'s disk use, the last hour of CPU, the busiest containers and recent events. Tap a number to jump to that list.'],
+        ['Containers', 'Every container with live CPU, memory (against its limit), network and uptime. Filter by running, stopped or problems; sort by CPU, memory or name. Tap one for its sheet: Start, Stop, Restart, Pause, Resume, gauges, a CPU line, its command, ports, networks, mounts, environment names (never values) and its checks.'],
+        ['Compose', 'Projects found from Compose labels, with their services, CPU and memory; Up, Restart and Stop for the whole project, and the project\'s logs with each line marked by service.'],
+        ['Storage', 'Disk use by images, containers, volumes and build cache, and what can be reclaimed. Images with size, tags and use, Pull to update one, remove dangling or all unused; volumes with size and who mounts them; networks with their subnet and containers.'],
+        ['Diagnostics', 'Health and security checks (privileged, root, Docker socket mounted, host network or PID, ports on all interfaces, no limits, no health check, unhealthy, restarts, out of memory), daemon events, alerts, and history charts for CPU, memory and network plus restarts and uptime.'],
+      ]],
+      ['h', 'Logs'],
+      ['p', 'Logs opens from a container or a Compose project: live follow (pause it to read), All, Warnings + errors or Errors, a search box that highlights matches, and Save, which writes the lines to your Downloads folder.'],
+      ['h', 'Alerts'],
+      ['ul', [
+        'A crash (an exit other than a normal stop), an out-of-memory kill, a failing health check, or CPU or memory above the limits set in the tile\'s settings raises an alert, once per container and cause in ten minutes.',
+        'With Crashes and alerts as panel notifications on, they also appear as notifications.',
+        'docker stop, docker kill and docker rm -f are not crashes.',
+      ]],
+      ['h', 'Safety and access'],
+      ['ul', [
+        'Stop, Restart and removing images need a second tap within four seconds.',
+        'The plugin reads the daemon through /var/run/docker.sock (or DOCKER_HOST if it is a unix:// socket). Your user needs to be in the docker group; otherwise the tile says so.',
+        'It only polls while a Docker tile is shown, and stops a minute and a half after.',
+        'Looks: nine skins (Harbor blue, Black for OLED panels, Graphite, Night, Abyss teal, Violet, Terminal green, Light, or the panel\'s own), an accent colour and text size. Sample data shows a made-up host for trying them.',
+      ]],
+    ],
+  },
+  {
     id: 'desktop', icon: 'fa-solid fa-house-laptop', title: 'Desktop control (Wi-Fi, audio, power, services…)',
     blocks: [
       ['p', 'The panel can run your Linux desktop: the agent reads and controls the desktop\'s own services (NetworkManager, UPower, power profiles, Bluetooth, systemd, disks, the session, GNOME\'s settings, PipeWire, CUPS). Add the tiles from the Desktop control category, or the whole System Control profile from the Profiles page.'],

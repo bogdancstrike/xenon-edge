@@ -58,7 +58,7 @@ const calls = () => fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => J
   const before = calls().length;
   await assert.rejects(c.act('codenotch.set', { key: 'disabled', value: [] }), /cannot be changed/);
   await assert.rejects(c.act('codenotch.set', { key: 'weatherLat', value: 1 }), /cannot be changed/);
-  await assert.rejects(c.act('codenotch.autoContinue', { key: 'claude#x; rm -rf ~', on: true }), /bad session key/);
+  await assert.rejects(c.act('codenotch.autoContinue', { key: 'claude#x; not-a-key', on: true }), /bad session key/);
   await assert.rejects(c.act('codenotch.enable', { id: '../../etc' }), /bad provider id/);
   await assert.rejects(c.act('codenotch.location', { location: { label: 'X', latitude: 'north' } }), /bad coordinates/);
   await assert.rejects(c.act('codenotch.nope', {}), /unknown action/);

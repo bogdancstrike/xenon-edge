@@ -27,6 +27,7 @@ const TOPICS = {
   spotify: 'See your Spotify extras: liked songs, queue, playlists and devices (through your Spotify login)',
   slack: 'See your Slack status, presence, Do Not Disturb, mentions and unread messages (through your Slack sign-in)',
   youtube: 'See your YouTube playlists and whether you liked the song playing (through your Google sign-in)',
+  docker: 'See your Docker containers, images, volumes, networks, events, logs and their live usage (from the local Docker daemon)',
 };
 const ACTIONS = {
   'media.control': 'Control playback (play, pause, next, previous)',
@@ -40,6 +41,7 @@ const ACTIONS = {
   'spotify.control': 'Change Spotify: like songs, play playlists, skip in the queue, move playback to a device',
   'slack.control': 'Change Slack: set your status, away or active, pause notifications, open conversations',
   'youtube.control': 'Like or dislike songs on YouTube and open your playlists in YouTube Music',
+  'docker.control': 'Control Docker: start, stop, restart, pause and resume containers and Compose projects, pull images, remove unused images, save logs',
 };
 // Permission types that exist in the spec but have no implementation yet are
 // reported as unavailable rather than silently granted.

@@ -38,7 +38,7 @@ ok('manifest validation', () => {
   assert.strictEqual(good.manifest.permissions[1].key, 'url:api.example.com');
   const bad = M.validate({ id: 'Bad Id', name: '', version: 'x', permissions: [{ type: 'topic', name: 'passwords' }, { type: 'warp' }], props: [{ key: '_x' }] });
   assert.ok(bad.errors.length >= 5, bad.errors.join('\n'));
-  const na = M.validate({ id: 'com.example.b', name: 'B', version: '1.0.0', permissions: [{ type: 'exec', command: 'rm -rf /' }] });
+  const na = M.validate({ id: 'com.example.b', name: 'B', version: '1.0.0', permissions: [{ type: 'exec', command: 'some-command' }] });
   assert.strictEqual(na.manifest.permissions[0].available, false);
   assert.ok(na.warnings.some((w) => /not available/.test(w)));
   assert.deepStrictEqual(M.validate({ id: 'com.e.c', name: 'C', version: '1.0.0', slots: { landscape: ['M', 'L'] } }).manifest.size.def, [8, 3]);

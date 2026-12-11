@@ -1203,6 +1203,7 @@ const { CodenotchProvider } = require('./providers/codenotch');
 const { SpotifyProvider } = require('./providers/spotify');
 const { SlackProvider } = require('./providers/slack');
 const { YouTubeProvider } = require('./providers/youtube');
+const { DockerProvider } = require('./providers/docker');
 let plugins = null;
 
 // ---- Discord: local RPC to the Discord app, shared by every Discord tile
@@ -1252,8 +1253,12 @@ const SERVICE_MAKERS = {
     log: (m) => console.log(`[slack] ${m}`), openExternal: (u) => shell.openExternal(u) }),
   youtube: () => new YouTubeProvider({ dataDir: path.join(app.getPath('userData'), 'youtube'), safeStorage,
     log: (m) => console.log(`[youtube] ${m}`), openExternal: (u) => shell.openExternal(u) }),
+  // Crashes, out-of-memory kills and threshold alerts go to the panel's
+  // notifications (the Notification center widget) through the agent.
+  docker: () => new DockerProvider({ log: (m) => console.log(`[docker] ${m}`),
+    notify: (n) => rpc('notifications.post', { app: 'Docker', summary: n.summary, body: n.body, urgency: n.urgency }).catch(() => {}) }),
 };
-const SERVICE_READS = { spotify: ['spotify.state'], slack: ['slack.state'], youtube: ['youtube.state'] };
+const SERVICE_READS = { spotify: ['spotify.state'], slack: ['slack.state'], youtube: ['youtube.state'], docker: ['docker.state', 'docker.logs', 'docker.inspect'] };
 // Signing in and out happens in the Xenon-Edge window only, never from a tile.
 const SERVICE_SETUP_ONLY = /^(spotify|slack|youtube)\.(login|logout|cancelLogin)$/;
 function service(name) {

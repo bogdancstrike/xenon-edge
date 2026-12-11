@@ -1,0 +1,171 @@
+{
+  "id": "dev.edgeline.docker",
+  "name": "Docker Monitor",
+  "version": "1.0.0",
+  "api": "1",
+  "author": "Xenon-Edge",
+  "license": "GPL-3.0-or-later",
+  "description": "Your Docker host at a glance and at a touch. Overview (daemon, containers by state, host CPU and RAM, an hour of history), Containers (live CPU, memory, network and disk per container; start, stop, restart, pause, resume; inspect; live logs with search, error highlighting and download), Compose projects (services, start / stop / restart, project logs), Storage (images with sizes and tags, pull updates, remove unused; volumes; networks) and Diagnostics (health and security checks, daemon events, crash and resource alerts, history). Talks to the local Docker daemon through its socket. Not affiliated with Docker, Inc.",
+  "category": "system",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "size": {
+    "min": [
+      3,
+      2
+    ],
+    "def": [
+      10,
+      6
+    ],
+    "max": [
+      16,
+      6
+    ]
+  },
+  "props": [
+    {
+      "key": "tab",
+      "label": "Open on",
+      "type": "select",
+      "group": "Show",
+      "default": "overview",
+      "options": [
+        [
+          "overview",
+          "Overview"
+        ],
+        [
+          "containers",
+          "Containers"
+        ],
+        [
+          "compose",
+          "Compose"
+        ],
+        [
+          "storage",
+          "Storage"
+        ],
+        [
+          "diagnostics",
+          "Diagnostics"
+        ]
+      ]
+    },
+    {
+      "key": "showStopped",
+      "label": "Stopped containers in the list",
+      "type": "bool",
+      "group": "Show",
+      "default": true
+    },
+    {
+      "key": "cpuAlert",
+      "label": "Alert when a container's CPU is above (% of its limit or of the machine)",
+      "type": "number",
+      "group": "Alerts",
+      "min": 10,
+      "max": 100,
+      "default": 90
+    },
+    {
+      "key": "memAlert",
+      "label": "Alert when memory is above (% of its limit)",
+      "type": "number",
+      "group": "Alerts",
+      "min": 10,
+      "max": 100,
+      "default": 90
+    },
+    {
+      "key": "notify",
+      "label": "Crashes and alerts as panel notifications",
+      "type": "bool",
+      "group": "Alerts",
+      "default": true
+    },
+    {
+      "key": "theme",
+      "label": "Skin",
+      "type": "select",
+      "group": "Look",
+      "default": "harbor",
+      "options": [
+        [
+          "harbor",
+          "Harbor blue"
+        ],
+        [
+          "black",
+          "Black (OLED)"
+        ],
+        [
+          "graphite",
+          "Graphite"
+        ],
+        [
+          "night",
+          "Night"
+        ],
+        [
+          "abyss",
+          "Abyss teal"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "terminal",
+          "Terminal green"
+        ],
+        [
+          "light",
+          "Light"
+        ],
+        [
+          "panel",
+          "Follow the panel skin"
+        ]
+      ]
+    },
+    {
+      "key": "accent",
+      "label": "Accent",
+      "type": "color",
+      "group": "Look",
+      "default": "#2496ed"
+    },
+    {
+      "key": "textSize",
+      "label": "Text size",
+      "type": "range",
+      "group": "Look",
+      "min": 80,
+      "max": 140,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "key": "demo",
+      "label": "Sample data (for trying looks)",
+      "type": "bool",
+      "group": "Look",
+      "default": false
+    }
+  ],
+  "permissions": [
+    {
+      "type": "topic",
+      "name": "docker",
+      "reason": "To show your containers, images, volumes, networks, events and their live usage"
+    },
+    {
+      "type": "action",
+      "name": "docker.control",
+      "reason": "So the buttons can start, stop, restart, pause and resume containers and Compose projects, pull images, remove unused ones and save logs to Downloads"
+    }
+  ]
+}

@@ -30,7 +30,7 @@
     { id: 'night', starter: true, name: 'Night', icon: 'fa-solid fa-moon', color: '#8C6A5E', desc: 'Dim, a big clock, a picture.', pages: ['night', 'minimal-clock', 'ambient'] },
     { id: 'music', name: 'Music', icon: 'fa-solid fa-music', color: '#2BC48A', desc: 'Spotify, YouTube Music, a DJ booth and a listening party.', pages: ['music-lounge', 'youtube-music', 'dj-booth', 'listening-party'] },
     { id: 'focus', name: 'Focus', icon: 'fa-solid fa-mug-hot', color: '#7B86FF', desc: 'Deep work, tasks and Slack, nothing else.', pages: ['deep-work', 'focus-flow', 'slack-hq', 'planner'] },
-    { id: 'developer', name: 'Developer', icon: 'fa-solid fa-code', color: '#F0B232', desc: 'AI agents, your repository, launch buttons and the machine.', pages: ['ai-pair', 'coding-ai', 'developer', 'launchpad', 'system-monitor'] },
+    { id: 'developer', name: 'Developer', icon: 'fa-solid fa-code', color: '#F0B232', desc: 'AI agents, your repository, launch buttons and the machine.', pages: ['ai-pair', 'coding-ai', 'developer', 'docker-host', 'launchpad', 'system-monitor'] },
     { id: 'team', name: 'Team', icon: 'fa-solid fa-headset', color: '#3FB5FF', desc: 'Slack, Discord and clocks for the whole team.', pages: ['team-hub', 'world-office', 'slack-hq'] },
     { id: 'system-control', name: 'System Control', icon: 'fa-solid fa-sliders', color: '#2BC48A', desc: 'The panel as a Linux control panel: quick settings, network, audio, services and power.', pages: ['quick-settings', 'network-hub', 'audio-desk', 'sysadmin', 'power-session'] },
     { id: 'home', name: 'Home', icon: 'fa-solid fa-leaf', color: '#E8EAED', desc: 'Morning coffee, the kitchen, music and a calm evening.', pages: ['morning-coffee', 'kitchen', 'music-lounge', 'wellbeing', 'ambient'] },

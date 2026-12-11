@@ -68,3 +68,11 @@ data, not a real account.
 | `panel-system-sysadmin.png` | System Control › Sysadmin: systemd Service manager, System health, Device manager, Session, Printers |
 | `panel-system-power-session.png` | System Control › Power & Session: Power dashboard, Power profile, Session dashboard, Notification center |
 | `panel-time-tracker.png` | Time Tracker tiles at five sizes (sample week) |
+| `panel-docker-host.png` | Docker Host page: Docker Monitor overview with CPU, memory, GPU, RAM history and VRAM tiles (sample data) |
+| `docker-containers.png` | Docker Monitor › Containers with live CPU, memory, network and uptime (sample data) |
+| `docker-sheet.png` | Docker Monitor › a container's sheet: actions, gauges, details, mounts, environment names (sample data) |
+| `docker-logs.png` | Docker Monitor › logs filtered to warnings and errors (sample data) |
+| `docker-storage.png` | Docker Monitor › Storage: disk use, images with pull and prune (sample data) |
+| `docker-health.png` | Docker Monitor › Diagnostics: health and security checks with a score (sample data) |
+| `docker-history.png` | Docker Monitor › Diagnostics › History: CPU, memory, network, restarts (sample data) |
+| `docker-skins.png` | Docker Monitor in six skins: Black, Graphite, Abyss, Violet, Terminal, Light (sample data) |

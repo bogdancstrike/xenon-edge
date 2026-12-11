@@ -63,6 +63,7 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
   - [Portrait](#portrait)
   - [Desktop control](#desktop-control)
   - [Time Tracker](#time-tracker)
+  - [Docker Monitor](#docker-monitor)
   - [Any monitor](#any-monitor)
   - [Settings and documentation](#settings-and-documentation)
 - [Install](#install)
@@ -302,6 +303,32 @@ Where does the day go? The **Time Tracker** widget counts how long each app has 
 
 The *Screen Time* page template puts it together with a focus timer and your tasks.
 
+### Docker Monitor
+
+Your Docker host, at a glance and at a touch. One **Docker Monitor** plugin with five tabs:
+
+| Tab | What you get |
+|---|---|
+| **Overview** | Daemon status, containers by state (running, stopped, paused, unhealthy), images, a security score, host CPU and RAM with Docker's share, Docker's disk use, an hour of CPU history, the busiest containers, recent events |
+| **Containers** | Live CPU, memory (against its limit), network, disk I/O and uptime per container; filter and sort; **start, stop, restart, pause, resume**; details (command, ports, mounts, environment *names*, limits) and checks; **live logs** with level filters, search highlights and download |
+| **Compose** | Projects and their services, up / restart / stop a whole project, project logs |
+| **Storage** | Images (size, tags, in use, **pull updates**, remove dangling or unused), volumes (size, who mounts them), networks (subnet, containers), disk use and what can be reclaimed |
+| **Diagnostics** | Health & security checks (privileged, root, Docker socket mounted, exposed ports, missing limits, no health check…), daemon events, crash / OOM / unhealthy / CPU / memory **alerts** (also as panel notifications), CPU, memory and network history, restarts and uptime |
+
+Stop, restart and removing images need a second tap. The plugin talks to the local daemon through its socket and only polls while a Docker tile is shown. Nine skins (Harbor blue, Black for OLED, Graphite, Night, Abyss teal, Violet, Terminal green, Light, or follow the panel), an accent colour and text size; it fits any tile from a 3 × 2 summary to the whole panel, in landscape or portrait.
+
+<img src="docs/screenshots/panel-docker-host.png" alt="The Docker Host page: Docker Monitor's overview beside CPU, memory, GPU, RAM history and VRAM tiles" width="100%">
+
+<table>
+<tr><td><img src="docs/screenshots/docker-containers.png" alt="Docker Monitor: containers with live CPU, memory and network"></td><td><img src="docs/screenshots/docker-sheet.png" alt="Docker Monitor: a container's sheet with actions, gauges and details"></td></tr>
+<tr><td><img src="docs/screenshots/docker-logs.png" alt="Docker Monitor: live logs filtered to warnings and errors"></td><td><img src="docs/screenshots/docker-storage.png" alt="Docker Monitor: images, volumes and networks with disk use"></td></tr>
+<tr><td><img src="docs/screenshots/docker-health.png" alt="Docker Monitor: health and security checks with a score"></td><td><img src="docs/screenshots/docker-history.png" alt="Docker Monitor: CPU, memory and network history"></td></tr>
+</table>
+
+<img src="docs/screenshots/docker-skins.png" alt="Docker Monitor in six skins: Black, Graphite, Abyss, Violet, Terminal and Light" width="100%">
+
+The *Docker Host* page template pairs it with CPU, RAM and GPU tiles; *Docker Ops* shows containers, Compose and diagnostics side by side with CPU, RAM and GPU graphs. (Screenshots use the plugin's sample data.)
+
 ### Any monitor
 
 No XENEON EDGE? Xenon-Edge still works:
@@ -430,8 +457,9 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 127 widgets, 46 templates (7 canvas), skins | ✅ done |
+| Dashboard: grid and canvas editor, 127 widgets, 48 templates (7 canvas), skins | ✅ done |
 | Time Tracker: time per app category, Companion shell extension | ✅ done |
+| Docker Monitor plugin, Docker Host and Docker Ops pages | ✅ done |
 | Desktop control: D-Bus integrations (network, power, Bluetooth, audio, services, storage, session, GNOME, printers), 23 widgets, System Control profile | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |

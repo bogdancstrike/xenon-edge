@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 165
+Total acceptance criteria: 171
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -171,6 +171,12 @@ Total acceptance criteria: 165
 | AC-5.14.4 | M5.14 | `add-time-tracker` | time-tracker | Time counted per app | History | Auto | Not started |
 | AC-5.14.5 | M5.14 | `add-time-tracker` | time-tracker | Time Tracker widget | Categories | Auto | Not started |
 | AC-5.14.6 | M5.14 | `add-time-tracker` | time-tracker | Time Tracker widget | Partial view is explained | Auto | Not started |
+| AC-5.15.1 | M5.15 | `add-plugin-docker` | plugin-docker | Docker state | Live usage | Auto | Not started |
+| AC-5.15.2 | M5.15 | `add-plugin-docker` | plugin-docker | Container and project control | Stop needs a second tap | Auto | Not started |
+| AC-5.15.3 | M5.15 | `add-plugin-docker` | plugin-docker | Logs | Secrets stay out | Auto | Not started |
+| AC-5.15.4 | M5.15 | `add-plugin-docker` | plugin-docker | Events and alerts | Crash versus stop | Auto | Not started |
+| AC-5.15.5 | M5.15 | `add-plugin-docker` | plugin-docker | Health and security | Findings | Auto | Not started |
+| AC-5.15.6 | M5.15 | `add-plugin-docker` | plugin-docker | Light on the machine | Nobody watching | Auto | Not started |
 | AC-6.1 | M6 | `update-packaging-ubuntu` | packaging | One-step install on Ubuntu 26.04 | Clean VM | HW | Not started |
 | AC-6.2 | M6 | `update-packaging-ubuntu` | packaging | Agent lifecycle under systemd | UI closed, panel still driven | Auto | Not started |
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |

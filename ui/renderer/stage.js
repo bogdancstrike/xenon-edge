@@ -795,6 +795,20 @@
       T('time-tracker', 12, 0, 4, 3, { view: 'week' }), T('pomodoro', 8, 3, 4, 3), T('todo', 12, 3, 4, 3)] },
   );
 
+  // ------------------------------------------------------------- containers
+  W.TEMPLATES.push(
+    { id: 'docker-host', name: 'Docker Host', skin: 'ocean', desc: 'Docker Monitor (containers, Compose, storage, logs, health and alerts) beside what the machine is spending: CPU, RAM and GPU, live and as history.', tiles: [
+      T('plugin:dev.edgeline.docker', 0, 0, 10, 6, { tab: 'overview' }),
+      T('cpu', 10, 0, 3, 2, { graph: true }), T('memory', 13, 0, 3, 2, { style: 'ring', swap: true }),
+      T('gpu', 10, 2, 6, 2, { graph: true }),
+      T('graph', 10, 4, 3, 2, { metric: 'ram', label: 'RAM', span: '120' }), T('gauge', 13, 4, 3, 2, { metric: 'vram', label: 'VRAM' })] },
+    { id: 'docker-ops', name: 'Docker Ops', skin: 'slate', desc: 'For a busy host: containers and Compose side by side, diagnostics with alerts, and CPU, RAM and GPU load over time.', tiles: [
+      T('plugin:dev.edgeline.docker', 0, 0, 6, 6, { tab: 'containers' }), T('plugin:dev.edgeline.docker', 6, 0, 5, 3, { tab: 'compose', theme: 'night' }),
+      T('plugin:dev.edgeline.docker', 6, 3, 5, 3, { tab: 'diagnostics', theme: 'night' }),
+      T('graph', 11, 0, 5, 2, { metric: 'cpu', label: 'CPU', span: '120' }), T('graph', 11, 2, 5, 2, { metric: 'ram', label: 'RAM', span: '120' }),
+      T('graph', 11, 4, 5, 2, { metric: 'gpu', label: 'GPU', span: '120' })] },
+  );
+
   // The gallery's groups, in order; a template's group is set here so the
   // list above stays readable.
   W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['control', 'Desktop control'], ['calm', 'Calm'], ['canvas', 'Canvas']];
@@ -803,7 +817,7 @@
     productivity: 'work', planner: 'work', 'screen-time': 'work', 'slack-hq': 'work', 'deep-work': 'work', 'world-office': 'work', 'team-hub': 'work', 'ai-pair': 'work', 'coding-ai': 'work', developer: 'work',
     'media-music': 'music', 'music-lounge': 'music', 'youtube-music': 'music', 'listening-party': 'music',
     gaming: 'play', streaming: 'play', 'discord-focus': 'play', 'fun-games': 'play', 'game-night': 'play', 'creator-studio': 'play',
-    'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine',
+    'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine', 'docker-host': 'machine', 'docker-ops': 'machine',
     'quick-settings': 'control', 'network-hub': 'control', 'audio-desk': 'control', sysadmin: 'control', 'power-session': 'control',
     wellbeing: 'calm', space: 'calm', 'minimal-clock': 'calm', ambient: 'calm', night: 'calm',
   };
