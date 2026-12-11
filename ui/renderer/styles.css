@@ -803,3 +803,21 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .pf-ready-name { font-weight: 600; color: var(--text); }
 .pf-ready-pages { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
 .pf-ready-pages span { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--item, rgba(255,255,255,.06)); color: var(--text2); }
+
+/* ---- account sign-in (page-plugins-services.js) */
+.svc-account { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--item, rgba(255,255,255,.04)); border: 1px solid var(--border); margin-top: 10px; }
+.svc-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.svc-who b { color: var(--text); font-weight: 600; }
+.svc-who span { font-size: 12.5px; color: var(--text2); line-height: 1.35; }
+.svc-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+.svc-avatar.letter { display: grid; place-items: center; background: var(--b); color: var(--i); font-weight: 700; font-size: 18px; }
+.svc-signin { display: inline-flex; align-items: center; gap: 10px; flex: none; padding: 10px 20px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--b) 70%, #000);
+  background: var(--b); color: var(--i); font: 600 14px/1 inherit; cursor: pointer; box-shadow: 0 4px 14px color-mix(in srgb, var(--b) 30%, transparent); transition: transform .12s, filter .12s; }
+.svc-signin i { font-size: 17px; }
+.svc-signin:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.svc-signin:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.svc-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: svcSpin .9s linear infinite; flex: none; }
+@keyframes svcSpin { to { transform: rotate(360deg); } }
+.svc-own { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+.svc-own > summary { cursor: pointer; color: var(--text2); font-size: 13px; padding: 4px 0; }
+.svc-own > summary:hover { color: var(--text); }

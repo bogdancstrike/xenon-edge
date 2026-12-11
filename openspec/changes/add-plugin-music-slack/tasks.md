@@ -18,6 +18,14 @@
 - [x] 3.3 Setup cards in the Dashboard editor's widget settings and on the Plugins page; tiles cannot log in or out (AC-5.12.7)
 - [x] 3.4 `ui/test/services.test.js`: both providers against fake APIs, including the PKCE login and a forged callback
 
+## 3b. Browser sign-in
+- [x] 3b.1 `ui/providers/oauth.js`: loopback server (127.0.0.1, localhost also on ::1), PKCE, state check, branded landing page, encrypted token file, built-in clients from `oauth-clients.json` (AC-5.12.10)
+- [x] 3b.2 Spotify on the shared module; Slack OAuth v2 with PKCE (user scopes, rotating tokens, revoke on sign-out, pasted xoxp- still accepted); manifest with `pkce_enabled`, localhost redirect and token rotation, one-click "Create the Slack app" link (AC-5.12.10, AC-5.12.11)
+- [x] 3b.3 Google provider for YouTube Music: desktop client, any loopback port, likes and dislikes (`videos.rate`), playlists, the song by address or one cached search; the tile uses it when the desktop app's API is not on (AC-5.12.12)
+- [x] 3b.4 Account cards: one Sign in with … button, who is signed in with picture, Cancel while waiting, "use your own app" with steps; bundled plugins get permissions added in an update (not ones the user turned off)
+- [x] 3b.5 Tests: Slack sign-in, renewal and revoke; Google sign-in on a free port, rating, search cache, playlists, revoked grant; forged and denied callbacks; built-in clients; bundled permission update
+- [ ] 3b.6 Real sign-in with each service: needs app registrations in `oauth-clients.json` or the owner's own apps (docs/ACCOUNTS.md)
+
 ## 4. Sign-off
 - [x] 4.1 On the panel with the virtual touchscreen: next and seek reach only the Spotify player
 - [ ] 4.2 With a real Spotify account, Slack workspace and the YouTube Music desktop app (needs the owner's accounts)

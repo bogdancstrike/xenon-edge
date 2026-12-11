@@ -191,6 +191,20 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
         if (p.bundled) for (const perm of p.manifest.permissions) if (perm.available) state.plugins[id].grants[perm.key] = true;
         dirty = true;
       }
+      // A bundled plugin that gains a permission in an update gets it too;
+      // `seen` remembers what was offered, so one the user turned off stays off.
+      if (p.bundled) {
+        const st = state.plugins[id];
+        const seen = new Set(st.seen || Object.keys(st.grants || {}));
+        for (const perm of p.manifest.permissions) {
+          if (!perm.available || seen.has(perm.key)) continue;
+          st.grants = st.grants || {};
+          st.grants[perm.key] = true;
+          seen.add(perm.key);
+          dirty = true;
+        }
+        if (!st.seen || st.seen.length !== seen.size) { st.seen = [...seen]; dirty = true; }
+      }
     }
     if (dirty) try { saveState(); } catch { /* read-only home: keep in memory */ }
   }
@@ -296,7 +310,7 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
     if (!perm) throw new Error('the plugin does not ask for that');
     if (on && !perm.available) throw new Error('that permission is not available yet');
     const s = entry(id);
-    if (on) s.grants[key] = true; else delete s.grants[key];
+    s.grants[key] = !!on;
     saveState();
     log(id, 'info', `${on ? 'allowed' : 'revoked'}: ${perm.label}`);
     onChange();

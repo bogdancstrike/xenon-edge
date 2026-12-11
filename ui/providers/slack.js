@@ -2,75 +2,104 @@
 // mentions and unread direct messages.
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Uses a user token (xoxp-…) from the user's own small Slack app, created
-// from the manifest shown on the Plugins page. The token is kept encrypted
-// with Electron safeStorage and never handed to the plugin page; the tile
-// only sees the state below and asks for actions by name.
+// Sign in through the browser: Slack's OAuth v2 with PKCE for a user token
+// (no client secret; providers/oauth.js), against the Slack app Xenon-Edge
+// ships with (oauth-clients.json) or the user's own, made in one click from
+// the manifest below. Tokens rotate: Slack hands out 12-hour access tokens and
+// a refresh token, both kept encrypted with Electron safeStorage. A pasted
+// User OAuth Token (xoxp-…) still works for workspaces that need it. Nothing
+// here is handed to the plugin page; the tile sees the state below and asks
+// for actions by name.
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
+const oauth = require('./oauth');
 
 const API = 'https://slack.com/api/';
+const PORT = 43822;
+const REDIRECT = `http://localhost:${PORT}/slack`;
+const USER_SCOPES = ['users.profile:read', 'users.profile:write', 'users:read', 'users:write', 'dnd:read', 'dnd:write',
+  'search:read', 'im:read', 'mpim:read', 'channels:read', 'groups:read', 'team:read'];
 
 // The app manifest the user pastes at api.slack.com/apps ("From a manifest").
 const APP_MANIFEST = {
   display_information: { name: 'Xenon-Edge', description: 'Your Slack status, mentions and messages on the Xenon Edge touch panel', background_color: '#1a1d21' },
-  oauth_config: {
-    scopes: {
-      user: ['users.profile:read', 'users.profile:write', 'users:read', 'users:write', 'dnd:read', 'dnd:write',
-        'search:read', 'im:read', 'mpim:read', 'channels:read', 'groups:read', 'team:read'],
-    },
-  },
-  settings: { org_deploy_enabled: false, socket_mode_enabled: false, token_rotation_enabled: false },
+  oauth_config: { redirect_urls: [REDIRECT], scopes: { user: USER_SCOPES }, pkce_enabled: true },
+  settings: { org_deploy_enabled: false, socket_mode_enabled: false, token_rotation_enabled: true },
 };
+// Slack's documented "create an app from this manifest" link.
+const CREATE_URL = `https://api.slack.com/apps?new_app=1&manifest_json=${encodeURIComponent(JSON.stringify(APP_MANIFEST))}`;
 
 class SlackProvider extends EventEmitter {
-  constructor({ dataDir, safeStorage, log, fetchImpl, openExternal, now }) {
+  constructor({ dataDir, safeStorage, log, fetchImpl, openExternal, now, builtIn }) {
     super();
+    this.builtIn = builtIn || oauth.builtInClient('slack');
+    this.cfg = { clientId: '' };
+    this.tokens = new oauth.TokenFile(path.join(dataDir, 'token.bin'), safeStorage, 'Slack');
     this.dir = dataDir;
     this.safe = safeStorage;
     this.log = log || (() => {});
     this.fetch = fetchImpl || ((...a) => fetch(...a));
     this.openExternal = openExternal || (() => {});
     this.now = now || Date.now;
-    this.token = '';
+    this.tok = null;             // { access, refresh, expires, kind: 'oauth' | 'pasted' }
     this.me = null;              // { id, team, teamId, url, name }
     this.names = new Map();      // user id -> display name
     this.timer = null;
     this.slowAt = 0;
-    this.st = { configured: false, authenticated: false, error: '', user: null, team: '',
+    this.st = { configured: false, authenticated: false, authorizing: false, error: '', user: null, team: '',
       status: { emoji: '', text: '', expires: 0 }, presence: '', manualAway: false,
       dnd: { snoozed: false, until: 0, enabled: false }, mentions: [], dms: [], unread: 0 };
     this.load();
   }
 
   file(n) { return path.join(this.dir, n); }
+  get token() { return (this.tok && this.tok.access) || ''; }
+  set token(v) { this.tok = v ? { access: String(v), kind: 'pasted' } : null; }
   load() {
+    try { this.cfg = { clientId: '', ...JSON.parse(fs.readFileSync(this.file('config.json'), 'utf8')) }; } catch { /* first run */ }
+    // Before sign-in came, the file held a bare pasted xoxp- token.
+    let raw = '';
     try {
-      const raw = fs.readFileSync(this.file('token.bin'));
-      if (this.safe && this.safe.isEncryptionAvailable()) this.token = this.safe.decryptString(raw);
+      const buf = fs.readFileSync(this.file('token.bin'));
+      if (this.safe && this.safe.isEncryptionAvailable()) raw = this.safe.decryptString(buf);
     } catch { /* none yet */ }
+    if (/^xoxp-/.test(raw)) this.tok = { access: raw, kind: 'pasted' };
+    else this.tok = this.tokens.read();
     this.st.configured = !!this.token;
   }
-  saveToken() {
+  saveToken() { this.tokens.write(this.tok); }
+  saveCfg() {
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-    if (!this.token) { try { fs.unlinkSync(this.file('token.bin')); } catch { /* gone */ } return; }
-    if (!this.safe || !this.safe.isEncryptionAvailable()) throw new Error('no keyring to keep the Slack token in');
-    fs.writeFileSync(this.file('token.bin'), this.safe.encryptString(this.token), { mode: 0o600 });
+    fs.writeFileSync(this.file('config.json'), JSON.stringify(this.cfg, null, 2), { mode: 0o600 });
   }
+  clientId() { return this.cfg.clientId || this.builtIn.clientId; }
 
-  publicConfig() { return { tokenSet: !!this.token, manifest: JSON.stringify(APP_MANIFEST, null, 2) }; }
+  publicConfig() {
+    return {
+      tokenSet: !!this.token, kind: this.tok ? this.tok.kind : '', clientId: this.cfg.clientId, builtIn: !!this.builtIn.clientId,
+      ready: !!this.clientId(), redirectUri: REDIRECT, createUrl: CREATE_URL, manifest: JSON.stringify(APP_MANIFEST, null, 2),
+    };
+  }
   async setConfig(c) {
-    const t = String((c && c.token) || '').trim();
+    c = c || {};
+    if ('clientId' in c) {
+      const id = String(c.clientId || '').trim();
+      if (id && !/^\d{6,}\.\d{6,}$/.test(id)) throw new Error('a Slack Client ID looks like 1234567890.1234567890 (Basic Information › App Credentials)');
+      this.cfg.clientId = id;
+      this.saveCfg();
+      return this.publicConfig();
+    }
+    const t = String(c.token || '').trim();
     if (t && !/^xoxp-[\w-]{20,}$/.test(t)) throw new Error('paste the User OAuth Token: it starts with xoxp-');
-    const before = this.token;
-    this.token = t;
+    const before = this.tok;
+    this.tok = t ? { access: t, kind: 'pasted' } : null;
     try {
       if (t) await this.hello();
     } catch (e) {
-      this.token = before;
+      this.tok = before;
       throw e;
     }
     this.saveToken();
@@ -79,6 +108,71 @@ class SlackProvider extends EventEmitter {
     this.emitState();
     if (t) this.kick();
     return this.publicConfig();
+  }
+
+  // ------------------------------------------------------------ sign-in
+
+  async login() {
+    const clientId = this.clientId();
+    if (!clientId) throw new Error('this build has no Slack app built in: create one with "Create the Slack app" and paste its Client ID');
+    if (this.pending) this.pending.cancel();
+    const { verifier, challenge } = oauth.pkce();
+    const state = oauth.newState();
+    this.pending = oauth.loopback({
+      host: 'localhost', port: PORT, pathname: '/slack', state, openExternal: this.openExternal,
+      brand: { name: 'Slack', color: '#e01e5a' },
+      authUrl: (redirectUri) => `https://slack.com/oauth/v2/authorize?${new URLSearchParams({
+        client_id: clientId, user_scope: USER_SCOPES.join(','), redirect_uri: redirectUri, state,
+        code_challenge: challenge, code_challenge_method: 'S256',
+      })}`,
+    });
+    this.st.authorizing = true;
+    this.st.error = '';
+    this.emitState();
+    let got;
+    try { got = await this.pending.promise; } finally { this.pending = null; this.st.authorizing = false; this.emitState(); }
+    const j = await oauth.postForm(this.fetch, `${API}oauth.v2.access`,
+      { client_id: clientId, code: got.code, redirect_uri: got.redirectUri, code_verifier: verifier }, 'Slack');
+    const u = j.authed_user || {};
+    if (!u.access_token) throw new Error('Slack did not hand out a user token');
+    this.tok = { access: u.access_token, refresh: u.refresh_token || '', expires: u.expires_in ? this.now() + u.expires_in * 1000 - 120000 : 0, kind: 'oauth' };
+    this.saveToken();
+    this.st.configured = true;
+    this.me = null;
+    await this.hello();
+    this.st.error = '';
+    this.emitState();
+    this.kick();
+    return true;
+  }
+  cancelLogin() { if (this.pending) this.pending.cancel(); this.pending = null; this.st.authorizing = false; this.emitState(); return true; }
+
+  async logout() {
+    // Tell Slack too, so the token stops working everywhere (best effort).
+    if (this.tok && this.tok.kind === 'oauth') await this.call('auth.revoke', {}, true).catch(() => {});
+    this.tok = null;
+    this.saveToken();
+    this.st.configured = false;
+    this.reset();
+    this.emitState();
+    return true;
+  }
+
+  // Rotating tokens last 12 hours; the refresh token (single use) gets a new pair.
+  async freshen(force) {
+    const t = this.tok;
+    if (!t || t.kind !== 'oauth' || !t.refresh || (!force && (!t.expires || this.now() < t.expires))) return;
+    const j = await oauth.postForm(this.fetch, `${API}oauth.v2.access`,
+      { client_id: this.clientId(), grant_type: 'refresh_token', refresh_token: t.refresh }, 'Slack').catch((e) => {
+      if (/invalid_refresh_token|invalid_grant|token_expired|revoked/i.test(String(e.code))) {
+        this.tok = null; this.saveToken(); this.reset(); this.st.configured = false;
+        throw new Error('the Slack sign-in ran out: sign in again');
+      }
+      throw e;
+    });
+    const a = j.authed_user && j.authed_user.access_token ? j.authed_user : j;
+    this.tok = { access: a.access_token, refresh: a.refresh_token || t.refresh, expires: a.expires_in ? this.now() + a.expires_in * 1000 - 120000 : 0, kind: 'oauth' };
+    this.saveToken();
   }
   reset() {
     this.me = null;
@@ -89,8 +183,9 @@ class SlackProvider extends EventEmitter {
 
   // ------------------------------------------------------------ API
 
-  async call(method, params = {}, post = false) {
+  async call(method, params = {}, post = false, retried = false) {
     if (!this.token) throw new Error('Slack is not set up');
+    if (method !== 'auth.revoke') await this.freshen();
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) qs.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
     const r = await this.fetch(API + method + (post ? '' : `?${qs}`), {
@@ -103,6 +198,10 @@ class SlackProvider extends EventEmitter {
       throw new Error('Slack asked to slow down');
     }
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+    if (!j.ok && j.error === 'token_expired' && !retried && this.tok && this.tok.refresh) {
+      await this.freshen(true);
+      return this.call(method, params, post, true);
+    }
     if (!j.ok) {
       const e = new Error({
         invalid_auth: 'Slack refused the token (it was revoked or mistyped)', not_authed: 'Slack refused the token',
@@ -216,6 +315,9 @@ class SlackProvider extends EventEmitter {
   async act(action, p = {}) {
     switch (action) {
       case 'slack.state': return this.snapshot();
+      case 'slack.login': return this.login();
+      case 'slack.logout': return this.logout();
+      case 'slack.cancelLogin': return this.cancelLogin();
       case 'slack.refresh': await this.poll(true); return true;
       case 'slack.status': {
         const minutes = Math.max(0, Math.min(7 * 24 * 60, Number(p.minutes) || 0));
@@ -264,4 +366,4 @@ class SlackProvider extends EventEmitter {
   }
 }
 
-module.exports = { SlackProvider, APP_MANIFEST };
+module.exports = { SlackProvider, APP_MANIFEST, CREATE_URL, REDIRECT, PORT };

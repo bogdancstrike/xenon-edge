@@ -39,6 +39,7 @@
       "launcher.js",
       "plugin-host/**/*",
       "providers/**/*",
+      "oauth-clients.json",
       "vendor/**/*",
       "plugin-kit/**/*",
       "bundled-plugins/**/*",

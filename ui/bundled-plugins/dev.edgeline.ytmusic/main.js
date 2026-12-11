@@ -1,12 +1,18 @@
 // YouTube Music: the tile. Playback is the kit player over MPRIS (a browser
 // tab on music.youtube.com or the desktop app). When the desktop app's API
-// Server plugin is on, like/dislike and the queue come from it.
+// Server plugin is on, like/dislike and the queue come from it; with a Google
+// account signed in (Plugins page), like/dislike and your playlists come from
+// YouTube itself, in the browser too.
 'use strict';
 
 const LOGO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M10.2 9.2v5.6l4.6-2.8z" fill="#fff"/></svg>';
 const API = 'http://127.0.0.1:26538';
 const APP_RE = /^(youtube-?music|youtubemusic|pear(-?desktop)?|ytmd(esktop)?|com\.github\.th_ch)/i;
 const yt = { reachable: false, authed: false, like: null, queue: [], queueIdx: [], busy: false, asked: false };
+// The Google account (the "youtube" provider): its state, and the rating of the
+// song playing (looked up once per song).
+const gy = { st: null, key: '', rating: null, err: '' };
+const accountOn = () => !!(gy.st && gy.st.authenticated);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function pick(players, props) {
@@ -36,15 +42,27 @@ const mp = EdgeMediaPlayer.mount({
     if (cur && cur.demo) {
       return { like: 'like', canDislike: true, queue: [{ title: 'Paper Lanterns', artist: 'Mira Okafor' }, { title: 'Night Bus', artist: 'Tallow & Pine' }, { title: 'Undertow', artist: 'Lumen' }] };
     }
-    if (!apiOn()) return {};
-    return {
-      like: yt.like, canDislike: true, queue: yt.queue,
-      note: !yt.authed && yt.reachable ? 'Approve Xenon-Edge in the YouTube Music app to see the queue and like songs.' : '',
-    };
+    const lists = accountOn() ? gy.st.playlists || [] : [];
+    if (apiOn()) {
+      return {
+        like: yt.like, canDislike: true, queue: yt.queue, lists, listsTitle: 'Your playlists',
+        note: !yt.authed && yt.reachable ? 'Approve Xenon-Edge in the YouTube Music app to see the queue and like songs.' : '',
+      };
+    }
+    if (accountOn()) return { like: gy.rating || 'none', canDislike: true, lists, listsTitle: 'Your playlists', note: gy.err };
+    return {};
   },
   onExtra(kind, i) {
     const cur = mp.current();
     if (cur && cur.demo) return;
+    if (kind === 'lists') return edgeline.call('youtube.openList', { index: i }).catch((e) => edgeline.toast(e.message || String(e)));
+    if ((kind === 'like' || kind === 'dislike') && !apiOn() && accountOn()) {
+      // A second tap on the same thumb takes the rating back.
+      const want = gy.rating === kind ? 'none' : kind;
+      const before = gy.rating;
+      gy.rating = want; mp.refresh();
+      return edgeline.call('youtube.rate', { rating: want }).catch((e) => { gy.rating = before; mp.refresh(); edgeline.toast(e.message || String(e)); });
+    }
     if (kind === 'like') return post('/api/v1/like').then(refreshExtras);
     if (kind === 'dislike') return post('/api/v1/dislike').then(refreshExtras);
     if (kind === 'queue') return send('PATCH', '/api/v1/queue', { index: yt.queueIdx[i] }).then(refreshExtras);
@@ -116,7 +134,20 @@ async function refreshExtras() {
     yt.like = null; yt.queue = [];
   }
   syncChip();
+  syncAccount();
   mp.refresh();
+}
+
+// With the account on and no desktop app API, look up the song once.
+function syncAccount() {
+  const cur = mp.current();
+  if (!accountOn() || apiOn() || !cur || cur.demo || !cur.title) return;
+  const key = `${cur.artist || ''}|${cur.title}`;
+  if (key === gy.key) return;
+  gy.key = key; gy.rating = null; gy.err = '';
+  edgeline.call('youtube.track', { title: cur.title, artist: cur.artist || '', url: cur.url || '' })
+    .then((r) => { if (gy.key === key) { gy.rating = (r && r.rating) || null; mp.refresh(); } })
+    .catch((e) => { if (gy.key === key) { gy.err = e.message || String(e); mp.refresh(); } });
 }
 
 // "Connect" chip, shown when the app's API answers but has not approved us.
@@ -132,6 +163,7 @@ function syncChip() {
 }
 
 edgeline.ready(() => {
+  edgeline.subscribe('youtube', (s) => { const was = accountOn(); gy.st = s; if (!was && accountOn()) gy.key = ''; syncAccount(); mp.refresh(); });
   refreshExtras();
   setInterval(() => { if (edgeline.visible() !== false) refreshExtras(); }, 4000);
   edgeline.onProps(() => refreshExtras());

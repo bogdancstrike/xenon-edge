@@ -61,3 +61,4 @@ data, not a real account.
 | `editor-portrait-view.png` | The Dashboard editor's Portrait view of a page |
 | `editor-template-music.png` | The template gallery filtered to Music, with plugin badges |
 | `profiles-ready-made.png` | Ready-made profiles on the Profiles page: Music, Focus, Developer, Team, Home |
+| `plugins-sign-in.png` | Account cards: Sign in with Slack, Spotify and Google, and "use your own app" for builds without one built in |

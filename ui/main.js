@@ -1181,6 +1181,7 @@ const { DiscordProvider } = require('./providers/discord');
 const { CodenotchProvider } = require('./providers/codenotch');
 const { SpotifyProvider } = require('./providers/spotify');
 const { SlackProvider } = require('./providers/slack');
+const { YouTubeProvider } = require('./providers/youtube');
 let plugins = null;
 
 // ---- Discord: local RPC to the Discord app, shared by every Discord tile
@@ -1228,9 +1229,12 @@ const SERVICE_MAKERS = {
     log: (m) => console.log(`[spotify] ${m}`), openExternal: (u) => shell.openExternal(u) }),
   slack: () => new SlackProvider({ dataDir: path.join(app.getPath('userData'), 'slack'), safeStorage,
     log: (m) => console.log(`[slack] ${m}`), openExternal: (u) => shell.openExternal(u) }),
+  youtube: () => new YouTubeProvider({ dataDir: path.join(app.getPath('userData'), 'youtube'), safeStorage,
+    log: (m) => console.log(`[youtube] ${m}`), openExternal: (u) => shell.openExternal(u) }),
 };
-const SERVICE_READS = { spotify: ['spotify.state'], slack: ['slack.state'] };
-const SERVICE_SETUP_ONLY = /^(spotify\.(login|logout))$/;
+const SERVICE_READS = { spotify: ['spotify.state'], slack: ['slack.state'], youtube: ['youtube.state'] };
+// Signing in and out happens in the Xenon-Edge window only, never from a tile.
+const SERVICE_SETUP_ONLY = /^(spotify|slack|youtube)\.(login|logout|cancelLogin)$/;
 function service(name) {
   if (!services[name]) {
     const s = SERVICE_MAKERS[name]();
@@ -1337,7 +1341,7 @@ ipcMain.handle('codenotch-prefs', (e) => {
   execFile('gnome-extensions', ['prefs', 'codenotch@ubuntu.local'], () => {});
   return true;
 });
-// Setup for Spotify and Slack, from the control window only.
+// Setup and sign-in for Spotify, Slack and YouTube, from the control window only.
 const knownService = (n) => Object.prototype.hasOwnProperty.call(SERVICE_MAKERS, String(n));
 ipcMain.handle('service-config', (e, name) => (fromControl(e) && knownService(name) ? service(String(name)).publicConfig() : null));
 ipcMain.handle('service-state', (e, name) => (fromControl(e) && knownService(name) ? service(String(name)).snapshot() : null));

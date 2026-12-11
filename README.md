@@ -179,14 +179,16 @@ Plugins add tiles to the dashboard. They run sandboxed and can do only what you 
 | Plugin | What it does |
 | --- | --- |
 | **Discord Command Center** | Voice channel, who is speaking, mute and deafen, per-person volume, voice settings, mentions and DMs, through Discord's own local RPC. |
-| **Spotify** | Cover art, a seek bar you tap or drag, play, skip, shuffle, repeat and volume for the Spotify app or web player, no setup. Connect your account (in the widget's settings) for likes, your queue, playlists and choosing the device. |
-| **YouTube Music** | The same player for music.youtube.com or the YouTube Music desktop app; with the app's API Server on, like, dislike and the queue. |
-| **Slack** | One-tap status presets, away or active, pause notifications, latest mentions and unread DMs. Set up in the widget's settings with a ready-made Slack app manifest. |
+| **Spotify** | Cover art, a seek bar you tap or drag, play, skip, shuffle, repeat and volume for the Spotify app or web player, no setup. **Sign in with Spotify** (browser, no password typed into Xenon-Edge) for likes, your queue, playlists and choosing the device. |
+| **YouTube Music** | The same player for music.youtube.com or the YouTube Music desktop app. **Sign in with Google** for like, dislike and your playlists, in the browser too; with the desktop app's API Server on, the queue as well. |
+| **Slack** | One-tap status presets, away or active, pause notifications, latest mentions and unread DMs. **Sign in with Slack** in the browser; the sign-in renews itself. |
 | **Codenotch** | AI coding-tool usage rings (Claude, Codex, Gemini, Copilot, Cursor…), live agent sessions with auto-continue, approvals, and the machine at a glance. A port of [codenotch-ubuntu](https://github.com/bogdancstrike/codenotch-ubuntu). |
 | **Notes & Tasks** | To-do lists with priority, due days, tick and delete right on the tile, undo; notes in colours; a sticky-note board you drag around. Built-in touch keyboard (QWERTY/QWERTZ/AZERTY, accents by holding a key). Local, no account; tiles on the same notebook stay in sync. |
 | **Launcher** | Apps with their real icons, websites (and your Chrome/Firefox bookmarks), scripts, multi-launch buttons, folders and Xenon-Edge actions. |
 | **iCUE widgets** | Corsair's `.icuewidget` files from the Xeneon Edge widget store run unchanged; their settings become editor settings. |
 | **Your own** | A small HTML/JS API (`edgeline.*`), with a complete example to copy. See *Documentation › Plugins*. |
+
+Signing in to Spotify, Slack and Google happens in your browser (OAuth 2.0 with PKCE and a loopback redirect); Xenon-Edge never sees your password and keeps the sign-in encrypted in your keyring. How it works, and how to register the apps a build signs in with: [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 | Discord Command Center | Codenotch |
 | --- | --- |
@@ -195,8 +197,8 @@ Plugins add tiles to the dashboard. They run sandboxed and can do only what you 
 | <img src="docs/screenshots/panel-notes-tasks.png" alt="Notes & Tasks plugin: tasks, sticky board, notes"> | <img src="docs/screenshots/panel-notes-keyboard.png" alt="Notes & Tasks touch keyboard"> |
 | **Spotify and YouTube Music** | **Slack and a wide Spotify (sample data)** |
 | <img src="docs/screenshots/panel-music-players.png" alt="Spotify and YouTube Music tiles with a Slack strip"> | <img src="docs/screenshots/panel-spotify-slack.png" alt="Wide Spotify tile with queue, Slack tile"> |
-| **Account setup in the widget's settings** | **Tall tiles** |
-| <img src="docs/screenshots/editor-account-setup.png" alt="Spotify account setup in the Dashboard editor"> | <img src="docs/screenshots/panel-slack-ytmusic-tall.png" alt="Slack and a tall YouTube Music tile"> |
+| **Sign in with Slack, Spotify or Google** | **Tall tiles** |
+| <img src="docs/screenshots/plugins-sign-in.png" alt="Account cards with Sign in with Slack, Spotify and Google buttons"> | <img src="docs/screenshots/panel-slack-ytmusic-tall.png" alt="Slack and a tall YouTube Music tile"> |
 | **Launcher on the panel** | **Plugin manager** |
 | <img src="docs/screenshots/panel-launcher.png" alt="Launcher on the panel"> | <img src="docs/screenshots/control-plugins.png" alt="Plugins page"> |
 

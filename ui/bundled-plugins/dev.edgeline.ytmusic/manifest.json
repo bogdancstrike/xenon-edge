@@ -9,32 +9,208 @@
   "category": "media",
   "entry": "index.html",
   "icon": "icon.svg",
-  "size": { "min": [2, 1], "def": [8, 3], "max": [16, 6] },
+  "size": {
+    "min": [
+      2,
+      1
+    ],
+    "def": [
+      8,
+      3
+    ],
+    "max": [
+      16,
+      6
+    ]
+  },
   "props": [
-    { "key": "source", "label": "Follow", "type": "select", "group": "Source", "default": "auto",
-      "options": [["auto", "The desktop app, else a browser tab"], ["app", "Only the desktop app"], ["browser", "Only a browser tab"]] },
-    { "key": "anyBrowser", "label": "Also a browser tab that does not say its site", "type": "bool", "group": "Source", "default": true },
-    { "key": "useApi", "label": "Use the desktop app's API (like, queue)", "type": "bool", "group": "Source", "default": true },
-    { "key": "theme", "label": "Background", "type": "select", "group": "Look", "default": "art",
-      "options": [["art", "Blurred cover art"], ["brand", "YouTube Music red"], ["panel", "Follow the panel skin"]] },
-    { "key": "artShape", "label": "Cover", "type": "select", "group": "Look", "default": "rounded",
-      "options": [["rounded", "Rounded"], ["square", "Square"], ["circle", "Circle"], ["vinyl", "Spinning vinyl"]] },
-    { "key": "accent", "label": "Accent", "type": "color", "group": "Look", "default": "#ff0033" },
-    { "key": "textSize", "label": "Text size", "type": "range", "group": "Look", "min": 80, "max": 140, "step": 5, "unit": "%", "default": 100 },
-    { "key": "eq", "label": "Dancing bars while playing", "type": "bool", "group": "Look", "default": true },
-    { "key": "showBrand", "label": "YouTube Music label", "type": "bool", "group": "Look", "default": true },
-    { "key": "showAlbum", "label": "Album name", "type": "bool", "group": "Show", "default": true },
-    { "key": "showVolume", "label": "Volume", "type": "bool", "group": "Show", "default": true },
-    { "key": "remaining", "label": "Time left instead of length", "type": "bool", "group": "Show", "default": false },
-    { "key": "demo", "label": "Sample track (for trying looks)", "type": "bool", "group": "Show", "default": false }
+    {
+      "key": "source",
+      "label": "Follow",
+      "type": "select",
+      "group": "Source",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "The desktop app, else a browser tab"
+        ],
+        [
+          "app",
+          "Only the desktop app"
+        ],
+        [
+          "browser",
+          "Only a browser tab"
+        ]
+      ]
+    },
+    {
+      "key": "anyBrowser",
+      "label": "Also a browser tab that does not say its site",
+      "type": "bool",
+      "group": "Source",
+      "default": true
+    },
+    {
+      "key": "useApi",
+      "label": "Use the desktop app's API (like, queue)",
+      "type": "bool",
+      "group": "Source",
+      "default": true
+    },
+    {
+      "key": "theme",
+      "label": "Background",
+      "type": "select",
+      "group": "Look",
+      "default": "art",
+      "options": [
+        [
+          "art",
+          "Blurred cover art"
+        ],
+        [
+          "brand",
+          "YouTube Music red"
+        ],
+        [
+          "panel",
+          "Follow the panel skin"
+        ]
+      ]
+    },
+    {
+      "key": "artShape",
+      "label": "Cover",
+      "type": "select",
+      "group": "Look",
+      "default": "rounded",
+      "options": [
+        [
+          "rounded",
+          "Rounded"
+        ],
+        [
+          "square",
+          "Square"
+        ],
+        [
+          "circle",
+          "Circle"
+        ],
+        [
+          "vinyl",
+          "Spinning vinyl"
+        ]
+      ]
+    },
+    {
+      "key": "accent",
+      "label": "Accent",
+      "type": "color",
+      "group": "Look",
+      "default": "#ff0033"
+    },
+    {
+      "key": "textSize",
+      "label": "Text size",
+      "type": "range",
+      "group": "Look",
+      "min": 80,
+      "max": 140,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "key": "eq",
+      "label": "Dancing bars while playing",
+      "type": "bool",
+      "group": "Look",
+      "default": true
+    },
+    {
+      "key": "showBrand",
+      "label": "YouTube Music label",
+      "type": "bool",
+      "group": "Look",
+      "default": true
+    },
+    {
+      "key": "showAlbum",
+      "label": "Album name",
+      "type": "bool",
+      "group": "Show",
+      "default": true
+    },
+    {
+      "key": "showVolume",
+      "label": "Volume",
+      "type": "bool",
+      "group": "Show",
+      "default": true
+    },
+    {
+      "key": "remaining",
+      "label": "Time left instead of length",
+      "type": "bool",
+      "group": "Show",
+      "default": false
+    },
+    {
+      "key": "demo",
+      "label": "Sample track (for trying looks)",
+      "type": "bool",
+      "group": "Show",
+      "default": false
+    }
   ],
   "permissions": [
-    { "type": "topic", "name": "media", "reason": "To show what YouTube Music is playing" },
-    { "type": "action", "name": "media.control", "reason": "So the buttons can play, skip, seek and change the volume" },
-    { "type": "localhost", "port": 26538, "reason": "To reach the YouTube Music desktop app's API Server, when it is on" },
-    { "type": "secrets", "name": "ytm", "reason": "To keep the key the YouTube Music app gives Xenon-Edge" },
-    { "type": "url", "domain": "i.ytimg.com", "reason": "Song covers in the queue" },
-    { "type": "url", "domain": "lh3.googleusercontent.com", "reason": "Song covers in the queue" },
-    { "type": "url", "domain": "yt3.ggpht.com", "reason": "Song covers in the queue" }
+    {
+      "type": "topic",
+      "name": "media",
+      "reason": "To show what YouTube Music is playing"
+    },
+    {
+      "type": "action",
+      "name": "media.control",
+      "reason": "So the buttons can play, skip, seek and change the volume"
+    },
+    {
+      "type": "topic",
+      "name": "youtube",
+      "reason": "To show your playlists and likes when your Google account is signed in"
+    },
+    {
+      "type": "action",
+      "name": "youtube.control",
+      "reason": "To like and dislike songs and open your playlists"
+    },
+    {
+      "type": "localhost",
+      "port": 26538,
+      "reason": "To reach the YouTube Music desktop app's API Server, when it is on"
+    },
+    {
+      "type": "secrets",
+      "name": "ytm",
+      "reason": "To keep the key the YouTube Music app gives Xenon-Edge"
+    },
+    {
+      "type": "url",
+      "domain": "i.ytimg.com",
+      "reason": "Song covers in the queue"
+    },
+    {
+      "type": "url",
+      "domain": "lh3.googleusercontent.com",
+      "reason": "Song covers in the queue"
+    },
+    {
+      "type": "url",
+      "domain": "yt3.ggpht.com",
+      "reason": "Song covers in the queue"
+    }
   ]
 }

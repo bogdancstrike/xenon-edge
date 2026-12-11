@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 146
+Total acceptance criteria: 149
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -152,6 +152,9 @@ Total acceptance criteria: 146
 | AC-5.12.7 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Accounts set up where the widget is configured | A tile cannot log in or out | Auto | Not started |
 | AC-5.12.8 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Slack at a touch | Status preset | Auto | Not started |
 | AC-5.12.9 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Slack at a touch | Only Slack deep links open | Auto | Not started |
+| AC-5.12.10 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Browser sign-in | Sign in with the browser | Auto | Not started |
+| AC-5.12.11 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Browser sign-in | Renewal and sign-out | Auto | Not started |
+| AC-5.12.12 | M5.12 | `add-plugin-music-slack` | plugin-music-slack | Browser sign-in | YouTube Music likes through the Google account | Auto | Not started |
 | AC-6.1 | M6 | `update-packaging-ubuntu` | packaging | One-step install on Ubuntu 26.04 | Clean VM | HW | Not started |
 | AC-6.2 | M6 | `update-packaging-ubuntu` | packaging | Agent lifecycle under systemd | UI closed, panel still driven | Auto | Not started |
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |

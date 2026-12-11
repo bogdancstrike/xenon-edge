@@ -48,3 +48,20 @@ The Slack plugin SHALL set status from presets, switch presence, pause notificat
 #### Scenario: AC-5.12.9 Only Slack deep links open
 - **WHEN** a mention is tapped
 - **THEN** a slack:// link built from Slack's own ids opens, and nothing else can be opened through this action
+
+### Requirement: Browser sign-in
+Spotify, Slack and the YouTube Music plugin's Google account SHALL be signed in through the system browser with OAuth 2.0 authorization code and PKCE (S256) over a loopback redirect, never by typing a password or secret into Xenon-Edge, against the app registration built into the build (`oauth-clients.json`) or the user's own. Tokens SHALL be kept encrypted with the desktop keyring, renewed without the user, and revoked at the service on sign-out.
+
+#### Scenario: AC-5.12.10 Sign in with the browser
+- **WHEN** the user presses Sign in with Slack and allows access in the browser
+- **THEN** the authorize URL carries a S256 code_challenge and user scopes only, the code is exchanged without a client secret, the sign-in is stored encrypted, the card shows the user and workspace, and a callback with another state is refused
+
+#### Scenario: AC-5.12.11 Renewal and sign-out
+- **WHEN** the access token has expired and the tile asks Slack (or Google) for something
+- **THEN** the provider renews it first with the refresh token and the call succeeds; a refresh the service refuses signs the user out with a message instead of failing forever; Sign out revokes the grant at the service and deletes the file
+
+#### Scenario: AC-5.12.12 YouTube Music likes through the Google account
+- **GIVEN** the Google account is signed in and the song plays in a browser tab without the desktop app
+- **WHEN** the user taps the thumbs-up on the tile
+- **THEN** the song (from the player's address, else one cached search) is rated like on YouTube, a second tap takes it back, and the tile lists the user's playlists, which open in YouTube Music
+

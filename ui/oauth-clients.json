@@ -1,0 +1,6 @@
+{
+  "_about": "App registrations Xenon-Edge signs in with, so users only press Sign in. Client IDs are public by design (PKCE). Leave a value empty to make users bring their own app (Plugins page). See docs/ACCOUNTS.md.",
+  "spotify": { "clientId": "" },
+  "slack": { "clientId": "" },
+  "google": { "clientId": "", "clientSecret": "" }
+}

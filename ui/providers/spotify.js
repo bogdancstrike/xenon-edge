@@ -3,17 +3,17 @@
 // none of this; this adds what MPRIS cannot do.
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Authorization Code with PKCE against the user's own Spotify app (a client
-// ID, no secret): a loopback redirect on 127.0.0.1 catches the code. The
-// refresh token is kept encrypted with Electron safeStorage. Polls only while
-// started (a tile follows the "spotify" topic).
+// Sign in through the browser: Authorization Code with PKCE (a client ID, no
+// secret) and a loopback redirect on 127.0.0.1 (providers/oauth.js). The app
+// registration is the one Xenon-Edge ships with (oauth-clients.json) or the
+// user's own. The refresh token is kept encrypted with Electron safeStorage.
+// Polls only while started (a tile follows the "spotify" topic).
 'use strict';
 
-const crypto = require('crypto');
 const fs = require('fs');
-const http = require('http');
 const path = require('path');
 const { EventEmitter } = require('events');
+const oauth = require('./oauth');
 
 const PORT = 43821;
 const REDIRECT = `http://127.0.0.1:${PORT}/callback`;
@@ -24,8 +24,6 @@ const SCOPES = [
 const API = 'https://api.spotify.com/v1';
 const ACCOUNTS = 'https://accounts.spotify.com';
 const IMG_HOST = /(^|\.)(scdn\.co|spotifycdn\.com)$/i;
-
-const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 // Spotify's images go through the kit (no plugin network permission needed).
 function kitImg(u) {
@@ -40,8 +38,9 @@ const smallest = (images, min = 64) => {
 };
 
 class SpotifyProvider extends EventEmitter {
-  constructor({ dataDir, safeStorage, log, fetchImpl, openExternal, now }) {
+  constructor({ dataDir, safeStorage, log, fetchImpl, openExternal, now, builtIn }) {
     super();
+    this.builtIn = builtIn || oauth.builtInClient('spotify');
     this.dir = dataDir;
     this.safe = safeStorage;
     this.log = log || (() => {});
@@ -52,7 +51,6 @@ class SpotifyProvider extends EventEmitter {
     this.tok = null;            // { access, refresh, expires }
     this.st = { configured: false, authenticated: false, authorizing: false, error: '', user: null, premium: null,
       track: null, liked: null, queue: [], playlists: [], device: null, devices: [] };
-    this.server = null;
     this.timer = null;
     this.lastTrack = '';
     this.listsAt = 0;
@@ -70,9 +68,11 @@ class SpotifyProvider extends EventEmitter {
       const text = this.safe && this.safe.isEncryptionAvailable() ? this.safe.decryptString(raw) : '';
       if (text) this.tok = JSON.parse(text);
     } catch { /* none yet */ }
-    this.st.configured = !!this.cfg.clientId;
+    this.st.configured = !!this.clientId();
     this.st.authenticated = !!(this.tok && this.tok.refresh);
   }
+  // The user's own app wins over the one Xenon-Edge ships with.
+  clientId() { return this.cfg.clientId || this.builtIn.clientId; }
   saveCfg() {
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
     fs.writeFileSync(this.file('config.json'), JSON.stringify(this.cfg, null, 2), { mode: 0o600 });
@@ -84,14 +84,16 @@ class SpotifyProvider extends EventEmitter {
     fs.writeFileSync(this.file('token.bin'), this.safe.encryptString(JSON.stringify(this.tok)), { mode: 0o600 });
   }
 
-  publicConfig() { return { clientId: this.cfg.clientId, redirectUri: REDIRECT, scopes: SCOPES.split(' ') }; }
+  publicConfig() {
+    return { clientId: this.cfg.clientId, builtIn: !!this.builtIn.clientId, ready: !!this.clientId(), redirectUri: REDIRECT, scopes: SCOPES.split(' ') };
+  }
   setConfig(c) {
     const id = String((c && c.clientId) || '').trim();
     if (id && !/^[0-9a-f]{32}$/i.test(id)) throw new Error('a Spotify client ID is 32 characters, digits and the letters a to f');
-    if (id !== this.cfg.clientId) { this.tok = null; this.saveTok(); this.st.authenticated = false; }
+    if (id !== this.cfg.clientId) { this.tok = null; this.saveTok(); this.st.authenticated = false; this.st.user = null; }
     this.cfg.clientId = id;
     this.saveCfg();
-    this.st.configured = !!id;
+    this.st.configured = !!this.clientId();
     this.emitState();
     return this.publicConfig();
   }
@@ -102,43 +104,26 @@ class SpotifyProvider extends EventEmitter {
   // ------------------------------------------------------------ login (PKCE)
 
   async login() {
-    if (!this.cfg.clientId) throw new Error('set your Spotify app\'s client ID first');
-    this.closeServer();
-    const verifier = b64url(crypto.randomBytes(48));
-    const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
-    const state = b64url(crypto.randomBytes(16));
-    const url = `${ACCOUNTS}/authorize?${new URLSearchParams({
-      client_id: this.cfg.clientId, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPES,
-      code_challenge_method: 'S256', code_challenge: challenge, state,
-    })}`;
-    let code;
-    try {
-      code = await new Promise((resolve, reject) => {
-        let timeout = null;
-        const done = (err, val) => { clearTimeout(timeout); this.closeServer(); if (err) reject(err); else resolve(val); };
-        timeout = setTimeout(() => done(new Error('no answer from Spotify within 5 minutes')), 5 * 60 * 1000);
-        this.server = http.createServer((req, res) => {
-          const u = new URL(req.url, REDIRECT);
-          if (u.pathname !== '/callback') { res.writeHead(404); res.end(); return; }
-          const ok = u.searchParams.get('state') === state && !!u.searchParams.get('code');
-          // No keep-alive: a later login must reach its own server, not this one.
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', Connection: 'close' });
-          res.end('<!doctype html><meta charset="utf-8"><title>Xenon-Edge</title>' +
-            '<body style="font:18px system-ui;background:#121212;color:#fff;display:grid;place-items:center;height:100vh;margin:0">' +
-            `<div style="text-align:center"><div style="font-size:54px;color:${ok ? '#1db954' : '#f55'}">${ok ? '✓' : '✕'}</div>` +
-            `<p>${ok ? 'Spotify is connected to Xenon-Edge. You can close this tab.' : 'Spotify did not connect. Try again from Xenon-Edge.'}</p></div>`);
-          if (ok) done(null, u.searchParams.get('code'));
-          else done(new Error(u.searchParams.get('error') || 'Spotify refused the request'));
-        });
-        this.server.on('error', (e) => done(e.code === 'EADDRINUSE' ? new Error(`port ${PORT} is busy; close what uses it and try again`) : e));
-        this.server.listen(PORT, '127.0.0.1', () => this.openExternal(url));
-        this.st.authorizing = true;
-        this.emitState();
-      });
-    } finally {
-      this.st.authorizing = false;
-    }
-    await this.token({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: this.cfg.clientId, code_verifier: verifier });
+    const clientId = this.clientId();
+    if (!clientId) throw new Error('this build has no Spotify app built in: add your own under "Use your own Spotify app"');
+    if (this.pending) this.pending.cancel();
+    const { verifier, challenge } = oauth.pkce();
+    const state = oauth.newState();
+    // Spotify matches the redirect exactly, port included, so it is fixed.
+    this.pending = oauth.loopback({
+      host: '127.0.0.1', port: PORT, pathname: '/callback', state, openExternal: this.openExternal,
+      brand: { name: 'Spotify', color: '#1db954' },
+      authUrl: (redirectUri) => `${ACCOUNTS}/authorize?${new URLSearchParams({
+        client_id: clientId, response_type: 'code', redirect_uri: redirectUri, scope: SCOPES,
+        code_challenge_method: 'S256', code_challenge: challenge, state, show_dialog: 'true',
+      })}`,
+    });
+    this.st.authorizing = true;
+    this.st.error = '';
+    this.emitState();
+    let got;
+    try { got = await this.pending.promise; } finally { this.pending = null; this.st.authorizing = false; this.emitState(); }
+    await this.token({ grant_type: 'authorization_code', code: got.code, redirect_uri: got.redirectUri, client_id: clientId, code_verifier: verifier });
     this.st.authenticated = true;
     this.st.error = '';
     this.listsAt = 0;
@@ -147,11 +132,7 @@ class SpotifyProvider extends EventEmitter {
     this.kick();
     return true;
   }
-  closeServer() {
-    if (!this.server) return;
-    try { this.server.close(); if (this.server.closeAllConnections) this.server.closeAllConnections(); } catch { /* closed */ }
-    this.server = null;
-  }
+  cancelLogin() { if (this.pending) this.pending.cancel(); this.pending = null; this.st.authorizing = false; this.emitState(); return true; }
 
   logout() {
     this.tok = null;
@@ -180,7 +161,7 @@ class SpotifyProvider extends EventEmitter {
   async api(method, p, body, retried) {
     if (!this.tok || !this.tok.refresh) throw new Error('Spotify is not connected');
     if (!this.tok.access || this.now() >= this.tok.expires) {
-      await this.token({ grant_type: 'refresh_token', refresh_token: this.tok.refresh, client_id: this.cfg.clientId });
+      await this.token({ grant_type: 'refresh_token', refresh_token: this.tok.refresh, client_id: this.clientId() });
     }
     const r = await this.fetch(API + p, {
       method, headers: { Authorization: `Bearer ${this.tok.access}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -206,7 +187,8 @@ class SpotifyProvider extends EventEmitter {
 
   async loadMe() {
     const me = await this.api('GET', '/me');
-    this.st.user = me ? { name: me.display_name || me.id } : null;
+    const pic = me && (me.images || []).slice().sort((x, y) => (x.width || 0) - (y.width || 0))[0];
+    this.st.user = me ? { name: me.display_name || me.id, avatar: pic ? kitImg(pic.url) : '' } : null;
     this.st.premium = me ? me.product === 'premium' : null;
   }
 
@@ -267,6 +249,7 @@ class SpotifyProvider extends EventEmitter {
       case 'spotify.state': return this.snapshot();
       case 'spotify.login': return this.login();
       case 'spotify.logout': return this.logout();
+      case 'spotify.cancelLogin': return this.cancelLogin();
       case 'spotify.like': {
         const t = this.st.track;
         if (!t || !t.id) throw new Error('nothing to like right now');

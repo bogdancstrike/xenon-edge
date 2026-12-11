@@ -176,6 +176,28 @@ ok('serving: CSP, injection, translation, traversal', () => {
   reg.uninstall(id);
   assert.ok(!reg.list().some((p) => p.id === id));
   n += 3;
+
+  // A bundled plugin that gains a permission in an update gets it; one the
+  // user turned off stays off.
+  {
+    const bdir = path.join(tmp, 'bundled2');
+    const pdir = path.join(bdir, 'dev.edgeline.example-pulse');
+    fs.cpSync(path.join(__dirname, '..', 'bundled-plugins', 'dev.edgeline.example-pulse'), pdir, { recursive: true });
+    const make = () => createRegistry({ userData: path.join(tmp, 'user2'), kitDir: path.join(__dirname, '..', 'plugin-kit'), bundledDir: bdir, safeStorage,
+      providers: { spotify: { reads: ['spotify.state'], act: async () => 1 } } });
+    const r1 = make();
+    const first = r1.list().find((p) => p.id === 'dev.edgeline.example-pulse');
+    assert.ok(first.grants['topic:sensors']);
+    r1.setGrant('dev.edgeline.example-pulse', 'topic:sensors', false);
+    const mf = path.join(pdir, 'manifest.json');
+    const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+    m.permissions.push({ type: 'topic', name: 'spotify' });
+    fs.writeFileSync(mf, JSON.stringify(m));
+    const after = make().list().find((p) => p.id === 'dev.edgeline.example-pulse');
+    assert.strictEqual(!!after.grants['topic:spotify'], true, 'new permission of an updated bundled plugin is granted');
+    assert.strictEqual(!!after.grants['topic:sensors'], false, 'one the user turned off stays off');
+    n++;
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`plugin-host: ${n} checks passed`);
 })().catch((e) => { console.error(e); process.exit(1); });
