@@ -1,0 +1,81 @@
+# Xenon-Edge CI: the agent (build, unit tests, M0 acceptance under Xvfb with a
+# fake ddcutil), the UI's node tests, and the spec checker.
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agent:
+    name: Agent (build, tests, perf)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            qt6-base-dev qt6-base-dev-tools \
+            libhidapi-dev libx11-dev libxi-dev libxfixes-dev libdbus-1-dev \
+            libevdev-dev libudev-dev libsecret-1-dev \
+            python3 xvfb xauth dbus-x11
+
+      - name: Build
+        run: |
+          cmake -S agent -B agent/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build agent/build
+
+      - name: Unit and integration tests
+        # uinput needs root and a udev rule; the slow suites run below.
+        run: xvfb-run -a dbus-run-session -- ctest --test-dir agent/build -LE "slow|uinput" --output-on-failure
+
+      - name: "Perf: AC-0.3 no spawns on hot paths, AC-0.2 loop lag p99 < 20 ms"
+        env:
+          EDGELINE_LAG_SECONDS: "30"
+        run: xvfb-run -a dbus-run-session -- ctest --test-dir agent/build -R "m0_spawns|m0_lag" --output-on-failure
+
+      - name: "Soak: AC-0.1 SIGTERM with 5 streaming clients"
+        env:
+          EDGELINE_SOAK_CYCLES: "50"
+        run: xvfb-run -a dbus-run-session -- ctest --test-dir agent/build -R m0_soak --output-on-failure
+
+  ui:
+    name: UI (node tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install
+        working-directory: ui
+        env:
+          # The tests are plain node; Electron itself is not needed.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: npm ci --no-audit --no-fund
+      - name: Test
+        working-directory: ui
+        run: npm test
+
+  specs:
+    name: Specs (OpenSpec checker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the spec tree and the traceability matrix
+        run: python3 tools/spec_check.py
