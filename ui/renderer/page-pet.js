@@ -267,6 +267,78 @@ function petShowStatus(st) {
   }
 }
 
+// ------------------------------------------------------------ the studio
+// "Make it yours" preview: the pet alone on a turntable. Drag to turn it,
+// pick a view, zoom, and try its moves, emotes and outfits without touching
+// the pet on the panel.
+function petStudio(cfg, ch) {
+  const P = window.EdgePet;
+  if (petUi.studio) { petUi.studio.destroy(); petUi.studio = null; }
+  const st = petUi.studioView || (petUi.studioView = { angle: 0, zoom: 1, spin: false });
+  const turn = el('div', { class: 'petp-turn' });
+  const floor = el('div', { class: 'petp-turn-floor' });
+  const box = el('div', { class: 'petp-studio-stage' }, floor, turn);
+  const deg = el('span', { class: 'petp-studio-deg' });
+  const apply = () => {
+    const a = ((st.angle % 360) + 360) % 360;
+    turn.style.transform = `rotateY(${a}deg) scale(${st.zoom})`;
+    floor.style.transform = `translateX(-50%) scale(${st.zoom * (0.55 + 0.45 * Math.abs(Math.cos(a * Math.PI / 180)))}, ${st.zoom})`;
+    box.classList.toggle('back', a > 90 && a < 270);
+    deg.textContent = `${Math.round(a)}°`;
+    for (const b of views.children) b.classList.toggle('on', Number(b.dataset.a) === Math.round(a));
+  };
+  // drag to rotate, with a little inertia
+  let drag = null, vel = 0, raf = 0;
+  const spinLoop = () => {
+    if (!drag) { if (st.spin) st.angle += 0.6; else if (Math.abs(vel) > 0.05) { st.angle += vel; vel *= 0.94; } else vel = 0; apply(); }
+    raf = (st.spin || Math.abs(vel) > 0.05 || drag) && box.isConnected ? requestAnimationFrame(spinLoop) : 0;
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(spinLoop); };
+  box.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: st.angle, t: performance.now() }; vel = 0; box.setPointerCapture(e.pointerId); box.classList.add('grab'); kick(); });
+  box.addEventListener('pointermove', (e) => { if (!drag) return; const na = drag.a + (e.clientX - drag.x) * 0.6; vel = na - st.angle; st.angle = na; apply(); });
+  const end = () => { if (!drag) return; drag = null; box.classList.remove('grab'); kick(); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('wheel', (e) => { e.preventDefault(); st.zoom = Math.min(1.6, Math.max(0.6, st.zoom - Math.sign(e.deltaY) * 0.08)); apply(); }, { passive: false });
+  box.addEventListener('dblclick', () => { st.angle = 0; st.zoom = 1; vel = 0; apply(); });
+  const views = el('div', { class: 'seg petp-studio-views' }, [[0, 'Front'], [35, '¾'], [90, 'Side'], [180, 'Back']].map(([a, l]) =>
+    el('button', { 'data-a': a, onclick: () => { st.spin = false; vel = 0; st.angle = a; spinBtn.classList.remove('on'); apply(); } }, l)));
+  const spinBtn = el('button', { class: `icon-btn${st.spin ? ' on' : ''}`, title: 'Turn slowly', 'aria-label': 'Turn slowly',
+    onclick: () => { st.spin = !st.spin; spinBtn.classList.toggle('on', st.spin); kick(); } }, el('i', { class: 'fa-solid fa-rotate' }));
+  const zoom = el('input', { type: 'range', min: 60, max: 160, value: Math.round(st.zoom * 100), 'aria-label': 'Zoom',
+    oninput: (e) => { st.zoom = Number(e.target.value) / 100; apply(); } });
+  const run = (name, arg) => petUi.studio && petUi.studio.command(name, arg);
+  const chip = (label, iconCls, fn, title) => el('button', { class: 'chip petp-move', title: title || label, onclick: fn }, el('i', { class: iconCls }), label);
+  const moves = (ch.moves || []).map((m) => { const [l, i] = PET_MOVES[m] || [m, 'fa-solid fa-play']; return chip(l, i, () => run('move', m)); });
+  const emotes = [['Happy', 'fa-regular fa-face-smile', 'happy'], ['Love', 'fa-solid fa-heart', 'love'], ['Angry', 'fa-regular fa-face-angry', 'angry'],
+    ['Surprised', 'fa-regular fa-face-surprise', 'surprised'], ['Dance', 'fa-solid fa-music', 'dance'], ['Sing', 'fa-solid fa-microphone', 'sing'], ['Sit', 'fa-solid fa-chair', 'sit']]
+    .map(([l, i, e]) => chip(l, i, () => run('emote', e)));
+  const ward = (P.WARDROBES && P.WARDROBES[cfg.character]) || [];
+  const outfits = ward.length ? el('select', { class: 'petp-input', 'aria-label': 'Try an outfit', onchange: (e) => run('outfit', e.target.value) },
+    ward.map((id) => el('option', { value: id, selected: id === (cfg.outfit || ward[0]) }, (P.OUTFIT_BY_ID[id] || {}).label || id))) : null;
+  const card = el('div', { class: 'card petp-card petp-studio' },
+    el('div', { class: 'petp-studio-head' },
+      el('div', { class: 'card-kicker' }, 'PREVIEW'),
+      el('div', { class: 'petp-studio-name' }, cfg.name || ch.name, el('span', {}, ch.kind || '')),
+      el('div', { class: 'ed-spacer' }), deg, views, spinBtn),
+    el('div', { class: 'petp-studio-body' }, box, el('div', { class: 'petp-studio-side' },
+    el('div', { class: 'petp-studio-tools' },
+      el('label', { class: 'petp-studio-zoom' }, el('i', { class: 'fa-solid fa-magnifying-glass' }), zoom),
+      chip('Special', 'fa-solid fa-wand-magic-sparkles', () => run('special'), 'Its special move'),
+      chip('Wave', 'fa-solid fa-hand', () => run('hello')),
+      outfits),
+    el('div', { class: 'petp-label' }, 'Moves'), el('div', { class: 'petp-move-row' }, moves),
+    el('div', { class: 'petp-label' }, 'Emotes'), el('div', { class: 'petp-move-row' }, emotes),
+    el('div', { class: 'petp-hint' }, 'Drag to turn · scroll to zoom · double-click to reset. Trying things here does not change the pet on the panel.'))));
+  setTimeout(() => {
+    if (!turn.isConnected) return;
+    petUi.studio = P.createCast(turn, { ...cfg, combo: '', size: 210, enabled: true, nightSleep: false }, { contained: true });
+    const e = petUi.studio.engines()[0];
+    if (e) { e.command('direct', true); setTimeout(() => e.command('walk', turn.clientWidth / 2), 50); }
+    apply(); kick();
+  }, 0);
+  return card;
+}
+
 function petControls() {
   const P = window.EdgePet;
   const cfg = petUi.cfg;
@@ -427,6 +499,7 @@ function petControls() {
   left.append(sectionHead('Duos', { count: P.COMBOS.length, note: combo ? `${combo.name} is on the panel. Choose any single pet above to go back to one.` : 'Two pets together on the panel, each living its own life, now and then acting out a scene.' }), duoCard);
 
   fill(right, sectionHead('Make it yours', { note: 'Looks, personality and what it reacts to. Changes apply at once.' }),
+    petStudio(cfg, ch),
     el('div', { class: 'petp-grid' }, lookCard, persCard, el('div', { class: 'petp-col' }, behCard, whereCard)));
 }
 
