@@ -63,7 +63,7 @@ function petImport() {
       const list = (petUi.cfg.customPets || []).filter((d) => String(d.id).toLowerCase() !== ch.id);
       list.push(def);
       window.EdgePet.registerAll(list);
-      petSet({ customPets: list, character: ch.id, palette: '', colors: null, accessory: 'auto', name: '', ...(ch.traits || {}) }, true);
+      petSet({ customPets: list, combo: '', character: ch.id, palette: '', colors: null, accessory: 'auto', name: '', ...(ch.traits || {}) }, true);
       petUi.msg = `${ch.name} moved in.`;
     } catch (e) { petUi.msg = `Could not import that pet: ${e.message}.`; }
     petControls();
@@ -277,9 +277,9 @@ function petControls() {
     const c = P.CHARACTERS[id];
     const on = id === cfg.character;
     return el('button', {
-      class: `petp-char${on ? ' on' : ''}`,
+      class: `petp-char${on && !cfg.combo ? ' on' : ''}`,
       title: c.blurb,
-      onclick: () => { if (!on) petSet({ character: id, palette: '', colors: null, accessory: 'auto', name: '', ...(c.traits || {}) }, true); },
+      onclick: () => { if (!on || cfg.combo) petSet({ combo: '', character: id, ...(on ? {} : { palette: '', colors: null, accessory: 'auto', name: '', ...(c.traits || {}) }) }, true); },
     },
       petPortrait(id, cfg),
       el('div', { class: 'petp-char-name' }, c.name,
@@ -402,7 +402,7 @@ function petControls() {
         el('div', { class: 'petp-move-row' }, Object.keys(combo.scenes).filter((k) => combo.scenes[k] > 0).map((k) =>
           el('button', { class: 'chip petp-move', onclick: () => petCommand('scene', k) }, SCENE_LABELS[k] || k)))),
       el('div', { class: 'petp-custom-acts' }, UI.Btn('Back to one pet', { small: true, icon: 'fa-solid fa-paw', onclick: () => petSet({ combo: '' }, true) }))) : null);
-  left.append(sectionHead('Duos', { count: P.COMBOS.length, note: combo ? `${combo.name} is on the panel. Choosing a single pet above keeps the duo until you go back to one pet.` : 'Two pets together on the panel, each living its own life, now and then acting out a scene.' }), duoCard);
+  left.append(sectionHead('Duos', { count: P.COMBOS.length, note: combo ? `${combo.name} is on the panel. Choose any single pet above to go back to one.` : 'Two pets together on the panel, each living its own life, now and then acting out a scene.' }), duoCard);
 
   fill(right, sectionHead('Make it yours', { note: 'Looks, personality and what it reacts to. Changes apply at once.' }),
     el('div', { class: 'petp-grid' }, lookCard, persCard, el('div', { class: 'petp-col' }, behCard, whereCard)));
