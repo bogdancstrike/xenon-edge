@@ -80,7 +80,8 @@ function weatherRetry(city, units) {
 
 // Named feeds (currency, crypto, …) fetched by the main process; the answer is
 // cached here per feed and parameters for its own refresh time.
-const FEED_TTL = { currency: 60, crypto: 5, air: 30, sun: 180, github: 30, hn: 15, onthisday: 360, joke: 30, apod: 360, ping: 1, ai_status: 5, dev_status: 5, ai_hf_models: 60, ai_papers: 60, ai_hn: 20, ai_gh_trending: 120, ai_releases: 60, dev_packages: 180, dev_ci: 5, dev_pulls: 15, dev_eol: 720, b_wiki: 60, b_rss: 15, b_lobsters: 15, b_epic: 180, b_steam: 60, b_feargreed: 120, b_hourly: 30, b_quakes: 10, b_fxtrend: 360, b_holidays: 720, b_launches: 60, fin_quotes: 5, fin_crypto: 10, fin_metals: 15, fin_cpi: 1440 };
+const FEED_TTL = { currency: 60, crypto: 5, air: 30, sun: 180, github: 30, hn: 15, onthisday: 360, joke: 30, apod: 360, ping: 1, ai_status: 5, dev_status: 5, ai_hf_models: 60, ai_papers: 60, ai_hn: 20, ai_gh_trending: 120, ai_releases: 60, dev_packages: 180, dev_ci: 5, dev_pulls: 15, dev_eol: 720, b_wiki: 60, b_rss: 15, b_lobsters: 15, b_epic: 180, b_steam: 60, b_feargreed: 120, b_hourly: 30, b_quakes: 10, b_fxtrend: 360, b_holidays: 720, b_launches: 60, fin_quotes: 5, fin_crypto: 10, fin_metals: 15, fin_cpi: 1440,
+  sp_iss: 180, sp_crew: 360, sp_aurora: 15, sp_spacewx: 10, sp_cycle: 720, sp_sun: 30, sp_neo: 360, sp_mars: 240, sp_exoplanets: 720 };
 let previewFeeds = {};
 const feedCache = new Map();
 // Each entry: { value: what tiles show, good: when the last good answer came,

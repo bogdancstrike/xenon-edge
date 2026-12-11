@@ -1,0 +1,527 @@
+/* widgets-space: the Space & science widgets.
+   SPDX-License-Identifier: GPL-3.0-or-later
+
+   Every rule is scoped to the widgets' card classes (w-sp-*); inner classes
+   carry an sp- prefix. Shared pieces use :is() over the card classes. Type
+   comes from cq units of the tile (or of a list, which is its own size
+   container, so rows share its height), never below 12 px. Numbers are in
+   tabular figures. */
+
+/* ------------------------------------------------------------ shared bits */
+
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) { font-variant-numeric: tabular-nums; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-hr { display: flex; align-items: center; gap: .5em; min-width: 0; overflow: hidden; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-sample {
+  flex: none; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; line-height: 1.3;
+  padding: .1em .55em; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--warn) 70%, transparent); color: var(--warn);
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .meta.sp-hot { color: var(--hot); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .dim { color: var(--kicker); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) [role=button] { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-unit { font-family: var(--mono); font-size: max(12px, .5em); color: var(--kicker); margin-left: .35em; letter-spacing: .02em; font-weight: 400; }
+
+/* A label over a value. */
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-stat { display: flex; flex-direction: column; justify-content: center; gap: .15em; min-width: 0; min-height: 0; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-stat-l { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-stat-v {
+  font-family: var(--mono); font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: clamp(15px, min(8.5cqh, 3.4cqw), 34px); color: var(--text);
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-stat.sp-word .sp-stat-v { font-family: inherit; font-weight: 500; letter-spacing: -.005em; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-stat.sp-lit .sp-stat-v { color: var(--ok); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-stat.sp-hot .sp-stat-v { color: var(--hot); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-stat .sp-unit { font-size: max(12px, .58em); }
+
+/* A hero block: a small caps label, a big value, a line under it. */
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-hero { display: flex; flex-direction: column; justify-content: center; gap: .2em; min-width: 0; flex: none; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-hero-k { font-family: var(--mono); font-size: clamp(12px, min(5cqh, 2.2cqw), 16px); letter-spacing: .16em; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-hero-v {
+  font-weight: 600; letter-spacing: -.02em; line-height: 1.02; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: clamp(22px, min(17cqh, 7.5cqw), 76px);
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-hero-v .sp-unit { font-size: max(12px, .36em); font-weight: 400; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-hero-s { font-size: clamp(12px, min(5.4cqh, 2.4cqw), 20px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+
+/* Lists share their height: --n rows, the type sized from the row height. */
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-list {
+  flex: 1 1 0; min-height: 0; min-width: 0; container-type: size;
+  display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); grid-template-columns: minmax(0, 1fr); column-gap: 2em; overflow: hidden;
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-list.sp-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-list.sp-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: column; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-row {
+  display: flex; align-items: center; gap: .8em; min-width: 0; min-height: 0; overflow: hidden; white-space: nowrap;
+  font-size: clamp(12px, calc(100cqh / var(--n) * .36), 24px);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--line) 80%, transparent);
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-row:last-child { box-shadow: none; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-row.tap { cursor: pointer; border-radius: 8px; padding: 0 .4em; margin: 0 -.4em; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-row.tap:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-row.sp-off { color: var(--kicker); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-date, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-day, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-time, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-num, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-el, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-dur, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-days, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-mag, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-v, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-size, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-unit {
+  flex: none; font-family: var(--mono); font-size: max(12px, .92em); color: var(--text2);
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-where, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-craft, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-par, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-moon, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-best, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-see, :is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-c-dir { flex: none; color: var(--kicker); font-size: max(12px, .9em); overflow: hidden; text-overflow: ellipsis; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-badge {
+  flex: none; font-family: var(--mono); font-size: max(12px, .62em); letter-spacing: .12em; line-height: 1.3; padding: .12em .6em; border-radius: 999px;
+  border: 1px solid var(--btn-line); color: var(--kicker);
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-badge.on { border-color: color-mix(in srgb, var(--ok) 60%, transparent); color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-chip { display: inline-flex; align-items: baseline; gap: .35em; padding: .15em .65em; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); font-size: clamp(12px, min(5cqh, 2.2cqw), 18px); color: var(--text2); white-space: nowrap; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-chip b { color: var(--text); font-weight: 600; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-chips { display: flex; flex-wrap: wrap; gap: .35em; min-width: 0; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-chipb {
+  flex: none; font-family: var(--mono); font-size: clamp(12px, min(4.6cqh, 1.6cqw), 16px); letter-spacing: .04em; line-height: 1.3; white-space: nowrap;
+  padding: .3em .8em; border-radius: 999px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text2);
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-chipb.on { background: var(--text); border-color: var(--text); color: var(--card); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-chipb:active { filter: brightness(1.3); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-pdot { flex: none; width: .62em; height: .62em; border-radius: 50%; background: var(--pc, var(--text2)); box-shadow: 0 0 .5em color-mix(in srgb, var(--pc, var(--text2)) 55%, transparent); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-pdot.sp-pdot-star { background: var(--text); box-shadow: none; width: .42em; height: .42em; margin: 0 .1em; }
+
+/* Charts drawn in a 1000 x 300 box stretched to theirs. */
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-chart-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-g0 { stop-color: var(--spark2); stop-opacity: .32; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-g1 { stop-color: var(--spark2); stop-opacity: 0; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-line { fill: none; stroke: var(--spark2); stroke-width: 2px; stroke-linejoin: round; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-grid { stroke: var(--line); stroke-width: 1px; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-today { stroke: var(--accent); stroke-width: 1.5px; stroke-dasharray: 4 4; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-axis {
+  display: flex; justify-content: space-between; gap: .4em; flex: none; min-width: 0; overflow: hidden; white-space: nowrap;
+  font-family: var(--mono); font-size: clamp(12px, min(4.4cqh, 1.4cqw), 15px); color: var(--kicker); letter-spacing: .04em;
+}
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-axis.sp-axis-abs { position: relative; height: 1.4em; display: block; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-axis.sp-axis-abs span { position: absolute; transform: translateX(-50%); }
+
+/* The Moon. */
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-moon { display: block; width: 100%; height: 100%; overflow: visible; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-moon-dark { fill: color-mix(in srgb, var(--text) 9%, var(--card)); }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-moon-lit { fill: #ECE6D6; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-moon-rim { fill: none; stroke: color-mix(in srgb, var(--text) 16%, transparent); stroke-width: 1.2; }
+
+/* Sky tones, from day to full dark. */
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-sky-day { --sky: #3E6FB8; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-sky-civil { --sky: #2D4A86; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-sky-nautical { --sky: #1B2A55; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-sky-astro { --sky: #111a36; }
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-sky-night { --sky: #070B18; }
+
+/* Wide tiles: the parts side by side. */
+:is(.w-sp-iss, .w-sp-iss-passes, .w-sp-crew, .w-sp-planets, .w-sp-sky, .w-sp-moon-month, .w-sp-dark-sky, .w-sp-day-length, .w-sp-meteors, .w-sp-eclipses, .w-sp-aurora, .w-sp-space-weather, .w-sp-solar-cycle, .w-sp-sun, .w-sp-asteroids, .w-sp-mars, .w-sp-exoplanets, .w-sp-element, .w-sp-constants, .w-sp-light-time, .w-sp-voyager) .sp-hero-row { display: flex; gap: 1.2em; min-height: 0; }
+
+/* ---------------------------------------------------------------- ISS */
+.w-sp-iss .sp-iss-body { flex: 1; min-height: 0; display: flex; gap: clamp(10px, 2cqw, 22px); }
+.w-sp-iss.sp-tall .sp-iss-body { flex-direction: column; }
+.w-sp-iss .sp-map-box {
+  position: relative; flex: 1; min-width: 0; min-height: 0; border-radius: 12px; overflow: hidden;
+  background: color-mix(in srgb, var(--spark2) 5%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
+}
+.w-sp-iss .sp-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.w-sp-iss .sp-land { fill: none; stroke: color-mix(in srgb, var(--text) 40%, transparent); stroke-width: 1.15; stroke-linecap: round; }
+.w-sp-iss .sp-night { fill: #000; opacity: .45; }
+.w-sp-iss .sp-track-past { fill: none; stroke: var(--spark2); stroke-width: 1.5px; opacity: .45; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.w-sp-iss .sp-track-next { fill: none; stroke: var(--spark2); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.w-sp-iss .sp-foot { fill: color-mix(in srgb, var(--spark2) 8%, transparent); stroke: color-mix(in srgb, var(--spark2) 55%, transparent); stroke-width: 1px; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.w-sp-iss .sp-you { fill: var(--accent); stroke: var(--card); stroke-width: .6; }
+.w-sp-iss .sp-iss-halo { fill: color-mix(in srgb, #fff 18%, transparent); animation: sp-pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.w-sp-iss .sp-iss-dot { fill: #fff; stroke: var(--spark2); stroke-width: .9; }
+@keyframes sp-pulse { 0%, 100% { transform: scale(.7); opacity: .9; } 50% { transform: scale(1.25); opacity: .25; } }
+.w-sp-iss .sp-side { flex: none; width: clamp(170px, 22cqw, 330px); display: grid; grid-auto-rows: minmax(0, 1fr); gap: 2px; min-height: 0; }
+.w-sp-iss .sp-side .sp-stat { border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+.w-sp-iss .sp-side .sp-stat:last-child { border-bottom: 0; }
+.w-sp-iss .sp-side .sp-stat-v { font-size: clamp(15px, min(7.5cqh, 2.4cqw), 32px); }
+.w-sp-iss .sp-strip { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1em; }
+.w-sp-iss .sp-strip .sp-stat-v { font-size: clamp(15px, min(6cqh, 3.2cqw), 30px); }
+.w-sp-iss .sp-overlay {
+  position: absolute; left: .6em; bottom: .5em; display: flex; gap: .7em; align-items: baseline; pointer-events: none;
+  font-family: var(--mono); font-size: clamp(12px, min(9cqh, 3.6cqw), 22px); text-shadow: 0 1px 6px #000, 0 0 2px #000;
+}
+
+/* ------------------------------------------------------------- passes */
+.w-sp-iss-passes .sp-pass-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 3cqh, 16px); }
+.w-sp-iss-passes .sp-pass-body.sp-wide { flex-direction: row; gap: clamp(14px, 3cqw, 36px); }
+.w-sp-iss-passes .sp-wide .sp-hero { width: clamp(150px, 30cqw, 380px); }
+.w-sp-iss-passes .sp-hero-v { font-size: clamp(22px, min(15cqh, 8cqw), 72px); }
+.w-sp-iss-passes .sp-wide .sp-hero-v { font-size: clamp(24px, min(22cqh, 6.5cqw), 84px); }
+.w-sp-iss-passes .sp-c-day { width: 4.6em; color: var(--text); font-family: inherit; }
+.w-sp-iss-passes .sp-c-time { color: var(--text); font-weight: 500; }
+.w-sp-iss-passes .sp-c-el { width: 2.6em; text-align: right; }
+.w-sp-iss-passes .sp-c-dir { flex: 1 1 auto; min-width: 0; }
+.w-sp-iss-passes .sp-c-dur { width: 3em; text-align: right; }
+.w-sp-iss-passes .sp-row.sp-vis .sp-c-time { color: var(--ok); }
+
+/* --------------------------------------------------------------- crew */
+.w-sp-crew .sp-crew-body { flex: 1; min-height: 0; display: flex; gap: clamp(14px, 3cqw, 34px); }
+.w-sp-crew .sp-crew-hero { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .3em; min-width: 0; }
+.w-sp-crew .sp-crew-body > .sp-crew-hero:only-child { flex: 1; }
+.w-sp-crew .sp-crew-n { font-weight: 600; letter-spacing: -.04em; line-height: .9; font-size: clamp(36px, min(42cqh, 22cqw), 260px); }
+.w-sp-crew .sp-crew-l { font-family: var(--mono); font-size: clamp(12px, min(6cqh, 2.6cqw), 20px); letter-spacing: .14em; color: var(--kicker); text-transform: uppercase; }
+.w-sp-crew .sp-crew-st { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .3em; }
+.w-sp-crew .sp-more { font-size: clamp(12px, min(5cqh, 2cqw), 16px); color: var(--kicker); }
+.w-sp-crew .sp-cc { flex: none; font-family: var(--mono); font-size: max(12px, .7em); letter-spacing: .08em; color: var(--kicker); width: 2.4em; text-align: center; border: 1px solid var(--btn-line); border-radius: 4px; line-height: 1.35; }
+.w-sp-crew .sp-c-craft { width: 8.5em; text-align: right; }
+.w-sp-crew .sp-c-days { width: 3.6em; text-align: right; }
+
+/* ------------------------------------------------------------ planets */
+.w-sp-planets .sp-pl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.w-sp-planets .sp-row { display: grid; grid-template-columns: var(--cols); gap: .9em; align-items: center; }
+.w-sp-planets .sp-row.sp-pl-axisrow { box-shadow: none; font-size: clamp(12px, calc(100cqh / var(--n) * .26), 15px); color: var(--kicker); font-family: var(--mono); }
+.w-sp-planets .sp-pl-axis { display: flex; justify-content: space-between; min-width: 0; }
+.w-sp-planets .sp-c-name { font-weight: 500; }
+.w-sp-planets .sp-c-mag { text-align: right; }
+.w-sp-planets .sp-row.sp-off .sp-pdot { opacity: .45; box-shadow: none; }
+.w-sp-planets .sp-pl-bar { position: relative; height: .55em; border-radius: 999px; background: var(--track); min-width: 0; }
+.w-sp-planets .sp-pl-seg { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--pc); opacity: .9; }
+.w-sp-planets .sp-row.sp-off .sp-pl-seg { opacity: .35; }
+.w-sp-planets .sp-pl-now { position: absolute; top: -.3em; bottom: -.3em; width: 2px; margin-left: -1px; background: var(--accent); border-radius: 1px; }
+.w-sp-planets .sp-c-where { color: var(--text2); text-align: right; }
+.w-sp-planets .sp-c-best, .w-sp-planets .sp-c-see { text-align: right; }
+
+/* ----------------------------------------------------------- sky dome */
+.w-sp-sky .sp-sky-body { flex: 1; min-height: 0; display: flex; justify-content: center; gap: clamp(14px, 3cqw, 36px); }
+.w-sp-sky .sp-dome-box { flex: none; height: 100%; aspect-ratio: 1; max-width: 100%; min-height: 0; }
+.w-sp-sky .sp-dome { display: block; width: 100%; height: 100%; overflow: visible; }
+.w-sp-sky .sp-dome-bg { fill: var(--sky); }
+.w-sp-sky .sp-dome-rim { fill: none; stroke: color-mix(in srgb, var(--text) 22%, transparent); stroke-width: .6; }
+.w-sp-sky .sp-dome-ring { fill: none; stroke: color-mix(in srgb, var(--text) 9%, transparent); stroke-width: .35; stroke-dasharray: 1.5 2; }
+.w-sp-sky .sp-fig { stroke: color-mix(in srgb, var(--spark2) 42%, transparent); stroke-width: .45; }
+.w-sp-sky .sp-star { fill: #F4F6FF; }
+.w-sp-sky .sp-star-l { fill: color-mix(in srgb, #fff 62%, transparent); font-family: var(--mono); }
+.w-sp-sky .sp-planet { stroke: rgba(0, 0, 0, .35); stroke-width: .3; }
+.w-sp-sky .sp-planet-l { font-family: var(--mono); font-weight: 500; }
+.w-sp-sky .sp-sun { fill: #FFD36B; filter: drop-shadow(0 0 3px #FFB020); }
+.w-sp-sky .sp-card { fill: var(--kicker); font-family: var(--mono); text-anchor: middle; letter-spacing: .05em; }
+.w-sp-sky .sp-sky-side { flex: 1; min-width: 0; min-height: 0; max-width: 980px; display: flex; flex-direction: column; gap: clamp(8px, 2.5cqh, 16px); }
+.w-sp-sky .sp-sky-top { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1em; }
+.w-sp-sky .sp-sky-top .sp-stat-v { font-size: clamp(15px, min(6.5cqh, 2.2cqw), 28px); }
+.w-sp-sky .sp-c-where { color: var(--text2); }
+.w-sp-sky .sp-c-mag { width: 3.2em; text-align: right; }
+
+/* --------------------------------------------------------- lunar month */
+.w-sp-moon-month .sp-lm-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-moon-month .sp-lm-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-moon-month .sp-lm-hero { display: flex; align-items: center; gap: clamp(12px, 2.4cqw, 28px); min-width: 0; min-height: 0; flex: 1 1 55%; }
+.w-sp-moon-month .sp-lm-body > .sp-lm-hero:only-child { flex: 1 1 100%; }
+.w-sp-moon-month .sp-wide .sp-lm-hero { flex: 0 1 auto; }
+.w-sp-moon-month .sp-lm-disc { flex: none; height: min(100%, 30cqw); aspect-ratio: 1; max-height: 330px; min-height: 40px; }
+.w-sp-moon-month .sp-lm-disc .sp-moon-lit { filter: drop-shadow(0 0 10px rgba(236, 230, 214, .25)); }
+.w-sp-moon-month .sp-lm-info { display: flex; flex-direction: column; gap: .25em; min-width: 0; }
+.w-sp-moon-month .sp-lm-name { font-weight: 600; letter-spacing: -.015em; line-height: 1.05; font-size: clamp(18px, min(13cqh, 5.6cqw), 54px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-moon-month .sp-lm-lit { font-size: clamp(12px, min(6cqh, 2.6cqw), 22px); color: var(--text2); white-space: nowrap; }
+.w-sp-moon-month .sp-lm-rs { font-family: var(--mono); font-size: clamp(12px, min(6cqh, 2.6cqw), 22px); color: var(--kicker); white-space: pre; }
+.w-sp-moon-month .sp-lm-right { flex: 1 1 45%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-moon-month .sp-lm-phases { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(8px, 1.6cqw, 18px); }
+.w-sp-moon-month .sp-lm-ph { display: flex; align-items: center; gap: .7em; min-width: 0; min-height: 0; padding: .5em .7em; border-radius: 12px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.w-sp-moon-month .sp-lm-phd { flex: none; width: clamp(22px, min(14cqh, 4cqw), 64px); aspect-ratio: 1; }
+.w-sp-moon-month .sp-lm-pht { min-width: 0; display: flex; flex-direction: column; gap: .1em; }
+.w-sp-moon-month .sp-lm-phn { font-size: clamp(12px, min(5.4cqh, 1.7cqw), 20px); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-moon-month .sp-lm-phw { font-family: var(--mono); font-size: clamp(12px, min(4.8cqh, 1.5cqw), 18px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-moon-month .sp-lm-phi { font-size: clamp(12px, min(4.4cqh, 1.4cqw), 16px); color: var(--kicker); white-space: nowrap; }
+.w-sp-moon-month .sp-lm-strip { flex: 1 1 0; min-height: 0; max-height: 130px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; }
+.w-sp-moon-month .sp-lm-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2em; min-width: 0; min-height: 0; border-radius: 8px; padding: 2px 0; }
+.w-sp-moon-month .sp-lm-day.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.w-sp-moon-month .sp-lm-dd { width: min(80%, 36px); aspect-ratio: 1; min-height: 0; }
+.w-sp-moon-month .sp-lm-dn { font-family: var(--mono); font-size: 12px; color: var(--kicker); }
+.w-sp-moon-month .sp-lm-day.sun .sp-lm-dn { color: var(--text2); }
+.w-sp-moon-month .sp-lm-day.on .sp-lm-dn { color: var(--text); }
+
+/* ----------------------------------------------------------- dark sky */
+.w-sp-dark-sky .sp-ds-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 4cqh, 22px); }
+.w-sp-dark-sky .sp-ds-facts { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.2em; }
+.w-sp-dark-sky .sp-ds-facts .sp-stat-v { font-size: clamp(15px, min(12cqh, 3.6cqw), 40px); }
+.w-sp-dark-sky .sp-ds-tl { position: relative; flex: 1; min-height: 34px; display: flex; flex-direction: column; gap: 4px; }
+.w-sp-dark-sky .sp-ds-band { position: relative; flex: 1 1 auto; min-height: 12px; border-radius: 8px; overflow: hidden; }
+.w-sp-dark-sky .sp-ds-seg { position: absolute; top: 0; bottom: 0; background: var(--sky); }
+.w-sp-dark-sky .sp-ds-moon { position: relative; flex: none; height: clamp(5px, 4cqh, 12px); border-radius: 999px; background: var(--track); overflow: hidden; }
+.w-sp-dark-sky .sp-ds-mseg { position: absolute; top: 0; bottom: 0; background: #ECE6D6; }
+.w-sp-dark-sky .sp-ds-ticks { position: relative; flex: none; height: 1.35em; font-family: var(--mono); font-size: clamp(12px, min(5cqh, 1.4cqw), 15px); color: var(--kicker); }
+.w-sp-dark-sky .sp-ds-tick { position: absolute; transform: translateX(-50%); }
+.w-sp-dark-sky .sp-ds-now { position: absolute; top: -4px; bottom: 1.3em; width: 2px; margin-left: -1px; background: var(--accent); border-radius: 1px; z-index: 2; box-shadow: 0 0 6px var(--accent); }
+
+/* --------------------------------------------------------- day length */
+.w-sp-day-length .sp-dl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-day-length .sp-dl-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-day-length .sp-dl-info { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .3em; min-width: 0; }
+.w-sp-day-length .sp-wide .sp-dl-info { width: clamp(170px, 28cqw, 420px); }
+.w-sp-day-length .sp-dl-big { font-weight: 600; letter-spacing: -.03em; line-height: 1; white-space: nowrap; font-size: clamp(24px, min(20cqh, 9cqw), 84px); }
+.w-sp-day-length .sp-dl-delta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: clamp(12px, min(6cqh, 2.6cqw), 22px); }
+.w-sp-day-length .sp-dl-delta.sp-up { color: var(--ok); }
+.w-sp-day-length .sp-dl-delta.sp-down { color: var(--text2); }
+.w-sp-day-length .sp-dl-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em 1.2em; margin-top: .5em; }
+.w-sp-day-length .sp-dl-facts .sp-stat-v { font-size: clamp(14px, min(6cqh, 2.4cqw), 26px); }
+.w-sp-day-length .sp-dl-chartbox { flex: 1; min-height: 40px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.w-sp-day-length .sp-dl-plot { flex: 1; min-height: 0; display: flex; gap: .5em; }
+.w-sp-day-length .sp-dl-yl { flex: none; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); font-size: clamp(12px, min(4.4cqh, 1.3cqw), 15px); color: var(--kicker); }
+.w-sp-day-length .sp-dl-chart { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.w-sp-day-length .sp-dl-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+.w-sp-day-length .sp-axis { padding-left: 2.6em; }
+
+/* -------------------------------------------------- meteors and eclipses */
+:is(.w-sp-meteors, .w-sp-eclipses) .sp-ms-body, :is(.w-sp-meteors, .w-sp-eclipses) .sp-ec-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+:is(.w-sp-meteors, .w-sp-eclipses) .sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+:is(.w-sp-meteors, .w-sp-eclipses) .sp-wide .sp-hero { width: clamp(180px, 38cqw, 520px); }
+:is(.w-sp-meteors, .w-sp-eclipses) .sp-hero-v { font-size: clamp(22px, min(19cqh, 6.4cqw), 72px); }
+:is(.w-sp-meteors, .w-sp-eclipses) .sp-c-date { width: 6em; }
+.w-sp-eclipses .sp-c-date { width: 7.8em; }
+.w-sp-meteors .sp-c-zhr { flex: 0 0 18%; height: .4em; border-radius: 999px; background: var(--track); overflow: hidden; }
+.w-sp-meteors .sp-mbar { display: block; height: 100%; width: calc(var(--f) * 100%); background: var(--spark2); border-radius: 999px; }
+.w-sp-meteors .sp-c-num { width: 3.6em; text-align: right; }
+.w-sp-meteors .sp-c-moon { width: 4em; text-align: right; }
+.w-sp-meteors .sp-c-par { width: 10em; text-align: right; }
+.w-sp-eclipses .sp-ec-ic { flex: none; width: 1.2em; text-align: center; }
+.w-sp-eclipses .sp-row.sp-solar .sp-ec-ic { color: #FFC24A; }
+.w-sp-eclipses .sp-row.sp-lunar .sp-ec-ic { color: #C9C3B3; }
+.w-sp-eclipses .sp-c-name { flex: 0 1 auto; width: 9.5em; }
+.w-sp-eclipses .sp-c-where { flex: 1 1 auto; min-width: 0; }
+
+/* ------------------------------------------------------------ aurora */
+.w-sp-aurora .sp-au-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-aurora .sp-au-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-aurora .sp-au-hero { flex: none; display: flex; gap: clamp(12px, 2.4cqw, 28px); align-items: stretch; min-width: 0; }
+.w-sp-aurora .sp-au-body:not(.sp-wide) .sp-au-hero { flex: 1 1 auto; max-height: 48%; }
+.w-sp-aurora .sp-au-body:not(.sp-wide) .sp-au-hero:last-child { max-height: none; }
+.w-sp-aurora .sp-wide .sp-au-hero { width: clamp(260px, 48cqw, 720px); }
+.w-sp-aurora .sp-au-kp {
+  flex: none; aspect-ratio: 1; height: min(100%, 320px); align-self: center; min-height: 0; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--kc) 16%, transparent); color: var(--kc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kc) 40%, transparent);
+}
+.w-sp-aurora .sp-au-kpn { font-family: var(--mono); font-weight: 600; line-height: 1; font-size: clamp(22px, min(22cqh, 8cqw), 130px); }
+.w-sp-aurora .sp-au-kpl { font-family: var(--mono); font-size: clamp(12px, min(5cqh, 2cqw), 18px); letter-spacing: .2em; opacity: .8; }
+.w-sp-aurora .sp-au-facts { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); align-content: center; gap: .3em 1.2em; }
+.w-sp-aurora .sp-au-facts .sp-stat-v { font-size: clamp(15px, min(8cqh, 2.6cqw), 32px); }
+.w-sp-aurora .sp-au-chart { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.w-sp-aurora .sp-kp-plot { position: relative; flex: 1; min-height: 30px; }
+.w-sp-aurora .sp-kpbars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; align-items: end; }
+.w-sp-aurora .sp-kpb { display: block; border-radius: 3px 3px 1px 1px; background: var(--kc); opacity: .9; }
+.w-sp-aurora .sp-kpb.sp-fc { opacity: .4; }
+.w-sp-aurora .sp-kpb.sp-nowb { opacity: 1; box-shadow: 0 0 0 2px var(--text); }
+.w-sp-aurora .sp-kp-need { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--text) 55%, transparent); }
+.w-sp-aurora .sp-kp-needl { position: absolute; right: 0; top: 0; font-family: var(--mono); font-size: 12px; color: var(--text2); background: color-mix(in srgb, var(--card) 80%, transparent); padding: 0 .3em; border-radius: 4px; }
+.w-sp-aurora .sp-k-quiet { --kc: #3DD68C; }
+.w-sp-aurora .sp-k-active { --kc: #F5B841; }
+.w-sp-aurora .sp-k-storm { --kc: #FF7A45; }
+.w-sp-aurora .sp-k-severe { --kc: #FF4D8D; }
+
+/* ----------------------------------------------------- space weather */
+.w-sp-space-weather .sp-sw-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-space-weather .sp-sw-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-space-weather .sp-scales { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1.2cqw, 14px); }
+.w-sp-space-weather .sp-wide .sp-scales { width: clamp(240px, 36cqw, 760px); }
+.w-sp-space-weather .sp-sw-body:not(.sp-wide) .sp-scales:last-child { flex: 1; }
+.w-sp-space-weather .sp-scale {
+  display: flex; flex-direction: column; justify-content: center; gap: .15em; min-width: 0; padding: .5em .7em; border-radius: 12px;
+  background: color-mix(in srgb, var(--sc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc) 35%, transparent);
+}
+.w-sp-space-weather .sp-scale-k { font-family: var(--mono); font-weight: 600; color: var(--sc); line-height: 1; font-size: clamp(18px, min(14cqh, 4.4cqw), 96px); }
+.w-sp-space-weather .sp-scale-l { font-size: clamp(12px, min(5cqh, 1.6cqw), 26px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-space-weather .sp-scale-p { font-family: var(--mono); font-size: clamp(12px, min(4.4cqh, 1.3cqw), 20px); color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-space-weather .sp-lv0 { --sc: #3DD68C; }
+.w-sp-space-weather .sp-lv1, .w-sp-space-weather .sp-lv2 { --sc: #F5B841; }
+.w-sp-space-weather .sp-lv3, .w-sp-space-weather .sp-lv4 { --sc: #FF7A45; }
+.w-sp-space-weather .sp-lv5 { --sc: #FF4D8D; }
+.w-sp-space-weather .sp-sw-right { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 2cqh, 14px); }
+.w-sp-space-weather .sp-xr { flex: 1 1 auto; min-height: 40px; display: flex; flex-direction: column; gap: 4px; }
+.w-sp-space-weather .sp-xr-plot { position: relative; flex: 1; min-height: 0; margin-right: 1.6em; }
+.w-sp-space-weather .sp-xr-labs { position: absolute; top: 0; bottom: 0; right: -1.6em; display: flex; flex-direction: column; justify-content: space-around; font-family: var(--mono); font-size: 12px; color: var(--kicker); }
+.w-sp-space-weather .sp-xr-cap { display: flex; justify-content: space-between; gap: 1em; font-family: var(--mono); font-size: clamp(12px, min(4.4cqh, 1.3cqw), 15px); color: var(--kicker); white-space: nowrap; overflow: hidden; }
+.w-sp-space-weather .sp-xr-cap span:first-child { color: var(--text2); }
+.w-sp-space-weather .sp-xr-M { stroke: color-mix(in srgb, #F5B841 45%, transparent); }
+.w-sp-space-weather .sp-xr-X { stroke: color-mix(in srgb, #FF4D4D 55%, transparent); }
+.w-sp-space-weather .sp-xr-now { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1em; flex: 1; }
+.w-sp-space-weather .sp-sw-list { flex: 0 0 auto; height: 34%; }
+.w-sp-space-weather .sp-c-date { width: 3em; }
+
+/* ------------------------------------------------------- solar cycle */
+.w-sp-solar-cycle .sp-sc-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-solar-cycle .sp-sc-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-solar-cycle .sp-sc-info { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1em; }
+.w-sp-solar-cycle .sp-wide .sp-sc-info { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: .4em 1.2em; width: clamp(240px, 26cqw, 440px); }
+.w-sp-solar-cycle .sp-sc-info .sp-stat-v { font-size: clamp(16px, min(10cqh, 3.4cqw), 40px); }
+.w-sp-solar-cycle .sp-sc-chartbox { flex: 1; min-width: 0; min-height: 40px; display: flex; flex-direction: column; gap: 4px; }
+.w-sp-solar-cycle .sp-sc-chart { position: relative; flex: 1; min-height: 0; }
+.w-sp-solar-cycle .sp-sc-bar { fill: color-mix(in srgb, #FFB020 55%, transparent); }
+.w-sp-solar-cycle .sp-sc-band { fill: color-mix(in srgb, var(--text) 10%, transparent); }
+.w-sp-solar-cycle .sp-sc-fc { fill: none; stroke: var(--text2); stroke-width: 1.5px; stroke-dasharray: 5 5; }
+.w-sp-solar-cycle .sp-g0 { stop-color: var(--spark2); stop-opacity: .18; }
+
+/* ----------------------------------------------------------- the Sun */
+.w-sp-sun .sp-sun-body { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; gap: clamp(14px, 3cqw, 36px); }
+.w-sp-sun .sp-sun-pic { position: relative; flex: none; height: 100%; aspect-ratio: 1; max-width: 100%; border-radius: 50%; overflow: hidden; background: #000; box-shadow: 0 0 40px -6px color-mix(in srgb, var(--tint) 55%, transparent); }
+.w-sp-sun .sp-sun-img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.12); }
+.w-sp-sun .sp-sun-fake { position: absolute; inset: 9%; border-radius: 50%; background: radial-gradient(circle at 45% 42%, #FFE7A8, var(--tint) 55%, #3a1d05 100%); box-shadow: 0 0 30px var(--tint); }
+.w-sp-sun .sp-sun-side { flex: 1; min-width: 0; max-width: 560px; display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 2.4cqh, 16px); }
+.w-sp-sun .sp-sun-name { font-weight: 600; letter-spacing: -.015em; font-size: clamp(18px, min(11cqh, 4.6cqw), 48px); line-height: 1.05; }
+.w-sp-sun .sp-sun-what { font-size: clamp(13px, min(6cqh, 2.4cqw), 24px); color: var(--text2); line-height: 1.3; }
+.w-sp-sun .sp-sun-cr { font-size: clamp(12px, min(4.4cqh, 1.6cqw), 15px); }
+
+/* --------------------------------------------------------- asteroids */
+.w-sp-asteroids .sp-ne-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-asteroids .sp-ne-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-asteroids .sp-ne-dia { position: relative; flex: 1 1 auto; min-height: 50px; max-height: 46%; border-radius: 12px; background: radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--spark2) 14%, transparent), transparent 70%); }
+.w-sp-asteroids .sp-wide .sp-ne-dia { max-height: none; flex: 1 1 44%; }
+.w-sp-asteroids .sp-ne-earth { position: absolute; left: 0; top: 50%; width: clamp(16px, 8cqh, 40px); aspect-ratio: 1; transform: translate(-30%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9BD3FF, #2A6FC9 60%, #123a70); box-shadow: 0 0 18px rgba(80, 160, 255, .45); }
+.w-sp-asteroids .sp-ne-moon { position: absolute; top: 8%; bottom: 8%; width: 0; border-left: 1px dashed color-mix(in srgb, var(--text) 35%, transparent); }
+.w-sp-asteroids .sp-ne-ml { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: var(--kicker); background: var(--card); padding: 0 .3em; }
+.w-sp-asteroids .sp-ne-rock { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: color-mix(in srgb, var(--text) 60%, transparent); }
+.w-sp-asteroids .sp-ne-rock.on { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+.w-sp-asteroids .sp-ne-right { flex: 1 1 56%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 2cqh, 14px); }
+.w-sp-asteroids .sp-ne-body:not(.sp-wide) .sp-ne-right { flex: 1 1 auto; }
+.w-sp-asteroids .sp-hero-v { font-size: clamp(22px, min(14cqh, 6cqw), 64px); }
+.w-sp-asteroids .sp-c-date { width: 7.4em; }
+.w-sp-asteroids .sp-c-num { width: 4.6em; text-align: right; color: var(--text); }
+.w-sp-asteroids .sp-c-v { width: 5.6em; text-align: right; }
+.w-sp-asteroids .sp-c-size { width: 7em; text-align: right; }
+.w-sp-asteroids .sp-row.on .sp-c-name { color: var(--accent); }
+
+/* ------------------------------------------------------------- Mars */
+.w-sp-mars .sp-mars-body { position: relative; flex: 1; min-height: 0; display: flex; gap: clamp(14px, 3cqw, 36px); }
+.w-sp-mars .sp-mars-pic { position: relative; flex: 1; min-width: 0; min-height: 0; border-radius: 12px; overflow: hidden; background: #2a1810; }
+.w-sp-mars .sp-mars-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.w-sp-mars .sp-mars-fake { position: absolute; inset: 0; background: linear-gradient(180deg, #d9b99a 0%, #c79470 38%, #8a5233 39%, #6b3a22 70%, #4a2615 100%); }
+.w-sp-mars.sp-over .sp-mars-cap {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2.2em .9em .7em; border-radius: 0 0 12px 12px; pointer-events: none;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .78)); color: #fff; display: flex; align-items: baseline; gap: .8em; flex-wrap: wrap;
+}
+.w-sp-mars.sp-wide .sp-mars-pic { flex: 0 1 auto; aspect-ratio: 4 / 3; height: 100%; min-width: 45%; }
+.w-sp-mars.sp-wide .sp-mars-cap { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .35em; }
+.w-sp-mars .sp-mars-sol { font-weight: 600; letter-spacing: -.02em; line-height: 1; font-size: clamp(20px, min(14cqh, 6cqw), 64px); display: flex; align-items: baseline; }
+.w-sp-mars .sp-mars-sol .sp-unit { margin: 0 .4em 0 0; font-size: max(12px, .38em); letter-spacing: .14em; color: inherit; opacity: .75; }
+.w-sp-mars .sp-mars-cam { font-size: clamp(12px, min(6cqh, 2.6cqw), 24px); }
+.w-sp-mars .sp-mars-when, .w-sp-mars .sp-mars-cr { font-size: clamp(12px, min(5cqh, 2cqw), 18px); }
+.w-sp-mars.sp-over .sp-mars-when { color: rgba(255, 255, 255, .75); }
+
+/* -------------------------------------------------------- exoplanets */
+.w-sp-exoplanets .sp-ex-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-exoplanets .sp-ex-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-exoplanets .sp-ex-hero { flex: none; display: flex; flex-direction: column; justify-content: center; gap: .3em; min-width: 0; }
+.w-sp-exoplanets .sp-ex-body > .sp-ex-hero:only-child { flex: 1; }
+.w-sp-exoplanets .sp-wide .sp-ex-hero { width: clamp(170px, 32cqw, 480px); }
+.w-sp-exoplanets .sp-ex-n { font-weight: 600; letter-spacing: -.035em; line-height: .95; font-size: clamp(28px, min(26cqh, 12cqw), 120px); }
+.w-sp-exoplanets .sp-ex-l { font-family: var(--mono); font-size: clamp(12px, min(5.4cqh, 2.2cqw), 18px); letter-spacing: .14em; color: var(--kicker); text-transform: uppercase; }
+.w-sp-exoplanets .sp-ex-methods { display: flex; gap: 2px; height: clamp(6px, 3cqh, 12px); border-radius: 999px; overflow: hidden; margin-top: .6em; }
+.w-sp-exoplanets .sp-ex-seg { display: block; background: var(--spark2); }
+.w-sp-exoplanets .sp-ex-seg:nth-child(2) { background: var(--accent); }
+.w-sp-exoplanets .sp-ex-seg:nth-child(3) { background: #B98CFF; }
+.w-sp-exoplanets .sp-ex-seg:nth-child(4) { background: var(--ok); }
+.w-sp-exoplanets .sp-ex-mlab { display: flex; flex-wrap: wrap; gap: .2em 1em; font-size: clamp(12px, min(4.6cqh, 1.4cqw), 16px); color: var(--text2); }
+.w-sp-exoplanets .sp-ex-chart { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.w-sp-exoplanets .sp-ex-bars { flex: 1 1 auto; min-height: 30px; display: flex; align-items: flex-end; gap: 2px; }
+.w-sp-exoplanets .sp-ex-bar { flex: 1; min-width: 0; border-radius: 3px 3px 1px 1px; background: color-mix(in srgb, var(--spark2) 70%, transparent); }
+.w-sp-exoplanets .sp-ex-bar.on { background: var(--accent); }
+.w-sp-exoplanets .sp-ex-list { flex: 0 0 auto; height: 40%; }
+.w-sp-exoplanets .sp-c-where { width: 9em; }
+.w-sp-exoplanets .sp-c-num { width: 4.4em; text-align: right; }
+.w-sp-exoplanets .sp-c-v { width: 6em; text-align: right; }
+
+/* ---------------------------------------------------------- elements */
+.w-sp-element .sp-el-body { flex: 1; min-height: 0; display: flex; gap: clamp(12px, 2.6cqw, 32px); }
+.w-sp-element .sp-el-card {
+  position: relative; flex: none; height: 100%; aspect-ratio: 1; max-width: 100%; border-radius: 14px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  background: color-mix(in srgb, var(--fc) 18%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fc) 55%, transparent); container-type: size;
+}
+.w-sp-element .sp-el-z { position: absolute; top: 7%; left: 9%; font-family: var(--mono); font-size: clamp(12px, 11cqh, 34px); color: var(--text2); }
+.w-sp-element .sp-el-sym { font-weight: 600; line-height: 1; font-size: clamp(20px, 40cqh, 170px); letter-spacing: -.02em; color: var(--fc); }
+.w-sp-element .sp-el-name { font-size: clamp(12px, 10cqh, 34px); white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-element .sp-el-mass { font-family: var(--mono); font-size: clamp(12px, 8.5cqh, 26px); color: var(--kicker); }
+.w-sp-element .sp-el-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 2.4cqh, 16px); }
+.w-sp-element .sp-el-fam { font-size: clamp(14px, min(8cqh, 3.2cqw), 32px); font-weight: 500; color: var(--fc); }
+.w-sp-element .sp-el-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); gap: .5em 1.2em; }
+.w-sp-element .sp-el-facts .sp-stat-v { font-size: clamp(14px, min(7cqh, 2.4cqw), 28px); }
+.w-sp-element .sp-cfg { grid-column: 1 / -1; }
+.w-sp-element .sp-el-nav { display: flex; gap: .4em; }
+.w-sp-element .sp-bohr-box { flex: none; height: 100%; aspect-ratio: 1; }
+.w-sp-element .sp-bohr { width: 100%; height: 100%; display: block; }
+.w-sp-element .sp-bohr-n { fill: var(--fc); }
+.w-sp-element .sp-bohr-o { fill: none; stroke: color-mix(in srgb, var(--text) 18%, transparent); stroke-width: .8; }
+.w-sp-element .sp-bohr-e { fill: var(--spark2); }
+.w-sp-element .sp-el-body.sp-table .sp-el-info { flex: 0 1 30%; }
+.w-sp-element .sp-ptable { margin-left: auto;
+  flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)) .4fr repeat(2, minmax(0, 1fr));
+  gap: 2px; container-type: size;
+}
+.w-sp-element .sp-pt {
+  display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; border-radius: 3px;
+  font-family: var(--mono); font-size: clamp(12px, min(5cqh, 2.4cqw), 20px); color: color-mix(in srgb, var(--text) 75%, transparent);
+  background: color-mix(in srgb, var(--fc) 22%, transparent);
+}
+.w-sp-element .sp-pt.on { background: var(--fc); color: #000; font-weight: 600; box-shadow: 0 0 0 2px var(--text); }
+.w-sp-element .sp-f-am { --fc: #FF8A65; }
+.w-sp-element .sp-f-ae { --fc: #FFC566; }
+.w-sp-element .sp-f-tm { --fc: #7FB2FF; }
+.w-sp-element .sp-f-pt { --fc: #8FD0B6; }
+.w-sp-element .sp-f-md { --fc: #C7D36B; }
+.w-sp-element .sp-f-nm { --fc: #6FE3A0; }
+.w-sp-element .sp-f-ng { --fc: #C79BFF; }
+.w-sp-element .sp-f-la { --fc: #FF9EC4; }
+.w-sp-element .sp-f-ac { --fc: #F07FA0; }
+.w-sp-element .sp-f-un { --fc: #9AA3AE; }
+
+/* --------------------------------------------------------- constants */
+.w-sp-constants .sp-k-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 3cqh, 18px); }
+.w-sp-constants .sp-k-body:has(.sp-list) .sp-k-hero { flex: none; }
+.w-sp-constants .sp-k-hero { flex: 1 1 auto; max-height: 260px; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: .35em; min-width: 0; }
+.w-sp-constants .sp-k-top { display: flex; align-items: baseline; gap: .7em; min-width: 0; }
+.w-sp-constants .sp-k-sym { flex: none; font-family: 'IBM Plex Serif', Georgia, serif; font-style: italic; color: var(--accent); font-size: clamp(20px, min(16cqh, 6cqw), 60px); line-height: 1; }
+.w-sp-constants .sp-k-name { flex: 1 1 auto; min-width: 0; font-size: clamp(13px, min(8cqh, 3cqw), 30px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-constants .sp-k-val { font-family: var(--mono); font-weight: 500; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(16px, min(15cqh, 5.4cqw), 58px); }
+.w-sp-constants .sp-k-val .sp-unit { font-size: max(12px, .45em); }
+.w-sp-constants .sp-k-note { font-size: clamp(12px, min(6cqh, 2.4cqw), 22px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-sp-constants .sp-k-s { flex: none; width: 2.2em; font-family: 'IBM Plex Serif', Georgia, serif; font-style: italic; color: var(--accent); }
+.w-sp-constants .sp-c-unit { width: 7.5em; text-align: left; color: var(--kicker); }
+
+/* ------------------------------------------------------ light travel */
+.w-sp-light-time .sp-lt-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(10px, 3cqh, 20px); }
+.w-sp-light-time .sp-lt-ruler { position: relative; flex: none; height: 30px; margin: 0 6px; }
+.w-sp-light-time .sp-lt-line { position: absolute; left: 0; right: 0; top: 9px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--spark2), var(--accent)); opacity: .7; }
+.w-sp-light-time .sp-lt-mark { position: absolute; top: 15px; transform: translateX(-50%); font-family: var(--mono); font-size: 12px; color: var(--kicker); white-space: nowrap; }
+.w-sp-light-time .sp-lt-mark::before { content: ''; position: absolute; left: 50%; top: -9px; width: 1px; height: 7px; background: var(--kicker); }
+.w-sp-light-time .sp-lt-dot { position: absolute; top: 10px; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--pc, var(--text)); box-shadow: 0 0 0 2px var(--card); }
+.w-sp-light-time .sp-c-num { color: var(--text); font-weight: 500; }
+
+/* ----------------------------------------------------------- Voyager */
+.w-sp-voyager .sp-vy-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: clamp(8px, 2.4cqh, 16px); }
+.w-sp-voyager .sp-vy-body.sp-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto; gap: clamp(8px, 2.4cqh, 16px) clamp(14px, 3cqw, 36px); }
+.w-sp-voyager .sp-vy-body.sp-wide .sp-vy-scale { grid-column: 1 / -1; }
+.w-sp-voyager .sp-vy-card { display: flex; flex-direction: column; justify-content: center; gap: .2em; min-width: 0; min-height: 0; padding: .2em 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+.w-sp-voyager .sp-vy-body.sp-wide .sp-vy-card { border-bottom: 0; }
+.w-sp-voyager .sp-vy-name { display: flex; justify-content: space-between; gap: 1em; font-size: clamp(12px, min(6cqh, 2.4cqw), 30px); white-space: nowrap; overflow: hidden; }
+.w-sp-voyager .sp-vy-name span:first-child { font-weight: 600; color: var(--accent); }
+.w-sp-voyager .sp-vy-dist { font-family: var(--mono); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; font-size: clamp(16px, min(13cqh, 4.2cqw), 104px); }
+.w-sp-voyager .sp-vy-dist .sp-unit { font-size: max(12px, .38em); }
+.w-sp-voyager .sp-vy-facts { display: flex; gap: 1.6em; min-width: 0; overflow: hidden; }
+.w-sp-voyager .sp-vy-facts .sp-stat-v { font-size: clamp(13px, min(6cqh, 2.2cqw), 40px); }
+.w-sp-voyager .sp-vy-scale { position: relative; min-height: 56px; margin: 0 1.5em 0 .5em; }
+.w-sp-voyager .sp-vy-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: linear-gradient(90deg, #FFC24A, color-mix(in srgb, var(--text) 25%, transparent) 25%, color-mix(in srgb, var(--text) 15%, transparent)); }
+.w-sp-voyager .sp-vy-sun { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #FFC24A; box-shadow: 0 0 14px #FFB020; }
+.w-sp-voyager .sp-vy-pl, .w-sp-voyager .sp-vy-hp, .w-sp-voyager .sp-vy-v { position: absolute; top: 50%; transform: translate(-50%, -100%); padding-bottom: 8px; font-family: var(--mono); font-size: 12px; color: var(--kicker); white-space: nowrap; }
+.w-sp-voyager .sp-vy-pl::after, .w-sp-voyager .sp-vy-hp::after, .w-sp-voyager .sp-vy-v::after { content: ''; position: absolute; left: 50%; bottom: -3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--kicker); }
+.w-sp-voyager .sp-vy-hp { transform: translate(-50%, 0); padding: 10px 0 0; }
+.w-sp-voyager .sp-vy-hp::after { top: -3px; bottom: auto; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; top: -7px; background: color-mix(in srgb, var(--spark2) 70%, transparent); }
+.w-sp-voyager .sp-vy-v { color: var(--accent); font-size: 13px; font-weight: 600; }
+.w-sp-voyager .sp-vy-v::after { background: var(--accent); width: 9px; height: 9px; margin-left: -4.5px; bottom: -4.5px; }
+
+/* Space weather on a mid-size wide tile: the three scales as rows. */
+.w-sp-space-weather .sp-stack .sp-scales { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); width: clamp(220px, 34cqw, 340px); }
+.w-sp-space-weather .sp-stack .sp-scale { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: .7em; align-content: center; padding: .35em .7em; }
+.w-sp-space-weather .sp-stack .sp-scale-k { grid-row: 1 / 3; align-self: center; font-size: clamp(18px, min(11cqh, 3.4cqw), 40px); }
+
+/* Lunar month on a tall tile: the phase cards stack disc over text, larger. */
+.w-sp-moon-month .sp-big .sp-lm-ph { flex-direction: column; align-items: flex-start; justify-content: center; gap: .6em; padding: .8em 1em; }
+.w-sp-moon-month .sp-big .sp-lm-phd { width: clamp(40px, 16cqh, 120px); }
+.w-sp-moon-month .sp-big .sp-lm-phn { font-size: clamp(14px, min(5cqh, 1.6cqw), 30px); }
+.w-sp-moon-month .sp-big .sp-lm-phw { font-size: clamp(12px, min(4cqh, 1.3cqw), 24px); }
+.w-sp-moon-month .sp-big .sp-lm-phi { font-size: clamp(12px, min(3.4cqh, 1.1cqw), 20px); }
+
+/* ISS on a very wide, short tile: the whole map, the facts in a grid beside it. */
+.w-sp-iss.sp-xwide .sp-map-box { flex: none; height: 100%; aspect-ratio: 2 / 1; }
+.w-sp-iss.sp-xwide .sp-side { flex: 1; width: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.4em; }
+.w-sp-iss.sp-xwide .sp-side .sp-stat { border-bottom: 0; }
+
+/* Constants on a very wide tile: the card left, the list beside it. */
+.w-sp-constants .sp-k-body.sp-wide { flex-direction: row; gap: clamp(16px, 3cqw, 40px); }
+.w-sp-constants .sp-k-body.sp-wide .sp-k-hero { flex: 0 1 45%; max-height: none; }
+
+/* People in space on a narrow, tall tile: the count over the list. */
+.w-sp-crew .sp-crew-body.sp-col { flex-direction: column; gap: clamp(8px, 2cqh, 16px); }
+.w-sp-crew .sp-crew-body.sp-col .sp-crew-n { font-size: clamp(36px, 20cqw, 110px); }
