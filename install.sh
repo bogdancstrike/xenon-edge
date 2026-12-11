@@ -70,12 +70,48 @@ bold "==> built $DEB"
 
 [ "$INSTALL" = 1 ] || exit 0
 
-# Stop a running copy so the new one starts clean.
+NEW_VER="$(dpkg-deb -f "$DEB" Version)"
+OLD_VER="$(dpkg-query -W -f='${Status} ${Version}' edgeline 2>/dev/null | awk '$3=="installed"{print $4}')"
+
+# Your pages, settings, plugins and their data live in ~/.config/edgeline.
+# The package never touches that folder, but keep a copy anyway before
+# swapping versions (the last five are kept).
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/edgeline"
+if [ -d "$CONF" ]; then
+  BK="${XDG_DATA_HOME:-$HOME/.local/share}/edgeline/backups"
+  mkdir -p "$BK"
+  STAMP="$(date +%Y%m%d-%H%M%S)"
+  tar -C "$CONF" -czf "$BK/config-$STAMP.tar.gz" \
+    --exclude='Cache' --exclude='Code Cache' --exclude='GPUCache' --exclude='Dawn*' \
+    --exclude='Crashpad' --exclude='Singleton*' --exclude='DevToolsActivePort' \
+    --exclude='*Storage*' --exclude='Network*' --exclude='Trust Tokens*' --exclude='Dictionaries' . 2>/dev/null \
+    && bold "==> your settings are backed up to $BK/config-$STAMP.tar.gz"
+  ls -1t "$BK"/config-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
+fi
+
+# Stop a running copy so the new one starts clean; reopen it afterwards.
+UI_WAS_RUNNING=0
+pgrep -x edgeline-ui >/dev/null && UI_WAS_RUNNING=1
 pkill -x edgeline-ui 2>/dev/null || true
+systemctl --user stop edgeline-agent 2>/dev/null || true
 pkill -x edgeline-agent 2>/dev/null || true
 
-bold "==> installing (apt resolves runtime dependencies)"
-$SUDO apt-get install -y --reinstall "$DEB"
+if [ -n "$OLD_VER" ]; then
+  bold "==> replacing Xenon-Edge $OLD_VER with $NEW_VER (your settings stay)"
+  # remove, not purge: system config files and everything in your home stay.
+  $SUDO apt-get remove -y edgeline
+else
+  bold "==> installing Xenon-Edge $NEW_VER"
+fi
+$SUDO apt-get install -y "$DEB"
+
+# Start the agent again (the UI starts it too when it opens).
+systemctl --user daemon-reload 2>/dev/null || true
+systemctl --user start edgeline-agent 2>/dev/null || true
+if [ "$UI_WAS_RUNNING" = 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+  (setsid edgeline-ui >/dev/null 2>&1 &)
+  bold "==> Xenon-Edge reopened"
+fi
 
 cat <<MSG
 

@@ -6,8 +6,8 @@ work stands.
 
 ## Where things stand
 
-- **Now:** at least 15 pets (owner request), then a rich Settings page.
-- **Last done:** README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
+- **Now:** Pets batch (owner): 15+ pets with more behaviours and animations; the pet also on the desktop (not only in Dashboard mode); Pets in the README; a new app logo. Then a rich Settings page.
+- **Last done:** Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
   (build the .deb + install with apt; replaces install-dev.sh); the .deb is built locally into `build/` (not committed); repo made public;
   any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
   old-template tiles become the plugins that replaced them (Discord, Codenotch). Before that: Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
@@ -17,7 +17,7 @@ work stands.
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** 15+ pets; rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+- **Next, in order:** pets batch + logo; rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
   Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
@@ -35,7 +35,12 @@ work stands.
 | Normal monitors: the app without a XENEON EDGE | done | spec `add-any-monitor` (M2b). Agent: every DDC monitor, target by mfg:model:serial (`ddc.monitors`, `ddc.target`); Picture Monitor card. UI: `panel-screen.js` (Automatic / any screen, whole / bottom / top strip / window, letterbox), Settings › Dashboard screen with real monitor names, Home + Dashboard + top bar follow it, pet on any screen. Tests: ddcclient (real detect output), panel-screen (10). Verified with the Edge + AORUS CO49DQ. Open: sign-off with no Edge plugged in |
 | Public repo, README as Xenon-Edge, fresh screenshots | done | `gh api` PATCH visibility=public; README rewritten (badges, technology bar, hero, feature tour, install, CLI, mermaid architecture, roadmap, contributing); 20 screenshots retaken; old upstream shots removed; visible brand renamed to Xenon-Edge (package and commands stay `edgeline`) |
 | `install.sh`: build the .deb and install it | done | installs build deps with apt (node/npm only if missing), `npm ci`, `packaging/deb/build.sh`, `apt-get install ./build/*.deb`; tested end to end; `install-dev.sh` removed; the .deb stays out of git (owner: install.sh builds it); package now depends on `libevdev2` |
-| 15+ pets, crazier, strong personalities | pending | owner request |
+| Notes & Tasks plugin: to-do lists, notes, sticky notes | done | `ui/bundled-plugins/dev.edgeline.notes` (spec `add-plugin-notes`, M5.11): tasks (lists, priority, due, tick, − delete and + add right on the tile, completed, clear, 5 s undo), notes (colours, pin), sticky board (drag, resize, bin), built-in touch keyboard (QWERTY/QWERTZ/AZERTY, symbols, held-key accents ă î ș ț, auto capitals) + physical keys; notebooks shared by tiles (`storage.scope: "plugin"`, live via `storage.onChange`); Productivity template uses it, new Planner template. Built-in To-do widget gained − buttons. Tests: `ui/test/notes-model.test.js` (8). Verified by finger on a uinput touchscreen fed to the agent |
+| (found) a finger could not press anything inside plugin tiles in Dashboard mode | done | the tap became `iframe.click()`; contacts that start on a plugin are now replayed as real pointer input through the dashboard's debugger channel (fe146e2) |
+| 15+ pets, crazier, strong personalities; more behaviours and animations | pending | owner request |
+| Pet disappears in Desktop mode; should live on the desktop too | pending | owner report |
+| Pets section + screenshots in the README | pending | owner request |
+| New app logo | pending | owner: does not like the current one |
 | (found) pages from older templates showed "not installed yet" for Discord / Codenotch tiles | done | `W.LEGACY` + `resolveTile` map old ids to the plugins; the editor saves the migration once plugins register; templates use the Discord plugin |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
 | Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |
@@ -160,4 +165,5 @@ Counted from `openspec/changes/*/tasks.md` (done / open):
 | M5.8 Discord | 13 | 0 | done |
 | M5.9 Codenotch | 10 | 1 | |
 | M5.10 Pet | 11 | 1 | real-mouse check of the window shape |
+| M5.11 Notes & Tasks | 10 | 1 | real-finger sign-off |
 | M6 update-packaging-ubuntu | 0 | 10 | `install.sh` and the .deb cover part of it |
