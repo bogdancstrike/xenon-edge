@@ -29,6 +29,14 @@ function homeAgo(min) {
 
 // One status tile: an icon, a state word coloured by health, a detail line
 // and, when something is wrong, the fix.
+// An agent time (ISO, local) as people read it: 23:00, or Sat 07:00.
+function homeWhen(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d)) return '';
+  const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? hm : `${d.toLocaleDateString([], { weekday: 'short' })} ${hm}`;
+}
+
 function homeStatus({ icon: ic, title, value, detail, health, action }) {
   return el('div', { class: `card home-stat ${health}` },
     el('div', { class: 'home-stat-top' },
@@ -90,7 +98,7 @@ function homeStatuses() {
     icon: 'fa-solid fa-sun', title: 'AUTO BRIGHTNESS',
     value: ab.enabled ? (ab.paused ? 'Paused' : `${ab.targetPercent ?? '—'} % now`) : 'Off',
     detail: ab.enabled
-      ? (ab.paused ? `until ${ab.pausedUntil || 'the next change'}` : ab.nextPointInMin != null ? `next change ${homeAgo(ab.nextPointInMin)}` : '')
+      ? (ab.paused ? `until ${homeWhen(ab.pausedUntil) || 'the next change'}` : ab.nextPointInMin != null ? `next change ${homeAgo(ab.nextPointInMin)}` : '')
       : 'Follow the time of day with a schedule.',
     health: ab.enabled && !ab.paused ? 'ok' : 'idle',
   }));

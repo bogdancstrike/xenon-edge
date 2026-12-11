@@ -37,7 +37,7 @@
       ? el('div', { class: 'xk-card-head' },
         el('div', { class: 'xk-card-titles' },
           o.kicker ? el('div', { class: 'card-kicker' }, o.kicker) : null,
-          o.title ? el('div', { class: 'xk-card-title' }, o.title) : null,
+          o.title ? el('div', { class: `xk-card-title${o.icon ? ' with-icon' : ''}` }, o.icon ? el('i', { class: o.icon }) : null, o.title) : null,
           o.note ? el('div', { class: 'card-sub' }, o.note) : null),
         o.actions && clean([o.actions]).length ? el('div', { class: 'xk-card-actions' }, ...clean([o.actions])) : null)
       : null;

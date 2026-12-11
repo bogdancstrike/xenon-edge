@@ -46,9 +46,9 @@ function updatesCard() {
   const badgeText = available ? 'update available' : checking ? 'checking'
     : u.state === 'failed' ? 'check failed' : 'up to date';
 
-  return el('div', { class: 'card xk-card' },
-    el('div', { style: 'display:flex;align-items:center;gap:12px;flex-wrap:wrap' },
-      el('div', { class: 'card-kicker' }, 'UPDATES'),
+  return el('div', { class: 'card set-card' },
+    el('div', { class: 'set-card-head', style: 'flex-wrap:wrap' },
+      el('i', { class: 'fa-solid fa-cloud-arrow-down' }), el('b', {}, 'Updates'),
       el('div', {
         style: 'font-size:11.5px;padding:2px 9px;border-radius:11px;'
              + (available
@@ -131,7 +131,8 @@ function panelScreenCard() {
     : panel.isEdge && panel.area === 'full' ? `The dashboard fills the XENEON EDGE, and touch belongs to it while it shows.${panel.how === 'guessed' ? ' (The Edge was guessed from its size: the agent could not name the monitors.)' : ''}`
     : panel.area === 'window' ? `The dashboard opens as a normal window${panel.isEdge ? ' on the Edge' : ` on ${panel.label}`}: move it, resize it, put it on any screen.`
     : `The dashboard covers ${panel.area === 'full' ? 'all of' : `a ${panel.width}×${panel.height} strip at the ${panel.area} of`} ${panel.isEdge ? 'the Edge' : panel.label}. The mouse works on it as usual.`;
-  return el('div', { class: 'card xk-card' },
+  return el('div', { class: 'card set-card ps-card' },
+    el('div', { class: 'set-card-head' }, el('i', { class: 'fa-solid fa-display' }), el('b', {}, 'Dashboard screen'), el('span', {}, 'where the dashboard shows')),
     el('div', { class: 'ps-grid' },
       screenBtn('auto', 'Automatic', 'the XENEON EDGE when connected, else a window on the main screen', auto),
       displays.map((d) => screenBtn(d.id, d.edge ? 'XENEON EDGE' : d.label,
@@ -317,7 +318,9 @@ function mouseEntersRow() {
         fenceUi.st = null; fenceLoad();
       } }, 'Turn on companion');
     } else if (comp.installed) {
-      note += ' The Xenon-Edge Companion is installed and turned on but not loaded yet: log out and back in once.';
+      // The common case after installing: GNOME on Wayland only finds new
+      // extensions at login, so the fence cannot work in this session yet.
+      fenceUi.needsLogin = true;
     } else {
       note += ' Needs the Xenon-Edge Companion GNOME extension, which comes with the Xenon-Edge package.';
     }
@@ -325,7 +328,14 @@ function mouseEntersRow() {
     note += ` Active now (${st.barriers} border${st.barriers === 1 ? '' : 's'}).`;
   }
   if (fenceUi.msg) note += ` ${fenceUi.msg}`;
-  return settingRow('Mouse can enter the dashboard screen',
+  const login = !mouseEnters && fenceUi.st && !st.available && comp.installed && comp.enabled
+    ? el('div', { class: 'banner warn set-fence-login' }, icon('fa-solid fa-triangle-exclamation'),
+      el('span', {}, el('b', {}, 'Not active yet. '), 'GNOME loads the Xenon-Edge Companion, which stops the pointer at the Edge, only when you log in. Log out and back in once and this works from then on.'),
+      el('button', { class: 'btn btn-small', onclick: () => {
+        if (confirm('Log out now? Save your work first: every app in this session closes.')) api.call('session.logout').catch((err) => { fenceUi.msg = err.message; render(); });
+      } }, 'Log out now…'))
+    : null;
+  return [settingRow('Mouse can enter the dashboard screen',
     el('div', { style: 'display:flex;align-items:center;gap:10px' }, fix,
       toggle(mouseEnters, async () => {
         try { fenceUi.st = await api.call('pointer.fence.set', { enabled: mouseEnters }); } catch (err) { fenceUi.msg = err.message; }
@@ -337,7 +347,7 @@ function mouseEntersRow() {
         }
         render();
       })),
-    { note });
+    { note }), login];
 }
 
 function panelCard() {
@@ -455,16 +465,19 @@ function defaultAppsCard() {
 PAGES.settings = (host) => {
   fill(host,
     pageHeadBar('Settings', 'THE APP, THE PANEL AND YOUR MACHINE'),
-    sectionHead('Dashboard screen', { note: 'No XENEON EDGE? Any monitor can show the dashboard: a small bar display, a second monitor, a strip of your main one, or a window.' }),
-    panelScreenCard(),
-    ...SettingsSources.section(),
-    sectionHead('Preferences'),
+    // One wall of cards in balanced columns: no row leaves a hole under a
+    // short card, whatever the window's width.
     el('div', { class: 'set-grid' },
+      // Order chosen so the three columns come out about the same height:
+      // screen + look + network | panel + GPU | the rest.
+      panelScreenCard(),
       appearanceCard(),
+      SettingsSources.cards()[0],
       panelCard(),
+      SettingsSources.cards()[1],
       startupCard(),
       systemCard(),
-      updatesCard(),
       defaultAppsCard(),
+      updatesCard(),
       backupCard()));
 };

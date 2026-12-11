@@ -762,7 +762,10 @@ body.compact-sidebar .nav-item .soon-chip, body.compact-sidebar .sidebar-foot { 
 body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 
 /* Settings page */
-.set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: var(--gap-section, 16px); align-items: start; }
+.set-grid { columns: 3 460px; column-gap: var(--gap-section, 16px); }
+.set-grid > * { break-inside: avoid; margin: 0 0 var(--gap-section, 16px); width: 100%; box-sizing: border-box; display: flex; }
+.set-grid > .card:not(.set-card) { display: block; }
+.ps-card .ps-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .set-card { padding: var(--xk-pad); display: flex; flex-direction: column; }
 .set-card-head { display: flex; align-items: center; gap: 10px; padding: 0 0 8px; }
 .set-card-head i { color: var(--accent); width: 18px; text-align: center; }
@@ -1223,3 +1226,9 @@ button.xk-item:hover { background: var(--sunken); }
 .src-mark.round { border-radius: 50%; }
 .src-mark.on { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 48%, transparent 54%); }
 .src-mark.on:not(.round) { background: var(--accent); box-shadow: inset 0 0 0 3px var(--card); }
+.set-fence-login { margin: 2px 0 10px; align-items: center; gap: 10px; font-size: 12.5px; line-height: 1.45; }
+.set-fence-login b { color: var(--text); }
+.set-fence-login .btn { flex: none; margin-left: auto; }
+/* Card titles with an icon: the same header as the Settings cards */
+.xk-card-title.with-icon { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.xk-card-title.with-icon i { color: var(--accent); width: 18px; text-align: center; }

@@ -43,7 +43,7 @@
     const reading = (state.sensors || {}).netInterface;
     const item = (on, title, sub, onclick) => UI.ListItem({ active: on, title, sub, onclick, cls: 'src-item', trailing: mark(on, true) });
     return UI.Card({
-      kicker: 'NETWORK TILES', note: 'The interface the Network tiles measure.',
+      icon: 'fa-solid fa-network-wired', title: 'Network tiles', note: 'The interface the Network tiles measure.',
       actions: el('span', { class: 'src-now mono' }, reading ? `reading ${reading}` : auto ? 'automatic' : pick.iface),
     },
     !pick.ifaces.length ? UI.Empty('Loading interfaces…') : null,
@@ -63,7 +63,7 @@
     const item = (on, title, sub, onclick) => UI.ListItem({ active: on, title, sub, onclick, cls: 'src-item', trailing: mark(on, false) });
     const many = pick.gpus.length > 1;
     return UI.Card({
-      kicker: 'GPU TILES',
+      icon: 'fa-solid fa-microchip', title: 'GPU tiles',
       note: many ? 'Show any one card, or several side by side.' : 'One graphics card in this machine; the GPU tiles show it.',
       actions: el('span', { class: 'src-now' }, auto ? 'automatic' : `${pick.gpuIds.length} of ${pick.gpus.length}`),
     },
@@ -76,6 +76,7 @@
   }
 
   root.SettingsSources = {
+    cards() { load(); return [netCard(), gpuCard()]; },
     section() {
       load();
       return [
