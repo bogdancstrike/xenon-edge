@@ -124,6 +124,7 @@ function connect() {
     buffer = '';
     if (!(await agentVersionAccepted())) return;   // being replaced; reconnect follows
     notify('agent-status', { connected: true, socket: SOCKET });
+    rpc('display.edge', {}).then((e) => { if (e && typeof e.found === 'boolean') edgeIdentity = e; }).catch(() => {});
     primeTrayState();
     // A restarted agent starts in Desktop mode; the panel may be showing the
     // dashboard already.
@@ -302,21 +303,24 @@ function devSwitch(name) {
 const { findEdgeDisplay } = require('./edge-display');
 const { choosePanel, describeDisplays, AREAS } = require('./panel-screen');
 const { detectDistro } = require('./distro');
+// The agent's display.edge answer (Mutter's vendor/product/position), kept
+// current from its event; the matcher trusts it before any resolution rule.
+let edgeIdentity = null;
 function edgeDisplay() {
   const primary = screen.getPrimaryDisplay();
-  return findEdgeDisplay(screen.getAllDisplays(), primary ? primary.id : null);
+  return findEdgeDisplay(screen.getAllDisplays(), primary ? primary.id : null, edgeIdentity);
 }
 
 // Where the dashboard goes: the Edge, a monitor the user chose (whole, or a
 // 32:9 strip at its top or bottom), or a normal window. See panel-screen.js.
 function currentPanel() {
   const primary = screen.getPrimaryDisplay();
-  return choosePanel(screen.getAllDisplays(), primary ? primary.id : null, readPanelPrefs().screen || {});
+  return choosePanel(screen.getAllDisplays(), primary ? primary.id : null, readPanelPrefs().screen || {}, edgeIdentity);
 }
 function panelSummary() {
   const c = currentPanel();
   if (!c) return null;
-  return { label: c.isEdge ? 'XENEON EDGE' : (c.display.label || displayNameCache.get(c.display.id) || 'Screen'), isEdge: c.isEdge, area: c.area, chosen: c.chosen,
+  return { label: c.isEdge ? 'XENEON EDGE' : (c.display.label || displayNameCache.get(c.display.id) || 'Screen'), isEdge: c.isEdge, how: c.how || '', area: c.area, chosen: c.chosen,
     width: c.rect.width, height: c.rect.height };
 }
 
@@ -882,6 +886,7 @@ function noteAgentEvent(msg) {
     else closeDashboardWindow();
     return;
   }
+  if (msg.event === 'display.edge' && typeof d.found === 'boolean') edgeIdentity = d;
   if (msg.event === 'touch' && d.mode !== agentState.touchMode) {
     agentState.touchMode = d.mode;
     dirty = true;
@@ -1357,6 +1362,7 @@ async function displayNames() {
   const names = new Map();
   try {
     const [edge, ddc] = await Promise.all([rpc('display.edge', {}), rpc('ddc.monitors', {})]);
+    if (edge && typeof edge.found === 'boolean') edgeIdentity = edge;
     const layout = (edge && edge.layout) || [];
     const mons = (ddc && ddc.monitors) || [];
     for (const d of screen.getAllDisplays()) {
@@ -1375,7 +1381,7 @@ ipcMain.handle('panel-screen-get', async () => {
   const all = screen.getAllDisplays().map((d) => (names.has(d.id) && !d.label ? { ...d, label: names.get(d.id) } : d));
   return {
     prefs: { screen: 'auto', area: 'full', onTop: false, ...(readPanelPrefs().screen || {}) },
-    displays: describeDisplays(all, primary ? primary.id : null),
+    displays: describeDisplays(all, primary ? primary.id : null, edgeIdentity),
     panel: panelSummary(),
     areas: AREAS,
   };

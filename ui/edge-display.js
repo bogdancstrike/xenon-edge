@@ -33,21 +33,38 @@
 //
 // What it still cannot tell apart: a 3840x1080 super-ultrawide set as a
 // secondary display while no Edge is connected. Resolution cannot separate
-// those; only the panel's own identity can.
+// those; only the panel's own identity can, so that comes first: the agent
+// names the Edge from Mutter (vendor CRX, product XENEON EDGE) with its
+// logical position, which is the same space as Electron's display bounds.
+// When the agent says there is no Edge, the aspect-ratio guess is not made.
+// The resolution rules remain only as a last resort, reported as "guessed".
 'use strict';
 
 const EDGE_WIDTH = 2560;
 const EDGE_HEIGHT = 720;
 const EDGE_ASPECT = EDGE_WIDTH / EDGE_HEIGHT;   // 32:9
 
-function findEdgeDisplay(displays, primaryId) {
-  if (!Array.isArray(displays) || displays.length === 0) return null;
+// identity: the agent's display.edge answer, or null when it is not known.
+// Returns { display, how } with how one of identity | label | exact | guessed.
+function locateEdge(displays, primaryId, identity) {
+  const none = { display: null, how: '' };
+  if (!Array.isArray(displays) || displays.length === 0) return none;
+
+  if (identity && identity.found && Number.isFinite(identity.x) && Number.isFinite(identity.y)) {
+    const near = (a, b) => Math.abs(a - b) <= 2;
+    const byId = displays.find((d) => d.bounds && near(d.bounds.x, identity.x) && near(d.bounds.y, identity.y));
+    if (byId) return { display: byId, how: 'identity' };
+  }
 
   const byLabel = displays.find((d) => typeof d.label === 'string' && /xeneon\s*edge/i.test(d.label));
-  if (byLabel) return byLabel;
+  if (byLabel) return { display: byLabel, how: 'label' };
 
   const exact = displays.find((d) => d.size && d.size.width === EDGE_WIDTH && d.size.height === EDGE_HEIGHT);
-  if (exact) return exact;
+  if (exact) return { display: exact, how: 'exact' };
+
+  // The agent looked (Mutter or EDID) and found no Edge: a 32:9 monitor is
+  // somebody's monitor, not the panel.
+  if (identity && identity.found === false && identity.source) return none;
 
   const candidates = displays.filter((d) => {
     if (!d.size) return false;
@@ -58,7 +75,11 @@ function findEdgeDisplay(displays, primaryId) {
     return Math.abs(width / height - EDGE_ASPECT) < 0.02;
   });
   candidates.sort((a, b) => Math.abs(a.size.width - EDGE_WIDTH) - Math.abs(b.size.width - EDGE_WIDTH));
-  return candidates[0] || null;
+  return candidates[0] ? { display: candidates[0], how: 'guessed' } : none;
 }
 
-module.exports = { findEdgeDisplay, EDGE_WIDTH, EDGE_HEIGHT, EDGE_ASPECT };
+function findEdgeDisplay(displays, primaryId, identity) {
+  return locateEdge(displays, primaryId, identity).display;
+}
+
+module.exports = { findEdgeDisplay, locateEdge, EDGE_WIDTH, EDGE_HEIGHT, EDGE_ASPECT };

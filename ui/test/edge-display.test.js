@@ -57,4 +57,31 @@ const picks = (label, displays, primary, expected) => {
   picks('scaled Edge matched by hardware label', [main, edge], main, edge); }
 
 picks('no displays at all', [], null, null);
+
+// The agent's identity (Mutter: vendor CRX, product XENEON EDGE, logical
+// position) comes before any resolution rule (M0 task 5.3).
+{
+  const { locateEdge } = require('../edge-display');
+  const at = (w, h, x, y) => ({ id: nextId++, size: { width: w, height: h }, bounds: { x, y, width: w, height: h } });
+  // This desk: a 5120x1440 primary and the Edge at 125% under it.
+  { const main = at(5120, 1440, 0, 0); const edge = at(2048, 576, 1538, 1440);
+    const r = locateEdge([main, edge], main.id, { found: true, source: 'mutter', x: 1538, y: 1440, width: 2048, height: 576 });
+    assert.ok(r.display === edge && r.how === 'identity', 'identity picks the Edge by position');
+    console.log('  ok  identity: scaled Edge under a 49 inch, by position'); }
+  // The case resolution cannot separate: a 3840x1080 secondary, no Edge.
+  { const main = at(2560, 1440, 0, 0); const wide = at(3840, 1080, 2560, 0);
+    assert.strictEqual(locateEdge([main, wide], main.id, null).how, 'guessed', 'without identity it is a guess');
+    assert.strictEqual(locateEdge([main, wide], main.id, { found: false, source: 'mutter' }).display, null, 'the agent says no Edge');
+    console.log('  ok  identity: a 32:9 secondary is not taken when the agent sees no Edge'); }
+  // The agent is not up: the old rules still work, and say how they decided.
+  { const main = at(3440, 1440, 0, 0); const edge = at(2560, 720, 0, 1440);
+    const r = locateEdge([main, edge], main.id, null);
+    assert.ok(r.display === edge && r.how === 'exact');
+    console.log('  ok  no identity: exact size, reported as exact'); }
+  // An identity that matches no display (stale): fall back.
+  { const main = at(3440, 1440, 0, 0); const edge = at(2560, 720, 0, 1440);
+    const r = locateEdge([main, edge], main.id, { found: true, source: 'mutter', x: 9999, y: 9999 });
+    assert.ok(r.display === edge && r.how === 'exact');
+    console.log('  ok  stale identity: falls back to the size rules'); }
+}
 console.log('edge-display: all cases pass');

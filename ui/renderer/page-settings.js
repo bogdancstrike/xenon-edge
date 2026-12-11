@@ -130,7 +130,7 @@ function panelScreenCard() {
     class: `ps-area${area === id ? ' on' : ''}`, disabled: disabled || null, onclick: () => setPanelScreen({ area: id }),
   }, el('div', { class: 'ps-mini' }, el('i', { style: mini })), label);
   const where = !panel ? 'No screen found.'
-    : panel.isEdge && panel.area === 'full' ? 'The dashboard fills the XENEON EDGE, and touch belongs to it while it shows.'
+    : panel.isEdge && panel.area === 'full' ? `The dashboard fills the XENEON EDGE, and touch belongs to it while it shows.${panel.how === 'guessed' ? ' (The Edge was guessed from its size: the agent could not name the monitors.)' : ''}`
     : panel.area === 'window' ? `The dashboard opens as a normal window${panel.isEdge ? ' on the Edge' : ` on ${panel.label}`}: move it, resize it, put it on any screen.`
     : `The dashboard covers ${panel.area === 'full' ? 'all of' : `a ${panel.width}×${panel.height} strip at the ${panel.area} of`} ${panel.isEdge ? 'the Edge' : panel.label}. The mouse works on it as usual.`;
   return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:14px' },
@@ -139,7 +139,9 @@ function panelScreenCard() {
       el('div', { class: 'card-sub' }, 'No XENEON EDGE? Any monitor can show the dashboard: a small bar display, a second monitor, a strip of your main one, or a window.')),
     el('div', { class: 'ps-grid' },
       screenBtn('auto', 'Automatic', 'the XENEON EDGE when connected, else a window on the main screen', auto),
-      displays.map((d) => screenBtn(d.id, d.edge ? 'XENEON EDGE' : d.label, `${d.width}×${d.height}${d.primary ? ' · main screen' : ''}`, !auto && prefs.screen === d.id, d.width, d.height))),
+      displays.map((d) => screenBtn(d.id, d.edge ? 'XENEON EDGE' : d.label,
+        `${d.width}×${d.height}${d.primary ? ' · main screen' : ''}${d.edgeHow === 'guessed' ? ' · guessed from its size' : ''}`,
+        !auto && prefs.screen === d.id, d.width, d.height))),
     !auto && chosen ? el('div', { style: 'display:flex;flex-direction:column;gap:8px' },
       el('div', { style: 'font-size:12px;color:var(--text4);text-transform:uppercase;letter-spacing:.06em' }, 'Use'),
       el('div', { class: 'ps-areas' },

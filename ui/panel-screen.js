@@ -7,15 +7,16 @@
 // tests pass tables.
 'use strict';
 
-const { findEdgeDisplay, EDGE_ASPECT } = require('./edge-display');
+const { findEdgeDisplay, locateEdge, EDGE_ASPECT } = require('./edge-display');
 
 const AREAS = ['full', 'bottom', 'top', 'window'];
 const DEFAULT_WINDOW = { width: 1600, height: 450 };
 
 // prefs: { screen: 'auto' | '<display id>', screenLabel, area, onTop, windowBounds }
-function choosePanel(displays, primaryId, prefs = {}) {
+function choosePanel(displays, primaryId, prefs = {}, identity = null) {
   const list = Array.isArray(displays) ? displays : [];
-  const edge = findEdgeDisplay(list, primaryId);
+  const found = locateEdge(list, primaryId, identity);
+  const edge = found.display;
   const primary = list.find((d) => d.id === primaryId) || list[0] || null;
   const area = AREAS.includes(prefs.area) ? prefs.area : 'full';
 
@@ -28,9 +29,9 @@ function choosePanel(displays, primaryId, prefs = {}) {
   }
   if (display) {
     const isEdge = !!edge && display.id === edge.id;
-    return { display, isEdge, area, rect: areaRect(display, area, prefs), chosen: true };
+    return { display, isEdge, area, rect: areaRect(display, area, prefs), chosen: true, how: isEdge ? found.how : '' };
   }
-  if (edge) return { display: edge, isEdge: true, area: 'full', rect: { ...edge.bounds }, chosen: false };
+  if (edge) return { display: edge, isEdge: true, area: 'full', rect: { ...edge.bounds }, chosen: false, how: found.how };
   // No Edge, nothing chosen: a window on the main screen.
   if (!primary) return null;
   return { display: primary, isEdge: false, area: 'window', rect: areaRect(primary, 'window', prefs), chosen: false };
@@ -62,8 +63,9 @@ function inside(r, wa) {
 }
 
 // For the UI: every screen, named.
-function describeDisplays(displays, primaryId) {
-  const edge = findEdgeDisplay(displays || [], primaryId);
+function describeDisplays(displays, primaryId, identity = null) {
+  const found = locateEdge(displays || [], primaryId, identity);
+  const edge = found.display;
   return (displays || []).map((d, i) => ({
     id: String(d.id),
     label: d.label || `Screen ${i + 1}`,
@@ -71,6 +73,8 @@ function describeDisplays(displays, primaryId) {
     height: d.size ? d.size.height : d.bounds.height,
     primary: d.id === primaryId,
     edge: !!edge && d.id === edge.id,
+    // how the Edge was recognised: identity | label | exact | guessed
+    edgeHow: !!edge && d.id === edge.id ? found.how : '',
   }));
 }
 
