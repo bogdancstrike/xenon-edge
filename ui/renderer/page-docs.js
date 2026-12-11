@@ -454,7 +454,7 @@ const DOCS = [
       ['dl', [
         ['Start on login', 'Adds or removes the autostart entry. Xenon-Edge then starts in the tray.'],
         ['Start in the tray', 'No window at start even when you open it yourself; click the tray icon to show it.'],
-        ['Open the dashboard at start', 'Shows the dashboard on the panel as soon as Xenon-Edge starts.'],
+        ['Panel at start', 'What the Edge shows when Xenon-Edge starts: your desktop, the dashboard, or “As I left it” (whichever it showed when you last switched).'],
         ['First page', 'The page this window opens on.'],
         ['Close button', 'Hide to the tray (the dashboard keeps running) or quit Xenon-Edge.'],
       ]],

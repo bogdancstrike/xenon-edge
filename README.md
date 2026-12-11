@@ -235,7 +235,7 @@ No XENEON EDGE? Xenon-Edge still works:
 
 - **Appearance:** six themes, an accent colour of your choice, interface size, a compact sidebar, reduced motion.
 - **The panel:** where the dashboard goes, page cycling, dimming when idle and at night, burn-in protection, a hidden pointer, tap sounds.
-- **Startup:** start on login or in the tray, open the dashboard at start, the first page, what the close button does.
+- **Startup:** start on login or in the tray, the panel at start (desktop, dashboard or as you left it), the first page, what the close button does.
 - **Backup:** export and import settings, pages, profiles and the pet as one file.
 - A full **in-app Documentation** page explains every feature and how to write a plugin.
 

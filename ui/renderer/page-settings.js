@@ -229,7 +229,12 @@ function startupCard() {
       }),
       { note: 'Opens Xenon-Edge in the tray and starts the agent with it.' }),
     settingRow('Start in the tray', prefToggle('startHidden'), { note: 'Even when you open it yourself: no window until you click the tray icon.' }),
-    settingRow('Open the dashboard at start', prefToggle('openDashboardAtStart'), { note: 'Puts the dashboard on the panel as soon as Xenon-Edge starts.' }),
+    settingRow('Panel at start', el('select', { class: 'set-select', onchange: (e) => setPref({ startMode: e.target.value }) },
+      [['desktop', 'Desktop'], ['dashboard', 'Dashboard'], ['last', 'As I left it']].map(([v, label]) => {
+        const cur = prefs().startMode || (prefs().openDashboardAtStart ? 'dashboard' : 'desktop');
+        return el('option', { value: v, selected: cur === v || null }, label);
+      })),
+      { note: 'What the Edge shows when Xenon-Edge starts: your desktop, the dashboard, or whichever it was showing when you last switched.' }),
     settingRow('First page', el('select', { class: 'set-select', onchange: (e) => setPref({ startPage: e.target.value }) },
       tabs.map(([v, label]) => el('option', { value: v, selected: prefs().startPage === v || null }, label))),
       { note: 'The page this window opens on.' }),
@@ -320,7 +325,7 @@ function backupCard() {
       el('button', { class: 'btn btn-small', onclick: () => api.openConfigFolder() }, icon('fa-solid fa-folder-open', 'margin-right:7px'), 'Open the settings folder'),
       el('button', {
         class: 'btn btn-small',
-        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40 }); },
+        onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'desktop', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40 }); },
       }, icon('fa-solid fa-rotate-left', 'margin-right:7px'), 'Reset to defaults')),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
     el('div', { class: 'set-msg' }, 'The export holds these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it.'),

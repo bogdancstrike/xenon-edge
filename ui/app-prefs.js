@@ -5,6 +5,8 @@
 const APP_PREFS_DEFAULTS = Object.freeze({
   accent: '', zoom: 100, compactSidebar: false, reduceMotion: false,
   startHidden: false, openDashboardAtStart: false, closeAction: 'tray', startPage: 'home',
+  // At start: 'desktop', 'dashboard' or 'last' (as it was left; lastDashboard).
+  startMode: '', lastDashboard: false,
   rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55,
   pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40,
 });
@@ -27,6 +29,7 @@ const RULES = {
   idleDimMin: (v) => clampNum(v, 0, 240),
   tapVolume: (v) => clampNum(v, 0, 100),
   closeAction: (v) => (v === 'quit' || v === 'tray' ? v : undefined),
+  startMode: (v) => (['desktop', 'dashboard', 'last'].includes(v) ? v : undefined),
   startPage: (v) => (/^[a-z]{2,20}$/.test(String(v)) ? String(v) : undefined),
   nightFrom: hhmm,
   nightTo: hhmm,
@@ -44,4 +47,11 @@ function mergeAppPrefs(current, patch) {
   return next;
 }
 
-module.exports = { APP_PREFS_DEFAULTS, mergeAppPrefs };
+// What the panel shows when Xenon-Edge starts. Settings saved before the
+// policy existed only have openDashboardAtStart.
+function startsInDashboard(p) {
+  const mode = p.startMode || (p.openDashboardAtStart ? 'dashboard' : 'desktop');
+  return mode === 'dashboard' || (mode === 'last' && !!p.lastDashboard);
+}
+
+module.exports = { APP_PREFS_DEFAULTS, mergeAppPrefs, startsInDashboard };

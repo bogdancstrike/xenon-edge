@@ -2,12 +2,12 @@
 
 ## 1. Spike: hotkey on Ubuntu 26.04 (2 days, do first)
 - [ ] 1.1 Minimal Python/GLib client for `org.freedesktop.portal.GlobalShortcuts` binding `ALT+grave`. Record whether `Deactivated` arrives on release, its timestamp accuracy, and behaviour while the key is held (repeat Activated?)
-- [ ] 1.2 Confirm GNOME's `switch-group` default on 26.04 and whether the portal takes the combo over or refuses it
+- [~] 1.2 Confirm GNOME's `switch-group` default on 26.04 and whether the portal takes the combo over or refuses it (partial: default is `<Super>Above_Tab`, no clash; portal v1 present; taking the combo needs the approval dialog, see ADR-002 spike notes)
 - [ ] 1.3 Decide the primary back end (portal-only or portal plus companion poll). Record it in ADR-002 as "Validated"
 
 ## 2. Agent: mode controller
 - [x] 2.1 `ModeController` with the ordered enter and leave sequences. RPCs `mode.get`, `mode.set`, `mode.toggle`; event `mode` (AC-2.1) (`mode.get/set/toggle`; the UI opens the stage, the agent grabs touch; a client's mode is released when it disconnects)
-- [ ] 2.2 Persist and restore the startup mode policy
+- [x] 2.2 Persist and restore the startup mode policy (Settings → Panel at start: Desktop / Dashboard / As I left it; `startsInDashboard` in app-prefs.js with tests; restart tested both ways)
 - [x] 2.3 Input-lock resolution (global default plus page override) wired to the companion barriers or the stage's ignore-mouse fallback (AC-2.7) (fallback only: `defaults.inputLock` + `page.inputLock`, the stage drops trusted mouse input and plugin frames take no pointer while touch still works; barriers wait for the M1b companion)
 
 ## 3. Agent: hotkey engine

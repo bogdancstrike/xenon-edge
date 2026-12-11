@@ -30,3 +30,10 @@
 - The hotkey works the same through every back end, and the CLI makes it fully testable.
 - A GNOME conflict (`switch-group` on Alt+`) needs a wizard.
 - Validation: AC-2.1 to AC-2.6.
+
+## Spike notes (2026-12-11, Ubuntu 26.04, GNOME Shell 50.1)
+
+- `org.freedesktop.portal.GlobalShortcuts` is present on the session bus, version 1.
+- `org.gnome.desktop.wm.keybindings switch-group` defaults to `['<Super>Above_Tab']`, so Alt+` does not clash out of the box. The conflict check is still needed for users who rebound it.
+- What ships today: a GNOME custom keybinding runs `edgeline mode toggle`; the UI tells press from hold by key repeats (`ui/shortcut-press.js`). GNOME's custom keybindings report no key release, which is why the progress ring (AC-2.2) and Alt-held cycling (AC-2.3) wait for the portal back end.
+- Still to measure (needs someone at the machine to approve GNOME's shortcut dialog): whether `Deactivated` arrives on release and how precise its timestamp is.

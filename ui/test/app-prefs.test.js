@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('assert');
-const { APP_PREFS_DEFAULTS, mergeAppPrefs } = require('../app-prefs');
+const { APP_PREFS_DEFAULTS, mergeAppPrefs, startsInDashboard } = require('../app-prefs');
 let n = 0;
 const t = (name, fn) => { fn(); n++; };
 
@@ -25,4 +25,13 @@ t('unknown keys are dropped', () => {
   assert.ok(!('evil' in p)); assert.strictEqual(Object.keys(p).length, Object.keys(APP_PREFS_DEFAULTS).length);
 });
 t('empty accent means the theme’s own', () => assert.strictEqual(mergeAppPrefs({ accent: '#123456' }, { accent: '' }).accent, ''));
+t('start mode policy', () => {
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({}, {})), false);
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({ openDashboardAtStart: true }, {})), true);      // older settings
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({}, { startMode: 'dashboard' })), true);
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({ openDashboardAtStart: true }, { startMode: 'desktop' })), false);
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({}, { startMode: 'last', lastDashboard: true })), true);
+  assert.strictEqual(startsInDashboard(mergeAppPrefs({}, { startMode: 'last', lastDashboard: false })), false);
+  assert.strictEqual(mergeAppPrefs({}, { startMode: 'sometimes' }).startMode, '');
+});
 console.log(`app-prefs: ${n} checks passed`);

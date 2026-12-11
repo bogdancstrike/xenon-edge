@@ -360,7 +360,7 @@ function createMainWindow() {
     // No tray to come back from: show it after all.
     else setTimeout(() => { if (!tray && mainWindow && !mainWindow.isVisible()) mainWindow.show(); }, 2500);
     refreshTray();
-    if (prefs.openDashboardAtStart) setTimeout(() => { if (!dashWindow) openDashboardWindow(); }, 2500);
+    if (startsInDashboard(prefs)) setTimeout(() => { if (!dashWindow) openDashboardWindow(); }, 2500);
   });
   mainWindow.on('show', refreshTray);
   mainWindow.on('hide', refreshTray);
@@ -562,6 +562,7 @@ function openDashboardWindow() {
   // fills the Edge; on any other screen the desktop keeps its input.
   if (choice.isEdge && choice.area === 'full') setDisplayMode('theme');
   notify('dashboard-status', { open: true });
+  rememberDashboard(true);
   refreshTray();
   return { ok: true };
 }
@@ -573,7 +574,15 @@ function setDisplayMode(mode) {
   rpc('mode.set', { mode }).catch(() => { /* agent not up: nothing to own */ });
 }
 
+// For the "as I left it" start policy. Quitting closes the dashboard too,
+// which is not the user leaving dashboard mode, so it is not recorded.
+function rememberDashboard(open) {
+  if (quitting) return;
+  if (appPrefs().lastDashboard !== open) setAppPrefs({ lastDashboard: open });
+}
+
 function closeDashboardWindow() {
+  rememberDashboard(false);
   if (dashWindow && !dashWindow.isDestroyed()) dashWindow.close();
   if (dashWindow) setDisplayMode('desktop');
   dashWindow = null;
@@ -653,7 +662,7 @@ function petConfig() { return { ...PET_DEFAULTS, ...readJson(petFile('pet.json')
 // Interface-wide settings from the Settings page (app-prefs.json). The main
 // process applies the window ones; the control window and the dashboard get
 // the whole object and apply their own parts.
-const { APP_PREFS_DEFAULTS, mergeAppPrefs } = require('./app-prefs');
+const { APP_PREFS_DEFAULTS, mergeAppPrefs, startsInDashboard } = require('./app-prefs');
 function appPrefs() { return { ...APP_PREFS_DEFAULTS, ...readJson(petFile('app-prefs.json'), {}) }; }
 function setAppPrefs(patch) {
   const next = mergeAppPrefs(appPrefs(), patch);
