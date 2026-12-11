@@ -14,7 +14,7 @@ const DOCS = [
       ['h', 'Connecting the panel'],
       ['ul', [
         'Video: one USB-C cable with DisplayPort Alt Mode, or HDMI. USB-C also carries touch and the panel\'s HID channel.',
-        'The status dot in the title bar turns on when the agent finds the panel over DDC/CI; the sidebar footer says “detect ok”.',
+        'The dot in the title bar and at the bottom of the sidebar turns green when the agent finds the panel over DDC/CI (“Panel connected”); amber means no panel yet or the agent is not running.',
         'If the panel shows “no panel”, see Troubleshooting below.',
       ]],
       ['h', 'Start at login'],

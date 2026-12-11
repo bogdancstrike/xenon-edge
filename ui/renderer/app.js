@@ -149,7 +149,8 @@ function renderChrome() {
   }
 
   const det = $('#footDetect');
-  det.textContent = state.ddc.ready ? 'detect ok' : (state.connected ? 'no panel' : 'no agent');
+  // Plain words with a green or amber dot: is the panel there?
+  det.textContent = state.ddc.ready ? 'Panel connected' : (state.connected ? 'No panel found' : 'Agent not running');
   det.className = state.ddc.ready ? 'ok' : 'bad';
 
   // The repository this build actually comes from, and somewhere to ask for

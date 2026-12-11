@@ -5,7 +5,7 @@
   "api": "1",
   "author": "EdgeLine",
   "license": "GPL-3.0-or-later",
-  "description": "YouTube Music on the panel: cover art, a live seek bar, play, skip and volume, for music.youtube.com in your browser or the YouTube Music desktop app (Pear Desktop, formerly th-ch/youtube-music). Turn on that app's API Server plugin to add like and dislike, the queue and playing any song in it. Not affiliated with Google or YouTube.",
+  "description": "YouTube Music on the panel: cover art, a live seek bar, play, skip and volume, for music.youtube.com in your browser or the YouTube Music desktop app (Pear Desktop). Sign in with Google to like and dislike songs and open your playlists; turn on the desktop app's API Server plugin for the queue as well. Not affiliated with Google or YouTube.",
   "category": "media",
   "entry": "index.html",
   "icon": "icon.svg",
