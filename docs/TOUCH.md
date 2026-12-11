@@ -39,6 +39,8 @@ desktop mode: while the dashboard is on the panel the agent holds an
 exclusive grab, so the recorder says so instead of writing an empty file.
 Recordings are the fixtures the gesture tests replay (spec M1 tasks 1.3, 3.2).
 
+The display side (EDID, DDC/CI features) is in [HARDWARE.md](HARDWARE.md).
+
 ## 1. The Edge is two USB devices: VERIFIED
 
 | Device | USB ID | Role |

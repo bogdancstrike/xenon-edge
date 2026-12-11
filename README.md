@@ -375,7 +375,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`fea
 
 ## Credits
 
-- A fork of **EdgeLine** by [aabdelghani](https://github.com/aabdelghani/corsair-xeneon-edge-linux), which did the original protocol and DDC/CI work. See [PROTOCOL.md](PROTOCOL.md) and [docs/TOUCH.md](docs/TOUCH.md).
+- A fork of **EdgeLine** by [aabdelghani](https://github.com/aabdelghani/corsair-xeneon-edge-linux), which did the original protocol and DDC/CI work. See [PROTOCOL.md](PROTOCOL.md), [docs/TOUCH.md](docs/TOUCH.md) and [docs/HARDWARE.md](docs/HARDWARE.md) (the measured EDID, DDC/CI features and touch axes).
 - Protocol facts are re-implemented from open sources; no code is copied. The HID work cross-references OpenRGB (GPL-2) and OpenLinkHub (GPL-3), which is why this project is GPL-3.0.
 - The Ubuntu typeface is bundled under the Ubuntu Font Licence, and Font Awesome Free under its own terms.
 

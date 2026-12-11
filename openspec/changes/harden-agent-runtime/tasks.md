@@ -25,7 +25,7 @@
 
 ## 5. Edge identity
 - [x] 5.1 Agent `display.edge` RPC and event: on GNOME, call `org.gnome.Mutter.DisplayConfig.GetCurrentState` and match monitors whose vendor and product identify the Edge. Otherwise parse `/sys/class/drm/*/edid` (B10, AC-0.5)
-- [ ] 5.2 Record the real EDID vendor, product and name strings from hardware in `docs/HARDWARE.md` and a test fixture
+- [x] 5.2 Record the real EDID vendor, product and name strings from hardware in `docs/HARDWARE.md` and a test fixture (`docs/HARDWARE.md`; fixtures in `agent/tests/fixtures/displays`)
 - [x] 5.3 `edge-display.js`: prefer the agent's identity (connector plus logical geometry) to match the Electron display. Keep the resolution heuristic only as a last resort, labelled "guessed" in the UI (`locateEdge` matches the agent's logical position to Electron's bounds; no aspect-ratio guess when the agent reports no Edge; Settings marks a guess)
 
 ## 6. Replay harness
