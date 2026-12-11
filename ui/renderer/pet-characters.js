@@ -1157,6 +1157,8 @@
     const id = String(def.id || '').trim().toLowerCase();
     if (!/^[a-z][a-z0-9-]{1,23}$/.test(id)) throw new Error('the id must be 2-24 letters, digits or dashes, starting with a letter');
     if (P.BUILTIN.has(id)) throw new Error(`"${id}" is one of the built-in pets; choose another id`);
+    // Made in the Pet builder: a person drawn from parts (pet-people.js).
+    if (def.built) { if (!P.validateBuilt) throw new Error('this pet was made in the builder; the builder is not loaded'); return P.validateBuilt(def, id); }
     const palettes = (Array.isArray(def.palettes) ? def.palettes : []).slice(0, 8).map((p, i) => {
       if (!p || ![p.c1, p.c2, p.c3].every((c) => HEX.test(String(c)))) throw new Error(`colour set ${i + 1} needs c1, c2 and c3 as #rrggbb`);
       return { id: String(p.id || `p${i}`).slice(0, 24), label: String(p.label || `Colours ${i + 1}`).slice(0, 24), c1: p.c1, c2: p.c2, c3: p.c3 };

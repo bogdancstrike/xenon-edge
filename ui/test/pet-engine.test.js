@@ -288,4 +288,24 @@ test('the tanuki disguises himself as another pet, then turns back', () => {
   assert.ok(w.svg().className.includes('pet-taro'), 'back to himself');
 });
 
+test('built pets: parts are checked, moves capped at ten, they register, draw and wear outfits', () => {
+  const P = global.EdgePet;
+  const def = { format: 'xenon-edge-pet', built: true, id: 'test-built', name: 'Ana', gender: 'f', kind: 'Barista',
+    look: { hair: 'no-such-hair', fringe: 'bangs', earrings: 'pearl', lips: 'javascript:alert(1)' }, colors: { hair: '#B5813F', skin: 'red', accent: '#2B3242' },
+    outfit: 'cocktail', moves: [...P.MOVES, 'evil'], special: 'catwalk', gait: 'sway', lines: { hello: ['Hi!'] } };
+  const { ch, lines } = P.validate(def);
+  assert.strictEqual(ch.moves.length, 10, 'at most ten moves');
+  assert.ok(!ch.moves.includes('evil'));
+  assert.strictEqual(ch.palettes[0].c2, '#F4D6C4', 'a bad colour falls back');
+  assert.deepStrictEqual(lines.hello, ['Hi!']);
+  const svg = ch.svg('cocktail');
+  assert.ok(svg.includes('pet-head') && !svg.includes('javascript'), 'draws, and nothing odd gets in');
+  assert.deepStrictEqual(P.registerAll([def]), []);
+  assert.ok(P.ORDER.includes('test-built') && P.WARDROBES['test-built'][0] === 'cocktail');
+  assert.throws(() => P.validate({ ...def, name: '' }), /name/);
+  assert.throws(() => P.validate({ ...def, id: 'mia' }), /built-in/);
+  P.registerAll([]);
+  assert.ok(!P.ORDER.includes('test-built'), 'removed again');
+});
+
 console.log(`pet engine: ${n} tests passed`);

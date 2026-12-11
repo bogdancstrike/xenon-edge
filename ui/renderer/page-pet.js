@@ -392,7 +392,8 @@ function petCharMenu(e, id) {
       { label: 'Moves', icon: 'fa-solid fa-person-running', hint: '›', onclick: moves },
       ward.length ? { label: 'Outfits', icon: 'fa-solid fa-shirt', hint: `${ward.length} ›`, onclick: outfits } : null,
       { label: 'Customize…', icon: 'fa-solid fa-sliders', onclick: () => { if (!onPanel) choose(); setTimeout(() => { const t = document.querySelector('.petp-studio'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); } },
-      P.BUILDER ? { label: 'Make my own from this…', icon: 'fa-solid fa-user-pen', onclick: () => petBuilder(id) } : null,
+      ch.built ? { label: 'Edit in the builder…', icon: 'fa-solid fa-user-pen', onclick: () => petBuilder(id, { edit: true }) } : null,
+      P.BUILDER ? { label: ch.built ? 'Duplicate in the builder…' : 'Make my own from this…', icon: 'fa-solid fa-clone', onclick: () => petBuilder(id) } : null,
       'sep',
       ...(onPanel ? [
         { label: 'Say hi', icon: 'fa-solid fa-hand', onclick: () => petCommand('hello') },
@@ -563,7 +564,8 @@ function petControls() {
       ['Tap: poke (too many pokes and it gets cross)', 'Double tap: special move', 'Rub back and forth: pet it', 'Drag: pick it up · fling: throw it', 'Treat and Ball: feed it and play'].map((t) => el('div', {}, t))));
 
   fill(left, sectionHead('Choose a pet', { count: P.ORDER.length, note: 'Each has its own walk, signature moves, special and temper.',
-    actions: [UI.Btn('Import pet…', { small: true, icon: 'fa-solid fa-file-import', onclick: petImport, title: 'Load a .edgepet file (see Documentation › Pets)' })] }), chooseCard);
+    actions: [UI.Btn('Create your own', { small: true, primary: true, icon: 'fa-solid fa-user-pen', onclick: () => petBuilder(), title: 'Build a person: hair, face, outfit, moves, personality' }),
+      UI.Btn('Import pet…', { small: true, icon: 'fa-solid fa-file-import', onclick: petImport, title: 'Load a .edgepet file (see Documentation › Pets)' })] }), chooseCard);
   // Duos: two pets that live on the panel together and act out scenes.
   const combo = cfg.combo && P.COMBO_BY_ID[cfg.combo];
   const duoCards = P.COMBOS.map((c) => {

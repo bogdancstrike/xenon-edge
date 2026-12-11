@@ -234,6 +234,66 @@
     if (!P.SPECIALS.includes(d.special)) P.SPECIALS.push(d.special);
   }
 
+  // --------------------------------------------------- the pet builder
+  // Everything a built person can be made of. The builder offers these and
+  // validateBuilt() accepts only these, so a shared file can't smuggle in
+  // anything else.
+  const HEX6 = /^#[0-9a-f]{6}$/i;
+  P.FIGURE_PARTS = {
+    f: { hair: Object.keys(BACK), fringe: Object.keys(FRINGE), earrings: Object.keys(EARRING) },
+    m: { hair: Object.keys(TOP), beard: Object.keys(BEARD) },
+    hairColors: [['#1E1A1C', 'Black'], ['#3A2419', 'Espresso'], ['#6B4A33', 'Brown'], ['#A0522D', 'Copper'], ['#7A2E1C', 'Auburn'], ['#B5813F', 'Honey'], ['#D8B26A', 'Blonde'], ['#E9E0C9', 'Platinum'], ['#9AA0A6', 'Silver'], ['#E07A9C', 'Pink'], ['#6B5BD6', 'Violet'], ['#2F7FD8', 'Blue']],
+    skinTones: [['#FBE3D2', 'Porcelain'], ['#F4D6C4', 'Fair'], ['#EFCDB8', 'Light'], ['#E3B998', 'Medium'], ['#D9A27E', 'Tan'], ['#B97F5A', 'Bronze'], ['#9C6644', 'Deep'], ['#6E452C', 'Ebony']],
+    eyeColors: [['#6B4A2A', 'Brown'], ['#3E2A1C', 'Dark'], ['#4E8A5C', 'Green'], ['#3E86C8', 'Blue'], ['#7A8A9C', 'Grey'], ['#B5813F', 'Amber'], ['#7A5BC8', 'Violet']],
+    lipColors: [['', 'Natural'], ['#C2185B', 'Berry'], ['#D9534F', 'Red'], ['#E07A9C', 'Pink'], ['#B5654A', 'Nude'], ['#6B2E4A', 'Plum']],
+    glassColors: [['', 'None'], ['#2B2B2B', 'Black'], ['#8A6A3A', 'Tortoise'], ['#C9CDD6', 'Silver'], ['#D4AF37', 'Gold']],
+  };
+  P.BUILT_OUTFITS = { f: herList, m: hisList };
+  P.BUILDER = true;
+  // The ten people as builder starting points.
+  P.PEOPLE_LOOKS = Object.fromEntries(Object.entries(PEOPLE).map(([id, d]) => [id, { gender: d.gender, look: { ...d.look }, outfit: d.outfit, iris: d.iris, colors: { hair: d.palettes[0].c1, skin: d.palettes[0].c2, accent: d.palettes[0].c3 } }]));
+  P.validateBuilt = function validateBuilt(def, id) {
+    const g = def.gender === 'm' ? 'm' : 'f';
+    const parts = P.FIGURE_PARTS[g];
+    const lk = def.look && typeof def.look === 'object' ? def.look : {};
+    const pick = (v, list, d) => (list.includes(v) ? v : d);
+    const col = (v, d) => (HEX6.test(String(v || '')) ? v : d);
+    const look = g === 'f'
+      ? { hair: pick(lk.hair, parts.hair, 'long'), fringe: pick(lk.fringe, parts.fringe, 'centre'), earrings: pick(lk.earrings, parts.earrings, 'hoop'),
+        lips: lk.lips ? col(lk.lips, '') : '', freckles: !!lk.freckles, mole: !!lk.mole, necklace: lk.necklace !== false }
+      : { hair: pick(lk.hair, parts.hair, 'swept'), beard: pick(lk.beard, parts.beard, 'none'), glasses: lk.glasses ? col(lk.glasses, '') : '', earring: !!lk.earring };
+    const list = P.BUILT_OUTFITS[g];
+    look.outfit = pick(def.outfit, list, list[0]);
+    const c = def.colors || {};
+    const base = { c1: col(c.hair, '#3A2419'), c2: col(c.skin, '#F4D6C4'), c3: col(c.accent, '#2B3242') };
+    const palettes = [pal('mine', 'As made', base.c1, base.c2, base.c3)];
+    const traits = {};
+    for (const k of ['playful', 'lazy', 'grumpy', 'chatty', 'speed']) if (def.traits && def.traits[k] != null) traits[k] = Math.max(0, Math.min(k === 'speed' ? 250 : 100, Math.round(Number(def.traits[k]) || 0)));
+    const lines = {};
+    for (const k of ['hello', 'special', 'pet', 'bored', 'treat']) {
+      const v = def.lines && def.lines[k];
+      const arr = (Array.isArray(v) ? v : (v ? [v] : [])).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 6);
+      if (arr.length) lines[k] = arr;
+    }
+    const name = String(def.name || '').trim().slice(0, 24);
+    if (!name) throw new Error('the pet needs a name');
+    const moves = (Array.isArray(def.moves) ? def.moves : []).filter((m) => P.MOVES.includes(m)).slice(0, 10);
+    const ch = {
+      id, name, kind: String(def.kind || (g === 'f' ? 'Friend' : 'Buddy')).trim().slice(0, 32) || 'Friend', gender: g,
+      voice: g === 'f' ? 'hii' : 'hey', accessory: 'none',
+      special: P.SPECIALS.includes(def.special) ? def.special : (g === 'f' ? 'catwalk' : 'superhop'),
+      gait: P.GAITS.includes(def.gait) ? def.gait : (g === 'f' ? 'sway' : 'trot'),
+      moves: moves.length ? moves : ['wave', 'peace', 'wink', 'twirl', 'bow'].filter((m) => P.MOVES.includes(m)),
+      anime: true, human: true, wardrobe: true, hair: g === 'f' ? 'long' : 'short', iris: col(def.iris, '#6B4A2A'),
+      blurb: String(def.blurb || '').slice(0, 240), traits, palettes, custom: true, built: true,
+      anchor: g === 'f' ? { head: [60, 23], eyes: [60, 51, 8], neck: [60, 72, 11], headR: 20 } : { head: [60, 22], eyes: [60, 50, 8], neck: [60, 72, 12], headR: 20 },
+      svg: g === 'f' ? her(look) : him(look),
+    };
+    P.WARDROBES[id] = [look.outfit, ...list.filter((o) => o !== look.outfit)];
+    P.WARDROBE_RATE[id] = Math.max(0, Math.min(10, Number(def.wardrobeRate) || (g === 'f' ? 4 : 2)));
+    return { ch, lines };
+  };
+
   // Their specials: acts in order [act, ms], effects [at ms, kind, n, fx, fy, gap, dx], lines [at ms, text].
   P.SCRIPTED = Object.assign(P.SCRIPTED || {}, {
     yogaflow: { face: { mouth: 'smile', eyes: 'closed' }, acts: [['meditate', 2600], ['stretch', 1400], ['pose', 1200]],
