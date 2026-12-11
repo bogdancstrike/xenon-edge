@@ -255,7 +255,7 @@
       let view = p.view;
       if (Math.min(TW, TH) < 200) view = 'ring';
       else if (view === 'auto') {
-        view = TW >= 700 && TH >= 420 ? 'full' : TW >= 640 ? 'split' : TW < 420 ? (TH >= 330 ? 'stack' : 'ring') : 'today';
+        view = TW >= 700 && TH >= 560 ? 'full' : TW >= 640 ? 'split' : TW < 420 ? (TH >= 330 ? 'stack' : 'ring') : 'today';
       }
 
       const kicker = view === 'week' ? 'THIS WEEK' : view === 'apps' ? 'TOP APPS TODAY' : 'TIME TRACKER';
@@ -282,14 +282,14 @@
         add(c, keyRow([today]));
       } else {
         add(c, add(h('div', 'tt-full'),
-          add(h('div', 'tt-today tt-col'), donut(today.cats, today.total, 'today'), legend(today.cats, today.total, Math.min(p.rows, TH >= 860 ? 5 : 3))),
+          add(h('div', 'tt-today tt-col'), donut(today.cats, today.total, 'today'), legend(today.cats, today.total, Math.min(p.rows, Math.max(1, Math.floor((TH - 470) / 46))))),
           add(h('div', 'tt-right'), add(h('div', 'tt-sub'), h('span', '', 'THIS WEEK'), h('span', 'm', `${dur(weekTotal)} · avg ${dur(weekTotal / active)}/day`)),
-            weekBars(week, goalSec), add(h('div', 'tt-sub'), h('span', '', 'TOP APPS TODAY')), topApps(today.apps, Math.min(p.rows, 4)))));
+            weekBars(week, goalSec), add(h('div', 'tt-sub'), h('span', '', 'TOP APPS TODAY')), topApps(today.apps, Math.min(p.rows, Math.max(1, Math.floor((TH - 400) / 46)))))));
       }
       if (view === 'ring') return;
       // The extras below take room from the charts: each is added only
       // while the tile has height to spare, most useful first.
-      const need = { today: 190, stack: 300, week: 250, apps: 130, split: 250, full: 420 }[view] || 200;
+      const need = { today: 190, stack: 300, week: 250, apps: 130, split: 250, full: 560 }[view] || 200;
       let spare = TH - 56 - need;
       const goal = goalBar(today, p);
       if (goal && spare >= 46) { add(c, goal); spare -= 46; }

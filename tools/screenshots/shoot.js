@@ -147,10 +147,50 @@ const PRELUDE = String.raw`(() => {
 
 // ------------------------------------------------------------------- run
 
+// Personal details never reach a public picture: the computer's and the
+// user's names, the account a plugin is connected as, and the city set in
+// weather tiles are replaced in the window and in every preview frame (same
+// origin) just before the capture. Worked out at run time, so nothing private
+// is written into this file.
+const os = require('os');
+const SCRUB = [os.hostname(), os.userInfo().username, ...(process.env.SHOT_SCRUB || '').split(',')]
+  .map((x) => String(x || '').trim()).filter((x) => x.length >= 3);
+function scrubPage(words) {
+  const cities = [];
+  // The weather tile finds its own place; the time zone names the same city.
+  try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; if (z.includes('/')) cities.push(z.split('/').pop().replace(/_/g, ' ')); } catch { /* none */ }
+  try {
+    const pages = (window.ed && ed.doc && ed.doc.pages) || [];
+    for (const p of pages) for (const t of p.tiles || []) {
+      const c = t.props && (t.props.city || t.props.location);
+      if (typeof c === 'string' && c.trim().length >= 3) cities.push(c.split(',')[0].trim());
+    }
+  } catch { /* not the editor */ }
+  const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = (l) => (l.length ? new RegExp(`\\b(${l.map(esc).join('|')})\\b`, 'gi') : null);
+  const rx = re(words), cx = re(cities);
+  const fix = (t) => {
+    let v = t.replace(/(Connected as|Signed in as|Logged in as)\s+[^\s·,]+/gi, '$1 you');
+    if (rx) v = v.replace(rx, (m) => (m === m.toUpperCase() ? 'MY-PC' : 'my-pc'));
+    if (cx) v = v.replace(cx, (m) => (m === m.toUpperCase() ? 'HOME' : 'Home'));
+    return v;
+  };
+  const walk = (doc) => {
+    if (!doc || !doc.body) return;
+    const it = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    for (let n = it.nextNode(); n; n = it.nextNode()) { const v = fix(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+    for (const f of doc.querySelectorAll('iframe')) { try { walk(f.contentDocument); } catch { /* other origin */ } }
+  };
+  walk(document);
+  return true;
+}
+const SCRUB_JS = `(${scrubPage.toString()})(${JSON.stringify(SCRUB)})`;
+
 async function shoot(win, recipe) {
   await win.evaluate(PRELUDE);
   const clip = await win.evaluate(`(${recipe.run.toString()})(window.__shot)`);
   await new Promise((r) => setTimeout(r, recipe.settle || 400));
+  await win.evaluate(SCRUB_JS).catch(() => {});
   const params = { format: 'png' };
   if (clip) { params.clip = { ...clip, scale: 1 }; params.captureBeyondViewport = true; }
   const s = await win.send('Page.captureScreenshot', params);

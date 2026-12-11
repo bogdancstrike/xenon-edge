@@ -119,4 +119,15 @@ t('page background: cleaned, clamped, none when unknown', () => {
   assert.deepStrictEqual(W.bgOf({ bg: { id: 'stars', speed: 2, dim: 99 } }), { id: 'stars', speed: 2, dim: 60 });
   assert.strictEqual(W.bgOf({ bg: { id: 'stars', speed: 7 } }).speed, 1);
 });
+t('wallpaper: wallOf keeps only safe names and clamps settings', () => {
+  assert.strictEqual(W.wallOf({}), null);
+  assert.strictEqual(W.wallOf({ wall: { items: [] } }), null);
+  assert.strictEqual(W.wallOf({ wall: { items: ['../etc/passwd', 'a/b.jpg', 5] } }), null, 'paths and non-strings are dropped');
+  const w = W.wallOf({ wall: { items: ['a.jpg', 'b.mp4'], interval: 1, dim: 300, blur: -4, fit: 'odd', drift: false } });
+  assert.deepStrictEqual(w, { items: ['a.jpg', 'b.mp4'], interval: 5, fit: 'cover', dim: 80, blur: 0, drift: false });
+  assert.strictEqual(W.wallOf({ wall: { items: Array.from({ length: 80 }, (_, i) => `p${i}.png`) } }).items.length, 50);
+  assert.strictEqual(W.mediaUrl('my photo#1.jpg'), 'edgeline-plugin://kit/media/my%20photo%231.jpg');
+  assert.ok(W.isVideoName('clip.WEBM') && !W.isVideoName('pic.gif'));
+});
+
 console.log(`palette: ${n} checks passed`);

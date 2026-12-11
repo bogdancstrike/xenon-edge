@@ -251,7 +251,7 @@
     for (const [id, el] of prev) {
       if (!els.has(id)) { if (el._unmount) el._unmount(); el.remove(); }
     }
-    for (const kid of [...board.children]) if (!els.has(kid.dataset.tile) && !kid.classList.contains('pbg')) kid.remove();
+    for (const kid of [...board.children]) if (!els.has(kid.dataset.tile) && !kid.classList.contains('pbg') && !kid.classList.contains('pwall')) kid.remove();
     board._tileEls = els;
     return els;
   };

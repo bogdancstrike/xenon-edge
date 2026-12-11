@@ -2,11 +2,16 @@
 
 Taken from the running app while features were built and tested. The set refreshed on
 2026-12-11 shows the control window at 1600 x 1000 and the panel at its native 2560 x 720. Discord shots use the plugin's sample
-data, not a real account.
+data, not a real account. `tools/screenshots/shoot.js` takes them all again; before each capture it replaces
+the computer's and the user's names, a signed-in account and the home city with neutral words.
 
 | File | What it shows |
 |---|---|
 | `control-home.png` | Home: status of panel, picture control, touch, dashboard, auto brightness, agent; quick actions |
+| `home-quick-actions.png` | Home › Quick actions: dashboard, pages, sound output, mute, Do not disturb, night light, backlight |
+| `settings-backup.png` | Settings › Default apps and Backup |
+| `panel-media.png` | The Media page |
+| `panel-new-pages.png` | Markets, Cinema, Arcade, Weather & Sky and Fitness |
 | `control-picture.png`, `control-picture-auto-brightness.png` | Picture page; the hour-based auto brightness curve |
 | `control-touch.png`, `control-touch-2.png` | Touch page |
 | `control-profiles.png`, `control-profiles-editing.png` | Profiles as collections of pages; editing pages of a profile, title-bar switcher |
@@ -28,7 +33,6 @@ data, not a real account.
 | `control-pet-settings.png` | Pet page settings: character gallery (three female, three male), looks, personality, behaviour |
 | `hero-panel.png` | README hero: Coding & AI, System Monitor and Productivity pages as they render on the panel |
 | `control-settings.png` | Settings with the Dashboard screen chooser (Automatic, each monitor by name) |
-| `control-developer.png` | Developer page |
 | `editor-canvas.png` | The editor with a page in Canvas layout: snap, smart guides |
 | `panel-system.png`, `panel-system-monitor.png`, `panel-productivity.png`, `panel-coding-ai.png`, `panel-macro-deck.png`, `panel-night.png`, `panel-minimal-clock.png` | Pages from the template gallery, live on the panel |
 | `panel-notes-tasks.png` | Notes & Tasks (sample data, Planner layout): task lists with priority and due days, the sticky board, notes |

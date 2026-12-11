@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 120+ widgets, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, sixteen pets that live on your dashboard, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 180+ widgets and 54 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -29,9 +29,13 @@ Picture control, multi-touch, a drag-and-drop dashboard with 120+ widgets, a tou
 
 <br>
 
-<img src="docs/screenshots/hero-panel.png" alt="Three Xenon-Edge pages on the XENEON EDGE: Coding & AI, System Monitor and Productivity" width="100%">
+<img src="docs/screenshots/panel-system.png" alt="The System page on the XENEON EDGE: clock, CPU, GPU, memory, disk, network, power, AI usage rings and launcher buttons" width="100%">
 
-<sub>Three of the 14 ready-made pages, as they look on the panel: <b>Coding &amp; AI</b> (Codenotch plugin), <b>System Monitor</b> and <b>Productivity</b>.</sub>
+<sub><b>System</b>: the machine at a glance, with AI usage rings and launch buttons.</sub>
+
+<img src="docs/screenshots/panel-coding-ai.png" alt="The Coding & AI page on the XENEON EDGE: Codenotch usage rings and sessions, CPU, repository stats and a clock" width="100%">
+
+<sub><b>Coding &amp; AI</b>: Codenotch's AI usage and live agent sessions beside the machine. Two of the 54 ready-made pages, as they look on the panel.</sub>
 
 </div>
 
@@ -80,15 +84,17 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
 
 ### Home
 
-Everything at a glance. Each part (the Edge, picture control, touch, dashboard, auto brightness, the agent) shows its status, and anything that needs attention has a button that takes you to the fix. Below that: quick actions, brightness presets, live CPU / GPU / RAM / disk / network / power, your pages and your profiles.
+Everything at a glance. Each part (the Edge, picture control, touch, dashboard, auto brightness, the agent) shows its status, and anything that needs attention has a button that takes you to the fix. Below that: quick actions (dashboard, next page, sound output, mute, Do not disturb, night light, auto brightness), backlight presets, live CPU / GPU / RAM / disk / network / power, and your profiles.
 
 <img src="docs/screenshots/control-home.png" alt="Home page" width="100%">
+
+<img src="docs/screenshots/home-quick-actions.png" alt="Home › Quick actions: dashboard, pages, sound output, mute, Do not disturb, night light, backlight" width="100%">
 
 ### Dashboard and the editor
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-- **127 widgets in 8 categories, plus plugin tiles.**
+- **184 widgets in 10 categories, plus 45 plugin tiles.**
   - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
   - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, and gauges, graphs and big numbers for any reading.
   - *Media & controls:* now playing, a track card with a spinning record, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
@@ -96,11 +102,16 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
   - *Words & decoration:* notes, to-do, quotes, headlines, a ticker, stickers, colour blocks, section labels, upcoming dates, tip of the day, pictures.
   - *Desktop control:* Wi-Fi, Bluetooth, VPN, a control center, power profile, power and session dashboards, screen lock and session buttons, Do Not Disturb, Night Light, dark style, volume, a per-app mixer, audio devices, microphone, a systemd service manager, USB drives, a device manager, printers, a notification center and a system health light ([more](#desktop-control)).
   - *Web & feeds (no accounts):* weather, exchange rates, crypto prices, air quality, GitHub repository stats, Hacker News, on this day, dad jokes, a picture of the day (NASA or Wikimedia Commons), site ping.
+  - *AI:* AI service status, trending models and AI repositories, new papers, AI on Hacker News, tool releases, a local LLM monitor, a token counter, an LLM cost calculator and a prompt library.
+  - *Software engineering:* developer platform status, CI runs, pull requests, package and runtime-support watch, a cron explainer, Unix time, a decoder (Base64, JWT, URL), on-call and code-freeze, and a sprint board.
 - **Grid or canvas.** Tiles snap to a 16×6 grid with even gutters, or go anywhere on a free canvas with smart alignment guides and layers.
 - **Move and resize** with the mouse (eight handles) or the keyboard. Duplicate, delete, undo and redo, and S/M/L/XL presets.
 - **25 skins**, 9 of them light (Night, Ember, Ocean, Neon, OLED, Midnight, Daylight, Porcelain, Sage, Paper, Linen, Mint, Sky, Lavender, Peach, Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal, Gold) plus Custom from four colours. Every skin passes a contrast check in CI, and plugins repaint in the page's skin.
 - **Page looks:** cards solid, glass, outline, raised, neon or flat; rounded, sharp or soft corners; tight, normal or airy spacing; four fonts; text size 85 to 130%. Per tile: colours, opacity, corners and borders.
 - **Every widget has its own settings** in the inspector, for example history lines, units, sources and labels.
+- **Backgrounds:** 65 behind any page, 38 of them gently moving (aurora, rain, starfield, synthwave…), with speed and dim.
+- **Your own wallpaper:** a photo, GIF, video or a cross-fading slideshow from the built-in media library, with fit, dim, blur and a slow drift. Glass tiles turn on with it.
+- **Every widget is drawn and checked automatically.** `tools/widget-audit` draws all of them in the real app at their default and smallest size and flags errors, empty tiles, bad text and overflow.
 
 <img src="docs/screenshots/editor-grid.png" alt="Dashboard editor: live panel preview, a selected tile with resize handles, skins, widget palette with category counts and the tile inspector" width="100%">
 
@@ -110,7 +121,7 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 
 <img src="docs/screenshots/page-looks.png" alt="Three page looks: neon, outline and raised cards" width="100%">
 
-| Template gallery: 45 pages ready to go in eight groups, 7 of them canvas | Canvas: free placement with smart guides |
+| Template gallery: 54 pages ready to go, 7 of them canvas | Canvas: free placement with smart guides |
 | --- | --- |
 | <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
 
@@ -134,9 +145,17 @@ A few of the newer widgets, as the panel shows them:
 
 More of what the panel can look like:
 
+| System Monitor | Productivity |
+| --- | --- |
+| <img src="docs/screenshots/panel-system-monitor.png" alt="System Monitor page"> | <img src="docs/screenshots/panel-productivity.png" alt="Productivity page"> |
+| **Media** | **Macro Deck** |
+| <img src="docs/screenshots/panel-media.png" alt="Media page"> | <img src="docs/screenshots/panel-macro-deck.png" alt="Macro Deck page"> |
+
+<img src="docs/screenshots/panel-new-pages.png" alt="Markets, Cinema, Arcade, Weather & Sky and Fitness pages" width="100%">
+
+
 | | |
 | --- | --- |
-| <img src="docs/screenshots/panel-system.png" alt="System page"> | <img src="docs/screenshots/panel-macro-deck.png" alt="Macro Deck page"> |
 | <img src="docs/screenshots/panel-night.png" alt="Night page"> | <img src="docs/screenshots/panel-minimal-clock.png" alt="Minimal Clock page"> |
 
 ### Pages, profiles and Alt+`
@@ -209,9 +228,11 @@ Signing in to Spotify, Slack and Google happens in your browser (OAuth 2.0 with 
 
 ### Pet
 
-A little companion that lives on your dashboard. It comes out when the dashboard opens and goes home when you switch back to Desktop mode, so it never gets in your way. Pick one of **sixteen characters, eight female and eight male**. Each has its own personality, lines, colours, accessories and special move.
+A little companion that lives on your dashboard. It comes out when the dashboard opens and goes home when you switch back to Desktop mode, so it never gets in your way. Pick one of **34 characters**, or a **duo** of two who live their own story together. Each has its own personality, lines, walk, signature moves and, for many, a wardrobe they change into now and then.
 
-<img src="docs/screenshots/pets-all-16.png" alt="All sixteen pets" width="100%">
+<img src="docs/screenshots/pets-all-16.png" alt="The first sixteen pets" width="100%">
+
+The first sixteen:
 
 | Pet | Who they are | Special move |
 | --- | --- | --- |
@@ -232,6 +253,22 @@ A little companion that lives on your dashboard. It comes out when the dashboard
 | **Bao** ♀ panda glutton | Thinks about bamboo all day | Rolls until she is dizzy |
 | **Kero** ♂ frog DJ | Laid back, nods to every beat | Snatches a fly with his tongue |
 
+And eighteen more: **Coco** the poodle starlet, **Bella** the black cat, **Sakura** the kitsune shrine maiden, **Hana** the neko magical idol, **Bruno** the corgi photographer, **Vivi** the fox-girl supermodel, and people as well as animals: **Bog** (photographer and software engineer), **Mia** (dentist, model and dancer), **Ava** (fitness coach), **Sofia** (fashion creator), **Elena** (travel vlogger), **Chloe** (beauty artist), **Yuna** (dance idol), **Isabella** (singer), **Leo** (streamer), **Marco** (chef), **Alex** (skater) and **Noah** (musician).
+
+**Duos.** Two pets share the panel, talk to each other (30 to 70 short chats per duo), play scenes and react to what the other does: move them close and they cheer up.
+
+| Duo | Who | Duo | Who |
+| --- | --- | --- | --- |
+| Photo shoot | Bog & Mia | Runway | Bruno & Vivi |
+| Dojo sparring | Kenta & Kage | Idol & fan | Boba & Pixel |
+| Fox sisters | Sakura & Yuki | Diva-off | Mira & Coco |
+| Dragon & witch | Ember & Luna | Snack attack | Bao & Chomp |
+| Club night | Kero & Bella | Studio session | Noah & Isabella |
+
+**Wardrobes.** Mia, Ava, Sofia, Elena, Chloe, Yuna and Isabella have 40 outfits each; Bog, Vivi, Hana, Leo, Marco, Alex and Noah 14 to 16. They change behind a little dressing screen, and sometimes match each other on purpose.
+
+**Make it yours.** The pet builder lets you design your own character (looks, hair, eyes, outfit, moves), preview it turning around, save it, and export or import it as an `.edgepet` file. See *Documentation › Pet*.
+
 **What they do**
 
 - **They have moods.** Energy, tummy, fun and temper drift over time. Each pet starts with its own personality (playful, lazy, grumpy, chatty, speed), and you can retune it with sliders or quick moods.
@@ -251,6 +288,8 @@ A little companion that lives on your dashboard. It comes out when the dashboard
 | <img src="docs/screenshots/pet-mira-rainbow.png" alt="Mira's rainbow"> | <img src="docs/screenshots/pet-pixel-zoomies.png" alt="Pixel's zoomies"> |
 
 <img src="docs/screenshots/control-pet.png" alt="Pet page" width="100%">
+
+<img src="docs/screenshots/control-pet-settings.png" alt="Pet page: characters, duos, looks and behaviour" width="100%">
 
 ### Portrait
 
@@ -349,14 +388,16 @@ No XENEON EDGE? Xenon-Edge still works:
 - **Appearance:** six themes, an accent colour from swatches or hue and lightness sliders, interface size, a compact sidebar, reduced motion, and the **language**: English (default) or Română, for the window, the panel and dates. Each dashboard page can have its own accent too (page editor › Accent), which every tile and plugin follows.
 - **The panel:** where the dashboard goes, page cycling, dimming when idle and at night, burn-in protection, a hidden pointer, tap sounds.
 - **Startup:** start on login or in the tray, the panel at start (desktop, dashboard or as you left it), the first page, what the close button does.
+- **Default apps:** the file manager and terminal the Launcher opens (Nemo, Tilix…).
+- **Data sources:** which network interface and which GPUs the tiles measure.
 - **Backup:** export and import settings, pages, profiles and the pet as one file.
 - A full **in-app Documentation** page explains every feature and how to write a plugin.
 
 <img src="docs/screenshots/control-settings.png" alt="Settings: dashboard screen, appearance with accent colours, dashboard on the panel" width="100%">
 
-| Documentation | Developer |
+| Default apps and backup | Documentation |
 | --- | --- |
-| <img src="docs/screenshots/control-documentation.png" alt="Documentation page"> | <img src="docs/screenshots/control-developer.png" alt="Developer page"> |
+| <img src="docs/screenshots/settings-backup.png" alt="Settings › Default apps and Backup"> | <img src="docs/screenshots/control-documentation.png" alt="Documentation page"> |
 
 More screenshots: [`docs/screenshots`](docs/screenshots/README.md).
 
@@ -464,15 +505,17 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 127 widgets, 48 templates (7 canvas), skins | ✅ done |
+| Dashboard: grid and canvas editor, 184 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
+| Media library: photo, GIF, video and slideshow wallpapers | ✅ done |
+| iCUE parity (M7): tile pictures and glass, style strip, sensor and clock-face galleries, slideshow, video, web and YouTube tiles, four new widget categories | 🚧 in progress ([plan](docs/ICUE-RESEARCH.md)) |
 | Time Tracker: time per app category, Companion shell extension | ✅ done |
 | Docker Monitor plugin, Docker Host and Docker Ops pages | ✅ done |
 | Desktop control: D-Bus integrations (network, power, Bluetooth, audio, services, storage, session, GNOME, printers), 23 widgets, System Control profile | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
 | Discord, Codenotch, Launcher, Notes & Tasks plugins | ✅ done |
-| Pet | ✅ done: 16 pets, hide and seek, friendship |
-| Steam, OBS, clipboard, media center, task board plugins | 🔜 specified, not built |
+| Pet | ✅ done: 34 pets, 10 duos, wardrobes, a pet builder, hide and seek, friendship |
+| Steam, clipboard, media center, task board plugins | 🔜 specified, not built |
 | GNOME Shell companion extension | 🔜 specified |
 | Agent hardening (soak tests, perf budgets), Ubuntu packaging polish | 🔜 specified |
 
