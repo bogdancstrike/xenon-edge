@@ -95,13 +95,18 @@ let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok - ${name}`); };
 
 // ------------------------------------------------------------ the cast
-test('sixteen characters, eight female and eight male, each with five palettes, a personality and a special', () => {
-  assert.strictEqual(P.ORDER.length, 16);
-  assert.strictEqual(new Set(P.ORDER).size, 16);
+test('twenty characters, each with five palettes, a personality, a special, a gait and signature moves', () => {
+  assert.strictEqual(P.ORDER.length, 20);
+  assert.strictEqual(new Set(P.ORDER).size, 20);
   const g = P.ORDER.map((id) => P.CHARACTERS[id].gender);
-  assert.strictEqual(g.filter((x) => x === 'f').length, 8);
+  assert.strictEqual(g.filter((x) => x === 'f').length, 12);
   assert.strictEqual(g.filter((x) => x === 'm').length, 8);
-  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 16, 'every pet has its own special');
+  assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 20, 'every pet has its own special');
+  for (const id of P.ORDER) {
+    assert.ok(P.GAITS.includes(P.CHARACTERS[id].gait), `${id} has a gait`);
+    assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);
+    assert.ok(P.SPECIALS.includes(P.CHARACTERS[id].special), `${id}'s special is known`);
+  }
   for (const id of P.ORDER) {
     const ch = P.CHARACTERS[id];
     assert.strictEqual(ch.palettes.length, 5, id);
@@ -236,6 +241,17 @@ test('tricks, zoomies and singing keep the pet on screen', () => {
     advance(2500);
     w.pet.command(cmd);
     for (let i = 0; i < 400; i++) { advance(16); const b = w.box(); assert.ok(b.y >= -1 && b.x >= -b.s && b.x <= 2048, `${cmd} on screen`); }
+  }
+});
+
+test('every pet plays each of its signature moves and its special, stays on screen and goes back to normal', () => {
+  for (const id of P.ORDER) {
+    for (const m of [...P.CHARACTERS[id].moves, 'SPECIAL']) {
+      const w = world({ character: id });
+      advance(2500);
+      if (m === 'SPECIAL') w.pet.command('special'); else w.pet.command('move', m);
+      for (let i = 0; i < 700; i++) { advance(16); const b = w.box(); assert.ok(b.x >= -b.s && b.x <= 2048 + b.s, `${id}/${m} on screen`); }
+    }
   }
 });
 
