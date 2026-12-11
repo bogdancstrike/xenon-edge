@@ -6,8 +6,8 @@ work stands.
 
 ## Where things stand
 
-- **Now:** a new app logo (owner does not like the current one). Then a rich Settings page.
-- **Last done:** Pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
+- **Now:** a rich Settings page.
+- **Last done:** new app logo. Before that: pets batch: 16 pets with personalities, quirks, new moves, hide and seek, friendship; the pet lives on the dashboard only; README Pets section. Before that: `install.sh` replaces an installed copy and keeps (and backs up) settings; Notes & Tasks plugin (M5.11): to-do lists, notes, sticky board, touch keyboard, shared notebooks; touch now reaches inside every plugin tile (fe146e2). Before that: README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
   (build the .deb + install with apt; replaces install-dev.sh); the .deb is built locally into `build/` (not committed); repo made public;
   any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
   old-template tiles become the plugins that replaced them (Discord, Codenotch). Before that: Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
@@ -17,7 +17,7 @@ work stands.
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** logo; rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+- **Next, in order:** rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
   Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
@@ -40,7 +40,7 @@ work stands.
 | 15+ pets, crazier, strong personalities; more behaviours and animations | done | 16 pets (8 ♀ / 8 ♂): + Luna owl witch, Pixel hamster hacker, Boba axolotl idol, Taro tanuki (disguises as other pets), Mira unicorn diva, Sora penguin emperor, Nyx goth bat, Chomp land shark, Bao panda, Kero frog DJ; each with own special, personality and lines; quirks (night owl, glutton, hyper, vain); new moves (zoomies, trip, sneeze, hiccups, peek, scratch, meditate, sing, backflip, pose, tantrum, sleepwalk); hide and seek, Trick/Zoomies/Sing buttons, friendship level. Tests 11/11; checked on the live dashboard |
 | The pet lives on the dashboard only (leaves in Desktop mode, never on the main desktop) | done | owner request; screen/show options removed; verified: no pet window in Desktop mode, one over the dashboard (d789192) |
 | Pets section + screenshots in the README | done | table of all 16, what they do, 5 new screenshots |
-| New app logo | pending | owner: does not like the current one |
+| New app logo | done | an X (Xenon) behind a dark 32:9 strip (the Edge) on an orange squircle; `packaging/icons/edgeline.svg` + PNGs 16 to 512 (also `ui/assets/icons`), title-bar mark, Developer page; picked from three drafts for legibility at tray size |
 | (found) pages from older templates showed "not installed yet" for Discord / Codenotch tiles | done | `W.LEGACY` + `resolveTile` map old ids to the plugins; the editor saves the migration once plugins register; templates use the Discord plugin |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
 | Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |

@@ -33,9 +33,15 @@ function iconSvg(size, radius) {
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('fill', 'none');
   svg.style.cssText = 'display:block;flex:none';
+  // The Xenon-Edge mark (packaging/icons/edgeline.svg); ids unique per copy.
+  const id = `xe-dev-${(iconSvg.n = (iconSvg.n || 0) + 1)}`;
   svg.innerHTML =
-    `<rect width="64" height="64" rx="${radius}" fill="var(--accent)"></rect>`
-    + '<rect x="12" y="26" width="40" height="12" rx="4" fill="var(--on-accent)"></rect>';
+    `<defs><linearGradient id="${id}-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A2F"/><stop offset="1" stop-color="#E0322E"/></linearGradient>`
+    + `<linearGradient id="${id}-x" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFE3D2"/></linearGradient></defs>`
+    + `<rect width="64" height="64" rx="${radius}" fill="url(#${id}-bg)"></rect>`
+    + `<path d="M17 13 L47 51 M47 13 L17 51" stroke="url(#${id}-x)" stroke-width="9" stroke-linecap="round"></path>`
+    + '<rect x="5" y="26" width="54" height="12" rx="4" fill="#16131F"></rect>'
+    + '<rect x="9" y="30" width="10" height="4" rx="1.4" fill="#FF8A3D"></rect><rect x="21.5" y="30" width="21" height="4" rx="1.4" fill="#FFFFFF" opacity=".85"></rect><rect x="45" y="30" width="10" height="4" rx="1.4" fill="#5CE1E6"></rect>';
   return svg;
 }
 
