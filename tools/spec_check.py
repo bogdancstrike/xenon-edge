@@ -42,6 +42,7 @@ MILESTONE = {
     "add-settings-page": "M3.4",
     "add-plugin-music-slack": "M5.12",
     "add-desktop-control": "M5.13",
+    "add-time-tracker": "M5.14",
     "update-packaging-ubuntu": "M6",
 }
 

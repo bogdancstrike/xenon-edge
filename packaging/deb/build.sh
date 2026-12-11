@@ -70,6 +70,10 @@ chmod 755 "$PKG/usr/bin/edgeline-plugin"
 
 install -m644 "$ROOT/udev/60-corsair-xeneon.rules" "$PKG/usr/lib/udev/rules.d/"
 install -m644 "$ROOT/udev/61-edgeline-touch.rules" "$PKG/usr/lib/udev/rules.d/"
+# The Companion shell extension (focused app on Wayland, for the Time Tracker).
+EXT=edgeline-companion@edgeline.dev
+install -d "$PKG/usr/share/gnome-shell/extensions/$EXT"
+install -m644 "$ROOT/shell-extension/$EXT/"*.{js,json} "$PKG/usr/share/gnome-shell/extensions/$EXT/"
 install -m644 "$ROOT/packaging/dev.edgeline.Ctl.desktop" "$PKG/usr/share/applications/"
 install -m644 "$ROOT/packaging/dev.edgeline.Ctl.metainfo.xml" "$PKG/usr/share/metainfo/"
 install -m644 "$ROOT/LICENSE" "$PKG/usr/share/doc/$APP/copyright"

@@ -290,6 +290,29 @@ const DOCS = [
     ],
   },
   {
+    id: 'time-tracker', icon: 'fa-solid fa-hourglass-half', title: 'Time Tracker',
+    blocks: [
+      ['p', 'The Time Tracker widget shows where your day goes: the time each app has focus, sorted into Development, Browsers, Games, Communication, Design and Other. Add it from the Notes & info category, or start from the Screen Time page template.'],
+      ['h', 'What it shows'],
+      ['ul', [
+        'Today as a donut with the time per category, and the week as one stacked bar per day.',
+        'Top apps today, and the app in focus right now with how long it has had focus.',
+        'An optional daily goal: hours of one category (or all screen time) with a progress bar; on the week chart it is a dashed line.',
+        'Small tiles show just the ring; larger ones add the legend, the week and the apps. Show in the tile\'s settings fixes one view.',
+      ]],
+      ['h', 'How time is counted'],
+      ['ul', [
+        'Only while you are at the machine: nothing is added while the screen is locked.',
+        'After five minutes without a key press or mouse move, the time since the last input is taken back, so a video left playing does not count as work.',
+        'Only app names are kept, never window titles: 60 days in ~/.local/share/edgeline/activity.json. edgeline call activity.reset clears it.',
+      ]],
+      ['h', 'Your own categories'],
+      ['p', 'In the tile\'s settings, add one line per app under Your categories, for example obsidian = dev or spotify = other. The left side is any part of the app\'s name or id; the right side is dev, browser, games, comms, design or other.'],
+      ['h', 'The Companion extension'],
+      ['p', 'On GNOME Wayland apps cannot see which window has focus. The package installs a small GNOME Shell extension, Xenon-Edge Companion, that tells the agent which app is in front (never what is in it). Press See all apps or Turn on in the tile; GNOME starts a newly installed extension at your next login. Until then only XWayland apps are counted.'],
+    ],
+  },
+  {
     id: 'desktop', icon: 'fa-solid fa-house-laptop', title: 'Desktop control (Wi-Fi, audio, power, services…)',
     blocks: [
       ['p', 'The panel can run your Linux desktop: the agent reads and controls the desktop\'s own services (NetworkManager, UPower, power profiles, Bluetooth, systemd, disks, the session, GNOME\'s settings, PipeWire, CUPS). Add the tiles from the Desktop control category, or the whole System Control profile from the Profiles page.'],

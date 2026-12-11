@@ -67,3 +67,4 @@ data, not a real account.
 | `panel-system-audio-desk.png` | System Control › Audio Desk: per-app Volume mixer, Audio devices, Microphone, Now playing |
 | `panel-system-sysadmin.png` | System Control › Sysadmin: systemd Service manager, System health, Device manager, Session, Printers |
 | `panel-system-power-session.png` | System Control › Power & Session: Power dashboard, Power profile, Session dashboard, Notification center |
+| `panel-time-tracker.png` | Time Tracker tiles at five sizes (sample week) |

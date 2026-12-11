@@ -190,6 +190,7 @@ function act(kind, payload, tile) {
     case 'props': setTileProps(tile, payload); break;
     case 'system': return systemAction(payload);
     case 'notify-dismiss': call('notifications.dismiss', { id: payload }); break;
+    case 'companion-enable': call('companion.enable'); break;
     default: break;
   }
 }
@@ -242,7 +243,7 @@ function activePage() {
 }
 
 function ctx() {
-  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon, feed, system, notes } };
+  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, icon, feed, system, notes, activity } };
 }
 
 // ------------------------------------------------------- desktop integrations
@@ -250,6 +251,7 @@ function ctx() {
 // needs them, kept fresh by <domain>.changed events while it is shown.
 let system = {};
 let notes = null;          // the full notification list (notifications.list)
+let activity = null;       // time per app (activity.get), for the Time Tracker
 let lastSystem = '';
 function watchSystem(page) {
   const domains = W.pageSystem(page);
@@ -262,6 +264,7 @@ function watchSystem(page) {
     api.call(`${d}.getStatus`).then((st) => { system = { ...system, [d]: st }; render(); }).catch(() => {});
   }
   if (domains.includes('notifications')) api.call('notifications.list').then((n) => { notes = n; render(); }).catch(() => {});
+  if (domains.includes('activity')) api.call('activity.get', { days: 7 }).then((a) => { activity = a; render(); }).catch((e) => { activity = { error: String((e && e.message) || e) }; render(); });
 }
 // Actions on those domains: { method: 'network.setWifiEnabled', params }.
 // Resolves { ok, error?, result? } so a tile can say what went wrong.
@@ -362,6 +365,7 @@ if (PREVIEW) {
       if (m.profiles) profiles = m.profiles;
       if (m.system) system = m.system;
       if (m.notes) notes = m.notes;
+      if (m.activity) activity = m.activity;
       if (m.weather) previewWeather = { ...previewWeather, ...m.weather };
       if (m.feeds) previewFeeds = { ...previewFeeds, ...m.feeds };
       if (m.icons) previewIcons = { ...previewIcons, ...m.icons };
@@ -392,6 +396,9 @@ if (PREVIEW) {
     } else if (msg.event === 'ddc') {
       ddc = msg.data;
       PF.push({ ddc });
+    } else if (msg.event === 'activity') {
+      activity = msg.data;
+      if (lastSystem.split(',').includes('activity')) render();
     } else if (msg.event === 'notifications') {
       notes = msg.data;
       if (lastSystem.split(',').includes('notifications')) render();

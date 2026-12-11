@@ -1,0 +1,8 @@
+{
+  "uuid": "edgeline-companion@edgeline.dev",
+  "name": "Xenon-Edge Companion",
+  "description": "Tells Xenon-Edge which app has focus (its id and name, never window titles), for the Time Tracker and per-app rules on Wayland. Exports dev.edgeline.Shell1 on the session bus.",
+  "shell-version": ["48", "49", "50"],
+  "url": "https://github.com/bogdancstrike/xenon-edge",
+  "version": 1
+}

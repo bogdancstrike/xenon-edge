@@ -312,7 +312,8 @@ async function edPushSystem() {
   try {
     const system = await api.call('system.status');
     const notes = wants.includes('notifications') ? await api.call('notifications.list').catch(() => null) : undefined;
-    edPost({ type: 'state', system, ...(notes ? { notes } : {}) });
+    const activity = wants.includes('activity') ? await api.call('activity.get', { days: 7 }).catch(() => null) : undefined;
+    edPost({ type: 'state', system, ...(notes ? { notes } : {}), ...(activity ? { activity } : {}) });
   } catch { /* no agent: the tiles say "Reading…" */ }
 }
 function edSystemTick() {

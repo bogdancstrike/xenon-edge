@@ -111,6 +111,7 @@ add_library(edgeline_core STATIC
     src/integrations/DBusUtil.cpp
     src/integrations/Integration.cpp
     src/integrations/SystemHub.cpp
+    src/core/ActivityTracker.cpp
     src/integrations/NetworkIntegration.cpp
     src/integrations/PowerIntegration.cpp
     src/integrations/BluetoothIntegration.cpp
@@ -304,6 +305,11 @@ add_executable(edgeline_integrations_tests tests/test_integrations.cpp)
 target_link_libraries(edgeline_integrations_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_integrations_tests PRIVATE tests)
 add_test(NAME integrations COMMAND edgeline_integrations_tests)
+
+add_executable(edgeline_activity_tests tests/test_activity.cpp)
+target_link_libraries(edgeline_activity_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_activity_tests PRIVATE tests)
+add_test(NAME activity COMMAND edgeline_activity_tests)
 
 add_executable(edgeline_extras_tests tests/test_system_extras.cpp)
 target_link_libraries(edgeline_extras_tests PRIVATE edgeline_core)

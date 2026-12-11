@@ -5,6 +5,7 @@
 // exposes all of it on a UNIX socket. The Electron UI is one client; the CLI
 // is another; a shell with socat is a third, which is how this gets debugged.
 #include "agent/DBusService.h"
+#include "core/ActivityTracker.h"
 #include "integrations/SystemHub.h"
 #include "agent/Api.h"
 #include "core/AppSettings.h"
@@ -135,6 +136,8 @@ int main(int argc, char** argv)
     // UDisks2, logind, PipeWire, GNOME, CUPS) as network.*, power.*, ... RPCs.
     xen::SystemHub systemHub(&rpc);
     systemHub.start();
+    xen::ActivityTracker activity(&rpc);
+    activity.start();
 
     xen::DBusService dbusService(&rpc);
     QString dbusWhy;

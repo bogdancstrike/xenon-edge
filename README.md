@@ -62,6 +62,7 @@ The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On L
   - [Pet](#pet)
   - [Portrait](#portrait)
   - [Desktop control](#desktop-control)
+  - [Time Tracker](#time-tracker)
   - [Any monitor](#any-monitor)
   - [Settings and documentation](#settings-and-documentation)
 - [Install](#install)
@@ -85,7 +86,7 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-- **126 widgets in 8 categories, plus plugin tiles.**
+- **127 widgets in 8 categories, plus plugin tiles.**
   - *Time & date:* digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
   - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, and gauges, graphs and big numbers for any reading.
   - *Media & controls:* now playing, a track card with a spinning record, a visualizer, media buttons, notifications, brightness and contrast, brightness presets, a night switch, page arrows, link buttons, quick links and a launcher.
@@ -286,6 +287,21 @@ The panel is also a touchscreen control panel for the Linux desktop. The agent t
 
 Scripts can drive Xenon-Edge too, through its own D-Bus service `dev.edgeline.Ctl1` (show the dashboard, change page, post a notification…): see [docs/DBUS.md](docs/DBUS.md).
 
+### Time Tracker
+
+Where does the day go? The **Time Tracker** widget counts how long each app has focus while you are at the machine, and sorts it into **Development, Browsers, Games, Communication, Design and Other**:
+
+- **Today** as a donut with a legend, **the week** as stacked bars by category, **top apps**, the app in focus right now, and an optional **daily goal** (for example four hours of development, or a limit on games).
+- **Fits any tile:** a ring on a small tile, donut and legend on a medium one, everything on a big one; or pick Today, This week or Top apps.
+- **Honest numbers:** nothing is counted while the screen is locked, and once you have been away for five minutes the time since your last keystroke is taken back.
+- **Your categories:** add lines like `obsidian = dev` in the tile's settings to move any app.
+- **Private:** only app names, never window titles; 60 days kept in `~/.local/share/edgeline/activity.json`, cleared from the command line with `edgeline call activity.reset`.
+- **On GNOME Wayland** the small *Xenon-Edge Companion* shell extension (shipped with the package) tells the agent which app has focus; the tile offers to turn it on, and it takes effect at your next login. Without it only XWayland apps are seen.
+
+<img src="docs/screenshots/panel-time-tracker.png" alt="Time Tracker tiles: today's donut, the week as stacked bars, top apps and a daily goal" width="100%">
+
+The *Screen Time* page template puts it together with a focus timer and your tasks.
+
 ### Any monitor
 
 No XENEON EDGE? Xenon-Edge still works:
@@ -414,7 +430,8 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 126 widgets, 45 templates (7 canvas), skins | ✅ done |
+| Dashboard: grid and canvas editor, 127 widgets, 46 templates (7 canvas), skins | ✅ done |
+| Time Tracker: time per app category, Companion shell extension | ✅ done |
 | Desktop control: D-Bus integrations (network, power, Bluetooth, audio, services, storage, session, GNOME, printers), 23 widgets, System Control profile | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |

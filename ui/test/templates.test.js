@@ -9,7 +9,7 @@ const vm = require('vm');
 const ctx = { console, Date, Math, Intl, setTimeout, clearTimeout };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ['palette.js', 'widget-kit.js', 'widgets-time.js', 'widgets-system.js', 'widgets-more.js', 'widgets-launcher.js', 'widgets-plus.js', 'widgets-fun.js', 'widgets-desktop.js', 'stage.js', 'profile-presets.js'])
+for (const f of ['palette.js', 'widget-kit.js', 'widgets-time.js', 'widgets-system.js', 'widgets-more.js', 'widgets-launcher.js', 'widgets-plus.js', 'widgets-fun.js', 'widgets-desktop.js', 'widgets-activity.js', 'stage.js', 'profile-presets.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'renderer', f), 'utf8'), ctx, { filename: f });
 const W = ctx.EdgeWidgets;
 const bundled = fs.readdirSync(path.join(__dirname, '..', 'bundled-plugins'));

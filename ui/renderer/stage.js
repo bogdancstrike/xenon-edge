@@ -788,12 +788,19 @@
       T('notification-center', 12, 0, 4, 6, { rows: 5 })] },
   );
 
+  // ------------------------------------------------------- time tracking
+  W.TEMPLATES.push(
+    { id: 'screen-time', name: 'Screen Time', skin: 'midnight', desc: 'Where the day goes: today by category, the week as bars, top apps, a daily development goal, plus a focus timer and your tasks.', tiles: [
+      T('time-tracker', 0, 0, 8, 6, { goalHours: 4, goalCategory: 'dev' }), T('time-tracker', 8, 0, 4, 3, { view: 'apps' }),
+      T('time-tracker', 12, 0, 4, 3, { view: 'week' }), T('pomodoro', 8, 3, 4, 3), T('todo', 12, 3, 4, 3)] },
+  );
+
   // The gallery's groups, in order; a template's group is set here so the
   // list above stays readable.
   W.TEMPLATE_GROUPS = [['everyday', 'Everyday'], ['work', 'Work'], ['music', 'Music'], ['play', 'Play'], ['machine', 'Machine'], ['control', 'Desktop control'], ['calm', 'Calm'], ['canvas', 'Canvas']];
   const GROUP_OF = {
     'command-center': 'everyday', 'morning-brief': 'everyday', launchpad: 'everyday', 'morning-coffee': 'everyday', kitchen: 'everyday', 'macro-deck': 'everyday',
-    productivity: 'work', planner: 'work', 'slack-hq': 'work', 'deep-work': 'work', 'world-office': 'work', 'team-hub': 'work', 'ai-pair': 'work', 'coding-ai': 'work', developer: 'work',
+    productivity: 'work', planner: 'work', 'screen-time': 'work', 'slack-hq': 'work', 'deep-work': 'work', 'world-office': 'work', 'team-hub': 'work', 'ai-pair': 'work', 'coding-ai': 'work', developer: 'work',
     'media-music': 'music', 'music-lounge': 'music', 'youtube-music': 'music', 'listening-party': 'music',
     gaming: 'play', streaming: 'play', 'discord-focus': 'play', 'fun-games': 'play', 'game-night': 'play', 'creator-studio': 'play',
     'system-monitor': 'machine', 'pc-health': 'machine', 'gpu-lab': 'machine',
