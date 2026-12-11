@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 181
+Total acceptance criteria: 191
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -192,3 +192,13 @@ Total acceptance criteria: 181
 | AC-6.3 | M6 | `update-packaging-ubuntu` | packaging | Guided first run | Wizard completes | HW | Not started |
 | AC-6.4 | M6 | `update-packaging-ubuntu` | packaging | Self-diagnosis | Missing udev tag | Auto | Not started |
 | AC-6.5 | M6 | `update-packaging-ubuntu` | packaging | Upgrade from upstream | Profiles preserved | Auto | Not started |
+| AC-7.1 | M7 | `add-icue-parity` | icue-parity | Media library | A big wallpaper | Auto | Not started |
+| AC-7.2 | M7 | `add-icue-parity` | icue-parity | Page wallpaper | A slideshow behind the page | Auto | Not started |
+| AC-7.3 | M7 | `add-icue-parity` | icue-parity | Tile style | A frosted tile on a photo | Auto | Not started |
+| AC-7.4 | M7 | `add-icue-parity` | icue-parity | Size presets | XL | Auto | Not started |
+| AC-7.5 | M7 | `add-icue-parity` | icue-parity | Style strip | Another clock face | Auto | Not started |
+| AC-7.6 | M7 | `add-icue-parity` | icue-parity | Sensor cards | Sensor chart | Auto | Not started |
+| AC-7.7 | M7 | `add-icue-parity` | icue-parity | Clock faces | Neon face | Auto | Not started |
+| AC-7.8 | M7 | `add-icue-parity` | icue-parity | Web content | A video on the panel | Auto | Not started |
+| AC-7.9 | M7 | `add-icue-parity` | icue-parity | Lyrics | Karaoke | Auto | Not started |
+| AC-7.10 | M7 | `add-icue-parity` | icue-parity | Home Assistant | A light | Auto | Not started |

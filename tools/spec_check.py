@@ -45,6 +45,7 @@ MILESTONE = {
     "add-time-tracker": "M5.14",
     "add-plugin-docker": "M5.15",
     "update-packaging-ubuntu": "M6",
+    "add-icue-parity": "M7",
 }
 
 # Acceptance criteria that need the real panel or a real desktop session for sign-off.
