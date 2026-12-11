@@ -9,6 +9,30 @@ function pageHead(title, kicker) {
     kicker ? el('div', { class: 'kicker' }, kicker) : null);
 }
 
+/**
+ * Standard page header with actions on the right: every page puts its main
+ * actions in the same place (top right, primary last).
+ */
+function pageHeadBar(title, kicker, ...actions) {
+  return el('div', { class: 'page-head-bar' },
+    el('div', { class: 'head-row' },
+      el('div', { class: 'page-title' }, title),
+      kicker ? el('div', { class: 'kicker' }, kicker) : null),
+    actions.filter(Boolean).length ? el('div', { class: 'page-actions' }, ...actions) : null);
+}
+
+/**
+ * Standard section header between groups of cards: a monospace label with an
+ * optional count, a note under it, and actions on the right.
+ */
+function sectionHead(label, opts = {}) {
+  return el('div', { class: 'sec-head' },
+    el('div', { class: 'sec-head-text' },
+      el('div', { class: 'sec-label' }, label, opts.count != null ? el('span', { class: 'sec-count' }, String(opts.count)) : null),
+      opts.note ? el('div', { class: 'sec-note' }, opts.note) : null),
+    opts.actions && opts.actions.filter(Boolean).length ? el('div', { class: 'sec-actions' }, ...opts.actions) : null);
+}
+
 /** A card that explains, in place, why a control cannot do anything here. */
 function unavailableNote(text) {
   return el('div', { class: 'why' }, icon('fa-solid fa-circle-info'), el('span', {}, text));

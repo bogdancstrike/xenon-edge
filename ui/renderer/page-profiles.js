@@ -68,9 +68,8 @@ async function pfAddPresets(ids) {
 function pfReadyMade(missing) {
   if (!missing.length) return null;
   const tplName = (ref) => (ref === '*' ? 'your pages' : ref === 'discord' ? 'Discord' : (EWP.TEMPLATES.find((t) => t.id === ref) || {}).name || ref);
-  return el('div', { class: 'card pf-ready' },
-    el('div', { class: 'card-kicker' }, `READY-MADE PROFILES · ${missing.length}`),
-    el('div', { class: 'card-sub' }, 'Each adds its pages (copies of the templates, yours to change) and a profile that pages through them.'),
+  return el('div', { class: 'pf-ready' },
+    sectionHead('Ready-made profiles', { count: missing.length, note: 'Each adds its pages (copies of the templates, yours to change) and a profile that pages through them.' }),
     el('div', { class: 'pf-ready-grid' }, ...missing.map((pre) => el('div', { class: 'pf-ready-item', style: `--c:${pre.color}` },
       el('div', { class: 'pf-icon', style: `--c:${pre.color}` }, el('i', { class: pre.icon })),
       el('div', { class: 'pf-ready-body' },
@@ -195,6 +194,23 @@ function pfPageRow(pr, id, i) {
     el('button', { class: 'icon-btn', title: 'Remove from this profile (the page itself stays)', onclick: () => pfEdit(pr.id, (p) => { p.pages.splice(i, 1); }) }, icon('fa-solid fa-xmark')));
 }
 
+// A page drawn small from its own layout and skin colours: where each tile is,
+// without rendering any widget (cheap enough for a dozen cards).
+function pfMini(page, live) {
+  const skin = (EWP.SKINS || []).find((s) => s.id === page.skin) || (EWP.SKINS || [])[0] || {};
+  const canvas = page.layout === 'canvas';
+  const cols = canvas ? 320 : (page.grid && page.grid.cols) || 16;
+  const rows = canvas ? 90 : (page.grid && page.grid.rows) || 6;
+  const box = el('div', { class: `pf-mini${live ? ' live' : ''}`, style: `background:${skin.bg || '#08090b'}` });
+  for (const t of page.tiles || []) {
+    box.appendChild(el('span', {
+      style: `left:${(t.x / cols) * 100}%;top:${(t.y / rows) * 100}%;width:${(t.w / cols) * 100}%;height:${(t.h / rows) * 100}%;`
+        + `--tc:${skin.card || '#16181c'};--ta:${skin.accent || '#FF5B1E'}`,
+    }));
+  }
+  return box;
+}
+
 function pfCard(pr) {
   const running = ed.doc.profile === pr.id && pr.enabled !== false;
   const open = pf.open === pr.id || pfProfiles().length <= 2;
@@ -208,7 +224,8 @@ function pfCard(pr) {
       else e.target.value = pr.name;
     },
   });
-  return el('div', { class: `card pf-card${running ? ' running' : ''}${pr.enabled === false ? ' off' : ''}`, style: `--c:${pr.color || '#FF5B1E'}` },
+  return el('div', { class: `card pf-card${running ? ' running' : ''}${pr.enabled === false ? ' off' : ''}`, 'data-id': pr.id, style: `--c:${pr.color || '#FF5B1E'}`,
+    oncontextmenu: (e) => { if (e.target.closest('input, select')) return; e.preventDefault(); const b = e.currentTarget.querySelector('.pf-actions .more-btn'); if (b) b.click(); } },
     el('div', { class: 'pf-head' },
       pfIconTile(pr, true),
       el('div', { class: 'pf-title' }, nameInput,
@@ -221,23 +238,35 @@ function pfCard(pr) {
         onclick: () => pfEdit(pr.id, (p) => { p.enabled = p.enabled === false; }),
       }, el('div', { class: 'knob' }))),
     pfIconPicker(pr),
-    el('div', { class: 'pf-strip' }, ...pr.pages.slice(0, 8).map((id) => {
+    el('div', { class: 'pf-previews' }, ...pr.pages.slice(0, 6).map((id, i) => {
       const p = pfPage(id);
-      return p ? el('span', { class: `pf-chip${ed.doc.active === id && running ? ' live' : ''}` }, p.name) : null;
-    }), pr.pages.length > 8 ? el('span', { class: 'pf-chip more' }, `+${pr.pages.length - 8}`) : null,
-    !pr.pages.length ? el('span', { class: 'pf-empty' }, 'No pages yet') : null),
-    el('div', { class: 'pv-actions' },
+      if (!p) return null;
+      const live = ed.doc.active === id && running;
+      return el('button', {
+        class: 'pf-prev', title: running ? `Show ${p.name} on the panel` : `Edit ${p.name}`,
+        onclick: () => (running ? edCommit((doc) => { doc.active = id; }, { noUndo: true }) : pfEditPage(id)),
+      }, pfMini(p, live), el('span', { class: 'pf-prev-name' }, el('b', {}, String(i + 1)), p.name));
+    }), pr.pages.length > 6 ? el('span', { class: 'pf-chip more' }, `+${pr.pages.length - 6}`) : null,
+    !pr.pages.length ? el('button', { class: 'pf-empty-add', onclick: () => { pf.open = pr.id; render(); } },
+      icon('fa-solid fa-plus', 'margin-right:6px'), 'Add the first page') : null),
+    el('div', { class: 'pf-actions' },
       el('button', {
-        class: `btn btn-small${running ? '' : ' btn-accent'}`, disabled: running || pr.enabled === false || !pr.pages.length || null,
+        class: `btn${running ? '' : ' btn-accent'}`, disabled: running || pr.enabled === false || !pr.pages.length || null,
         onclick: () => pfRun(pr.id),
-      }, icon(running ? 'fa-solid fa-check' : 'fa-solid fa-play', 'margin-right:6px'), running ? 'Running' : 'Run'),
-      el('button', { class: 'btn btn-small', onclick: () => { pf.open = open && pf.open === pr.id ? '' : pr.id; render(); } },
-        icon('fa-solid fa-sliders', 'margin-right:6px'), pf.open === pr.id ? 'Done' : 'Pages and options'),
-      el('button', { class: 'btn btn-small', onclick: () => pfDuplicate(pr) }, icon('fa-regular fa-copy', 'margin-right:6px'), 'Duplicate'),
-      pf.confirmDelete === pr.id
-        ? el('button', { class: 'btn btn-small danger', onclick: () => { pf.confirmDelete = ''; edCommit((doc) => { doc.profiles = doc.profiles.filter((p) => p.id !== pr.id); }, { noUndo: true }); } }, 'Delete: sure?')
-        : el('button', { class: 'btn btn-small', title: 'Delete the profile (its pages stay)', onclick: () => { pf.confirmDelete = pr.id; render(); setTimeout(() => { if (pf.confirmDelete === pr.id) { pf.confirmDelete = ''; render(); } }, 3000); } },
-          icon('fa-regular fa-trash-can'))),
+      }, icon(running ? 'fa-solid fa-check' : 'fa-solid fa-play', 'margin-right:8px'), running ? 'Running' : 'Run'),
+      el('button', { class: `btn${pf.open === pr.id ? ' on' : ''}`, 'aria-expanded': pf.open === pr.id ? 'true' : 'false',
+        onclick: () => { pf.open = pf.open === pr.id ? '' : pr.id; render(); } },
+        icon(pf.open === pr.id ? 'fa-solid fa-chevron-up' : 'fa-solid fa-pen', 'margin-right:8px'), pf.open === pr.id ? 'Done' : 'Edit pages'),
+      el('div', { class: 'ed-spacer' }),
+      moreMenu(() => [
+        { label: 'Rename', icon: 'fa-solid fa-i-cursor', onclick: () => { const i = document.querySelector(`.pf-card[data-id="${pr.id}"] .pf-name`); if (i) { i.focus(); i.select(); } } },
+        { label: 'Icon and colour…', icon: 'fa-solid fa-palette', onclick: () => { pf.iconFor = pr.id; render(); } },
+        { label: 'Duplicate', icon: 'fa-regular fa-copy', onclick: () => pfDuplicate(pr) },
+        { label: pr.enabled === false ? 'Switch on' : 'Switch off', icon: 'fa-solid fa-power-off', onclick: () => pfEdit(pr.id, (p) => { p.enabled = p.enabled === false; }) },
+        'sep',
+        { label: 'Delete profile', icon: 'fa-regular fa-trash-can', danger: true, hint: 'its pages stay',
+          onclick: () => { if (confirm(`Delete the profile "${pr.name}"? Its pages stay.`)) edCommit((doc) => { doc.profiles = doc.profiles.filter((p) => p.id !== pr.id); }, { noUndo: true }); } },
+      ], { label: `More actions for ${pr.name}` })),
     pf.open === pr.id ? el('div', { class: 'pf-details' },
       el('div', { class: 'pv-sub-title' }, 'Pages, in the order the panel steps through them'),
       el('div', { class: 'pf-pages' }, ...pr.pages.map((id, i) => pfPageRow(pr, id, i))),
@@ -276,15 +305,15 @@ function pfSnapshots() {
     },
   }) : null;
   if (input) queueMicrotask(() => { input.focus(); input.select(); });
-  return el('div', { class: 'card pf-snaps' },
-    el('div', { class: 'card-kicker' }, 'PICTURE SNAPSHOTS'),
-    el('div', { class: 'card-sub' }, 'The panel’s picture values, preset, RGB gain, touch mode and calibration, saved under a name. A profile can restore one when it starts. Input source and panel power are never stored, so restoring cannot switch your input or blank the display.'),
+  return el('div', {},
+    sectionHead('Picture snapshots', { count: profileState.list.length, note: 'The panel’s picture values, preset, RGB gain, touch mode and calibration, saved under a name. A profile can restore one when it starts. Input source and panel power are never stored, so restoring cannot switch your input or blank the display.' }),
+    el('div', { class: 'card pf-snaps' },
     ...rows,
     el('div', { class: 'pv-actions', style: 'margin-top:10px' },
       input || el('button', { class: 'btn btn-small', disabled: !state.connected || profileState.busy || null, onclick: () => { profileState.editing = { mode: 'new' }; render(); } },
         icon('fa-solid fa-camera', 'margin-right:6px'), 'Save the current picture'),
       input ? el('button', { class: 'btn btn-small', onclick: () => { profileState.editing = null; render(); } }, 'Cancel') : null),
-    profileState.directory ? el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text5);margin-top:8px' }, profileState.directory) : null);
+    profileState.directory ? el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text5);margin-top:8px' }, profileState.directory) : null));
 }
 
 PAGES.profiles = (host) => {
@@ -296,20 +325,21 @@ PAGES.profiles = (host) => {
   const missing = EWP.PROFILE_PRESETS.filter((p) => !list.some((x) => x.id === p.id));
   const scroll = host.scrollTop;
   fill(host,
-    pageHead('Profiles', 'COLLECTIONS OF PAGES'),
+    pageHeadBar('Profiles', 'COLLECTIONS OF PAGES',
+      missing.length ? el('button', { class: 'btn', onclick: () => pfAddPresets(missing.map((m) => m.id)) },
+        icon('fa-solid fa-wand-magic-sparkles', 'margin-right:8px'), `Add all ready-made (${missing.length})`) : null,
+      el('button', { class: 'btn btn-accent', disabled: list.length >= 16 || null, onclick: pfNew }, icon('fa-solid fa-plus', 'margin-right:8px'), 'New profile')),
     el('div', { class: 'card pf-intro' },
       el('div', { class: 'pf-intro-main' },
         running ? pfIconTile(running, true) : el('div', { class: 'pf-icon big', style: '--c:var(--text4)' }, el('i', { class: 'fa-solid fa-layer-group' })),
         el('div', {},
           el('div', { class: 'card-kicker' }, 'RUNNING NOW'),
           el('div', { class: 'pf-run-name' }, running ? running.name : 'All pages (no profile running)'),
-          el('div', { class: 'card-sub' }, 'The panel steps through the running profile’s pages. Hold Alt+` to pick one of them on the panel; a short press switches between desktop and dashboard.'))),
-      el('div', { class: 'pv-actions' },
-        el('button', { class: 'btn btn-small btn-accent', disabled: list.length >= 16 || null, onclick: pfNew }, icon('fa-solid fa-plus', 'margin-right:6px'), 'New profile'),
-        missing.length ? el('button', { class: 'btn btn-small', onclick: () => pfAddPresets(missing.map((m) => m.id)) },
-          icon('fa-solid fa-wand-magic-sparkles', 'margin-right:6px'), `Add all ready-made (${missing.length})`) : null),
+          el('div', { class: 'card-sub' }, 'The panel steps through the running profile’s pages. Hold Alt+` to pick one of them on the panel; a short press switches between desktop and dashboard.')),
+),
       pf.msg ? el('div', { class: `pv-msg${pf.bad ? ' bad' : ''}` }, pf.msg) : null,
       ed.error ? el('div', { class: 'pv-msg bad' }, ed.error) : null),
+    sectionHead('Your profiles', { count: list.length, note: 'Run one to page through its pages on the panel. Right-click a profile, or use ⋯, for more.' }),
     el('div', { class: 'pf-grid' }, ...list.map(pfCard),
       !list.length ? el('div', { class: 'card pv-empty' }, 'No profiles. Every page is in rotation. Make one, or add a ready-made one below.') : null),
     pfReadyMade(missing),
