@@ -1,7 +1,7 @@
 # Screenshots
 
-Taken from the running app while features were built and tested (control window at 1.25 scale;
-panel shots are the Xeneon Edge's 2560 x 720 surface). Discord shots use the plugin's sample
+Taken from the running app while features were built and tested. The set refreshed on
+2026-12-11 shows the control window at 1600 x 1000 and the panel at its native 2560 x 720. Discord shots use the plugin's sample
 data, not a real account.
 
 | File | What it shows |
@@ -26,3 +26,8 @@ data, not a real account.
 | `pet-moods-on-panel.png` | Pet moods: asleep, cross after too many pokes, Kenta's katana slash, the ninja dancing |
 | `control-pet.png` | The Pet page: live stage, actions, mood bars and counters |
 | `control-pet-settings.png` | Pet page settings: character gallery (three female, three male), looks, personality, behaviour |
+| `hero-panel.png` | README hero: Coding & AI, System Monitor and Productivity pages as they render on the panel |
+| `control-settings.png` | Settings with the Dashboard screen chooser (Automatic, each monitor by name) |
+| `control-developer.png` | Developer page |
+| `editor-canvas.png` | The editor with a page in Canvas layout: snap, smart guides |
+| `panel-system.png`, `panel-system-monitor.png`, `panel-productivity.png`, `panel-coding-ai.png`, `panel-macro-deck.png`, `panel-night.png`, `panel-minimal-clock.png` | Pages from the template gallery, live on the panel |

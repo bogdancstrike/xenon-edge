@@ -1,389 +1,321 @@
-# EdgeLine
+<div align="center">
 
-Native Linux control for the **Corsair Xeneon Edge**, the 14.5 inch 2560x720
-touchscreen strip that ships with no Linux software at all. Corsair's iCUE is
-Windows only and will not run under Wine, so the panel arrives on Linux as an
-expensive letterbox: no picture control, and a digitizer that maps across your
-whole desktop and drags your cursor with it.
+<img src="packaging/icons/edgeline-128.png" width="96" alt="Xenon-Edge logo">
 
-EdgeLine fixes both, and then puts something worth looking at on the strip.
+# Xenon-Edge
 
-![Picture page](docs/picture.png)
+**The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-GPL-3.0. No kernel module, no root daemon. Picture control goes through
-`ddcutil`, touch through `xinput`, and the agent runs as your own user.
+Picture control, multi-touch, a drag-and-drop dashboard with 48 widgets, plugins (Discord, Codenotch, a launcher, iCUE widgets), page profiles, a pet that lives on your panel, and support for ordinary monitors too.
+
+[![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/bogdancstrike/xenon-edge?color=success)](https://github.com/bogdancstrike/xenon-edge/commits/main)
+[![Issues](https://img.shields.io/github/issues/bogdancstrike/xenon-edge)](https://github.com/bogdancstrike/xenon-edge/issues)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](#contributing)
+
+<br>
+
+![C++17](https://img.shields.io/badge/C%2B%2B17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+![Qt 6](https://img.shields.io/badge/Qt%206-41CD52?style=for-the-badge&logo=qt&logoColor=white)
+![Electron](https://img.shields.io/badge/Electron-2B2E3A?style=for-the-badge&logo=electron&logoColor=9FEAF9)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![CMake](https://img.shields.io/badge/CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+![Ubuntu](https://img.shields.io/badge/Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)
+![GNOME](https://img.shields.io/badge/GNOME-4A86CF?style=for-the-badge&logo=gnome&logoColor=white)
+![Debian package](https://img.shields.io/badge/.deb-A81D33?style=for-the-badge&logo=debian&logoColor=white)
+
+<br>
+
+<img src="docs/screenshots/hero-panel.png" alt="Three Xenon-Edge pages on the XENEON EDGE: Coding & AI, System Monitor and Productivity" width="100%">
+
+<sub>Three of the 14 ready-made pages, as they look on the panel: <b>Coding &amp; AI</b> (Codenotch plugin), <b>System Monitor</b> and <b>Productivity</b>.</sub>
+
+</div>
 
 ---
 
-## What it does
+## Why
 
-### Picture, from the panel's own capabilities
+The Corsair XENEON EDGE is a beautiful 14.5″ 2560×720 touchscreen strip. On Linux it arrives as an expensive letterbox: Corsair's iCUE is Windows only, there is no picture control, and the digitizer drags your cursor across your whole desktop.
 
-Backlight (VCP 0x10), brightness, contrast, sharpness, colour presets, per channel
-RGB gain, input source, blanking, and the panel's own restore-defaults commands.
-Brightness is the separate control iCUE also shows: the panel keeps it on its USB
-HID channel, not on any DDC/CI code, so Edgeline sets it there (see PROTOCOL.md).
+**Xenon-Edge fixes all of that, then puts something worth looking at on the strip.** And because a live dashboard is useful on any screen, it works without an Edge too: on a small bar display, a second monitor, a strip of your main monitor, or in a window.
 
-Every control is built from what the panel reports over DDC/CI, not from a
-fixed list. That matters more than it sounds. On this hardware the design
-mock-up and the panel disagree three times, and the panel wins every time:
+- 🧩 **Your panel, your way.** Drag, drop and resize widgets on a snapping grid or a free canvas.
+- ✋ **Real touch.** Ten-finger multi-touch, gestures and a palm-rejection zone, with no driver to install.
+- 🔌 **Plugins.** Discord, Codenotch, a launcher, and Corsair iCUE widgets running unchanged.
+- 🐾 **A little life.** Six animated pets with personalities live on the panel.
+- 🔒 **Local and safe.** No root daemon and no kernel module. Plugins run sandboxed with permissions you grant, and secrets stay in your keyring.
 
-| Control | Assumed | This panel actually reports |
-| --- | --- | --- |
-| Sharpness | 0 to 10 | maximum of 4 |
-| Colour presets | four | seven, and gain unlocks on "User 1" |
-| Input source | USB-C and HDMI | seven sources, none of them USB-C |
+## Contents
 
-The input list is shown as reported, with a note that the scaler is advertising
-a generic list and that picking a socket the panel does not have will blank it.
-RGB gain follows the panel too: it is only editable under the preset that
-accepts it, because every other preset drives the channels itself and a write
-would be silently ignored.
+- [Features](#features)
+  - [Home](#home)
+  - [Dashboard and the editor](#dashboard-and-the-editor)
+  - [Pages, profiles and Alt+`](#pages-profiles-and-alt)
+  - [Touch](#touch)
+  - [Picture](#picture)
+  - [Plugins](#plugins)
+  - [Pet](#pet)
+  - [Any monitor](#any-monitor)
+  - [Settings and documentation](#settings-and-documentation)
+- [Install](#install)
+- [Command line](#command-line)
+- [How it is built](#how-it-is-built)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Credits](#credits)
 
-### Touch, four ways
+---
 
-![Touch page](docs/touch.png)
+## Features
 
-- **Off** — the digitizer is disabled and the panel is display only.
-- **Main cursor** — mapped to the Edge, so your pointer jumps there on touch.
-- **Own pointer** — a second X pointer for the Edge; your main cursor never moves.
-- **Ripple only** — no pointer at all, just a ripple where you touch.
+### Home
 
-**Coming soon: gestures and a lock zone.** Swipes, taps, long press and pinch,
-and a band along any edge where touches are ignored. Both are built and tested
-in the agent, but touches do not yet reach them on the real panel, so the Touch
-page shows them greyed out rather than pretending they work. For now the panel
-stays in Ripple only mode.
+Everything at a glance. Each part (the Edge, picture control, touch, dashboard, auto brightness, the agent) shows its status, and anything that needs attention has a button that takes you to the fix. Below that: quick actions, brightness presets, live CPU / GPU / RAM / disk / network / power, your pages and your profiles.
 
-Plus a five point calibration that runs on the panel itself.
+<img src="docs/screenshots/control-home.png" alt="Home page" width="100%">
 
-![Calibration](docs/calibration.png)
+### Dashboard and the editor
 
-It reports its residual error **before** writing anything, so a bad run can be
-redone rather than silently becoming your new calibration.
+The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-The panel does full multi touch on Linux: `hid-multitouch` binds generically and
-15 simultaneous contacts are advertised, 10 measured. None of that needs a quirk
-or a udev rule. The details, including what to write if you are porting Edge
-support to another OS, are in [docs/TOUCH.md](docs/TOUCH.md).
+- **48 widgets in 6 categories.** Clock, analog clock, calendar, countdown, CPU, GPU, cores, temperatures, memory, disks, network, power, processes, services, now playing, media buttons, brightness, to-do, notes, focus timer, weather, a launcher and more, plus plugin tiles.
+- **Grid or canvas.** Tiles snap to a 16×6 grid with even gutters, or go anywhere on a free canvas with smart alignment guides and layers.
+- **Move and resize** with the mouse (eight handles) or the keyboard. Duplicate, delete, undo and redo, and S/M/L/XL presets.
+- **Ten skins** (Night, Ember, Ocean, Neon, OLED, Midnight, Daylight, Porcelain, Sage, Custom), plus per-tile colours, opacity, corners and borders.
+- **Every widget has its own settings** in the inspector, for example history lines, units, sources and labels.
 
-### A dashboard on the strip
+<img src="docs/screenshots/editor-grid.png" alt="Dashboard editor: live panel preview, a selected tile with resize handles, skins, widget palette with category counts and the tile inspector" width="100%">
 
-![Panel dashboard](docs/panel.png)
+| Template gallery: 14 pages ready to go | Canvas: free placement with smart guides |
+| --- | --- |
+| <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
 
-The panel draws a twelve by three grid of tiles at its native 2560x720: a large
-clock with the date and uptime, CPU and GPU with rolling sparklines, memory,
-disk throughput with how full the root filesystem is, network in bits, what is
-playing with previous, play and pause, and next, a power draw sparkline, and
-desktop notifications as they arrive.
+More of what the panel can look like:
 
-The network tile reads one interface. Left alone it takes the busiest physical
-interface whose link is up; the Dashboard page lists every interface with its
-link state so you can pin one, including a bridge or tunnel if that is where
-your traffic goes. Rates under a megabit are shown in kilobits rather than
-rounded to zero.
+| | |
+| --- | --- |
+| <img src="docs/screenshots/panel-system.png" alt="System page"> | <img src="docs/screenshots/panel-macro-deck.png" alt="Macro Deck page"> |
+| <img src="docs/screenshots/panel-night.png" alt="Night page"> | <img src="docs/screenshots/panel-minimal-clock.png" alt="Minimal Clock page"> |
 
-Five themes, picked from a list on the Dashboard page and remembered: Night
-(graphite and ember, above), Daylight (cream ground, white cards), Porcelain
-(deep tan), Sage (fern green) and User, whose background, cards and text you
-set yourself by picker or hex. Two pages, also picked there: System, above, and
-Media, which gives now playing and notifications the room. The panel itself
-carries no switcher.
+### Pages, profiles and Alt+`
 
-![Daylight theme](docs/panel-daylight.png)
+- **Pages** are dashboards. Create one from a template, a blank grid or a blank canvas, then duplicate, reorder and rename it. The page strip shows live thumbnails. Click a page to edit it without disturbing the panel; double-click to show it there.
+- **Profiles** are collections of pages, for example *Everyday*, *Gaming*, *Work*, *Streaming* and *Night* (five come preconfigured). Name them, pick an icon and colour, choose and order their pages, and turn pages on or off.
+- **Alt+`** (press) switches the Edge between your desktop and the dashboard, from anywhere.
+- **Alt+`** (hold) opens a touch menu on the panel to jump to any page of the current profile.
 
-![Porcelain theme](docs/panel-porcelain.png)
+<img src="docs/screenshots/control-profiles.png" alt="Profiles page" width="100%">
 
-![Sage theme](docs/panel-sage.png)
+### Touch
 
-![Media page](docs/panel-media.png)
+The Edge's digitizer reports up to 10 simultaneous contacts (measured), and Xenon-Edge reads it directly:
 
-The GPU tile reads NVIDIA cards through `nvidia-smi` and AMD cards straight
-from the `amdgpu` driver's sysfs files, so it needs nothing installed on an AMD
-machine. Both vendors are read on every poll rather than one being a fallback
-for the other, so a machine with a discrete card and an integrated one sees
-both. `edgeline gpus` lists what it found, and the Dashboard page chooses what
-the tile shows: one card, the other, or both at once. Left alone it shows the
-card with the most VRAM.
+- **Desktop mode.** The Edge is a normal touchscreen for GNOME, mapped to the Edge only, so touching it never moves your other monitor's cursor.
+- **Dashboard mode.** Xenon-Edge owns touch: taps press dashboard buttons and nothing leaks to the desktop. If the app stops, touch returns to the desktop at once.
+- **Gestures.** Swipes, taps, long press and pinch can each run an action (next page, play/pause, brightness and more).
+- **Lock zone.** A band along any edge ignores touches, so a resting palm cannot fire anything.
+- **Calibration** on the panel itself, and a live **touch test**.
 
-Now playing comes from any MPRIS player on the session bus. Notifications come
-from a D-Bus monitor, because a notification is a method call addressed to the
-notification daemon rather than a signal, so subscribing cannot see one. That
-connection is monitor only: once the bus grants it, it is forbidden from
-sending anything at all, so the agent can watch notifications and nothing else.
+<img src="docs/screenshots/control-touch.png" alt="Touch page" width="100%">
 
-Where this machine has no source for a figure, the tile says so rather than
-showing a plausible number. Where powercap's energy counters are readable only by
-root, power falls back to the GPU's own measured draw, labelled as such.
-Choose which tiles appear:
+### Picture
 
-![Dashboard page](docs/dashboard.png)
+Every control is built from what the panel reports over DDC/CI, not from a fixed list:
 
-### Profiles and per-app rules
+- **Backlight, brightness, contrast and sharpness.** Double-click any slider knob to reset it to its default.
+- **Colour presets and RGB gain**, which is editable under the preset that accepts it.
+- **Input source**, labelled with the physical ports (USB-C is DisplayPort Alt Mode inside).
+- **Auto brightness by time of day.** Draw your own curve with as many points as you like; no webcam involved.
+- **Per-app rules and ICC profiles**, plus blanking and a factory reset.
+- **Works on any monitor** that speaks DDC/CI. Choose which one when you have several.
 
-![Profiles](docs/profiles.png)
+<img src="docs/screenshots/control-picture.png" alt="Picture page" width="100%">
 
-A profile stores picture values, preset, RGB gain, touch mode and the
-calibration matrix. It deliberately does **not** store input source or panel
-power: restoring a profile should never switch your input or black out the
-display.
+### Plugins
 
-Rules apply a profile when a chosen window takes focus, matched on `WM_CLASS` or
-on a window state such as `_NET_WM_STATE_FULLSCREEN`. First match wins. When
-nothing matches and you have set no fallback, the panel is left alone rather
-than reset, so alt-tabbing to a terminal does not fight you.
+Plugins add tiles to the dashboard. They run sandboxed and can do only what you allowed (network domains, secrets, sensors), with a log and a revoke button for each.
 
-### Six themes
+| Plugin | What it does |
+| --- | --- |
+| **Discord Command Center** | Voice channel, who is speaking, mute and deafen, per-person volume, voice settings, mentions and DMs, through Discord's own local RPC. |
+| **Codenotch** | AI coding-tool usage rings (Claude, Codex, Gemini, Copilot, Cursor…), live agent sessions with auto-continue, approvals, and the machine at a glance. A port of [codenotch-ubuntu](https://github.com/bogdancstrike/codenotch-ubuntu). |
+| **Launcher** | Apps with their real icons, websites (and your Chrome/Firefox bookmarks), scripts, multi-launch buttons, folders and Xenon-Edge actions. |
+| **iCUE widgets** | Corsair's `.icuewidget` files from the Xeneon Edge widget store run unchanged; their settings become editor settings. |
+| **Your own** | A small HTML/JS API (`edgeline.*`), with a complete example to copy. See *Documentation › Plugins*. |
 
-Ubuntu, Fedora and NixOS, each light and dark. By default it matches the
-machine: the family comes from `/etc/os-release` (Debian based systems get
-Ubuntu, RHEL based get Fedora, anything else Ubuntu), and light or dark follows
-the desktop live. Pick a theme in Settings to override it, or Match system to
-go back. The screenshots above are Ubuntu light; here are
-Fedora dark and NixOS dark:
+| Discord Command Center | Codenotch |
+| --- | --- |
+| <img src="docs/screenshots/discord-xl-sample.png" alt="Discord plugin (sample data)"> | <img src="docs/screenshots/codenotch-full-sample.png" alt="Codenotch plugin (sample data)"> |
+| **Launcher on the panel** | **Plugin manager** |
+| <img src="docs/screenshots/panel-launcher.png" alt="Launcher on the panel"> | <img src="docs/screenshots/control-plugins.png" alt="Plugins page"> |
 
-![Fedora dark](docs/theme-fedora-dark.png)
+### Pet
 
-![NixOS dark](docs/theme-nixos-dark.png)
+A companion that lives on your panel (or any screen). Pick from **six anime-style characters**: Mochi the cat, Momo the bunny, Yuki the fox, Kenta the shiba swordsman, Kage the red-panda ninja and Ember the baby dragon. Each has its own lines, colours, accessories and a special move.
+
+- **A mood that drifts** (energy, tummy, fun, temper) and a personality you set: playful, lazy, grumpy, chatty.
+- **It acts on its own.** It walks, naps, dances, gets bored, sulks, and sleeps at night.
+- **It reacts to you.** Your cursor and touch can poke, pet, drag and throw it, and you can feed it treats or toss it a ball.
+- **It reacts to your machine.** It dances when music plays and sweats when the CPU runs hot.
+
+| On the panel | Customise everything |
+| --- | --- |
+| <img src="docs/screenshots/pet-all-six-on-panel.png" alt="All six pets on the panel"> | <img src="docs/screenshots/control-pet.png" alt="Pet page"> |
+
+### Any monitor
+
+No XENEON EDGE? Xenon-Edge still works:
+
+- **Dashboard on any screen.** Use a screen whole, as a 32:9 strip at its top or bottom, or as a normal window that remembers where you left it. On other aspect ratios the board keeps its proportions.
+- **Picture control on any DDC/CI monitor**, with a monitor picker on the Picture page.
+- **The pet** can live on any screen.
+
+<img src="docs/screenshots/control-settings.png" alt="Settings: dashboard screen chooser" width="100%">
+
+### Settings and documentation
+
+Start on login, updates, interface themes, the dashboard screen, the Alt+` shortcut, and a full **in-app Documentation** page that explains every feature and how to write a plugin.
+
+| Documentation | Developer |
+| --- | --- |
+| <img src="docs/screenshots/control-documentation.png" alt="Documentation page"> | <img src="docs/screenshots/control-developer.png" alt="Developer page"> |
+
+More screenshots: [`docs/screenshots`](docs/screenshots/README.md).
 
 ---
 
 ## Install
 
-Download the `.deb` from
-[Releases](https://github.com/aabdelghani/corsair-xeneon-edge-linux/releases):
+**Ubuntu / Debian** (tested on Ubuntu 26.04, GNOME 50, Wayland):
 
 ```sh
-sudo apt install ./edgeline_0.7.0_amd64.deb
+git clone https://github.com/bogdancstrike/xenon-edge.git
+cd xenon-edge
+./install.sh
 ```
 
-Then, once:
+`install.sh` installs the build dependencies, builds the `.deb` into `build/` and installs it with apt, which also pulls in the runtime dependencies such as `ddcutil` and Qt 6. It asks for your password once. Re-run it to upgrade.
+
+- `./install.sh --build-only` only builds the package.
+- `./install.sh --no-deps` skips apt for the build dependencies.
+
+Already have the package? `sudo apt install ./build/edgeline_*.deb`
+
+Then start **Xenon-Edge** from the app grid, or run `edgeline-ui`. The package installs udev rules that give your user (and only the active seat) access to the panel's control channel and its touch controller. If the panel does not answer straight away, replug it once.
+
+<details>
+<summary><b>Build from source by hand</b></summary>
 
 ```sh
-sudo usermod -aG i2c "$USER"     # picture control needs i2c access
-```
-
-and log out and back in. The package installs a udev rule for the HID
-interface, but group membership is not something a package can grant on your
-behalf.
-
-An AppImage is also attached to the release if you would rather not install
-anything. It carries its own copy of everything the agent needs except what
-every desktop has, so it runs on Ubuntu 22.04 and later, Debian 12, Fedora
-and Arch, needs no libfuse2, and updates itself through AppImageUpdate. It is
-listed in the [AppImage catalog](https://appimage.github.io/). Build it with
-`packaging/appimage/build.sh` (needs docker).
-
-### How the Edge is found
-
-By resolution, never by connector name, because the connector index changes
-across reboots on this hardware. An exact 2560x720 display is taken first.
-Under XWayland with a fractionally scaled monitor elsewhere in the session the
-Edge is reported a little off that size (2555x719 at 145%, for instance), so a
-32:9 display is accepted as a fallback, but never the primary display and never
-anything wider than 4000, because a 49 inch 5120x1440 or 3840x1080 monitor is
-32:9 as well.
-
-One layout that cannot be resolved by resolution alone: a 3840x1080 monitor set
-as a secondary display, with no Edge attached, will be taken for the Edge. If
-that is your desk, keep the dashboard switched off; the rest of the app is
-unaffected.
-
-## Use it from a terminal
-
-The command line talks to the same agent the window does, so the two cannot
-fight over the panel.
-
-```sh
-edgeline status                    # panel, DDC and touch state
-edgeline set backlight 40
-edgeline set brightness 50          # iCUE's Brightness, over HID
-edgeline get contrast
-edgeline reset colour              # factory | brightness | colour
-edgeline touch mode own-pointer    # off | main-cursor | own-pointer | ripple
-edgeline touch --live 15           # measure real simultaneous contacts
-edgeline probe                     # read-only HID reconnaissance
-edgeline update-check              # exits 10 when an update exists
-```
-
-Values are checked against the panel's real maximum first, so `set sharpness 9`
-is refused with the actual limit instead of failing somewhere inside ddcutil.
-
-### Driving the agent from a shell
-
-Everything the window can do goes through one socket, so a script can too.
-
-```sh
-edgeline methods                                  # every method the agent answers
-edgeline call state.all                           # result as indented JSON
-edgeline call --compact ddc.set '{"code":16,"value":40}'
-echo '{"name":"night"}' | edgeline call profiles.get -    # params from stdin
-edgeline watch ddc device                         # pushed events, one JSON line each
-edgeline profile list                             # "* " marks the active one
-edgeline profile save night --overwrite           # also: show, apply, delete, rename
-edgeline gain 90 95 100                           # red, green, blue in one go
-edgeline status --json                            # state.all as JSON
-edgeline get red --json                           # {"value":..,"max":..}
-```
-
-`call` takes the params as a JSON object (default `{}`); anything else exits
-64 without sending. An error reply or a missing agent prints to stderr and
-exits 3. `watch` sends no request at all and exits 0 on Ctrl-C or SIGTERM, 3
-if the agent goes away.
-
-The wire format is one JSON object per line on `$XDG_RUNTIME_DIR/edgeline.sock`
-(`socat - UNIX-CONNECT:$XDG_RUNTIME_DIR/edgeline.sock` works too):
-
-```
-request   {"id":1,"method":"ddc.set","params":{"code":16,"value":40}}
-response  {"id":1,"result":{...}}   |   {"id":1,"error":"..."}
-event     {"event":"ddc","data":{...}}          (unsolicited)
-```
-
-Events seen from the agent: `ddc`, `ddcLog`, `device`, `touch`, `touch.point`,
-`gesture`, `touchConfig`, `sensors`, `rules`, `focus`, `profiles`, `update`,
-`ui.action`. Sensor and touch-point events only flow after
-`edgeline call sensors.stream` / `edgeline call touch.stream` has switched them
-on. That switch is global: it affects every client, the window included, and
-`watch` never touches it.
-
-Methods marked **writes** change panel or agent state. The ones in bold need
-care before a script calls them.
-
-| Method | What it does |
-|---|---|
-| `rpc.methods` | Lists every registered method name, sorted. |
-| `system.info` | Agent and system snapshot (version and so on). |
-| `state.all` | system, device, ddc, screen, touch, sensors, rules, color and touchConfig in one reply. |
-| `device.state` | Whether the panel is present and its hidraw node accessible. |
-| `ddc.state` | Last known VCP values with their maxima. |
-| `ddc.get` | Queues a read of VCP `code`; the value arrives as a `ddc` event. |
-| `ddc.set` (**writes**) | Queues a write of `value` to VCP `code`. **`code` 0x60 (input source) can black out the panel, 0xD6 (power) can switch it off.** |
-| `screen.state` | Brightness, backlight and contrast as the panel reports them over HID. `refresh: true` re-reads the panel. |
-| `screen.set` (**writes**) | Sets `field` `brightness` to `value` 0..100 over HID, then re-reads. |
-| `ddc.restoreDefaults` (**writes**) | **Panel reset by `scope`: `factory`, `brightness` or `color`. A factory or colour reset wipes the RGB gain.** |
-| `touch.state` | Current touch mode and state. |
-| `touch.setMode` (**writes**) | Sets `mode` (`off`, `main-cursor`, `own-pointer`, `ripple`) through xinput and saves it. |
-| `touch.probe` | Read-only report of the touch stack, as `edgeline touch`. |
-| `touch.stream` (**writes**) | Switches touch-point events on or off (`enabled`, default true), for every client. |
-| `touch.applyOutputMapping` (**writes**) | Maps touch to the Edge's output and returns the matrix. |
-| `touch.setMatrix` (**writes**) | **Applies a 9-number `matrix` to the touch device through xinput.** |
-| `touch.calibrate` (**writes** only with `apply`) | **Solves a calibration matrix from `targets` and `measured` points; with `apply:true` it also writes it.** |
-| `touch.config` | Gesture and touch configuration. |
-| `touch.setConfig` (**writes**) | Saves the gesture bindings and touch configuration, validating the actions. |
-| `settings.set` | Always refuses: autostart belongs to the interface. |
-| `profiles.list` | Saved profiles with a summary, the active one and the directory. |
-| `profiles.get` | The stored body of profile `name`. |
-| `profiles.save` (**writes**) | Snapshots the current picture values as `name`; refuses an existing name unless `overwrite:true`. |
-| `profiles.apply` (**writes**) | Applies profile `name` to the panel. |
-| `profiles.delete` (**writes**) | **Deletes profile `name`.** |
-| `profiles.rename` (**writes**) | Renames profile `from` to `to`. |
-| `rules.get` | The per-app rules configuration. |
-| `rules.set` (**writes**) | **Replaces the per-app rules (`rules`, fallback profile, enabled), which switch profiles on focus changes.** |
-| `color.state` | Colour-management devices and profiles. |
-| `color.setProfile` (**writes**) | Makes `profileId` the default for `deviceId` through `colormgr`. |
-| `sensors.stream` (**writes**) | Switches sensor events on or off (`enabled`, `intervalMs`), for every client. |
-| `sensors.interfaces` | Network interfaces and the one in use. |
-| `sensors.selectInterface` (**writes**) | Saves the interface `name` for the network tile; empty means automatic. |
-| `sensors.gpus` | GPUs found and the selected ones. |
-| `sensors.selectGpus` (**writes**) | Saves the GPU `ids` for the dashboard; empty means automatic. |
-| `media.control` (**writes**) | Sends the `action` to the media player via MPRIS. |
-| `notifications.clear` (**writes**) | Clears the collected notifications. |
-| `updates.check` | Starts an update check (`manual`, default true); the answer arrives as an `update` event. |
-| `updates.settings` (**writes**) | Sets `enabled` and/or `skipVersion` for update checks and returns them. |
-| `agent.quit` (**writes**) | **Stops the agent; the socket disappears and the panel is no longer driven until it is restarted.** |
-
----
-
-## How it is put together
-
-```
-agent/     C++17, Qt Core only. Owns every device. No windows.
-ui/        Electron 33, vanilla HTML/CSS/JS. Owns no hardware.
-packaging/ deb build, desktop entry, AppStream metadata, icons.
-docs/      TOUCH.md, PROTOCOL.md.
-```
-
-One process owns the panel and everything else asks it to. They speak
-newline-delimited JSON over `$XDG_RUNTIME_DIR/edgeline.sock`, which means the
-whole agent can be driven from a shell:
-
-```sh
-printf '{"id":1,"method":"ddc.set","params":{"code":16,"value":40}}\n' \
-  | socat - UNIX-CONNECT:$XDG_RUNTIME_DIR/edgeline.sock
-```
-
-That is not just a debugging convenience. It keeps agent bugs and interface
-bugs separable, and it is how most of this was tested before any of the
-interface existed.
-
-The renderer runs with `contextIsolation`, no Node integration and the sandbox
-on. Its content security policy allows no remote origins at all: fonts and icons
-are bundled, so the app renders identically offline and on a machine with no
-Ubuntu fonts installed.
-
-### Build from source
-
-```sh
-cmake -S agent -B agent/build -DCMAKE_BUILD_TYPE=Release
-cmake --build agent/build -j"$(nproc)"
+# agent (C++17, Qt 6)
+cmake -S agent -B agent/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build agent/build
 (cd agent/build && ctest)
 
-nvm use 20            # the system Node is older than Electron 33 wants
-(cd ui && npm ci && npm start)
+# interface (Electron, Node 18+)
+(cd ui && npm ci && npm test && npm start)
 
+# package
 ./packaging/deb/build.sh
 ```
 
-The test suites use a `CHECK` macro rather than `assert`, because `assert`
-compiles out under `NDEBUG` and a Release build would otherwise report a green
-run having verified nothing.
+The C++ tests use a `CHECK` macro rather than `assert`, so a Release build still verifies everything.
 
----
+</details>
 
-## Updates
+## Command line
 
-On launch the app asks GitHub once a day whether a newer release exists and
-shows a notice if there is one. It downloads nothing, installs nothing and runs
-nothing: the notice links to the release page and you decide.
+The `edgeline` CLI talks to the agent, so everything is scriptable:
 
-It sends only the request, has no analytics of any kind, can be skipped per
-version, and can be turned off in Settings. Failures are silent unless you
-pressed the button yourself.
+```sh
+edgeline status                  # panel, DDC and touch at a glance
+edgeline set backlight 60        # any picture value
+edgeline profile save Movie      # picture profiles: list | save | apply | delete
+edgeline mode toggle             # desktop <-> dashboard (what Alt+` does)
+edgeline pages menu              # the page menu on the panel
+edgeline call pages.get          # any agent method, JSON in and out
+edgeline watch touch.point       # stream events as JSON lines
+edgeline touch --live 15         # measure real contacts under your fingers
+```
 
----
+`edgeline methods` lists every method the agent answers.
 
-## What this does not do
+## How it is built
 
-Kept here rather than left for you to discover:
+```mermaid
+flowchart LR
+  subgraph Hardware
+    EDGE["XENEON EDGE<br/>2560×720"]
+    MON["Other monitors"]
+  end
+  subgraph Agent["edgeline-agent (C++17 · Qt 6, runs as you)"]
+    DDC["DDC/CI<br/>ddcutil"]
+    HID["HID control<br/>hidapi"]
+    TOUCH["Touch<br/>evdev · uaccess"]
+    SENS["Sensors<br/>NVML · hwmon · MPRIS"]
+    STORE["Pages · profiles<br/>rules · settings"]
+  end
+  subgraph UI["Electron interface"]
+    CTRL["Control window"]
+    DASH["Dashboard window"]
+    PET["Pet window"]
+    PLUG["Plugin sandbox"]
+  end
+  CLI["edgeline CLI"]
+  EDGE <--> DDC & HID & TOUCH
+  MON <--> DDC
+  Agent <-- "NDJSON over a<br/>Unix socket" --> UI
+  CLI <--> Agent
+  PLUG --> DASH
+```
 
-- **Wayland.** The whole touch stack is `xinput` and XInput2. Picture control
-  works anywhere `ddcutil` does, but the touch modes, the transformation matrix
-  and the raw touch reader are X11 only.
-- **A lock zone outside Ripple mode.** The band works, but only while the agent
-  owns the digitizer. Raw X11 touch events can be observed and not cancelled, so
-  in the pointer modes X has already handed the touch to a pointer before this
-  app sees it. The interface says so where the control is.
-- **A widget SDK.** Loading arbitrary HTML into the panel window needs a sandbox
-  story first.
-- **Importing from iCUE.** The export format is undocumented and nobody has
-  contributed a sample to work from. If you have one, open an issue.
-- **A D-Bus interface.** Designed as `dev.edgeline.Ctl1`, not implemented. The
-  local socket above is the working equivalent.
-- **Flatpak, rpm and AUR packages.** Only the `.deb` and the AppImage are built.
+- **Agent.** A small C++ service that owns the hardware: DDC/CI, the Edge's HID channel, the touch controller through evdev (with an exclusive grab only while the dashboard shows), sensors, and the stores for pages, profiles and rules. It speaks newline-delimited JSON RPC on `$XDG_RUNTIME_DIR/edgeline.sock`.
+- **Interface.** Electron: the control window, a frameless dashboard window on the panel, a transparent pet window, and sandboxed plugin frames.
+- **Specs.** Every feature is specified in [`openspec/`](openspec/changes) with acceptance criteria. `tools/spec_check.py` validates them and writes the traceability matrix.
 
-Each of these is visible in the interface where it would otherwise be, marked
-with the reason, rather than quietly missing.
+## Roadmap
 
----
+Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is built and what is next.
+
+| Area | Status |
+| --- | --- |
+| Picture control, any monitor, auto brightness | ✅ done |
+| Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
+| Dashboard: grid and canvas editor, 48 widgets, 14 templates, skins | ✅ done; more widgets on the way (goal ~100) |
+| Pages, profiles, Alt+` page menu | ✅ done |
+| Plugin platform, iCUE widget compatibility | ✅ done |
+| Discord, Codenotch, Launcher plugins | ✅ done |
+| Pet | ✅ done; more characters coming |
+| Steam, OBS, clipboard, media center, task board plugins | 🔜 specified, not built |
+| GNOME Shell companion extension | 🔜 specified |
+| Agent hardening (soak tests, perf budgets), Ubuntu packaging polish | 🔜 specified |
+
+## Contributing
+
+Issues and pull requests are very welcome, especially:
+
+- **Plugins and widgets.** See *Documentation › Plugins* in the app; the bundled *System Pulse* plugin is a complete example.
+- **Other distributions.** Fedora, Arch and NixOS packaging.
+- **Hardware reports.** Other bar displays and monitors with DDC/CI quirks.
+
+Please run the tests before opening a PR:
+
+```sh
+(cd agent/build && ctest) && (cd ui && npm test) && python3 tools/spec_check.py
+```
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`…).
+
+⭐ If Xenon-Edge makes your Edge useful on Linux, a star helps others find it.
 
 ## Credits
 
-Protocol facts are re-implemented from open sources; no code is copied. The HID
-work cross-references OpenRGB (GPL-2) and OpenLinkHub (GPL-3), which is why this
-project is GPL-3.0. See [PROTOCOL.md](PROTOCOL.md).
+- A fork of **EdgeLine** by [aabdelghani](https://github.com/aabdelghani/corsair-xeneon-edge-linux), which did the original protocol and DDC/CI work. See [PROTOCOL.md](PROTOCOL.md) and [docs/TOUCH.md](docs/TOUCH.md).
+- Protocol facts are re-implemented from open sources; no code is copied. The HID work cross-references OpenRGB (GPL-2) and OpenLinkHub (GPL-3), which is why this project is GPL-3.0.
+- The Ubuntu typeface is bundled under the Ubuntu Font Licence, and Font Awesome Free under its own terms.
 
-The Ubuntu typeface is bundled under the Ubuntu Font Licence, and Font Awesome
-Free under its own terms.
-
-Not affiliated with or endorsed by Corsair.
+Licensed under the [GPL-3.0](LICENSE). Not affiliated with or endorsed by Corsair, Discord or Anthropic.

@@ -1,4 +1,4 @@
-# EdgeLine Next: live task board
+# Xenon-Edge: live task board
 
 Kept up to date while work happens. States: `pending` · `doing` · `done` · `blocked`.
 Specs live in `openspec/changes/<change>/tasks.md`; this file is the running log of where
@@ -6,15 +6,18 @@ work stands.
 
 ## Where things stand
 
-- **Now:** Normal monitors: make the app useful without a XENEON EDGE (any monitor can host the dashboard and the pet).
-- **Last done:** Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
+- **Now:** at least 15 pets (owner request), then a rich Settings page.
+- **Last done:** README rewrite as Xenon-Edge (features, technology bar, fresh screenshots); `install.sh`
+  (build the .deb + install with apt; replaces install-dev.sh); the .deb is committed in `build/`; repo made public;
+  any monitor (M2b): DDC on any monitor, dashboard on any screen / strip / window, pet on any screen;
+  old-template tiles become the plugins that replaced them (Discord, Codenotch). Before that: Pet (M5.10): six characters, engine, window over the Edge, Pet page, docs, tests, screenshots;
   Codenotch plugin, installed and verified with live data (rings, landscape cards, notch+card board,
   settings sheet writing the shared Codenotch settings); profiles = collections of pages, 5 starter profiles, Alt+` hold page menu (verified
   with real key presses); Discord plugin (e0ce7ed); plugin host + iCUE compatibility (fffa7aa); Launcher plugin (2e2197f); dashboard
   batch: 43 widgets, layout editor (grid + canvas), page strip, templates, Home page (a258c9b, 59dc6f5).
 - **Waiting on hardware/owner:** real-finger
   M1 checks need the touch controller (27c0:0859), which is off USB again. Cable or port worth checking.
-- **Next, in order:** normal-monitor support (doing); rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
+- **Next, in order:** 15+ pets; rich Settings page; widgets towards ~100; remake and extend page templates (incl. canvas ones); a
   Linux data side for the owner's iCUE widgets (their Windows companion); then the remaining specs
   (touch doctor/record, M0 CI + HARDWARE.md, M3 design-system rest, M4 providers/bus in the agent,
   M5 plugins, M6).
@@ -29,7 +32,11 @@ work stands.
 | Alt+`: press switches desktop/dashboard, hold shows the page menu on the panel | done | `ui/shortcut-press.js` (fake-clock tests); hold = GNOME key repeats; menu overlay in the panel window; `edgeline pages menu`; verified with a uinput keyboard on GNOME 50 (press, 2 s hold from both modes, press closes menu, taps) |
 | Codenotch plugin: port codenotch-ubuntu (rings, sessions, widgets) and install it | done | `ui/providers/codenotch.js` runs the installed worker (else a vendored copy, unpacked from the asar); `bundled-plugins/dev.edgeline.codenotch` draws with Codenotch's own render.js through a cairo-on-canvas adapter; layouts: notch, notch + landscape card, card grid, one big ring; tap cards with auto-continue; settings sheet writes the shared settings (24 h clock and weather place round-tripped live); Coding & AI template uses it; tests: fake worker + renderer-through-adapter |
 | Pet: a desktop companion (6 anime-style animals: 3 female, 3 male incl. a ninja and a swordsman) | done | `renderer/pet-characters.js`, `pet.css`, `pet-engine.js` (mood, personality, physics, pokes/petting/throw, treats, ball, music + heat, night sleep, 6 specials), `pet.html` window over the Edge (input shape = the pet's box; dashboard leaves contacts on the pet to the pet), Pet page (preview, actions, mood, gallery, looks, personality, behaviour, where). Tests: `ui/test/pet-engine.test.js` (8, fake DOM). Spec `add-pet` (M5.10). Real-mouse check of the shipped window still open: screen locked |
-| Normal monitors: the app without a XENEON EDGE | doing | owner request; any monitor as the panel |
+| Normal monitors: the app without a XENEON EDGE | done | spec `add-any-monitor` (M2b). Agent: every DDC monitor, target by mfg:model:serial (`ddc.monitors`, `ddc.target`); Picture Monitor card. UI: `panel-screen.js` (Automatic / any screen, whole / bottom / top strip / window, letterbox), Settings › Dashboard screen with real monitor names, Home + Dashboard + top bar follow it, pet on any screen. Tests: ddcclient (real detect output), panel-screen (10). Verified with the Edge + AORUS CO49DQ. Open: sign-off with no Edge plugged in |
+| Public repo, README as Xenon-Edge, fresh screenshots | done | `gh api` PATCH visibility=public; README rewritten (badges, technology bar, hero, feature tour, install, CLI, mermaid architecture, roadmap, contributing); 20 screenshots retaken; old upstream shots removed; visible brand renamed to Xenon-Edge (package and commands stay `edgeline`) |
+| `install.sh`: build the .deb and install it | done | installs build deps with apt (node/npm only if missing), `npm ci`, `packaging/deb/build.sh`, `apt-get install ./build/*.deb`; tested end to end; `install-dev.sh` removed; .deb tracked in git (`!/build/*.deb`); package now depends on `libevdev2` |
+| 15+ pets, crazier, strong personalities | pending | owner request |
+| (found) pages from older templates showed "not installed yet" for Discord / Codenotch tiles | done | `W.LEGACY` + `resolveTile` map old ids to the plugins; the editor saves the migration once plugins register; templates use the Discord plugin |
 | Footer: link to `bogdancstrike/xenon-edge` + "open an issue"; drop ddcutil/xinput lines | done | verified in the running app |
 | Sliders: double-click the knob resets to default | done | `renderer/slider-reset.js`; only a double-click on the knob counts (judged at the first press, so a track double-click still jumps); tested with real mouse events on the panel |
 | Input source shows DisplayPort-1 although connected by USB-C | done | not a bug in detection: USB-C video is DP Alt Mode and the firmware reports it as 0x0f "DisplayPort-1". Chips now read **USB-C** / **HDMI**; the scaler's 5 phantom codes (VGA, DVI...) are behind "+5 codes" |
@@ -134,3 +141,23 @@ work stands.
 | M5.1 to M5.8 plugins | pending |
 | M5.9 add-plugin-codenotch (new, owner request) | done (3.4 pixel diff vs the extension harness pending) |
 | M6 update-packaging-ubuntu | pending |
+
+## What is left in the specs (2026-12-11)
+
+Counted from `openspec/changes/*/tasks.md` (done / open):
+
+| Change | Done | Open | Notes |
+|---|---|---|---|
+| M0 harden-agent-runtime | 0 | 24 | several items already built (NVML sensors, spawn counter, perf probe, soak scripts) but not ticked; CI, HARDWARE.md, budgets |
+| M1 add-evdev-touch-ownership | 17 | 6 | real-finger sign-offs (controller off USB), `touch doctor` / `touch record` |
+| M1b add-gnome-shell-companion | 0 | 15 | not started |
+| M2 add-display-modes-and-pages | 7 | 26 | much is built (pages, modes, templates, profiles) but tasks not ticked; review and tick |
+| M2b add-any-monitor | 15 | 1 | sign-off with no Edge |
+| M3 add-design-system | 2 | 24 | skins/tokens partly done; layout editor done in the UI; review |
+| M4 add-plugin-platform | 12 | 3 | providers/bus in the agent |
+| M4b add-icue-widget-compat | 9 | 1 | Linux data side for the owner's widgets |
+| M5.1–M5.7 plugins: system stats, media center, launcher deck, clipboard, Steam, task board, AI agent monitor | 0 | 101 | launcher deck and AI monitor (Codenotch) largely exist in other forms; Steam, clipboard, task board, media center not built |
+| M5.8 Discord | 13 | 0 | done |
+| M5.9 Codenotch | 10 | 1 | |
+| M5.10 Pet | 11 | 1 | real-mouse check of the window shape |
+| M6 update-packaging-ubuntu | 0 | 10 | `install.sh` and the .deb cover part of it |
