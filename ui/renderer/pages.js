@@ -118,12 +118,3 @@ PAGES.settings = (host) => {
   host.append(el('div', { style: 'height:16px' }), themeCard());
 };
 
-PAGES.developer = (host) => {
-  stub(host, 'Developer', 'CLI · D-BUS · IMPORT · PACKAGING', [
-    ['electron', state.app.electron || '—'],
-    ['chromium', state.app.chrome || '—'],
-    ['node', state.app.node || '—'],
-    ['hidraw', state.device.path || '—'],
-    ['hid access', state.device.accessible ? 'ok' : 'denied'],
-  ]);
-};

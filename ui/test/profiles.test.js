@@ -15,7 +15,7 @@ assert.deepStrictEqual(doc.profiles[0].pages, ['system', 'media', 'night'], 'Eve
 assert.deepStrictEqual(doc.profiles[4].pages[0], 'night', 'an existing page with a template id is reused');
 assert.strictEqual(doc.pages.filter((p) => p.id === 'discord').length, 1, 'Discord page shared by two profiles');
 assert.ok(doc.profiles[1].pages.includes('discord') && doc.profiles[3].pages.includes('discord'));
-assert.ok(doc.pages.length <= 32);
+assert.ok(doc.pages.length <= W.MAX_PAGES);
 assert.strictEqual(new Set(doc.pages.map((p) => p.id)).size, doc.pages.length, 'page ids unique');
 assert.strictEqual(doc.profile, 'everyday');
 // every preset page has tiles and the templates' own ids
@@ -43,9 +43,9 @@ doc.profiles[1].enabled = false;
 assert.strictEqual(W.runningPages(doc).length, doc.pages.length, 'switched-off profile: all pages');
 assert.strictEqual(W.profileId('My Profile!', ['my-profile']), 'my-profile-2');
 // page limit respected
-const full = { version: 1, pages: Array.from({ length: 31 }, (_, i) => page(`p${i}`)) };
+const full = { version: 1, pages: Array.from({ length: W.MAX_PAGES - 1 }, (_, i) => page(`p${i}`)) };
 W.addPresetProfiles(full);
-assert.ok(full.pages.length <= 32);
+assert.ok(full.pages.length <= W.MAX_PAGES);
 
 // input lock: the page's own setting wins, else the global default, else off
 assert.strictEqual(W.inputLockFor({}, { inputLock: null }), false);

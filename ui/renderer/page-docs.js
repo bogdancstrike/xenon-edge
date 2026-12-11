@@ -688,6 +688,30 @@ const DOCS = [
     ],
   },
   {
+    id: 'developer', icon: 'fa-solid fa-code', title: 'For developers',
+    blocks: [
+      ['p', 'Four ways to drive Xenon-Edge from your own code. They all talk to the same agent, so anything one can do the others can too.'],
+      ['h', 'Command line'],
+      ['code', '$ edgeline status\n$ edgeline mode toggle\n$ edgeline pages next\n$ edgeline set backlight 40\n$ edgeline call system.status\n$ edgeline methods'],
+      ['p', 'The full list is under “Command line” below.'],
+      ['h', 'Local socket'],
+      ['p', 'JSON, one message per line, on the agent’s Unix socket in $XDG_RUNTIME_DIR (edgeline.sock). Ask once, or subscribe to pushed events.'],
+      ['code', '{"id":1,"method":"ddc.set","params":{"code":16,"value":40}}\n{"id":2,"method":"subscribe","params":{"events":["sensors"]}}'],
+      ['h', 'D-Bus'],
+      ['p', 'dev.edgeline.Ctl on the session bus, for scripts, keyboard shortcuts and desktop tools. Methods include ToggleDashboard, ShowPage, NextPage, SetBrightness, Notify, GetNotifications and ClearNotifications; the full list, signals and the desktop integrations are in docs/DBUS.md.'],
+      ['code', '$ gdbus call --session \\\n    --dest dev.edgeline.Ctl \\\n    --object-path /dev/edgeline/Ctl \\\n    --method dev.edgeline.Ctl1.ToggleDashboard'],
+      ['h', 'Plugins'],
+      ['p', 'HTML, CSS and JavaScript in a sandbox: manifest.json (id, size, props, permissions, widgets), index.html loading edgeline.js, then edgeline.subscribe("sensors", cb), edgeline.call("media.control", {…}), edgeline.props(), storage and toast. See “Writing a plugin”.'],
+      ['h', 'Packaging'],
+      ['dl', [
+        ['Build and install', './install.sh builds the .deb into build/ and installs it. It updates an installed copy in place and keeps your settings.'],
+        ['The package', 'packaging/deb/build.sh → build/*.deb'],
+        ['Device access', 'The package installs /usr/lib/udev/rules.d/60-corsair-xeneon.rules. Picture control also needs your user in the i2c group; the package prints a reminder but cannot add you to a group itself.'],
+        ['App icon', 'One SVG, drawn at 128, 64, 48, 32 and 22 pixels, with the corners tightening as it shrinks so the mark stays readable in the tray. Icon=dev.edgeline.Ctl, StartupWMClass=edgeline.'],
+      ]],
+    ],
+  },
+  {
     id: 'cli', icon: 'fa-solid fa-terminal', title: 'Command line',
     blocks: [
       ['p', 'Everything the window does is available from a terminal through the edgeline command.'],

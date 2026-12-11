@@ -247,6 +247,8 @@ function renderChrome() {
 // ---------------------------------------------------------------- shell
 
 function setTab(tab) {
+  // A tab that no longer exists (a saved first page, an old link) opens Home.
+  if (typeof PAGES !== 'undefined' && !PAGES[tab]) tab = 'home';
   // The Touch page subscribes to raw contacts while it is open.
   if (state.tab === 'touch' && tab !== 'touch' && typeof touchUi !== 'undefined' && touchUi.subscribed) {
     touchUi.subscribed = false;

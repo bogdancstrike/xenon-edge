@@ -241,7 +241,7 @@ function appearanceCard() {
 }
 
 function startupCard() {
-  const tabs = [['home', 'Home'], ['dashboard', 'Dashboard'], ['plugins', 'Plugins'], ['picture', 'Picture'], ['touch', 'Touch'], ['profiles', 'Profiles'], ['pet', 'Pet'], ['settings', 'Settings']];
+  const tabs = [['home', 'Home'], ['profiles', 'Profiles'], ['plugins', 'Plugins'], ['dashboard', 'Dashboard'], ['pet', 'Pet'], ['picture', 'Picture'], ['touch', 'Touch'], ['docs', 'Documentation'], ['settings', 'Settings']];
   return setCard('fa-solid fa-power-off', 'Startup and window', null,
     settingRow('Start on login',
       toggle(!!state.autostart, async () => {
