@@ -46,26 +46,15 @@ function iconSvg(size, radius) {
 }
 
 function packagingCard() {
-  // Only one of these four exists. Presenting them as four equal options would
-  // be a claim the project cannot back.
-  const targets = [
-    ['Flatpak', 'fa-solid fa-box', 'dev.edgeline.Ctl', false],
-    ['.deb', 'fa-brands fa-ubuntu', 'built from packaging/', true],
-    ['.rpm / COPR', 'fa-brands fa-fedora', 'not built', false],
-    ['AUR', 'fa-brands fa-linux', 'not built', false],
-  ];
-  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:8px' },
+  return el('div', { class: 'card', style: 'padding:var(--card-pad);display:flex;flex-direction:column;gap:10px' },
     el('div', { class: 'card-kicker' }, 'PACKAGING'),
-    el('div', { style: 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px' },
-      ...targets.map(([name, ic, sub, built]) =>
-        el('div', {
-          style: 'border:1px solid var(--border2);border-radius:9px;padding:10px;'
-               + 'display:flex;flex-direction:column;gap:5px'
-               + (built ? '' : ';opacity:.5'),
-        },
-          el('div', { style: 'font-size:14px;color:var(--text)' },
-            icon(ic, 'margin-right:7px;color:var(--text4);font-size:12px'), name),
-          el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text4)' }, sub)))),
+    el('div', { style: 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px' },
+      el('div', { style: 'border:1px solid var(--border2);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:5px' },
+        el('div', { style: 'font-size:14px;color:var(--text)' }, icon('fa-brands fa-ubuntu', 'margin-right:7px;color:var(--text4);font-size:12px'), '.deb package'),
+        el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text4)' }, 'packaging/deb/build.sh → build/*.deb')),
+      el('div', { style: 'border:1px solid var(--border2);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:5px' },
+        el('div', { style: 'font-size:14px;color:var(--text)' }, icon('fa-solid fa-download', 'margin-right:7px;color:var(--text4);font-size:12px'), 'Build and install'),
+        el('div', { class: 'mono', style: 'font-size:11.5px;color:var(--text4)' }, './install.sh  (updates in place, keeps your settings)'))),
     el('div', {
       style: 'border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap',
     },
@@ -83,33 +72,45 @@ PAGES.developer = (host) => {
   const sys = state.system;
 
   fill(host,
-    pageHead('Developer', 'CLI · D-BUS · IMPORT · PACKAGING'),
+    pageHead('Developer', 'CLI · SOCKET · D-BUS · PLUGINS · PACKAGING'),
 
-    el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:var(--gap-section)' },
+    el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px' },
       devCard('fa-solid fa-terminal', 'Command line', 'talks to the same agent', codeBlock([
         '$ edgeline status',
+        '$ edgeline mode toggle',
+        '$ edgeline pages next',
         '$ edgeline set backlight 40',
-        '$ edgeline touch mode own-pointer',
-        '$ edgeline touch --live 15',
+        '$ edgeline call system.status',
+        '$ edgeline methods',
       ])),
       devCard('fa-solid fa-diagram-project', 'Local socket', 'JSON, one per line', codeBlock([
         sys.socket || '/run/user/…/edgeline.sock',
         '{"id":1,"method":"ddc.set",',
         '  "params":{"code":16,"value":40}}',
-        'events: ddc · touch · sensors',
-      ], true),
-        el('div', { class: 'why' }, icon('fa-solid fa-circle-info'),
-          el('span', {}, 'A D-Bus interface (dev.edgeline.Ctl1) is designed but not implemented. '
-            + 'The socket above is the working equivalent.')))),
+        '{"id":2,"method":"subscribe",',
+        '  "params":{"events":["sensors"]}}',
+      ], true))),
 
-    devCard('fa-solid fa-file-import', 'Import from iCUE', null,
-      el('div', { class: 'card-sub' },
-        'Would read a Windows iCUE export and map its picture settings onto profiles.'),
-      el('div', { style: 'display:flex;align-items:center;gap:14px;flex-wrap:wrap' },
-        el('button', { class: 'btn btn-small', disabled: true }, 'Choose file…'),
-        el('div', { class: 'why', style: 'margin:0' }, icon('fa-solid fa-circle-info'),
-          el('span', {}, 'Not implemented: the export format is undocumented and nobody has '
-            + 'contributed a sample file to work from.')))),
+    el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:var(--gap-section)' },
+      devCard('fa-solid fa-bus', 'D-Bus', 'dev.edgeline.Ctl on the session bus', codeBlock([
+        '$ gdbus call --session \\',
+        '   --dest dev.edgeline.Ctl \\',
+        '   --object-path /dev/edgeline/Ctl \\',
+        '   --method dev.edgeline.Ctl1.ToggleDashboard',
+        'ShowPage · NextPage · SetBrightness',
+        'Notify · GetNotifications · ClearNotifications',
+      ], true),
+        el('div', { class: 'card-sub' }, 'Full list, signals and the desktop integrations: docs/DBUS.md.')),
+      devCard('fa-solid fa-puzzle-piece', 'Plugins', 'HTML, CSS and JavaScript in a sandbox', codeBlock([
+        'manifest.json   id, size, props, permissions',
+        'index.html      loads edgeline.js',
+        'edgeline.subscribe("sensors", cb)',
+        'edgeline.call("media.control", {…})',
+        'edgeline.props() · storage · toast',
+      ], true),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+          el('button', { class: 'btn btn-small', onclick: () => setTab('plugins') }, icon('fa-solid fa-file-import', 'margin-right:6px'), 'Import a plugin'),
+          el('button', { class: 'btn btn-small', onclick: () => { setTab('docs'); } }, icon('fa-solid fa-book', 'margin-right:6px'), 'How to write one')))),
 
     el('div', { style: 'height:var(--gap-section)' }),
 
