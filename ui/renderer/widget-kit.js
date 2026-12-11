@@ -453,6 +453,11 @@
     fs = Math.min(fs, Hb / lh, o.max || 72);
     el.style.fontSize = `${Math.max(o.min || 12, fs).toFixed(1)}px`;
     el.style.lineHeight = String(lh);
+    // On the panel the size is then measured after layout (stage.js): the
+    // element takes the free height and the text grows until it fills it.
+    el.classList.add('fit-text');
+    el.dataset.fitMax = String(o.max || 200);
+    if (o.share) el.dataset.fitShare = String(o.share);
     return el;
   }
 

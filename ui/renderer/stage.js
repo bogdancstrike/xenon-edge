@@ -130,11 +130,14 @@
     // can grow (and its text with it) into the room the tile has.
     for (const l of card.querySelectorAll('.ds-list:not(.compact)')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
     for (const l of card.querySelectorAll('.w-kv .kv')) l.style.setProperty('--n', String(Math.max(1, Math.ceil(l.childElementCount / 2))));
+    const rowCount = card.querySelectorAll(':scope > .mrow, :scope > .erow, :scope > .prow').length;
+    if (rowCount) card.style.setProperty('--rows', String(rowCount));
+    for (const l of card.querySelectorAll('.w-todo .items, .w-health .units')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
     const old = tileEl.firstElementChild;
     if (old && tileEl._plugin === tile.plugin) carryMotion(old, card);
     tileEl._plugin = tile.plugin;
     tileEl.replaceChildren(card);
-    if (card.querySelector(WHOLE_ROWS)) queueWholeRows(card);
+    if (card.querySelector(WHOLE_ROWS) || card.querySelector('.fit-text')) queueWholeRows(card);
   }
 
   // A list shows whole rows only: a row the tile has no room for is left
@@ -161,7 +164,36 @@
         }
       }
       for (const row of hide) row.style.visibility = 'hidden';
+      // Text that fills its tile (kit fitText): the largest size at which
+      // it still fits its box, found by measuring, not guessing.
+      for (const cd of cards) {
+        if (!cd.isConnected) continue;
+        for (const el of cd.querySelectorAll('.fit-text')) fitMeasured(el);
+      }
     });
+  }
+
+  // Tiles redraw every tick: the same text in the same box gets the size it
+  // got before without measuring again.
+  const fitCache = new Map();
+  function fitMeasured(el) {
+    const box = el.parentElement;
+    if (!box || !el.clientWidth) return;
+    const key = `${el.clientWidth}x${el.clientHeight}|${el.dataset.fitMax}|${el.dataset.fitShare}|${el.className}|${el.textContent}`;
+    const known = fitCache.get(key);
+    if (known) { el.style.fontSize = known; return; }
+    if (fitCache.size > 400) fitCache.clear();
+    const max = Number(el.dataset.fitMax) || 200;
+    const fits = () => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+    let lo = 12, hi = max;
+    for (let i = 0; i < 9 && hi - lo > 0.5; i += 1) {
+      const mid = (lo + hi) / 2;
+      el.style.fontSize = `${mid}px`;
+      if (fits()) lo = mid; else hi = mid;
+    }
+    // A touch under the limit, so descenders and the last line breathe.
+    el.style.fontSize = `${Math.max(12, lo * (Number(el.dataset.fitShare) || 0.92)).toFixed(1)}px`;
+    fitCache.set(key, el.style.fontSize);
   }
 
   // Values glide from one reading to the next. Every tick builds a new card,

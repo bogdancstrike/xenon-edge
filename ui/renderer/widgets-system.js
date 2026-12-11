@@ -402,11 +402,14 @@
     id: 'stat', name: 'Big number', category: 'system', icon: 'fa-solid fa-hashtag',
     desc: 'Any reading as one large figure.',
     size: { min: [2, 1], def: [3, 2], max: [8, 6] },
-    props: [METRIC_PROP, LABEL_PROP],
+    props: [METRIC_PROP, LABEL_PROP, { key: 'graph', label: 'History line behind the number', type: 'bool', default: true }],
     render(c, { s, props: p }) {
       c.classList.add('w-bignum');
       const m = METRICS[p.metric] || METRICS.cpu;
       const v = m.get(s);
+      // The last minute, faint, under the figure: the tile is never bare.
+      const past = p.graph ? history(`m:${p.metric}`).slice(-60) : [];
+      if (past.length > 2) add(c, add(h('div', 'bn-back'), spark(past, 'cpu', m.max || 1, true)));
       add(c, h('div', 'kicker', (p.label || m.short).toUpperCase()));
       add(c, add(h('div', 'n'), h('span', null, K.metricValueText(m, v)), h('span', 'unit', m.unit)));
     },

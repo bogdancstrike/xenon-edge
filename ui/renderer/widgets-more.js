@@ -162,7 +162,7 @@
       // The text fills the note; the size setting says how much of it.
       const t = h('div', 'text', p.text);
       const share = { s: 0.3, m: 0.5, l: 0.7, xl: 0.9 }[p.size] || 0.5;
-      W.kit.fitText(t, p.text, tile, { minusH: p.title ? 32 : 0, fill: share, max: 120, lh: p.size === 'xl' ? 1.08 : 1.3 });
+      W.kit.fitText(t, p.text, tile, { minusH: p.title ? 32 : 0, fill: share, max: 480, share: { s: 0.45, m: 0.7, l: 0.85, xl: 0.95 }[p.size] || 0.7, lh: p.size === 'xl' ? 1.08 : 1.3 });
       add(c, t);
     },
   });

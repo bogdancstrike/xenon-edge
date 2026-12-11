@@ -1619,9 +1619,8 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
 .ds-list:not(.compact) > .ds-row > i, .ds-list:not(.compact) > .ds-row > .fa-solid { font-size: 1.15em; }
 
 /* Service health: the verdict scales with the tile, failed units share the rest. */
-.w-health .ok, .w-health .bad { font-size: clamp(15px, min(16cqh, 9cqw), 40px); }
 .w-health .units { flex: 1; min-height: 0; container-type: size; justify-content: space-evenly; }
-.w-health .units .unit { font-size: clamp(12px, min(calc(100cqh / var(--n, 1) * .42), 6cqw), 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-health .units .unit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Hacker News: the stories share the tile's height. */
 .w-hn .stories { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; justify-content: space-evenly; }
@@ -1667,3 +1666,65 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
 .w-night .ds-temp { flex: 1; min-height: 0; font-size: clamp(12px, min(14cqh, 4cqw), 24px); }
 .w-night .ds-temp .slider { height: clamp(12px, 15cqh, 40px); }
 .w-night .ds-temp .slider .knob { width: clamp(16px, 22cqh, 52px); }
+
+/* Row lists (rates, coins, progress, upcoming…): the rows share the tile's
+   height and their text grows with each row's share, limited by the
+   width, not by a fixed size, so a large tile is filled, not sparse. */
+.w-rows .mrow, .w-progress .prow, .w-events .erow { max-height: none; font-size: clamp(12px, min(calc((100cqh - 74px) / var(--rows, 4) * .42), 5.4cqw), 64px); }
+.w-rows .mrow .kicker { font-size: .62em; }
+.w-rows .mrow .v, .w-progress .prow .pct { font-size: .8em; }
+.w-rows .mrow .v.big { font-size: 1.05em; }
+.w-crypto .mrow .chg { font-size: .66em; }
+.w-rows, .w-events { justify-content: space-evenly; }
+/* To-do: the items share the height. */
+.w-todo .items { container-type: size; justify-content: space-evenly; }
+.w-todo .items .item { font-size: clamp(13px, min(calc(100cqh / var(--n, 4) * .42), 5.4cqw), 56px); }
+/* Lists that fill: no fixed top size, the width sets the limit. */
+.ds-list:not(.compact) > .ds-row { font-size: clamp(12px, min(calc(100cqh / var(--n, 1) * .34), 5.2cqw), 48px); }
+.w-kv .kv .k { font-size: clamp(12px, min(calc(100cqh / var(--n, 5) * .36), 5cqw), 40px); }
+.w-kv .kv .v { font-size: clamp(12px, min(calc(100cqh / var(--n, 5) * .4), 5.4cqw), 44px); }
+.w-hn .stories .story { font-size: clamp(12px, min(calc(100cqh / var(--n, 6) * .34), 4.4cqw), 40px); }
+
+/* Big-number tiles: the figure is the tile. */
+.w-bignum { position: relative; }
+.w-bignum .n { font-size: clamp(28px, min(58cqh, 24cqw), 260px); position: relative; }
+.w-bignum .kicker, .w-bignum .dim { position: relative; }
+.w-bignum .dim.small { font-size: clamp(12px, min(9cqh, 4.4cqw), 22px); }
+.w-bignum .bn-back { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; opacity: .45; pointer-events: none; }
+.w-bignum .bn-back svg { width: 100%; height: 100%; display: block; }
+/* Goal: the bar and the count take the room. */
+.w-goal .row { flex: 1; min-height: 0; align-items: center; }
+.w-goal .mid { container-type: inline-size; }
+.w-goal .mid .bar { height: clamp(8px, 14cqh, 28px); }
+.w-goal .mid .v { font-size: clamp(14px, min(18cqh, 8cqw), 48px); font-weight: 600; }
+.w-goal .pill { font-size: clamp(13px, min(14cqh, 4cqw), 30px); padding: .4em .8em; }
+
+/* Text measured to fill its tile: it takes the free height, overflow is
+   measured (never shown), and the size is set after layout. */
+.fit-text { flex: 1 1 0; min-height: 0; overflow: hidden; overflow-wrap: break-word; display: flex; flex-direction: column; justify-content: center; }
+.w-note .text.fit-text { justify-content: flex-start; }
+.w-headline .big.fit-text { flex: 1 1 0; }
+.w-quote .q.fit-text, .w-tip .tipt.fit-text { display: block; align-content: center; }
+
+/* Coins and rates: the name takes what it needs, the price the rest, and
+   the row never pushes the price out of the tile. */
+.w-crypto .mrow, .w-fx .mrow { grid-template-columns: auto minmax(0, 1fr) auto; font-size: clamp(12px, min(calc((100cqh - 74px) / var(--rows, 4) * .42), 4.2cqw), 56px); }
+.w-fx .mrow { grid-template-columns: auto minmax(0, 1fr); }
+.w-crypto .mrow > *, .w-fx .mrow > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-crypto .mrow .kicker, .w-fx .mrow .kicker { font-size: .5em; letter-spacing: .12em; }
+/* Failed services: the verdict and the names scale with the tile. */
+.w-health .bad, .w-health .ok { font-size: clamp(15px, min(16cqh, 7cqw), 96px); }
+.w-health .units .unit { font-size: clamp(12px, min(calc(100cqh / var(--n, 1) * .4), 5.2cqw), 80px); }
+@container (max-width: 360px) {
+  .w-crypto .mrow, .w-fx .mrow { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* Week: the year's weeks as a strip under the number. */
+.w-week .wk-strip { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: clamp(2px, .6cqw, 5px); flex: none; position: relative; }
+.w-week .wk-strip span { height: clamp(4px, 5cqh, 14px); border-radius: 3px; background: var(--track); }
+.w-week .wk-strip span.past { background: color-mix(in srgb, var(--accent) 45%, var(--track)); }
+.w-week .wk-strip span.now { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+@container (max-height: 120px) { .w-week .wk-strip, .w-bignum .dim.small { display: none; } }
+@container (max-height: 90px) { .w-bignum .bn-back { display: none; } }
+.w-bignum .n { font-size: clamp(18px, min(58cqh, 24cqw), 260px); }
+.w-bignum .bn-back { left: var(--tile-pad, min(22px, 18cqmin)); right: var(--tile-pad, min(22px, 18cqmin)); bottom: var(--tile-pad, min(22px, 18cqmin)); height: 55%; }

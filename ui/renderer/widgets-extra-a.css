@@ -476,3 +476,10 @@
 .w-contact-card .xa-row .xa-av { height: min(78cqh, 92px); max-height: none; font-size: clamp(12px, min(30cqh, 6cqw), 30px); }
 .w-contact-card .xa-row .xa-name { font-size: clamp(12px, min(26cqh, 5.6cqw), 32px); }
 .w-contact-card .xa-row .xa-sub { font-size: clamp(12px, min(17cqh, 3.8cqw), 22px); }
+
+/* The sign fills the tile: a bigger message, chips sized for a finger. */
+.w-status-sign .xa-msg { font-size: clamp(15px, min(34cqh, 10cqw), 200px); }
+.w-status-sign .xa-lamp { font-size: clamp(16px, min(34cqh, 10cqw), 200px); }
+.w-status-sign .xa-since { font-size: clamp(12px, min(7cqh, 2.6cqw), 32px); }
+.w-status-sign .xa-pick { gap: clamp(6px, 1cqw, 14px); }
+.w-status-sign .xa-pick .pill { font-size: clamp(12px, min(7.5cqh, 2.4cqw), 30px); padding: .45em 1.1em; }

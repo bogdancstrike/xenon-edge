@@ -204,7 +204,8 @@ window.__audit = {
           if (c.closest('svg')) continue;
           const cs = getComputedStyle(c);
           const boxy = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0;
-          if (boxy && b.width * b.height <= IW * IH * 0.6) mark(b);
+          const isButton = c.tagName === 'BUTTON' || c.getAttribute('role') === 'button';
+          if (boxy && (isButton || b.width * b.height <= IW * IH * 0.6)) mark(b);
         }
         const cells = hit.flat().filter(Boolean).length;
         r.fill = Math.round(cells / (GX * GY) * 100);

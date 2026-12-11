@@ -324,7 +324,7 @@
       const i = (Math.floor(Date.now() / (p.minutes * 60000)) + st.bump) % list.length;
       const [text, who] = list[i];
       const q = add(h('div', 'q'), h('span', 'mark', '“'), h('span', null, text));
-      W.kit.fitText(q, text, tile, { minusH: who ? 26 : 0, fill: 0.62, max: 54 });
+      W.kit.fitText(q, text, tile, { minusH: who ? 26 : 0, fill: 0.62, max: 320 });
       add(c, q);
       if (who) add(c, h('div', 'who', `— ${who}`));
       c.setAttribute('role', 'button');
@@ -342,7 +342,7 @@
     render(c, { props: p, tile }) {
       c.classList.add('w-headline', `hl-${p.style}`, `al-${p.align}`);
       const big = h('div', 'big', p.text || '');
-      W.kit.fitText(big, p.text || '', tile, { minusH: p.sub ? 28 : 0, fill: 0.55, lh: 1.08, cw: 0.55, max: 220 });
+      W.kit.fitText(big, p.text || '', tile, { minusH: p.sub ? 28 : 0, fill: 0.55, lh: 1.08, cw: 0.55, max: 640 });
       add(c, big);
       if (p.sub) add(c, h('div', 'dim', p.sub));
     },
@@ -454,7 +454,7 @@
       const [k, v] = TIPS[(day + st.bump) % TIPS.length];
       add(c, head('TIP OF THE DAY', '💡'));
       const tt = add(h('div', 'tipt'), h('span', 'k', k), h('span', null, ` ${v}`));
-      W.kit.fitText(tt, `${k} ${v}`, tile, { minusH: 32, fill: 0.62, max: 34 });
+      W.kit.fitText(tt, `${k} ${v}`, tile, { minusH: 32, fill: 0.62, max: 160, share: 0.85 });
       add(c, tt);
       c.setAttribute('role', 'button');
       c.addEventListener('click', () => { st.bump += 1; rerender(); });

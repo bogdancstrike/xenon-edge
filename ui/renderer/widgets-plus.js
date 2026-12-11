@@ -211,7 +211,12 @@
       const doy = Math.floor((now - y0) / 864e5) + 1;
       const days = (new Date(now.getFullYear() + 1, 0, 1) - y0) / 864e5;
       add(c, h('div', 'kicker', 'WEEK'));
-      add(c, add(h('div', 'n'), h('span', null, isoWeek(now))));
+      const wk = isoWeek(now);
+      add(c, add(h('div', 'n'), h('span', null, wk)));
+      // The year as 52 weeks: past ones filled, this one lit.
+      const strip = h('div', 'wk-strip');
+      for (let i = 1; i <= 52; i += 1) add(strip, h('span', i < wk ? 'past' : i === wk ? 'now' : ''));
+      add(c, strip);
       add(c, h('div', 'dim small', `day ${doy} of ${days} · ${days - doy} left`));
     },
   });
