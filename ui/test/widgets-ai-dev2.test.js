@@ -240,7 +240,9 @@ t('every widget draws in every size, mode and state, and its buttons answer a ta
                 assert.ok(card.children.length > 0, `${where}: drew nothing`);
                 assert.ok(card.className.includes(`w-${id}`), `${where}: no w-${id} class`);
                 const text = card.textContent;
-                assert.ok(!/undefined|NaN|Infinity|\[object/.test(text), `${where}: text "${text.slice(0, 120)}"`);
+                // dev-ids shows random IDs: a mixed-case one can spell "NaN" by chance.
+                const checked = id === 'dev-ids' ? text.replace(/[A-Za-z0-9_-]{16,}/g, '') : text;
+                assert.ok(!/undefined|NaN|Infinity|\[object/.test(checked), `${where}: text "${text.slice(0, 120)}"`);
                 if (preview && (mode === 'loading' || mode === 'error') && !['ai-vram', 'ai-agents', 'ai-run-timer', 'ai-glossary', 'dev-regex', 'dev-color', 'dev-ids', 'dev-http-codes'].includes(id)
                   && !(id === 'dev-semver' && extraProps.pkg === '') && !(id === 'dev-uptime' && extraProps.urls === '')) {
                   assert.ok(/SAMPLE/.test(text), `${where}: preview shows sample data marked SAMPLE`);

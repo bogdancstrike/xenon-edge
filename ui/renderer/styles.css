@@ -1317,3 +1317,9 @@ button.xk-item:hover { background: var(--sunken); }
 .ed-http.ok > i { color: var(--ok, #3ddc84); }
 .ed-http-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ed-http-text span { color: var(--text2); font-size: 13px; overflow-wrap: anywhere; }
+
+/* Settings › Clipboard history */
+.clip-add { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 420px; }
+.clip-add input { flex: 1 1 190px; min-width: 0; }
+.clip-add .clip-name { flex: 1 1 120px; }
+.clip-deny { width: 300px; max-width: 100%; }

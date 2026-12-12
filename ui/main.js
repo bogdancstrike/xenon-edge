@@ -1811,6 +1811,27 @@ ipcMain.on('audio-levels-want', (e, m) => {
   audioLevels.want(String(m.id || '').slice(0, 64), !!m.on, m.source === 'mic' ? 'mic' : 'output');
 });
 
+// Clipboard history for the Clipboard shelf tile: off until the user turns
+// it on; only the control window and the panel's own page may use it (no
+// plugin frame, no pet window).
+let clipShelf = null;
+app.whenReady().then(() => {
+  clipShelf = require('./clipboard-shelf').create({
+    dir: path.join(app.getPath('userData'), 'clipboard'),
+    electron: require('electron'),
+    send: (v) => notify('clipboard', v),
+    // The app focused when something was copied, for the deny list.
+    currentApp: () => rpc('activity.get', { days: 1 }).then((r) => (r && r.current && (r.current.wmClass || r.current.name)) || ''),
+    log: (m) => console.warn(m),
+  });
+});
+ipcMain.handle('clip-op', (e, a) => {
+  const ours = (mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents) || (dashWindow && !dashWindow.isDestroyed() && e.sender === dashWindow.webContents);
+  if (!ours || (e.senderFrame && e.senderFrame !== e.sender.mainFrame)) return { ok: false, error: 'not allowed' };
+  if (!clipShelf) return { ok: false, error: 'starting' };
+  return clipShelf.op(a && typeof a === 'object' ? a : {});
+});
+
 ipcMain.on('panel-orientation', (e, o) => {
   if (!dashWindow || e.sender !== dashWindow.webContents) return;
   if (o !== 'portrait' && o !== 'landscape') return;
@@ -2265,7 +2286,7 @@ if (!app.requestSingleInstanceLock()) {
 
   // Not app.quit(): with a tray the app deliberately outlives its windows.
   app.on('window-all-closed', () => { if (!tray) app.quit(); });
-  app.on('before-quit', () => { quitting = true; });
+  app.on('before-quit', () => { quitting = true; if (clipShelf) clipShelf.stop(); });
   // Logging out or shutting down ends Xenon-Edge with a signal; that is not
   // the user leaving dashboard mode either, so it quits the same way.
   for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => { quitting = true; app.quit(); });

@@ -52,4 +52,5 @@
 - [x] 8.16 Art gallery from the Art Institute of Chicago, three frames (#29)
 - [x] 8.17 Speed test: down, up, ping, jitter, loss, what it is good for, trend (#35)
 - [x] 8.18 Audio visualizer that hears the output or the mic: 23 effects, gallery, swipe, auto-rotate (#10)
-- [ ] 8.19 Now-playing retro skins (#10, second half), clipboard shelf (#11) and the rest of the gap list
+- [x] 8.19 Clipboard shelf (#11): see add-plugin-clipboard
+- [ ] 8.20 Now-playing retro skins (#10, second half) and the rest of the gap list

@@ -288,7 +288,7 @@ comes from GitHub and the Marketplace.
 
 Effort: S is up to about 2 days, M is about a week, L is several weeks.
 
-**Built so far (2026-12-12):** #1 calendar agenda and next-meeting countdown; #2 alert rules and Red Alert; #3 game session, FPS HUD and the Gaming category; #4 the tap-to-expand detail view and on-panel arrange (hold a tile: move, swap, hide, restore); #5 the Status pill; #6 rain on glass, aquarium and lava lamp; #7 API value, API list and Prometheus tiles; #8 the Window switcher (Companion version 3); #12 the Doodle pad; #13 Energy cost; #14 Cooling health; #15 the Fan noise coach; #16 Device batteries; #27 the Teleprompter; #29 the Art gallery; #35 the Speed test; #10 the audio visualizer (23 effects in five families, swipe, gallery, auto-rotate, mic mode; the now-playing skins are still to do).
+**Built so far (2026-12-12):** #1 calendar agenda and next-meeting countdown; #2 alert rules and Red Alert; #3 game session, FPS HUD and the Gaming category; #4 the tap-to-expand detail view and on-panel arrange (hold a tile: move, swap, hide, restore); #5 the Status pill; #6 rain on glass, aquarium and lava lamp; #7 API value, API list and Prometheus tiles; #8 the Window switcher (Companion version 3); #12 the Doodle pad; #13 Energy cost; #14 Cooling health; #15 the Fan noise coach; #16 Device batteries; #27 the Teleprompter; #29 the Art gallery; #35 the Speed test; #10 the audio visualizer (23 effects in five families, swipe, gallery, auto-rotate, mic mode; the now-playing skins are still to do); #11 the Clipboard shelf (history, favourites, secrets never kept, off until turned on).
 
 | # | Gap | What it is | Why it matters | Effort |
 |---|---|---|---|---|

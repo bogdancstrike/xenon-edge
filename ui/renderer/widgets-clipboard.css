@@ -1,0 +1,113 @@
+/* Xenon-Edge widgets (widgets-clipboard.css). SPDX-License-Identifier: GPL-3.0-or-later
+   Clipboard shelf. Every rule is scoped to the widget. */
+.w-clipboard-shelf { gap: clamp(6px, 1.6cqh, 10px); }
+
+/* ---- the bar: History / Favourites, kind filters, pause and clear */
+.w-clipboard-shelf .cs-bar { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.w-clipboard-shelf .cs-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); flex: none; }
+.w-clipboard-shelf .cs-tab {
+  display: flex; align-items: center; gap: .45em; padding: .38em .9em; border-radius: 999px; cursor: pointer;
+  font-size: clamp(12px, 1.5cqw, 15px); font-weight: 600; color: var(--text2); white-space: nowrap;
+}
+.w-clipboard-shelf .cs-tab.on { background: var(--item); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.w-clipboard-shelf .cs-n { font-family: var(--mono); font-size: .8em; font-weight: 500; color: var(--text3); }
+.w-clipboard-shelf .cs-tab.on .cs-n { color: var(--accent); }
+.w-clipboard-shelf .cs-chips { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.w-clipboard-shelf .cs-chip {
+  padding: .32em .75em; border-radius: 999px; cursor: pointer; white-space: nowrap; font-size: clamp(12px, 1.3cqw, 14px);
+  color: var(--text2); border: 1px solid var(--btn-line);
+}
+.w-clipboard-shelf .cs-chip.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.w-clipboard-shelf .cs-tools { display: flex; gap: 6px; margin-left: auto; flex: none; }
+.w-clipboard-shelf .cs-tool {
+  display: flex; align-items: center; justify-content: center; gap: .4em; min-width: 2.3em; height: 2.3em; padding: 0 .7em;
+  border-radius: 999px; cursor: pointer; font-size: clamp(12px, 1.3cqw, 14px); color: var(--text2); background: var(--item); border: 1px solid var(--btn-line);
+}
+.w-clipboard-shelf .cs-tool.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.w-clipboard-shelf .cs-clear.armed { color: #fff; background: var(--bad, #e5484d); border-color: var(--bad, #e5484d); }
+@container (max-width: 520px) { .w-clipboard-shelf .cs-chips { display: none; } }
+@container (max-width: 340px) { .w-clipboard-shelf .cs-clear { display: none; } .w-clipboard-shelf .cs-tab { padding: .35em .65em; } }
+
+.w-clipboard-shelf .cs-note {
+  flex: none; font-size: 13px; color: var(--warn, #f5a524); padding: .45em .8em; border-radius: 10px;
+  background: color-mix(in srgb, var(--warn, #f5a524) 12%, transparent);
+}
+.w-clipboard-shelf .cs-foot { flex: none; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--text3); }
+
+/* ---- the items: a wall of cards, one column when narrow, a sideways row when short */
+.w-clipboard-shelf .cs-list {
+  flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; gap: clamp(6px, 1.2cqh, 10px); align-content: stretch;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(220px, 18cqw)), 1fr));
+  /* A few items fill the tile; more than fit scroll. */
+  grid-auto-rows: minmax(clamp(92px, 24cqh, 170px), 1fr); overscroll-behavior: contain; scrollbar-width: thin;
+}
+@container (max-height: 230px) {
+  .w-clipboard-shelf .cs-list { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(210px, 24%); grid-auto-rows: 1fr; overflow-y: hidden; }
+}
+.w-clipboard-shelf .cs-item {
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: clamp(9px, 1.4cqh, 14px) clamp(10px, 1cqw, 16px); border-radius: 12px; cursor: pointer;
+  background: var(--item); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); overflow: hidden;
+  transition: border-color .15s, transform .12s; -webkit-user-select: none; user-select: none;
+}
+.w-clipboard-shelf .cs-item:active { transform: scale(.985); }
+.w-clipboard-shelf .cs-item.fav { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.w-clipboard-shelf .cs-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.w-clipboard-shelf .cs-meta { flex: none; display: flex; align-items: center; gap: 7px; min-width: 0; font-size: clamp(12px, 1cqw, 14px); color: var(--text3); }
+.w-clipboard-shelf .cs-meta > i { color: var(--accent); width: 1.1em; text-align: center; }
+.w-clipboard-shelf .cs-app { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); font-weight: 600; }
+.w-clipboard-shelf .cs-ago { font-family: var(--mono); flex: none; }
+.w-clipboard-shelf .cs-star { flex: none; width: 28px; height: 28px; margin: -6px -6px -6px 0; display: grid; place-items: center; border-radius: 50%; color: var(--text3); font-size: 14px; }
+.w-clipboard-shelf .cs-star.on { color: #f5c542; }
+.w-clipboard-shelf .cs-text {
+  flex: 1 1 auto; min-height: 0; font-size: clamp(13px, min(1.2cqw, 3.6cqh), 19px); line-height: 1.4; color: var(--text); overflow-wrap: anywhere;
+  overflow: hidden; white-space: pre-line;
+  /* Long text fades out rather than being cut mid-line. */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 1.4em), transparent); mask-image: linear-gradient(#000 calc(100% - 1.4em), transparent);
+}
+.w-clipboard-shelf .k-text .cs-text { font-family: var(--text-font, inherit); }
+.w-clipboard-shelf .cs-host { flex: none; font-size: clamp(14px, min(1.4cqw, 4cqh), 21px); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-clipboard-shelf .cs-url { font-family: var(--mono); font-size: clamp(12px, 0.95cqw, 14px); color: var(--text3); white-space: normal; }
+.w-clipboard-shelf .cs-pic {
+  position: relative; flex: 1 1 auto; min-height: 56px; border-radius: 8px; overflow: hidden; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text3); font-size: 22px;
+}
+.w-clipboard-shelf .cs-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.w-clipboard-shelf .cs-dim { position: absolute; right: 6px; bottom: 6px; font-family: var(--mono); font-size: 11px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 6px; border-radius: 6px; }
+
+/* ---- feedback: "Copied", and the hold menu */
+.w-clipboard-shelf .cs-done {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 5, 8, .74); backdrop-filter: blur(3px); animation: csDone 1.3s ease forwards;
+  font-size: 0; /* the text lives in the pill */
+}
+.w-clipboard-shelf .cs-done::after {
+  content: '\2713  ' attr(data-say); white-space: pre; font-size: clamp(14px, 1.3cqw, 18px); font-weight: 700;
+  padding: .5em 1.1em; border-radius: 999px; color: var(--on-accent); background: var(--accent); box-shadow: 0 4px 18px rgba(0,0,0,.45);
+}
+@keyframes csDone { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+body.reduce-motion .w-clipboard-shelf .cs-done { animation: none; }
+.w-clipboard-shelf .cs-acts {
+  position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px;
+  background: color-mix(in srgb, var(--card-bg, #0d0e12) 92%, transparent); backdrop-filter: blur(6px);
+}
+.w-clipboard-shelf .cs-act {
+  display: flex; align-items: center; gap: .45em; padding: .45em .8em; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+  color: var(--text); background: var(--item); border: 1px solid var(--btn-line);
+}
+.w-clipboard-shelf .cs-act.warn { color: var(--bad, #e5484d); }
+.w-clipboard-shelf .cs-empty { grid-column: 1 / -1; align-self: center; justify-self: center; text-align: center; color: var(--text3); font-size: 14px; padding: 18px; }
+
+/* ---- off: what it does, where it keeps things, one button */
+.w-clipboard-shelf .cs-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 4px 10%; }
+.w-clipboard-shelf .cs-off > i { font-size: clamp(22px, 8cqh, 44px); color: var(--accent); }
+.w-clipboard-shelf .cs-off-t { font-size: clamp(15px, min(2.6cqw, 6cqh), 26px); font-weight: 700; color: var(--text); }
+.w-clipboard-shelf .cs-off-s { font-size: clamp(12px, min(1.7cqw, 4cqh), 17px); line-height: 1.45; color: var(--text2); max-width: 62ch; }
+.w-clipboard-shelf .cs-on {
+  margin-top: 6px; display: flex; align-items: center; gap: .5em; padding: .6em 1.3em; border-radius: 999px; cursor: pointer; font-weight: 700;
+  font-size: clamp(13px, min(1.8cqw, 4.5cqh), 18px); line-height: 1;
+  color: var(--on-accent); background: var(--accent);
+}
+@container (max-height: 200px) { .w-clipboard-shelf .cs-off-s { display: none; } }
+.w-clipboard-shelf .cs-list.roomy .cs-text { font-size: clamp(15px, min(1.5cqw, 4.4cqh), 25px); }
+.w-clipboard-shelf .cs-list.roomy .cs-host { font-size: clamp(16px, min(1.7cqw, 5cqh), 27px); }
+.w-clipboard-shelf .cs-list.roomy .cs-url { font-size: clamp(12px, 1.1cqw, 16px); }
