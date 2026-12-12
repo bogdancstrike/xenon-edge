@@ -288,6 +288,8 @@ comes from GitHub and the Marketplace.
 
 Effort: S is up to about 2 days, M is about a week, L is several weeks.
 
+**Built so far (2026-12-12):** #1 calendar agenda and next-meeting countdown; #2 alert rules and Red Alert; #3 game session, FPS HUD and the Gaming category; #4 the tap-to-expand detail view (on-panel arrange still to do); #5 the Status pill; #6 rain on glass, aquarium and lava lamp; #7 API value, API list and Prometheus tiles; #8 the Window switcher (Companion version 3).
+
 | # | Gap | What it is | Why it matters | Effort |
 |---|---|---|---|---|
 | 1 ★ | **Calendar agenda + next-meeting countdown** | Read ICS/webcal feeds and GNOME Online Accounts (EDS): today's timeline in calendar colours, a big "in 7 min" countdown, time left once started, **Join** for Meet/Zoom/Teams links. The alert pulses, then flashes; a tap stops it. Keep the last good schedule on feed errors. | The #1 paid category (Flow Outlook/Gmail $15–20, Up Next, Calendar Countdown, Teams Calendar). Our "Upcoming" is a hand-typed date list. On Linux, GOA makes it free and sign-in-less. | M |

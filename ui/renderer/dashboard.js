@@ -308,7 +308,7 @@ function watchSystem(page) {
 }
 // Actions on those domains: { method: 'network.setWifiEnabled', params }.
 // Resolves { ok, error?, result? } so a tile can say what went wrong.
-const SYSTEM_ACTION = new RegExp(`^(${['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop'].join('|')})\\.(?!getStatus$)[A-Za-z]{2,40}$`);
+const SYSTEM_ACTION = new RegExp(`^(${['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop', 'windows'].join('|')})\\.(?!getStatus$)[A-Za-z]{2,40}$`);
 function systemAction(p) {
   const method = p && String(p.method || '');
   if (!SYSTEM_ACTION.test(method)) return Promise.resolve({ ok: false, error: 'not a desktop action' });

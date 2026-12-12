@@ -112,6 +112,22 @@ protected:
     bool act(const QString& a, const QJsonObject& p, QJsonObject& r, QString& e) override;
 };
 
+// Open windows, through the Xenon-Edge Companion shell extension (version 3):
+// the list with titles, apps and screens, and focus / minimise / maximise /
+// restore / snap / move to a screen / close on one.
+class WindowsIntegration : public Integration {
+    Q_OBJECT
+public:
+    WindowsIntegration(QThreadPool* pool, QObject* parent);
+    QStringList actions() const override;
+    void listen() override;
+    // Pure, for tests: the companion's lists to the state.
+    static QJsonObject shape(const QList<QVariantMap>& windows, const QList<QVariantMap>& screens);
+protected:
+    QJsonObject read() override;
+    bool act(const QString& a, const QJsonObject& p, QJsonObject& r, QString& e) override;
+};
+
 // CUPS. Its D-Bus side only announces events to subscribers, so status comes
 // from lpstat, polled while watched.
 class PrintersIntegration : public Integration {

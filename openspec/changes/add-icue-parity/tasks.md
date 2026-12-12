@@ -10,7 +10,7 @@
 ## 3. Looks
 - [ ] 3.1 Page wallpaper: photo, GIF, video or slideshow with dim, blur and drift (AC-7.2)
 - [ ] 3.2 Tile style: background picture / GIF / video, blur, depth (AC-7.3)
-- [ ] 3.3 Size presets S / M / L / XL in Widget settings (AC-7.4)
+- [x] 3.3 Size presets S / M / L / XL in Widget settings (AC-7.4)
 - [ ] 3.4 Style strip: live thumbnails of the widget's family, swap in place (AC-7.5)
 
 ## 4. Widgets
@@ -19,16 +19,27 @@
 - [ ] 4.3 Week weather (10 days, sunrise, sunset, wind)
 - [ ] 4.4 Slideshow and Video from the library
 - [ ] 4.5 Web page and YouTube tiles (AC-7.8)
-- [ ] 4.6 Lyrics (LRCLIB) (AC-7.9)
-- [ ] 4.7 Live scores (ESPN scoreboard)
+- [x] 4.6 Lyrics (LRCLIB) (AC-7.9)
+- [x] 4.7 Live scores (ESPN scoreboard)
 
 ## 5. Launcher
 - [ ] 5.1 HTTP request buttons
 
 ## 6. Categories
-- [ ] 6.1 Gaming, Finance & markets, Health & wellbeing, Space & science: 16 widgets each (AC-7.10)
-- [ ] 6.2 Media & alerts, AI, Software engineering grown to 16 or more; more Web & feeds
+- [x] 6.1 Gaming, Finance & markets, Health & wellbeing, Space & science: 16 widgets each (AC-7.10)
+- [x] 6.2 Media & alerts, AI, Software engineering grown to 16 or more; more Web & feeds
 - [ ] 6.3 Every widget drawn and checked in the real app at its default and smallest size (`tools/widget-audit`)
 
 ## 7. Docs
 - [ ] 7.1 Documentation sections, README, screenshots, templates using the new pieces
+
+## 8. Community gaps (`docs/COMMUNITY-RESEARCH.md`)
+- [x] 8.1 Calendar agenda, next meeting, free time (#1)
+- [x] 8.2 Alert rules and Red Alert (#2)
+- [x] 8.3 Gaming: FPS and session debrief, library, break reminder (#3)
+- [x] 8.4 Tap a tile for a detail view with a day of history (#4, first half)
+- [ ] 8.5 Hold a tile on the panel to move or hide it (#4, second half)
+- [x] 8.6 Status pill (#5)
+- [x] 8.7 Living scenes: rain on glass, aquarium, lava lamp (#6)
+- [x] 8.8 API value, API list, Prometheus (#7)
+- [x] 8.9 Window switcher through the Companion (#8)

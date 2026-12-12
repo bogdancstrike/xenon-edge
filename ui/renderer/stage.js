@@ -468,7 +468,7 @@
 
   // The desktop integrations (network, audio, ...) a page's tiles read:
   // def.system lists them; the panel watches exactly these.
-  W.SYSTEM_DOMAINS = ['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop', 'printers'];
+  W.SYSTEM_DOMAINS = ['network', 'power', 'bluetooth', 'audio', 'services', 'storage', 'session', 'desktop', 'printers', 'windows'];
   W.pageSystem = function pageSystem(page) {
     const out = new Set();
     for (const t of (page && page.tiles) || []) {

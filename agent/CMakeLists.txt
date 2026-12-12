@@ -122,6 +122,7 @@ add_library(edgeline_core STATIC
     src/integrations/SessionIntegration.cpp
     src/integrations/DesktopIntegration.cpp
     src/integrations/PrintersIntegration.cpp
+    src/integrations/WindowsIntegration.cpp
 )
 target_link_libraries(edgeline_core
     PUBLIC edgeline_transport edgeline_logic Qt6::Core Qt6::Network Qt6::DBus

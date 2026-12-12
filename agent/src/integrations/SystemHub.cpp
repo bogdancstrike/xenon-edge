@@ -27,6 +27,7 @@ SystemHub::SystemHub(RpcServer* rpc, QObject* parent)
     add(new SessionIntegration(&m_pool, this));
     add(new DesktopIntegration(&m_pool, this));
     add(new PrintersIntegration(&m_pool, this));
+    add(new WindowsIntegration(&m_pool, this));
 }
 
 SystemHub::~SystemHub()

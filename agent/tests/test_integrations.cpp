@@ -9,6 +9,7 @@
 using xen::AudioIntegration;
 using xen::PrintersIntegration;
 using xen::ServicesIntegration;
+using xen::WindowsIntegration;
 
 int main()
 {
@@ -71,5 +72,25 @@ int main()
     CHECK(!ServicesIntegration::validUnitName(QStringLiteral("x.service; reboot")));
     CHECK(!ServicesIntegration::validUnitName(QStringLiteral("a/b.service")));
     CHECK(!ServicesIntegration::validUnitName(QStringLiteral("")));
+    // Windows: the companion's lists shaped, bad ids dropped, long text cut.
+    {
+        QVariantMap w1{ { "id", qlonglong(7) }, { "title", QString(400, QLatin1Char('x')) }, { "appId", "org.gnome.Nautilus.desktop" },
+                        { "app", "Files" }, { "monitor", qlonglong(1) }, { "screen", "DP-2" }, { "minimized", false },
+                        { "maximized", true }, { "focused", true } };
+        QVariantMap bad{ { "id", qlonglong(0) }, { "title", "ghost" } };
+        QVariantMap huge{ { "id", qlonglong(1) << 40 }, { "title", "too big" } };
+        QVariantMap s1{ { "index", qlonglong(0) }, { "connector", "DP-1" }, { "name", "AORUS" }, { "primary", true } };
+        const QJsonObject o = WindowsIntegration::shape({ w1, bad, huge }, { s1 });
+        CHECK(o.value(QStringLiteral("available")).toBool());
+        const QJsonArray ws = o.value(QStringLiteral("windows")).toArray();
+        CHECK(ws.size() == 1);
+        const QJsonObject w = ws.first().toObject();
+        CHECK(w.value(QStringLiteral("id")).toDouble() == 7 && w.value(QStringLiteral("title")).toString().size() == 300);
+        CHECK(w.value(QStringLiteral("screen")).toString() == QStringLiteral("DP-2") && w.value(QStringLiteral("maximized")).toBool());
+        CHECK(o.value(QStringLiteral("screens")).toArray().first().toObject().value(QStringLiteral("name")).toString() == QStringLiteral("AORUS"));
+        QList<QVariantMap> many;
+        for (int i = 1; i <= 90; i++) many.append(QVariantMap{ { "id", qlonglong(i) } });
+        CHECK(WindowsIntegration::shape(many, {}).value(QStringLiteral("windows")).toArray().size() == 60);
+    }
     return xen::test::report("integrations");
 }

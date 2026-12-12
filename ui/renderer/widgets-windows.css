@@ -1,0 +1,39 @@
+/* widgets-windows: the Window switcher. SPDX-License-Identifier: GPL-3.0-or-later */
+.w-winswitch { gap: clamp(6px, 1.6cqmin, 12px); }
+.w-winswitch .ws-list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: clamp(4px, 1cqh, 8px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.w-winswitch .ws-list.strip { flex-direction: row; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--cols) - 1) * 10px) / var(--cols)); gap: 10px; overflow-x: auto; overflow-y: hidden; }
+.w-winswitch .ws-item { flex: none; display: flex; align-items: center; gap: .7em; min-width: 0; padding: .45em .7em; border-radius: 12px; cursor: pointer;
+  font-size: clamp(13px, min(7cqh, 2.4cqw), 19px); background: color-mix(in srgb, var(--text) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent); transition: background .15s ease, box-shadow .15s ease, transform .12s ease; }
+.w-winswitch .ws-list.strip .ws-item { flex-direction: column; align-items: flex-start; justify-content: center; gap: .45em; padding: .6em .8em; }
+.w-winswitch .ws-item:active { transform: scale(.98); }
+.w-winswitch .ws-item.front { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.w-winswitch .ws-item.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+.w-winswitch .ws-item.min .ws-ic, .w-winswitch .ws-item.min .ws-title { opacity: .55; }
+.w-winswitch .ws-item.ws-pin { background: transparent; box-shadow: none; border: 1px dashed color-mix(in srgb, var(--text) 18%, transparent); }
+.w-winswitch .ws-ic { flex: none; width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 9px; overflow: hidden; }
+.w-winswitch .ws-ic img { width: 100%; height: 100%; object-fit: contain; }
+.w-winswitch .ws-ic.ws-letter { background: hsl(var(--hue) 55% 42%); color: #fff; font-weight: 700; }
+.w-winswitch .ws-txt { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; gap: .08em; }
+.w-winswitch .ws-list.strip .ws-txt { width: 100%; flex: none; }
+.w-winswitch .ws-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-winswitch .ws-sub { font-size: max(12px, .72em); color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-winswitch .ws-empty { flex: 1; display: grid; place-items: center; color: var(--kicker); font-size: clamp(14px, min(9cqh, 3cqw), 24px); }
+.w-winswitch .ws-bar { flex: none; display: flex; align-items: center; gap: clamp(6px, 1cqw, 10px); min-width: 0; overflow: hidden; }
+.w-winswitch .ws-bar-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text2); font-size: clamp(12px, min(5.5cqh, 1.8cqw), 16px); }
+.w-winswitch .ws-btn { flex: none; display: inline-flex; align-items: center; gap: .45em; min-height: clamp(32px, 11cqh, 48px); padding: 0 .9em; border-radius: 999px;
+  border: 1px solid var(--btn-line, color-mix(in srgb, var(--text) 16%, transparent)); background: var(--btn-bg, color-mix(in srgb, var(--text) 6%, transparent));
+  color: var(--text); font: 500 clamp(12px, min(5.5cqh, 1.8cqw), 17px) inherit; cursor: pointer; white-space: nowrap; }
+.w-winswitch .ws-btn:active { transform: scale(.97); filter: brightness(1.2); }
+.w-winswitch .ws-btn.danger, .w-winswitch .ws-btn.armed { color: var(--hot); border-color: color-mix(in srgb, var(--hot) 50%, transparent); }
+.w-winswitch .ws-btn.armed { background: color-mix(in srgb, var(--hot) 18%, transparent); }
+@container (max-width: 700px) { .w-winswitch .ws-btn span { display: none; } .w-winswitch .ws-btn { padding: 0 .75em; } }
+@container (max-height: 150px) { .w-winswitch .ws-bar { display: none; } }
+
+/* Sizes come from the tile (set in the widget): --fs, --cols, --rowh. */
+.w-winswitch .ws-list .ws-item { font-size: var(--fs, 16px); }
+.w-winswitch .ws-list.grid { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-auto-rows: var(--rowh, 56px); align-content: stretch; }
+.w-winswitch .ws-list.grid .ws-ic { width: 2.1em; height: 2.1em; }
+.w-winswitch .ws-list.icons .ws-item { align-items: center; justify-content: center; padding: .3em; }
+.w-winswitch .ws-list.icons .ws-txt { display: none; }
+.w-winswitch .ws-list.icons .ws-ic { width: 2em; height: 2em; }
