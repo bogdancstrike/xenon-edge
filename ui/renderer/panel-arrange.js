@@ -231,6 +231,8 @@
   board.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !e.isTrusted) return;
     if (on && e.target.closest('.arr-hide, .arr-slot')) return;
+    // Sliders and drawing surfaces keep the press (as with a finger).
+    if (!on && e.target.closest('[data-slide]')) return;
     const hd = press(e.clientX, e.clientY);
     if (!hd) return;
     mouse = { hd, x: e.clientX, y: e.clientY };

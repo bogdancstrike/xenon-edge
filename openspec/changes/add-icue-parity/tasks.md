@@ -43,3 +43,12 @@
 - [x] 8.7 Living scenes: rain on glass, aquarium, lava lamp (#6)
 - [x] 8.8 API value, API list, Prometheus (#7)
 - [x] 8.9 Window switcher through the Companion (#8)
+- [x] 8.10 Doodle pad: eight inks, three brushes, eraser, undo/redo, three saved pages (#12)
+- [x] 8.11 Energy cost: watts, kWh and money today, this month and by month end (#13)
+- [x] 8.12 Cooling health: idle baseline after cleaning, warmer-than-clean warning (#14)
+- [x] 8.13 Fan noise coach: quiet/moderate/loud, the cause, the drivers (#15)
+- [x] 8.14 Device batteries from UPower, low ones first (#16)
+- [x] 8.15 Teleprompter with the current line lit, count-in, pace and mirror (#27)
+- [x] 8.16 Art gallery from the Art Institute of Chicago, three frames (#29)
+- [x] 8.17 Speed test: down, up, ping, jitter, loss, what it is good for, trend (#35)
+- [ ] 8.18 Visualizer gallery (#10), clipboard shelf (#11) and the rest of the gap list

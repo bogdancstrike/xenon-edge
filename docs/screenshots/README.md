@@ -53,6 +53,7 @@ the computer's and the user's names, a signed-in account and the home city with 
 | `widgets-tools.png` | Dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker |
 | `widgets-words.png` | Goal progress, magic 8-ball, quote, headline, ticker, sticker, colour block, section label |
 | `widgets-web.png` | Upcoming dates, tip of the day, exchange rates, crypto, air quality, sunrise and sunset, GitHub repository, Hacker News |
+| `widgets-community.png` | Doodle pad, energy cost, speed test, fan noise coach, device batteries, an Art Institute of Chicago print in a gilded frame, cooling health and the teleprompter (ideas from the iCUE community, made ours) |
 | `template-glass-cockpit.png` | Canvas template Glass Cockpit: gauges and thermometers over a glow |
 | `template-poster.png` | Canvas template Poster: headline, sticker and the time on a gradient |
 | `template-zen.png` | Canvas template Zen: the time in words, a breathing guide and the moon |

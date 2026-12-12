@@ -167,6 +167,7 @@ window.__audit = {
         for (let a = c.parentElement; a && a !== card.parentElement; a = a.parentElement) {
           const ac = getComputedStyle(a);
           if (ac.animationName !== 'none') break; // a ticker moves its text through the box on purpose
+          if (a.hasAttribute('data-audit-scroll')) break; // a prompter or marquee moves its text past the edges on purpose
           if (ac.overflow === 'visible' && ac.overflowX === 'visible' && ac.overflowY === 'visible') continue;
           if (ac.overflowY === 'auto' || ac.overflowY === 'scroll') break; // a scrolling list is meant to hide rows
           if (ac.textOverflow === 'ellipsis' || ac.webkitLineClamp !== 'none' || ac.animationName !== 'none') break; // cut on purpose (… or a ticker)
