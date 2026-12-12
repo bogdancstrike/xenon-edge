@@ -8,7 +8,7 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, Tray, ipcMain, screen, shell, nativeTheme,
-        Notification, dialog, protocol, safeStorage, net: electronNet } = require('electron');
+        Notification, dialog, protocol, safeStorage, session, net: electronNet } = require('electron');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const net = require('net');
@@ -1358,6 +1358,22 @@ ipcMain.handle('launch', async (_e, spec) => {
   }
 });
 
+// ---- HTTP request buttons: sent from here, approved once per method + URL
+// in the Xenon-Edge window (same store as approved launcher commands).
+const httpButton = require('./http-button');
+ipcMain.handle('http-request', (_e, spec) => httpButton.send(spec || {}, { approved: launcherApprovals() }));
+ipcMain.handle('http-approve', (e, spec) => {
+  if (!mainWindow || e.sender !== mainWindow.webContents) return { ok: false, error: 'only the Xenon-Edge window can approve' };
+  const v = httpButton.validate(spec);
+  if (v.error) return { ok: false, error: v.error };
+  launcherApprovals().add(httpButton.approvalKey(v));
+  return { ok: true };
+});
+ipcMain.handle('http-approved', (_e, spec) => {
+  const v = httpButton.validate(spec);
+  return !v.error && launcherApprovals().has(httpButton.approvalKey(v));
+});
+
 // Installed apps (with whether each is a web browser), for the launcher's settings.
 ipcMain.handle('apps-list', () => launcher.listApps());
 
@@ -2151,6 +2167,34 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    // Web page and YouTube tiles: a site in a tile is an iframe in our own
+    // page, which many sites forbid (X-Frame-Options, frame-ancestors). For
+    // web frames only (never a top window, never a plugin frame) those two
+    // are dropped, so the site the user chose can show; the frame stays
+    // sandboxed without top navigation or pop-ups.
+    const webTile = (d) => d.resourceType === 'subFrame' && /^https?:/i.test(d.url);
+    session.defaultSession.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
+      if (!webTile(d) || !d.responseHeaders) { cb({}); return; }
+      const out = {};
+      for (const [k, v] of Object.entries(d.responseHeaders)) {
+        const lk = k.toLowerCase();
+        if (lk === 'x-frame-options') continue;
+        if (lk === 'content-security-policy') {
+          const kept = [].concat(v).map((x) => String(x).split(';').filter((part) => !/^\s*frame-ancestors\b/i.test(part)).join(';'));
+          out[k] = kept;
+          continue;
+        }
+        out[k] = v;
+      }
+      cb({ responseHeaders: out });
+    });
+    // YouTube refuses embeds without a referrer (error 153); our pages are
+    // file:// and send none.
+    session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/embed/*', 'https://www.youtube.com/embed/*'] }, (d, cb) => {
+      const headers = { ...d.requestHeaders };
+      if (!Object.keys(headers).some((k) => k.toLowerCase() === 'referer')) headers.Referer = 'https://xenon-edge.app/';
+      cb({ requestHeaders: headers });
+    });
     protocol.handle('edgeline-plugin', async (req) => {
       // Discord avatars and server icons, fetched once and cached on disk, so
       // plugin pages need no network.

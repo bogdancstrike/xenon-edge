@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: edgeline-plugin:; media-src 'self' blob: edgeline-plugin: https:; frame-src 'self' file: edgeline-plugin:;">
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: edgeline-plugin:; media-src 'self' blob: edgeline-plugin: https:; frame-src 'self' file: edgeline-plugin: https: http:;">
 <title>EdgeLine dashboard</title>
 <!-- The panel has its own palette and its own typeface and does not follow the
      control window's four themes, so styles.css is deliberately not loaded. -->
@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="widgets-scenes.css">
 <link rel="stylesheet" href="widgets-windows.css">
 <link rel="stylesheet" href="widgets-faces.css">
+<link rel="stylesheet" href="widgets-media.css">
 <link rel="stylesheet" href="widgets-agenda.css">
 <link rel="stylesheet" href="widgets-probe.css">
 <link rel="stylesheet" href="widgets-island.css">
@@ -61,6 +62,7 @@
 <script src="widgets-scenes.js"></script>
 <script src="widgets-windows.js"></script>
 <script src="widgets-faces.js"></script>
+<script src="widgets-media.js"></script>
 <script src="widgets-agenda.js"></script>
 <script src="widgets-probe.js"></script>
 <script src="widgets-island.js"></script>

@@ -219,6 +219,7 @@ function act(kind, payload, tile) {
     case 'mode': call('mode.toggle', { mode: payload }); break;
     case 'profile': call('profiles.apply', { name: payload }).then(refreshProfiles); break;
     case 'launch': return api.launch(payload).catch((err) => ({ ok: false, error: err.message }));
+    case 'http': return api.httpRequest(payload).catch((err) => ({ ok: false, error: err.message }));
     case 'page-step': call('pages.activate', { step: payload }); break;
     case 'bright-step': {
       const v = ddc && ddc.values && ddc.values['10'];

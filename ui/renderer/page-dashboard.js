@@ -1406,6 +1406,15 @@ function edField(def, p, tile) {
       return el('label', { class: 'ed-col' }, label,
         el('textarea', { class: 'input', rows: 4, onchange: (e) => set(e.target.value) }, String(props[p.key] || '')),
         p.type === 'launcher' ? edAppPicker((line) => set(`${String(props[p.key] || '').trim()}\n${line}`.trim())) : null);
+    case 'media':
+    case 'media-list': {
+      if (!EW.mediaPicker) return el('div', { class: 'ed-col' }, label, el('span', { class: 'ed-dim' }, 'Media library not available'));
+      const cur = p.type === 'media' ? (props[p.key] ? [props[p.key]] : []) : (Array.isArray(props[p.key]) ? props[p.key] : []);
+      return el('div', { class: 'ed-col' }, label, EW.mediaPicker({
+        selected: cur, multi: p.type === 'media-list', kind: p.kind || '', note: p.note || '',
+        onChange: (names) => set(p.type === 'media' ? (names[0] || '') : names),
+      }));
+    }
     case 'image':
       return el('div', { class: 'ed-col' }, label,
         el('div', { class: 'ed-inline' },
@@ -1477,9 +1486,10 @@ function edLooks(tile) {
         el('button', { class: `seg-btn${(p._depth || 0) === v ? ' on' : ''}`, 'aria-pressed': String((p._depth || 0) === v), onclick: () => set('_depth', v || undefined) }, lab)))),
     // A plugin paints its own page over the whole tile, so a picture would never show.
     String(tile.plugin || '').startsWith('plugin:') ? null : el('div', { class: 'ed-row ed-row-col' }, el('span', {}, 'Picture'),
-      EW.mediaPicker ? EW.mediaPicker({ selected: p._img ? [p._img] : [], kind: 'image', note: 'A photo or GIF behind this tile; it is darkened so the text stays readable.',
+      EW.mediaPicker ? EW.mediaPicker({ selected: p._img ? [p._img] : [], kind: '', note: 'A photo, GIF or short clip behind this tile; it is darkened so the text stays readable. Clips play muted and loop.',
         onChange: (names) => set('_img', names[0] || undefined) }) : el('span', { class: 'ed-dim' }, 'Media library not available')),
     p._img && !String(tile.plugin || '').startsWith('plugin:') ? slider('_imgDim', 'Picture darkness', 0, 85, 45, '%') : null,
+    p._img && !String(tile.plugin || '').startsWith('plugin:') ? slider('_imgBlur', 'Picture blur', 0, 24, 0, 'px') : null,
     ...edAlert(tile, p, set),
   ].filter(Boolean);
 }
@@ -1610,11 +1620,47 @@ function edInspector() {
       el('button', { class: 'btn btn-small', title: 'Backward', onclick: () => edLayer(t.id, 'down') }, icon('fa-solid fa-angle-down')),
       el('button', { class: 'btn btn-small', title: 'Send to back ([)', onclick: () => edLayer(t.id, 'back') }, icon('fa-solid fa-angles-down', 'margin-right:6px'), 'Back')) : null,
     ...edAccount(t),
+    ...edHttpApproval(t),
     def && def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
     ...(def ? edFields(def, t) : [])),
     el('div', { class: 'ed-ins-col' },
     el('div', { class: 'ed-sec' }, 'Personalization'),
     ...edLooks(t))));
+}
+
+// An HTTP button sends nothing until its method and address are allowed
+// here, in the Xenon-Edge window (a page imported from someone else cannot
+// send requests on its own). Checked whenever the address changes.
+const edHttpOk = new Map();
+function edHttpApproval(t) {
+  if (!t || t.plugin !== 'http-button' || !api.httpApproved) return [];
+  const p = EW.propsOf(EW.registry['http-button'], t.props);
+  if (!p.url) return [];
+  const spec = { method: p.method, url: p.url };
+  const key = `${p.method} ${p.url}`;
+  if (!edHttpOk.has(key)) {
+    edHttpOk.set(key, null);
+    api.httpApproved(spec).then((ok) => { edHttpOk.set(key, !!ok); edBump(); render(); }).catch(() => edHttpOk.set(key, false));
+  }
+  const ok = edHttpOk.get(key);
+  if (ok === null) return [];
+  const test = el('button', { class: 'btn btn-small', onclick: async () => {
+    test.disabled = true;
+    const r = await api.httpRequest({ method: p.method, url: p.url, headers: p.headers, body: p.body }).catch((err) => ({ ok: false, error: err.message }));
+    test.disabled = false;
+    const msg = r.error || `${r.status} ${r.statusText || ''} · ${r.ms} ms`;
+    if (UI.toast) UI.toast(`${p.method} ${p.url}: ${msg}`, { kind: r.ok ? 'ok' : 'error' });
+  } }, icon('fa-solid fa-paper-plane', 'margin-right:6px'), 'Send a test');
+  return [el('div', { class: `ed-http ${ok ? 'ok' : 'ask'}` },
+    icon(ok ? 'fa-solid fa-circle-check' : 'fa-solid fa-shield-halved'),
+    el('div', { class: 'ed-http-text' },
+      el('b', {}, ok ? 'Allowed' : 'Not allowed yet'),
+      el('span', {}, ok ? `${p.method} ${p.url} can be sent from the panel.` : `Allow ${p.method} ${p.url} once and the button can send it. Headers and body can change without asking again.`)),
+    ok ? test : el('button', { class: 'btn btn-small btn-accent', onclick: async () => {
+      const r = await api.httpApprove(spec).catch((err) => ({ ok: false, error: err.message }));
+      if (r && r.ok) { edHttpOk.set(key, true); if (UI.toast) UI.toast('Allowed. Tap the button on the panel to send it.'); } else if (UI.toast) UI.toast((r && r.error) || 'Could not allow it', { kind: 'error' });
+      edBump(); render();
+    } }, icon('fa-solid fa-check', 'margin-right:6px'), 'Allow'))];
 }
 
 // -------------------------------------------------------------- style strip

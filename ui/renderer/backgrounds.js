@@ -121,8 +121,13 @@
     paused = v;
     if (typeof document !== 'undefined') document.documentElement.classList.toggle('bg-paused', v);
     for (const r of running) (v ? r.stop() : r.start());
+    for (const f of pauseSubs) { try { f(v); } catch { /* one listener failing must not stop the rest */ } }
   };
   W.backgroundsPaused = () => paused;
+  // Tiles with their own motion (videos, slideshows, embeds) follow the same
+  // pause as the backgrounds: (paused) => void; returns an unsubscribe.
+  const pauseSubs = new Set();
+  W.onBackgroundsPaused = (f) => { pauseSubs.add(f); return () => pauseSubs.delete(f); };
 
   // ----------------------------------------------------------- canvas drawers
   // Each gets (ctx, w, h, rand) once to set up and returns draw(dtSeconds).

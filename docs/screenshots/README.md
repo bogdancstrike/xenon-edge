@@ -89,3 +89,4 @@ the computer's and the user's names, a signed-in account and the home city with 
 | `settings-romanian.png` | The window in Romanian (Settings › Appearance › Language) |
 | `discord-widgets.png` | The Discord plugin's smaller widgets with sample data: Voice call, Now speaking, Voice controls, Quick join, Messages, Channel view, Call status |
 | `editor-style-strip.png` | Widget settings › Style strip: the Clocks family drawn live at the tile's shape (clock, analog, flip, word, binary and the Clock face faces), the current one marked |
+| `panel-media-tiles.png` | On the panel: Video and Slideshow from the media library, YouTube, Web page tiles (Wikipedia, GitHub), an HTTP button after a request (green, with the answer), a clip behind the clock and a blurred picture behind CPU |

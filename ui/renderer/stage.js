@@ -136,8 +136,15 @@
     for (const l of card.querySelectorAll('.w-todo .items, .w-health .units, .xb-list, .fn-bl-list, .aid-list:not(.two)')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
     const old = tileEl.firstElementChild;
     if (old && tileEl._plugin === tile.plugin) carryMotion(old, card);
+    // A background clip keeps playing across redraws: the old element moves
+    // into the new card instead of a new one starting from the beginning.
+    const nv = card.querySelector(':scope > .tile-bgm > video');
+    const ov = old && old.querySelector(':scope > .tile-bgm > video');
+    const keepClip = nv && ov && ov.dataset.src === nv.dataset.src;
+    if (keepClip) nv.replaceWith(ov);
     tileEl._plugin = tile.plugin;
     tileEl.replaceChildren(card);
+    if (keepClip && !(W.backgroundsPaused && W.backgroundsPaused()) && ov.paused) ov.play().catch(() => {});
     if (card.querySelector(WHOLE_ROWS) || card.querySelector('.fit-text')) queueWholeRows(card);
   }
 
@@ -327,14 +334,48 @@
     // A picture from the media library behind this tile, darkened so its
     // text stays readable.
     const img = W.tileImage(p);
-    card.classList.toggle('tile-img', !!img);
-    if (img) {
+    const blur = typeof p._imgBlur === 'number' ? Math.max(0, Math.min(24, p._imgBlur)) : 0;
+    const clip = W.tileVideo(p);
+    card.classList.toggle('tile-img', !!(img || clip));
+    for (const old of card.querySelectorAll(':scope > .tile-bgm')) old.remove();
+    if (clip || (img && blur)) {
+      // A layer under the content: a clip, or a picture that is blurred.
+      const dim = (typeof p._imgDim === 'number' ? Math.max(0, Math.min(85, p._imgDim)) : 45) / 100;
+      const layer = h('div', `tile-bgm${blur ? ' blurred' : ''}`);
+      layer.setAttribute('aria-hidden', 'true');
+      let m;
+      if (clip) {
+        // Clips behind tiles pause with the panel (hooked once, on first use).
+        if (!W._clipPauseHook && W.onBackgroundsPaused) {
+          W._clipPauseHook = W.onBackgroundsPaused((v) => document.querySelectorAll('.tile-bgm > video').forEach((x) => (v ? x.pause() : x.play().catch(() => {}))));
+        }
+        m = h('video');
+        m.muted = true; m.setAttribute('muted', ''); m.loop = true; m.playsInline = true; m.preload = 'auto';
+        m.autoplay = !(W.backgroundsPaused && W.backgroundsPaused());
+        m.dataset.src = clip;
+        m.src = clip;
+      } else {
+        m = h('img');
+        m.alt = ''; m.decoding = 'async'; m.src = img;
+      }
+      layer.append(m);
+      card.classList.add('tile-bgl');
+      card.style.setProperty('--tile-dim', String(dim));
+      card.style.setProperty('--tile-blur', `${blur}px`);
+      card.prepend(layer);
+    } else if (img) {
       const dim = (typeof p._imgDim === 'number' ? Math.max(0, Math.min(85, p._imgDim)) : 45) / 100;
       card.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), url("${img}")`;
       card.style.backgroundSize = 'cover';
       card.style.backgroundPosition = 'center';
     }
   }
+  // The tile's clip as a URL, or '' (only plain library names, videos).
+  W.tileVideo = function tileVideo(p) {
+    const n = p && p._img;
+    if (typeof n !== 'string' || !n || n.length > 140 || /[\\/]/.test(n) || !W.mediaUrl || !W.isVideoName || !W.isVideoName(n)) return '';
+    return W.mediaUrl(n);
+  };
   // The tile's picture as a URL, or '' (only plain library names, pictures).
   W.tileImage = function tileImage(p) {
     const n = p && p._img;
