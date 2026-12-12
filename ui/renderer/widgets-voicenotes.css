@@ -1,0 +1,57 @@
+/* Xenon-Edge widgets (widgets-voicenotes.css). SPDX-License-Identifier: GPL-3.0-or-later */
+.w-voice-notes { display: flex; flex-direction: row; gap: 14px; padding: 14px; min-height: 0; }
+.w-voice-notes .vn-recorder {
+  flex: 0 0 auto; width: clamp(120px, 26%, 220px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); padding: 10px; position: relative;
+}
+.w-voice-notes .vn-mic {
+  width: clamp(48px, 8vh, 76px); aspect-ratio: 1; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  font-size: clamp(18px, 3vh, 28px); color: var(--on-accent, #0B0C0E); background: var(--accent, #FF5B1E);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent, #FF5B1E) 40%, transparent); transition: transform .15s ease, background .2s ease;
+}
+.w-voice-notes .vn-mic:active { transform: scale(.94); }
+.w-voice-notes.vn-rec .vn-mic { background: #d92f37; color: #fff; box-shadow: 0 0 0 0 rgba(217,47,55,.6); animation: vnPulse 1.4s ease-out infinite; }
+@keyframes vnPulse { 0% { box-shadow: 0 0 0 0 rgba(217,47,55,.55); } 100% { box-shadow: 0 0 0 16px rgba(217,47,55,0); } }
+.w-voice-notes .vn-meter { display: flex; align-items: center; gap: 3px; height: 26px; width: 100%; justify-content: center; }
+.w-voice-notes .vn-meter span { width: 4px; height: 100%; border-radius: 2px; background: rgba(255,255,255,.12); transform: scaleY(.08); transition: transform .1s linear; }
+.w-voice-notes.vn-rec .vn-meter span { background: #ff6b72; }
+.w-voice-notes .vn-time { font: 600 15px/1.2 'IBM Plex Mono', monospace; color: var(--text, #e8e8ea); text-align: center; font-variant-numeric: tabular-nums; }
+.w-voice-notes:not(.vn-rec) .vn-time { font: 500 12px/1.3 'IBM Plex Sans', sans-serif; color: var(--dim, #8b8d95); }
+.w-voice-notes .vn-left { font-size: 11px; color: #ffb3b6; min-height: 0; }
+.w-voice-notes .vn-left:empty { display: none; }
+.w-voice-notes .vn-cancel { border: 0; background: rgba(255,255,255,.08); color: var(--dim, #9a9ca4); font-size: 12px; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.w-voice-notes .vn-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.w-voice-notes .vn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.w-voice-notes .vn-count { font: 500 12px 'IBM Plex Mono', monospace; color: var(--dim, #8b8d95); }
+.w-voice-notes .vn-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; }
+.w-voice-notes .vn-empty { margin: auto 0; color: var(--dim, #8b8d95); font-size: 13px; line-height: 1.4; }
+.w-voice-notes .vn-note {
+  /* Rows grow to use the tile's height (up to a point), so a few notes do not leave a hole. */
+  flex: 1 0 auto; min-height: 50px; max-height: 84px;
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
+  background: rgba(255,255,255,.04); border: 1px solid transparent; transition: background .2s, border-color .2s;
+}
+.w-voice-notes .vn-note.on { background: color-mix(in srgb, var(--accent, #FF5B1E) 12%, rgba(255,255,255,.04)); border-color: color-mix(in srgb, var(--accent, #FF5B1E) 35%, transparent); }
+.w-voice-notes .vn-play { width: 34px; height: 34px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(255,255,255,.1); font-size: 13px; }
+.w-voice-notes .vn-note.on .vn-play { background: var(--accent, #FF5B1E); color: var(--on-accent, #0B0C0E); }
+.w-voice-notes .vn-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.w-voice-notes .vn-name { font-size: 14px; font-weight: 600; color: var(--text, #e8e8ea); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-voice-notes .vn-sub { font-size: 11px; color: var(--dim, #8b8d95); }
+.w-voice-notes .vn-sub:empty { display: none; }
+.w-voice-notes .vn-bar { position: relative; height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); cursor: pointer; margin-top: 2px; }
+.w-voice-notes .vn-bar::before { content: ''; position: absolute; inset: -8px 0; }
+.w-voice-notes .vn-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 2px; background: var(--accent, #FF5B1E); }
+.w-voice-notes .vn-dur { font: 500 12px 'IBM Plex Mono', monospace; color: var(--dim, #8b8d95); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w-voice-notes .vn-del { border: 0; background: transparent; color: var(--dim, #8b8d95); cursor: pointer; font-size: 12px; padding: 6px 8px; border-radius: 8px; min-width: 30px; }
+.w-voice-notes .vn-del:not(.armed)::before { content: '\f2ed'; font: var(--fa-font-regular, normal 400 1em 'Font Awesome 6 Free'); font-size: 14px; }
+.w-voice-notes .vn-del.armed { background: #d92f37; color: #fff; font-weight: 600; }
+/* short tiles: the recorder becomes a strip on the left, notes stay a list */
+.w-voice-notes.vn-short { padding: 10px; gap: 10px; }
+.w-voice-notes.vn-short .vn-meter, .w-voice-notes.vn-short .vn-cancel { display: none; }
+.w-voice-notes.vn-short.vn-rec .vn-cancel { display: inline-block; }
+/* narrow tiles: no list, just the recorder and the count */
+.w-voice-notes.vn-narrow { flex-direction: column; }
+.w-voice-notes.vn-narrow .vn-side { flex: 0 0 auto; }
+.w-voice-notes.vn-narrow .vn-recorder { width: auto; flex: 1 1 auto; }
+.w-voice-notes.vn-narrow .vn-list { display: none; }
+body.reduce-motion .w-voice-notes .vn-mic { animation: none; }

@@ -1825,6 +1825,21 @@ app.whenReady().then(() => {
     log: (m) => console.warn(m),
   });
 });
+// Voice notes (tap to record from the microphone, tap to stop).
+let voiceNotes = null;
+app.whenReady().then(() => {
+  voiceNotes = require('./voice-notes').create({
+    dir: path.join(app.getPath('userData'), 'voice-notes'),
+    send: (v) => notify('voice-notes', v),
+    log: (m) => console.warn(m),
+  });
+});
+ipcMain.handle('voice-op', (e, a) => {
+  const ours = (mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents) || (dashWindow && !dashWindow.isDestroyed() && e.sender === dashWindow.webContents);
+  if (!ours || (e.senderFrame && e.senderFrame !== e.sender.mainFrame)) return { ok: false, error: 'not allowed' };
+  if (!voiceNotes) return { ok: false, error: 'starting' };
+  return voiceNotes.op(a && typeof a === 'object' ? a : {});
+});
 ipcMain.handle('clip-op', (e, a) => {
   const ours = (mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents) || (dashWindow && !dashWindow.isDestroyed() && e.sender === dashWindow.webContents);
   if (!ours || (e.senderFrame && e.senderFrame !== e.sender.mainFrame)) return { ok: false, error: 'not allowed' };
@@ -2238,6 +2253,14 @@ if (!app.requestSingleInstanceLock()) {
       }
       if (/^edgeline-plugin:\/\/kit\/media-art\b/.test(req.url)) return serveMediaArt(req.url);
       if (/^edgeline-plugin:\/\/kit\/media\//.test(req.url)) return serveMedia(req);
+      if (/^edgeline-plugin:\/\/kit\/voice\//.test(req.url) && voiceNotes) {
+        const r = voiceNotes.serve(req.url, req.headers.get('range'));
+        if (!r.file) return new Response(r.status === 416 ? '' : 'not found', { status: r.status, headers: r.size ? { 'Content-Range': `bytes */${r.size}` } : {} });
+        const { Readable } = require('stream');
+        return new Response(Readable.toWeb(fs.createReadStream(r.file, { start: r.start, end: r.end })), { status: r.status, headers: {
+          'Content-Type': 'audio/wav', 'Content-Length': String(r.end - r.start + 1), 'Accept-Ranges': 'bytes',
+          ...(r.status === 206 ? { 'Content-Range': `bytes ${r.start}-${r.end}/${r.size}` } : {}) } });
+      }
       if (/^edgeline-plugin:\/\/kit\/spotify-img\b/.test(req.url)) {
         const img = await service('spotify').image(new URL(req.url).searchParams.get('u') || '').catch(() => null);
         return img ? new Response(img.buf, { status: 200, headers: { 'Content-Type': img.type, 'Cache-Control': 'max-age=86400' } })
@@ -2286,7 +2309,7 @@ if (!app.requestSingleInstanceLock()) {
 
   // Not app.quit(): with a tray the app deliberately outlives its windows.
   app.on('window-all-closed', () => { if (!tray) app.quit(); });
-  app.on('before-quit', () => { quitting = true; if (clipShelf) clipShelf.stop(); });
+  app.on('before-quit', () => { quitting = true; if (clipShelf) clipShelf.stop(); if (voiceNotes) voiceNotes.stop(); });
   // Logging out or shutting down ends Xenon-Edge with a signal; that is not
   // the user leaving dashboard mode either, so it quits the same way.
   for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => { quitting = true; app.quit(); });

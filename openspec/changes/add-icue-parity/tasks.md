@@ -53,4 +53,6 @@
 - [x] 8.17 Speed test: down, up, ping, jitter, loss, what it is good for, trend (#35)
 - [x] 8.18 Audio visualizer that hears the output or the mic: 23 effects, gallery, swipe, auto-rotate (#10)
 - [x] 8.19 Clipboard shelf (#11): see add-plugin-clipboard
-- [ ] 8.20 Now-playing retro skins (#10, second half) and the rest of the gap list
+- [x] 8.20 Muted-microphone indicator on every panel page (#31)
+- [x] 8.21 Voice notes tile (#28)
+- [ ] 8.22 Now-playing retro skins (#10, second half) and the rest of the gap list (#17, #20, #21, #22, #30, #37)

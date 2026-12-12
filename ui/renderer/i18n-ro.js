@@ -745,6 +745,14 @@
     'Forgets every copy but the favourites.': 'Uită toate copierile, în afară de favorite.',
     'Clipboard history works on the panel': 'Istoricul clipboard-ului merge pe panou',
     'Clipboard history is not available': 'Istoricul clipboard-ului nu este disponibil',
+    // ---- voice notes
+    'Voice notes': 'Notițe vocale',
+    'Tap to record': 'Atinge ca să înregistrezi',
+    'No notes yet. Tap the microphone and speak; tap again to keep it.': 'Nicio notiță încă. Atinge microfonul și vorbește; atinge din nou ca s-o păstrezi.',
+    'Delete?': 'Ștergi?',
+    'Cancel': 'Anulează',
+    'Yesterday': 'Ieri',
+    'Tap the microphone, say it, tap again to keep it. Your notes are listed newest first with play, a bar to seek and delete. Records only while you are recording, and keeps the notes on this PC.': 'Atinge microfonul, spune, atinge din nou ca s-o păstrezi. Notițele apar de la cea mai nouă, cu redare, o bară pentru derulare și ștergere. Înregistrează doar cât înregistrezi și păstrează notițele pe acest PC.',
     // ---- mute indicator
     'Microphone muted': 'Microfon oprit',
     'Tap to unmute': 'Atinge ca să pornești',
