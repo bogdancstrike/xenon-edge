@@ -745,6 +745,13 @@
     'Forgets every copy but the favourites.': 'Uită toate copierile, în afară de favorite.',
     'Clipboard history works on the panel': 'Istoricul clipboard-ului merge pe panou',
     'Clipboard history is not available': 'Istoricul clipboard-ului nu este disponibil',
+    // ---- mute indicator
+    'Microphone muted': 'Microfon oprit',
+    'Tap to unmute': 'Atinge ca să pornești',
+    'MUTED': 'OPRIT',
+    'Pill': 'Pastilă',
+    'Banner': 'Banner',
+    'While your microphone is muted the panel says so on every page, and a tap unmutes it. Muting also flashes a big MUTED for a moment.': 'Cât timp microfonul e oprit, panoul arată asta pe fiecare pagină, iar o atingere îl pornește. La oprire apare și un MUTED mare, pentru o clipă.',
     // ---- space pass
     'New desktop notifications appear here': 'Notificările noi de pe desktop apar aici',
     'Do Not Disturb is on: banners are hidden': 'Nu deranja este pornit: bannerele sunt ascunse',

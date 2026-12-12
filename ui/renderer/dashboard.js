@@ -295,14 +295,15 @@ let notes = null;          // the full notification list (notifications.list)
 let activity = null;       // time per app (activity.get), for the Time Tracker
 let lastSystem = '';
 function watchSystem(page) {
-  const domains = W.pageSystem(page);
+  // The mute indicator needs the microphone on every page.
+  const domains = [...new Set([...W.pageSystem(page), ...(window.MuteIndicator && MuteIndicator.wants() ? ['audio'] : [])])];
   const key = domains.join(',');
   if (key === lastSystem) return;
   lastSystem = key;
   const agentDomains = domains.filter((d) => W.SYSTEM_DOMAINS.includes(d));
   if (api.systemWatch) api.systemWatch(agentDomains).catch(() => {});
   for (const d of agentDomains) {
-    api.call(`${d}.getStatus`).then((st) => { system = { ...system, [d]: st }; PF.push({ system: { [d]: st } }); render(); }).catch(() => {});
+    api.call(`${d}.getStatus`).then((st) => { system = { ...system, [d]: st }; PF.push({ system: { [d]: st } }); if (d === 'audio' && window.MuteIndicator) MuteIndicator.update(st); render(); }).catch(() => {});
   }
   if (domains.includes('notifications')) api.call('notifications.list').then((n) => { notes = n; render(); }).catch(() => {});
   if (domains.includes('activity')) api.call('activity.get', { days: 7 }).then((a) => { activity = a; render(); }).catch((e) => { activity = { error: String((e && e.message) || e) }; render(); });
@@ -476,6 +477,7 @@ if (PREVIEW) {
       if (W.SYSTEM_DOMAINS.includes(d)) {
         system = { ...system, [d]: msg.data };
         PF.push({ system: { [d]: msg.data } });
+        if (d === 'audio' && window.MuteIndicator) MuteIndicator.update(msg.data);
         if (lastSystem.split(',').includes(d)) render();
       }
     }
@@ -554,6 +556,8 @@ const dashPrefs = (() => {
     if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
     document.body.classList.toggle('hide-cursor', !!p.hideCursor);
     document.body.classList.toggle('has-shade-gear', !!p.shadeGear);
+    // A changed indicator mode may add or drop the audio watch.
+    if (window.MuteIndicator && MuteIndicator.setMode(p.muteIndicator || 'pill')) { lastSystem = ''; render(); }
     document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
     if (!p.pixelShift) document.body.style.transform = '';
     rotateAt = Date.now() + (p.rotateSec || 0) * 1000;

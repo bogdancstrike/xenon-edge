@@ -374,6 +374,8 @@ function panelCard() {
         + (lockUi.error ? ` Could not save: ${lockUi.error}` : '') }),
     mouseEntersRow(),
     settingRow('Hide the mouse pointer', prefToggle('hideCursor'), { note: 'Over the dashboard only.' }),
+    settingRow('Microphone muted', prefChips('muteIndicator', [['off', 'Off'], ['pill', 'Pill'], ['full', 'Banner']]),
+      { note: 'While your microphone is muted the panel says so on every page, and a tap unmutes it. Muting also flashes a big MUTED for a moment.' }),
     settingRow('Quick settings button', prefToggle('shadeGear'), { note: 'A button in the top-right corner of the dashboard that opens quick settings. Swiping down from the top edge opens them too.' }),
     settingRow('Hold a tile to arrange', prefToggle('holdArrange'), { note: 'Hold a tile on the panel for a moment to move tiles around, hide them (−) or bring hidden ones back, right there on the glass. Done or 30 seconds untouched ends it.' }),
     settingRow('Tap a tile for details', prefToggle('tapDetails'), { note: 'Tap a sensor tile (CPU, GPU, memory, temperatures, network, disks, power, fans, or a gauge or graph) to open its readings over the last 2 minutes, hour or day, with lowest, average and highest.' }),

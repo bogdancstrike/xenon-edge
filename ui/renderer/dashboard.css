@@ -1930,3 +1930,29 @@ body.reduce-motion .w-stat .fan-glyph i { animation: none; }
 .w-air .aq-fill { height: 100%; border-radius: 4px; background: var(--ok); }
 .w-air .aq-row.over .aq-fill { background: var(--warn); }
 .w-air .aq-mark { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: color-mix(in srgb, var(--text) 45%, transparent); }
+
+/* ---- microphone muted (mute-indicator.js): above everything, the dim layer too:
+   a muted microphone is worth seeing even on a dimmed panel. */
+#mute-indicator {
+  position: fixed; z-index: 2147483001; display: none; align-items: center; gap: .6em; border: 0; cursor: pointer; color: #fff;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.2;
+  background: #d92f37; box-shadow: 0 6px 24px rgba(217, 47, 55, .45), 0 0 0 1px rgba(255,255,255,.12) inset;
+}
+#mute-indicator.show { display: flex; }
+#mute-indicator.working { opacity: .7; }
+#mute-indicator b { font-weight: 800; letter-spacing: .02em; }
+#mute-indicator span { opacity: .8; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+#mute-indicator em { font-style: normal; font-size: .78em; opacity: .8; padding-left: .6em; border-left: 1px solid rgba(255,255,255,.35); }
+#mute-indicator.mi-pill { top: 10px; left: 50%; translate: -50% 0; padding: 8px 16px 8px 14px; border-radius: 999px; font-size: 16px; animation: miPulse 2.4s ease-in-out infinite; }
+#mute-indicator.mi-full { top: 0; left: 0; right: 0; justify-content: center; padding: 10px 20px; font-size: 20px; border-radius: 0 0 14px 14px; }
+#mute-indicator i { font-size: 1.1em; }
+@keyframes miPulse { 0%, 100% { box-shadow: 0 6px 24px rgba(217,47,55,.45), 0 0 0 0 rgba(217,47,55,.5); } 50% { box-shadow: 0 6px 24px rgba(217,47,55,.45), 0 0 0 8px rgba(217,47,55,0); } }
+body.reduce-motion #mute-indicator { animation: none; }
+#mute-flash {
+  position: fixed; inset: 0; z-index: 2147483002; display: none; align-items: center; justify-content: center; gap: .4em; pointer-events: none;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  color: #fff; font-size: min(18vh, 9vw); background: radial-gradient(ellipse at center, rgba(217,47,55,.55), rgba(0,0,0,.6) 70%);
+}
+#mute-flash b { font-weight: 900; letter-spacing: .08em; }
+#mute-flash.show { display: flex; animation: miFlash 1.4s ease forwards; }
+@keyframes miFlash { 0% { opacity: 0; } 12% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }

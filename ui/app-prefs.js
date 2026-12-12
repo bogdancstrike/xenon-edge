@@ -17,6 +17,8 @@ const APP_PREFS_DEFAULTS = Object.freeze({
   language: 'en',
   // Settings › Default apps: .desktop ids for the launcher ('' = the system's own).
   fileManager: '', terminal: '',
+  // Microphone muted, on the panel: 'off', 'pill' (a pill at the top) or 'full' (a banner across it).
+  muteIndicator: 'pill',
 });
 
 function clampNum(v, lo, hi) {
@@ -42,6 +44,7 @@ const RULES = {
   panelOrientation: (v) => (['auto', 'landscape', 'portrait'].includes(v) ? v : undefined),
   bgMotion: (v) => (['on', 'battery', 'off'].includes(v) ? v : undefined),
   language: (v) => (['en', 'ro'].includes(v) ? v : undefined),
+  muteIndicator: (v) => (['off', 'pill', 'full'].includes(v) ? v : undefined),
   fileManager: (v) => (v === '' || /^[A-Za-z0-9._-]{1,120}\.desktop$/.test(String(v)) ? String(v) : undefined),
   terminal: (v) => (v === '' || /^[A-Za-z0-9._-]{1,120}\.desktop$/.test(String(v)) ? String(v) : undefined),
   nightFrom: hhmm,

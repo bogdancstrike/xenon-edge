@@ -602,6 +602,7 @@ const DOCS = [
         ['Xenon-Edge', 'Auto brightness, whether the mouse may enter the panel, input lock, the pet, the mouse pointer and tap sound; brightness and contrast; buttons that open Xenon-Edge and its Settings.'],
       ]],
       ['p', 'Settings → Dashboard → Quick settings button adds a button in the panel’s top-right corner that opens the same sheet, for mouse users or when the top edge is hard to reach.'],
+      ['p', 'Microphone muted: while your default microphone is muted the panel says so on every page, above everything (even a dimmed panel), as a red pill at the top or a banner across it that names the microphone. Muting flashes a big MUTED for a moment. Tap the pill or the banner to unmute. Settings → Dashboard → Microphone muted chooses Pill, Banner or Off.'],
       ['h', 'Your own gesture bindings'],
       ['p', 'Touch → Gestures binds gestures to actions of your choice. A binding you set there wins over the built-in meaning above: bind “three-finger swipe left” to, say, Next track and it no longer changes the page.'],
     ],
