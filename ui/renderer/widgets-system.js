@@ -108,11 +108,30 @@
     desc: 'Temperature, clocks, memory, power and fan of one card.',
     size: { min: [3, 2], def: [4, 3], max: [8, 6] },
     props: [GPU_PROP],
-    render(c, { s, props: p }) {
+    render(c, { s, props: p, tile }) {
       c.classList.add('w-kv');
       const g = pickGpus(s, p.gpu)[0];
       if (!g) { add(c, head('GPU')); return none(c, 'no GPU telemetry'); }
       add(c, head('GPU', shortGpu(g.name)));
+      // A big tile: each reading as a card with its level, and the load over
+      // the last minute along the bottom, instead of a short list in a corner.
+      if (tile && tile.w >= 4 && tile.h >= 3) {
+        c.classList.add('gd-big');
+        const cell = (k, v, frac, hot) => add(h('div', `gd-cell${hot ? ' hot' : ''}`), h('div', 'gd-k', k), h('div', 'gd-v', v),
+          frac >= 0 ? add(h('div', 'gd-bar'), Object.assign(h('div', 'gd-fill'), { style: `width:${Math.round(Math.min(1, frac) * 100)}%` })) : null);
+        const grid = h('div', 'gd-grid');
+        add(grid,
+          cell('LOAD', g.utilPct >= 0 ? `${Math.round(g.utilPct)}%` : '—', g.utilPct >= 0 ? g.utilPct / 100 : -1, g.utilPct >= 90),
+          cell('TEMP', g.tempC >= 0 ? `${Math.round(g.tempC)}°C` : '—', g.tempC >= 0 ? g.tempC / 95 : -1, g.tempC >= 83),
+          cell(g.memTotalGiB > 0 ? `VRAM · ${Math.round(g.memTotalGiB)} GB` : 'VRAM', g.memTotalGiB > 0 ? `${g.memUsedGiB.toFixed(1)} GB` : '—', g.memTotalGiB > 0 ? g.memUsedGiB / g.memTotalGiB : -1, g.memTotalGiB > 0 && g.memUsedGiB / g.memTotalGiB > 0.92),
+          cell('POWER', g.powerW >= 0 ? `${g.powerW.toFixed(0)} W` : '—', g.powerW >= 0 ? g.powerW / Math.max(100, ...history('m:gpuPower').filter((v) => v >= 0)) : -1),
+          cell('FAN', g.fanPct >= 0 ? `${Math.round(g.fanPct)}%` : '—', g.fanPct >= 0 ? g.fanPct / 100 : -1),
+          cell('CLOCK', g.clockMHz > 0 ? `${g.clockMHz >= 1000 ? (g.clockMHz / 1000).toFixed(2) + ' GHz' : g.clockMHz + ' MHz'}` : '—', -1),
+        );
+        add(c, grid);
+        if (tile.h >= 4) add(c, add(h('div', 'chart gd-chart'), spark(history(`gpu:${g.id}`).slice(-60), 'gpu', 60, true)));
+        return;
+      }
       const rows = [
         ['Load', g.utilPct >= 0 ? `${Math.round(g.utilPct)} %` : '—'],
         ['Temperature', g.tempC >= 0 ? `${Math.round(g.tempC)} °C` : '—'],
@@ -272,17 +291,26 @@
     id: 'fans', name: 'Fans', category: 'system', icon: 'fa-solid fa-fan',
     desc: 'Fan speed from the motherboard sensor, and GPU fan.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
-    props: [],
-    render(c, { s }) {
+    props: [{ key: 'graph', label: 'Show history', type: 'toggle', default: true }],
+    render(c, { s, props: p }) {
       c.classList.add('w-stat');
       add(c, head('FANS', s.fanChip || ''));
       const gpuFan = (s.gpus || []).find((g) => g.fanPct >= 0);
       if (!(s.fanRpm >= 0) && !gpuFan) return none(c, 'no fan sensor', 'the board does not report fan speed to Linux');
       // The board's fan is the big number when there is one; a GPU-only
       // machine gets its GPU fan as the big number, not a footnote.
+      // A fan that turns at the fan's own speed fills the rest of the tile.
+      const pct = s.fanRpm >= 0 ? Math.min(1, s.fanRpm / 2500) : gpuFan.fanPct / 100;
+      const fan = add(h('div', 'fan-glyph'), h('i', 'fa-solid fa-fan'));
+      fan.style.setProperty('--fan-s', pct > 0.02 ? `${(1.6 - 1.3 * pct).toFixed(2)}s` : '0s');
+      fan.classList.toggle('still', !(pct > 0.02));
+      add(c, fan);
       if (s.fanRpm >= 0) {
         add(c, add(h('div', 'big'), h('span', null, whole(s.fanRpm)), h('span', 'unit', ' rpm')));
         if (gpuFan) add(c, h('div', 'sub', `GPU fan ${Math.round(gpuFan.fanPct)} %`));
+        // Like CPU or memory: the last minute under the number, so a big
+        // tile shows the fan spinning up and down, not one figure.
+        if (p.graph) add(c, add(h('div', 'chart'), spark(history('m:fan').slice(-60), 'cpu', 1500, true)));
       } else {
         add(c, add(h('div', 'big'), h('span', null, String(Math.round(gpuFan.fanPct))), h('span', 'unit', ' %')));
         add(c, h('div', 'sub', gpuFan.fanPct > 0 ? 'GPU fan' : 'GPU fan · resting (0 rpm mode)'));
@@ -295,15 +323,19 @@
     desc: 'The busiest processes by CPU, with memory.',
     size: { min: [3, 2], def: [4, 3], max: [8, 6] },
     needs: { processes: true },
-    props: [{ key: 'count', label: 'Rows', type: 'number', default: 5, min: 2, max: 8 }],
-    render(c, { s, props: p }) {
+    props: [{ key: 'count', label: 'Rows', type: 'select', default: 'auto',
+      options: [['auto', 'As many as fit'], ...[2, 3, 4, 5, 6, 7, 8].map((n) => [String(n), String(n)])] }],
+    render(c, { s, props: p, tile }) {
       c.classList.add('w-procs');
       add(c, head('PROCESSES', s.procsTotal > 0 ? `${s.procsTotal}` : ''));
       const procs = s.topProcs || [];
       if (!procs.length) return none(c, 'gathering…');
       const t = h('div', 'table');
       add(t, h('div', 'th', 'NAME'), h('div', 'th r', 'CPU'), h('div', 'th r', 'MEM'));
-      for (const pr of procs.slice(0, p.count)) {
+      // Auto: about one and a half rows per grid row, so a tall tile lists
+      // more processes instead of spacing five far apart.
+      const rows = p.count === 'auto' || !(Number(p.count) > 0) ? Math.max(3, Math.min(8, Math.floor(((tile && tile.h) || 3) * 1.5))) : Number(p.count);
+      for (const pr of procs.slice(0, rows)) {
         add(t, h('div', 'name', pr.name), h('div', 'r', `${pr.cpuPct.toFixed(1)}%`),
           h('div', 'r dim', pr.memMiB >= 1024 ? `${(pr.memMiB / 1024).toFixed(1)}G` : `${Math.round(pr.memMiB)}M`));
       }

@@ -38,7 +38,7 @@
 - [x] 8.2 Alert rules and Red Alert (#2)
 - [x] 8.3 Gaming: FPS and session debrief, library, break reminder (#3)
 - [x] 8.4 Tap a tile for a detail view with a day of history (#4, first half)
-- [ ] 8.5 Hold a tile on the panel to move or hide it (#4, second half)
+- [x] 8.5 Hold a tile on the panel to move or hide it (#4, second half)
 - [x] 8.6 Status pill (#5)
 - [x] 8.7 Living scenes: rain on glass, aquarium, lava lamp (#6)
 - [x] 8.8 API value, API list, Prometheus (#7)

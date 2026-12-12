@@ -96,7 +96,8 @@
         add(c, row('ds-current', icon('fa-solid fa-wifi'), add(h('div', 'grow'), h('div', 'ds-name', cur.ssid),
           h('div', 'ds-sub', [cur.band, cur.secure ? 'secured' : 'open', n.primary && n.primary.ip4].filter(Boolean).join(' · '))), signal(cur.strength)));
       } else add(c, h('div', 'ds-big dim', 'Not connected'));
-      if (p.list && n.wifiEnabled) {
+      // One row tall there is room for the connection only: no list, no Scan.
+      if (p.list && n.wifiEnabled && !(tile && tile.h < 2)) {
         const l = list();
         for (const w of (n.wifi || []).filter((x) => !x.active).slice(0, p.rows)) {
           const can = w.known || !w.secure;

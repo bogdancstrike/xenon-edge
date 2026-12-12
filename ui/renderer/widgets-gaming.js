@@ -570,7 +570,7 @@
   }
   function libraryEmpty(c, f) {
     const looked = Object.keys(f.found || {}).filter((k) => f.found[k]);
-    add(c, add(h('div', 'gm-setup'), add(h('div', 'gm-setup-t'), add(h('div', 'gm-setup-h'), icon('fa-solid fa-gamepad'), h('span', null, 'No installed games found')),
+    add(c, add(h('div', 'gm-setup gm-calm'), add(h('div', 'gm-setup-t'), add(h('div', 'gm-setup-h'), icon('fa-solid fa-gamepad'), h('span', null, 'No installed games found')),
       h('div', 'gm-setup-p', looked.length ? `${looked.map((x) => x[0].toUpperCase() + x.slice(1)).join(', ')} ${looked.length > 1 ? 'are' : 'is'} here, but no installed games were listed.`
         : 'Looked for Steam, Heroic and Lutris in your home folder (native and Flatpak). Install a game, or pick another launcher in the settings.'))));
   }

@@ -1620,6 +1620,7 @@ function edInspector() {
       el('button', { class: 'btn btn-small', title: 'Backward', onclick: () => edLayer(t.id, 'down') }, icon('fa-solid fa-angle-down')),
       el('button', { class: 'btn btn-small', title: 'Send to back ([)', onclick: () => edLayer(t.id, 'back') }, icon('fa-solid fa-angles-down', 'margin-right:6px'), 'Back')) : null,
     ...edAccount(t),
+    ...edHiddenNote(t),
     ...edHttpApproval(t),
     def && def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
     ...(def ? edFields(def, t) : [])),
@@ -1632,6 +1633,19 @@ function edInspector() {
 // here, in the Xenon-Edge window (a page imported from someone else cannot
 // send requests on its own). Checked whenever the address changes.
 const edHttpOk = new Map();
+// A tile hidden on the panel (hold a tile there › −): said plainly, with the
+// way back, since the preview only dims it.
+function edHiddenNote(t) {
+  if (!t || !EW.isHiddenTile(t)) return [];
+  const showIt = () => edMutPage((p) => { const x = p.tiles.find((o) => o.id === t.id); if (!x) return false; x.props = { ...(x.props || {}) }; delete x.props._hidden; });
+  return [el('div', { class: 'ed-http ask' },
+    icon('fa-solid fa-eye-slash'),
+    el('div', { class: 'ed-http-text' },
+      el('b', {}, 'Hidden on the panel'),
+      el('span', {}, 'It was hidden by holding it on the panel. It keeps its place and settings here; show it to put it back on the glass.')),
+    el('button', { class: 'btn btn-small btn-accent', onclick: showIt }, icon('fa-solid fa-eye', 'margin-right:6px'), 'Show it'))];
+}
+
 function edHttpApproval(t) {
   if (!t || t.plugin !== 'http-button' || !api.httpApproved) return [];
   const p = EW.propsOf(EW.registry['http-button'], t.props);

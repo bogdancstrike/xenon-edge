@@ -288,7 +288,7 @@ comes from GitHub and the Marketplace.
 
 Effort: S is up to about 2 days, M is about a week, L is several weeks.
 
-**Built so far (2026-12-12):** #1 calendar agenda and next-meeting countdown; #2 alert rules and Red Alert; #3 game session, FPS HUD and the Gaming category; #4 the tap-to-expand detail view (on-panel arrange still to do); #5 the Status pill; #6 rain on glass, aquarium and lava lamp; #7 API value, API list and Prometheus tiles; #8 the Window switcher (Companion version 3).
+**Built so far (2026-12-12):** #1 calendar agenda and next-meeting countdown; #2 alert rules and Red Alert; #3 game session, FPS HUD and the Gaming category; #4 the tap-to-expand detail view and on-panel arrange (hold a tile: move, swap, hide, restore); #5 the Status pill; #6 rain on glass, aquarium and lava lamp; #7 API value, API list and Prometheus tiles; #8 the Window switcher (Companion version 3).
 
 | # | Gap | What it is | Why it matters | Effort |
 |---|---|---|---|---|

@@ -589,6 +589,7 @@ const DOCS = [
         ['Swipe in from the left edge', 'Back: the page you were on before (like a phone’s back gesture). Start within a finger’s width of the left edge. A small arrow appears and turns orange once letting go will go back.'],
         ['Swipe in from the right edge', 'Forward: undoes a Back.'],
         ['Swipe down from the top edge', 'Opens quick settings (the control center). Start anywhere along the top edge, corners included, and pull down; the sheet follows your finger and opens once it is about half way.'],
+        ['Hold a tile', 'Arranges the page right there on the glass. Tiles stand still with a dashed outline. Drag one to a free spot (the outline where it lands turns red where it cannot go) or onto a tile of the same size to swap the two. The − on a tile hides it from the panel; its place stays as a faint slot, and one tap on the slot or on its name in the bar at the bottom brings it back. Every change is saved at once, so the editor in the Xenon-Edge window shows it too. Done, Escape or 30 seconds untouched ends it. Not on plugin tiles (their own long presses come first), and off with Settings → Dashboard on the panel → Hold a tile to arrange.'],
         ['Swipe up on quick settings', 'Closes it. Tapping outside the sheet, the chevron, or pressing Escape does the same.'],
         ['Alt + `', 'From the keyboard, anywhere: a short press switches between Desktop and Dashboard; holding it shows the page menu on the panel.'],
       ]],

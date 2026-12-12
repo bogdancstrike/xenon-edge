@@ -448,6 +448,7 @@
     }
   };
 
+  W.isHiddenTile = (t) => !!(t && t.props && t.props._hidden === true);
   W.renderPage = function renderPage(board, page, ctx) {
     const grid = (page && page.grid) || { cols: 16, rows: 6 };
     board.classList.toggle('canvas', W.isCanvas(page));
@@ -462,12 +463,17 @@
     const prev = board._tileEls || new Map();
     const els = new Map();
     ((page && page.tiles) || []).forEach((t, i) => {
+      // A tile hidden on the panel (hold a tile › −) is left out there; the
+      // editor's preview still shows it, dimmed, so it can be found again.
+      const hidden = W.isHiddenTile(t);
+      if (hidden && !ctx.preview) return;
       let el = prev.get(t.id);
       if (!el || el.parentNode !== board) {
         el = h('div', 'tile');
         el.dataset.tile = t.id;
         board.append(el);
       }
+      el.classList.toggle('is-hidden', hidden);
       el.style.gridColumn = `${t.x + 1} / span ${t.w}`;
       el.style.gridRow = `${t.y + 1} / span ${t.h}`;
       el.style.zIndex = String(i + 1);
@@ -595,6 +601,22 @@
     if (W.isCanvas(page)) return false;
     return page.tiles.some((t) => t.id !== cand.id && cand.x < t.x + t.w && cand.x + cand.w > t.x
       && cand.y < t.y + t.h && cand.y + cand.h > t.y);
+  };
+
+  // Where a tile dragged on the panel may land at (x, y): a free spot, or on
+  // a grid a tile of exactly the same size and place, to swap the two.
+  // Returns { ok, same, swap?, cand }.
+  W.arrangeSpot = function arrangeSpot(page, tile, x, y) {
+    const cols = page.grid.cols, rows = page.grid.rows;
+    x = Math.max(0, Math.min(cols - tile.w, Math.round(x)));
+    y = Math.max(0, Math.min(rows - tile.h, Math.round(y)));
+    const cand = { id: tile.id, x, y, w: tile.w, h: tile.h };
+    if (x === tile.x && y === tile.y) return { cand, ok: false, same: true };
+    if (!W.overlaps(page, cand)) return { cand, ok: true };
+    const hits = page.tiles.filter((o) => o.id !== tile.id && x < o.x + o.w && x + tile.w > o.x && y < o.y + o.h && y + tile.h > o.y);
+    const o = hits.length === 1 ? hits[0] : null;
+    if (o && o.x === x && o.y === y && o.w === tile.w && o.h === tile.h) return { cand, ok: true, swap: o.id };
+    return { cand, ok: false };
   };
 
   // Converts a page between layouts, keeping each tile where it was on the

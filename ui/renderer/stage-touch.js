@@ -169,6 +169,11 @@ if (typeof document !== 'undefined' && window.edgeline) {
           setTimeout(() => { if (injecting === null) document.body.classList.remove('injecting'); }, 150);
         }
         if (sliding) { slide(sliding.el, x, y, 'end'); sliding = null; }
+        if (sess.hold) {
+          window.EdgeArrange.release(sess.hold.hd);
+          if (sess.hold.hd.dragging) window.EdgeArrange.drop();
+          sess.hold = null;
+        }
         contacts.clear();
         sess.mode = 'multi';
       }
@@ -203,6 +208,14 @@ if (typeof document !== 'undefined' && window.edgeline) {
         }
       }
       if (sess.mode === 'edge') return;   // a late finger during an edge swipe
+      // Hold a tile to arrange the page; while arranging, a finger on a tile
+      // drags it (panel-arrange.js).
+      const arr = window.EdgeArrange;
+      if (arr && sess.down.size === 1 && !sess.hold) {
+        const hd = arr.press(x, y);
+        if (hd) sess.hold = { id: d.id, hd, start: pt };
+        if (hd && hd.dragging) return;
+      }
       contacts.set(d.id, pt);
       return;
     }
@@ -268,6 +281,24 @@ if (typeof document !== 'undefined' && window.edgeline) {
         if (stageIsTap(t.start, t.end, innerWidth, innerHeight)) clickAt(x, y);
       }
       return;
+    }
+
+    // A hold on a tile: dragging once it has fired, given up if the finger
+    // wanders off first; either way it is not a tap.
+    const hold = sess.hold && sess.hold.id === d.id ? sess.hold : null;
+    if (hold) {
+      const arr = window.EdgeArrange;
+      if (!hold.hd.fired && !stageIsTap(hold.start, pt, innerWidth, innerHeight)) {
+        arr.release(hold.hd);
+        sess.hold = null;
+      } else if (hold.hd.fired) {
+        contacts.delete(d.id);
+        if (hold.hd.dragging) { if (ended) arr.drop(); else arr.move(x, y); }
+        if (ended) { arr.release(hold.hd); sess.hold = null; }
+        if (!sess.down.size) sess = null;
+        return;
+      }
+      if (ended && sess.hold) { arr.release(hold.hd); sess.hold = null; }
     }
 
     // One finger (or a late extra one): sliders, plugin tiles, taps.

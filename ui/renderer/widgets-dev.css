@@ -130,3 +130,8 @@
 .dev-oc .dev-ocname { font-size: clamp(16px, min(32cqh, 18cqw), 52px); }
 .dev-oc .dev-ocsub { font-size: clamp(12px, min(13cqh, 8cqw), 20px); }
 .dev-oc { flex: 1; }
+/* The calm empty state (nothing open): stacked and sized to the tile. */
+.dev-empty.dev-calm { flex-direction: column; gap: .3em; text-align: center; }
+.dev-calm i { font-size: clamp(24px, min(22cqh, 12cqw), 64px); margin-bottom: .1em; }
+.dev-calm-t { font-size: clamp(14px, min(9cqh, 5cqw), 30px); font-weight: 500; color: var(--text); }
+.dev-calm-s { font-size: clamp(12px, min(5cqh, 3cqw), 17px); color: var(--kicker); font-family: var(--mono); }

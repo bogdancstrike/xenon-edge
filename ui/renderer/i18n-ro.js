@@ -620,7 +620,25 @@
     'Directory': 'Director',
     'Button folder': 'Dosar de butoane',
     'Choose…': 'Alege…',
-    'Tapping it on the panel opens this directory in your file manager.': 'Atingerea lui pe panou deschide acest director în managerul de fișiere.'
+    'Tapping it on the panel opens this directory in your file manager.': 'Atingerea lui pe panou deschide acest director în managerul de fișiere.',
+    // ---- arrange on the panel, hidden tiles
+    'Arranging': 'Aranjare', 'Drag a tile to move it · − hides it': 'Trage o casetă ca s-o muți · − o ascunde',
+    'Hidden, tap to show:': 'Ascunse, atinge ca să apară:', 'Hide this tile on the panel': 'Ascunde caseta pe panou',
+    'Hold a tile to arrange': 'Ține apăsat pe o casetă ca să aranjezi',
+    'Hold a tile on the panel for a moment to move tiles around, hide them (−) or bring hidden ones back, right there on the glass. Done or 30 seconds untouched ends it.': 'Ține apăsat o clipă pe o casetă de pe panou ca să muți casetele, să le ascunzi (−) sau să le aduci înapoi pe cele ascunse, chiar pe ecran. Gata sau 30 de secunde fără atingere încheie aranjarea.',
+    'Hidden on the panel': 'Ascunsă pe panou', 'Show it': 'Arat-o',
+    'It was hidden by holding it on the panel. It keeps its place and settings here; show it to put it back on the glass.': 'A fost ascunsă ținând apăsat pe ea pe panou. Își păstrează locul și setările aici; arat-o ca să revină pe ecran.',
+    'Tap a tile for details': 'Atinge o casetă pentru detalii',
+    // ---- HTTP button, media tiles
+    'Allowed': 'Permis', 'Not allowed yet': 'Încă nepermis', 'Send a test': 'Trimite un test',
+    'Allow it in Xenon-Edge: Dashboard › Widget settings': 'Permite-l în Xenon-Edge: Panou › Setările casetei',
+    'Sending…': 'Se trimite…', 'Picture blur': 'Estompare imagine', 'cannot play': 'nu se poate reda',
+    // ---- space pass
+    'New desktop notifications appear here': 'Notificările noi de pe desktop apar aici',
+    'Do Not Disturb is on: banners are hidden': 'Nu deranja este pornit: bannerele sunt ascunse',
+    'No open pull requests': 'Niciun pull request deschis', 'Tap to start': 'Atinge ca să începi',
+    'When the tile turns green, tap': 'Când caseta devine verde, atinge', 'Tap to go again': 'Atinge ca să mai încerci', 'Too soon': 'Prea devreme',
+    'Wait for green…': 'Așteaptă verde…', 'As many as fit': 'Câte încap', 'Show history': 'Arată istoricul', 'Rows': 'Rânduri',
   };
 
   // Text with numbers or names in it.

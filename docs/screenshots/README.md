@@ -90,3 +90,4 @@ the computer's and the user's names, a signed-in account and the home city with 
 | `discord-widgets.png` | The Discord plugin's smaller widgets with sample data: Voice call, Now speaking, Voice controls, Quick join, Messages, Channel view, Call status |
 | `editor-style-strip.png` | Widget settings › Style strip: the Clocks family drawn live at the tile's shape (clock, analog, flip, word, binary and the Clock face faces), the current one marked |
 | `panel-media-tiles.png` | On the panel: Video and Slideshow from the media library, YouTube, Web page tiles (Wikipedia, GitHub), an HTTP button after a request (green, with the answer), a clip behind the clock and a blurred picture behind CPU |
+| `panel-arrange.png` | Arrange on the panel (hold a tile): − on every tile, the hidden clock left as a slot, GPU being dragged with a red outline where it cannot land, the bar with hidden tiles and Done |

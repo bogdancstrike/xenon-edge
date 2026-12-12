@@ -63,15 +63,22 @@
     desc: 'The latest desktop notifications, newest first.',
     size: { min: [3, 2], def: [4, 6], max: [8, 6] },
     props: [{ key: 'clear', label: 'Clear button', type: 'bool', default: true }],
-    render(c, { s, props: p, act }) {
+    system: ['desktop'],
+    render(c, { s, props: p, act, extra }) {
       c.classList.add('w-notify');
+      const desk = extra && extra.system ? extra.system.desktop : null;
       const list = s.notifications || [];
       const hd = add(h('div', 'head'), h('span', 'kicker', 'NOTIFICATIONS'));
       if (list.length) add(hd, h('span', 'badge', list.length));
       add(c, hd);
       if (!s.notifyActive) return none(c, 'not listening', s.notifyError || 'the session bus refused a monitor');
       const wrap = h('div', 'list');
-      if (!list.length) add(wrap, h('div', 'empty', 'All caught up'));
+      // Nothing to read: a calm, centred state that still fills the tile.
+      if (!list.length) {
+        wrap.classList.add('calm');
+        const ic = h('i', 'fa-regular fa-bell ic');
+        add(wrap, ic, h('div', 'empty', 'All caught up'), h('div', 'empty-sub', desk && desk.dnd ? 'Do Not Disturb is on: banners are hidden' : 'New desktop notifications appear here'));
+      }
       for (const n of list.slice(0, 8)) {
         add(wrap, add(h('div', 'item'),
           add(h('div', 'top'), h('span', 'app', (n.app || '').toUpperCase()), h('span', 'when', agoText(n.whenMs))),
@@ -109,11 +116,29 @@
     desc: 'A button per dashboard page; the current one highlighted.',
     size: { min: [2, 1], def: [6, 1], max: [16, 2] },
     props: [],
-    render(c, { act, extra }) {
+    render(c, { act, extra, preview }) {
       c.classList.add('w-pages');
       const doc = extra.pages || { pages: [] };
-      for (const pg of doc.pages || [])
-        add(c, button(`pill${pg.id === doc.active ? ' accent' : ''}`, pg.name, () => act('page', pg.id)));
+      // The running profile's pages (all of them only when no profile runs).
+      const ids = W.runningPages ? W.runningPages(doc) : (doc.pages || []).map((x) => x.id);
+      const pages = ids.map((id) => (doc.pages || []).find((x) => x.id === id)).filter(Boolean);
+      const pills = pages.map((pg) => button(`pill${pg.id === doc.active ? ' accent' : ''}`, pg.name, () => act('page', pg.id)));
+      // What does not fit folds into "+N", which opens the page menu.
+      const more = button('pill more', '', () => { if (!preview && window.EdgePageMenu) window.EdgePageMenu.show(); });
+      more.style.display = 'none';
+      add(c, ...pills, more);
+      requestAnimationFrame(() => {
+        if (!c.isConnected) return;
+        const over = () => c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
+        let hiddenN = 0;
+        for (let i = pills.length - 1; i >= 0 && over(); i--) {
+          if (pills[i].classList.contains('accent')) continue;   // the current page stays
+          pills[i].style.display = 'none';
+          hiddenN++;
+          more.style.display = '';
+          more.textContent = `+${hiddenN}`;
+        }
+      });
     },
   });
 

@@ -137,7 +137,7 @@
 .w-reaction-time { cursor: pointer; user-select: none; }
 .w-reaction-time .xa-msg {
   flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: .4em; text-align: center;
-  font-weight: 700; font-size: clamp(15px, min(16cqh, 9cqw), 56px); line-height: 1.1;
+  font-weight: 700; font-size: clamp(15px, min(16cqh, 9cqw), 84px); line-height: 1.1;
 }
 .w-reaction-time .xa-msg i { color: var(--accent); }
 .w-reaction-time.xa-wait { background: #7d1a1a; border-color: #a82a2a; color: #fff; }
@@ -498,3 +498,9 @@
 .w-display-sliders .xa-lab { font-size: clamp(12px, min(14cqh, 3cqw), 44px); }
 .w-display-sliders .xa-srow .slider { height: clamp(10px, 10cqh, 34px); }
 .w-display-sliders .xa-srow .slider .knob { width: clamp(14px, 16cqh, 52px); }
+
+.w-reaction-time .xa-tries { flex: 0 0 28%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: clamp(6px, 2cqw, 18px); }
+.w-reaction-time .xa-try { flex: 0 1 64px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.w-reaction-time .xa-tbar { width: 100%; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.w-reaction-time .xa-try.last .xa-tbar { background: var(--accent); }
+.w-reaction-time .xa-tms { font-family: var(--mono); font-size: clamp(11px, 3.4cqh, 15px); color: var(--text2); }

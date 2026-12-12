@@ -576,3 +576,10 @@
 .w-gm-break .gm-brk-ring .ring-sub { font-family: var(--sans, 'IBM Plex Sans', sans-serif); letter-spacing: 0; }
 .w-gm-blackjack .gm-bj-l b { font-size: clamp(18px, calc(var(--card-h) * .32), 64px); }
 @container (max-height: 124px) { .w-gm-break .gm-brk-ring .ring-sub { display: none; } }
+
+/* Nothing installed: the same calm centred state as every other empty tile. */
+:is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm { align-items: center; text-align: center; }
+:is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm .gm-setup-t { align-items: center; }
+:is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm .gm-setup-h { flex-direction: column; white-space: normal; gap: .35em; font-size: clamp(15px, min(8cqh, 4cqw), 30px); }
+:is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm .gm-setup-h i { font-size: clamp(26px, min(20cqh, 9cqw), 64px); }
+:is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm .gm-setup-p { color: var(--kicker); max-width: 52ch; }

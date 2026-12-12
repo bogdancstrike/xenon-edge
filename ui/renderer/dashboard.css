@@ -1276,7 +1276,7 @@ body.input-locked:not(.injecting) .pf-frame { pointer-events: none; }
 .ds-note .x:active { background: var(--track); }
 .ds-note .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ds-note .text { color: var(--text2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ds-empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: .5em; color: var(--kicker); font-size: clamp(12px, .7em, 20px); }
+.ds-empty { margin: auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5em; color: var(--kicker); font-size: clamp(13px, min(7cqh, 6.5cqw), 26px); }
 .ds-empty i { font-size: 2em; color: var(--ok); }
 
 /* night light */
@@ -1691,7 +1691,6 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
 .w-hn .stories .story { font-size: clamp(12px, min(calc(100cqh / var(--n, 6) * .34), 4.4cqw), 40px); }
 
 /* Big-number tiles: the figure is the tile. */
-.w-bignum { position: relative; }
 .w-bignum .n { font-size: clamp(28px, min(58cqh, 24cqw), 260px); position: relative; }
 .w-bignum .kicker, .w-bignum .dim { position: relative; }
 .w-bignum .dim.small { font-size: clamp(12px, min(9cqh, 4.4cqw), 22px); }
@@ -1829,3 +1828,91 @@ body.reduce-motion .dt-root, body.reduce-motion .dt-card { transition: none; }
 .w-weather.big .wx-col .hi { font-family: var(--mono); font-size: 1.5em; font-weight: 600; }
 .w-weather.big .wx-col .lo { font-family: var(--mono); color: var(--text2); }
 .w-weather.big .wx-col .dl { color: var(--kicker); font-size: max(12px, .66em); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* A tile hidden on the panel, as the editor's preview shows it. */
+#board > .tile.is-hidden { opacity: .32; filter: grayscale(.7); }
+#board > .tile.is-hidden::after { content: '\f070'; font: 900 22px "Font Awesome 6 Free"; position: absolute; top: 10px; right: 12px; z-index: 5;
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: rgba(0, 0, 0, .55); }
+
+/* Arranging on the panel (hold a tile): tiles stand still under a cover with
+   a − to hide them; the one being dragged lifts; a ghost shows where it lands. */
+#board.arranging > .tile { transition: transform .18s ease; }
+#board.arranging > .tile > .card { animation: arr-breathe 2.6s ease-in-out infinite; }
+#board.arranging > .tile:nth-child(2n) > .card { animation-delay: -1.3s; }
+@keyframes arr-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(.985); } }
+.arr-cover { position: absolute; inset: 0; z-index: 20; border-radius: var(--radius, 18px); cursor: grab;
+  outline: 2px dashed color-mix(in srgb, var(--text) 28%, transparent); outline-offset: -2px; }
+.arr-hide { position: absolute; top: -10px; left: -10px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--bg, #000);
+  background: #e5484d; color: #fff; font-size: 18px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.arr-hide:active { transform: scale(.92); }
+#board > .tile.arr-drag { z-index: 999 !important; transition: none; }
+#board > .tile.arr-drag > .card { animation: none; transform: scale(1.03); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+.arr-ghost { position: relative; z-index: 998; border-radius: var(--radius, 18px); pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 18%, transparent); outline: 2px solid var(--accent); outline-offset: -2px; }
+.arr-ghost.bad { background: rgba(229, 72, 77, .14); outline-color: #e5484d; }
+.arr-bar { position: fixed; left: 50%; bottom: 22px; z-index: 1000; display: flex; align-items: center; gap: 12px; max-width: 92vw; overflow-x: auto;
+  padding: 10px 12px 10px 22px; border-radius: 999px; background: rgba(16, 18, 22, .92); border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .55); backdrop-filter: blur(14px); color: #E8EAED; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 18px;
+  transform: translate(-50%, 140%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.arr-bar.show { transform: translate(-50%, 0); }
+.arr-title { font-weight: 700; letter-spacing: .02em; }
+.arr-hint { color: rgba(232, 234, 237, .62); white-space: nowrap; }
+.arr-chip, .arr-done { min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .16); white-space: nowrap;
+  background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.arr-done { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
+.arr-chip:active, .arr-done:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { #board.arranging > .tile > .card { animation: none; } .arr-bar { transition: none; } }
+body.reduce-motion #board.arranging > .tile > .card { animation: none; }
+.arr-slot { position: relative; z-index: 5; border-radius: var(--radius, 18px); border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
+  background: color-mix(in srgb, var(--text) 5%, transparent); color: color-mix(in srgb, var(--text) 62%, transparent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: 600 16px/1.2 inherit; font-family: inherit; cursor: pointer; padding: 8px; text-align: center; }
+.arr-slot i { font-size: 22px; }
+.arr-slot:active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* Notifications: an empty list is a calm centred state; on a wide tile the
+   items flow into columns instead of one strip down the left. */
+.w-notify .list.calm { align-items: center; justify-content: center; text-align: center; gap: .35em; }
+.w-notify .list.calm .ic { font-size: clamp(26px, min(20cqh, 24cqw), 80px); color: color-mix(in srgb, var(--accent) 70%, var(--text)); opacity: .85; margin-bottom: .15em; }
+.w-notify .list.calm .empty { font-size: clamp(15px, min(7cqh, 9cqw), 32px); color: var(--text); font-weight: 500; }
+.w-notify .list.calm .empty-sub { font-size: clamp(12px, min(4cqh, 5.5cqw), 19px); max-width: 30ch; color: var(--kicker); }
+@container (min-aspect-ratio: 2.2) and (min-height: 220px) {
+  .w-notify .list:not(.calm) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-content: start; }
+}
+
+/* GPU details on a big tile: a grid of reading cards with level bars. */
+.w-kv.gd-big { display: flex; flex-direction: column; gap: .6em; }
+.gd-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); grid-auto-rows: 1fr; gap: .55em; }
+.gd-cell { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .3em; padding: .5em .8em; border-radius: 12px;
+  background: var(--item); border: 1px solid var(--item-line); }
+.gd-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: clamp(11px, min(4cqh, 2.2cqw), 15px); letter-spacing: .16em; color: var(--kicker); }
+.gd-v { font-size: clamp(15px, min(9cqh, 4.4cqw), 40px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.gd-bar { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.gd-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width .6s ease; }
+.gd-cell.hot .gd-fill { background: var(--hot, #FF4D4D); }
+.gd-cell.hot .gd-v { color: var(--hot, #FF4D4D); }
+.gd-chart { flex: 0 0 24%; min-height: 0; }
+
+/* One row tall: the big number keeps inside the tile. */
+@container (max-height: 150px) { .w-stat .big { font-size: min(29cqh, 13cqw); } }
+.w-pages { overflow: hidden; }
+.w-pages .pill.more { font-family: var(--mono); color: var(--text2); }
+
+/* Fans: a fan glyph sized to the tile, turning at the fan's speed. */
+.w-stat .fan-glyph { position: absolute; right: 6%; top: 50%; transform: translateY(-42%); font-size: min(58cqh, 40cqw); line-height: 1;
+  color: color-mix(in srgb, var(--accent) 55%, transparent); pointer-events: none; }
+.w-stat .fan-glyph i { display: block; animation: fan-turn var(--fan-s, 1s) linear infinite; }
+.w-stat .fan-glyph.still i { animation: none; opacity: .5; }
+@keyframes fan-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .w-stat .fan-glyph i { animation: none; } }
+body.reduce-motion .w-stat .fan-glyph i { animation: none; }
+
+/* Big numbers one row tall: the label beside the number, not above it, so
+   both fit between the tile's usual margins. */
+@container (max-height: 115px) {
+  .w-bignum { flex-direction: row; align-items: center; gap: .6em; }
+  .w-bignum .kicker { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .w-bignum .n { margin-left: auto; font-size: clamp(20px, min(54cqh, 22cqw), 80px); }
+  .w-bignum .dim.small { display: none; }
+}
+
+.w-viz:not(.playing) .vbars i { height: var(--rest, 8%); opacity: .35; }

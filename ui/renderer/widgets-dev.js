@@ -139,8 +139,9 @@
           hd.append(h('span', 'meta', meta.join(' · ')));
           const items = (f.items || []).filter((x) => p.drafts || !x.draft);
           if (!items.length) {
-            return add(c, add(button('dev-empty', null, () => open(`https://github.com/${f.repo}/pulls`)), h('i', 'fa-solid fa-mug-hot'),
-              h('span', null, 'No open pull requests')));
+            return add(c, add(button('dev-empty dev-calm', null, () => open(`https://github.com/${f.repo}/pulls`)), h('i', 'fa-solid fa-mug-hot'),
+              h('span', 'dev-calm-t', 'No open pull requests'),
+              h('span', 'dev-calm-s', `${f.repo}${f.openIssues >= 0 ? ` · ${f.openIssues} open issue${f.openIssues === 1 ? '' : 's'}` : ''}`)));
           }
           const roomy = d.IW > d.fs * 22;
           const n = Math.min(items.length, A.listRows(d, 1));

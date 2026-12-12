@@ -734,10 +734,19 @@
       c.classList.add('w-reaction-time', `xa-${st.phase}`);
       c.setAttribute('role', 'button');
       const avg = st.tries.length ? Math.round(st.tries.reduce((a, b) => a + b, 0) / st.tries.length) : 0;
+      // A tall tile also shows the last five tries as bars (shorter is faster).
+      const tries = () => {
+        if (!(tile.h >= 4) || !st.tries.length) return null;
+        const top = Math.max(400, ...st.tries);
+        const row = h('div', 'xa-tries');
+        st.tries.forEach((ms, i) => add(row, add(h('div', `xa-try${i === st.tries.length - 1 ? ' last' : ''}`),
+          Object.assign(h('div', 'xa-tbar'), { style: `height:${Math.max(8, Math.round((ms / top) * 100))}%` }), h('span', 'xa-tms', String(ms)))));
+        return row;
+      };
       const foot = () => add(h('div', 'xa-foot'),
         h('span', null, avg ? `avg ${avg} ms` : ''), h('span', null, p.best > 0 ? `best ${p.best} ms` : ''));
       if (st.phase === 'idle') {
-        add(c, head('REACTION'), add(h('div', 'xa-msg'), icon('fa-solid fa-bolt'), h('span', null, 'Tap to start')), h('div', 'xa-hint', 'When the tile turns green, tap'), foot());
+        add(c, head('REACTION'), add(h('div', 'xa-msg'), icon('fa-solid fa-bolt'), h('span', null, 'Tap to start')), tries(), h('div', 'xa-hint', 'When the tile turns green, tap'), foot());
       } else if (st.phase === 'wait') {
         add(c, add(h('div', 'xa-msg'), h('span', null, 'Wait for green…')));
       } else if (st.phase === 'go') {
@@ -746,7 +755,7 @@
         add(c, head('REACTION'), add(h('div', 'xa-msg'), h('span', null, 'Too soon')), h('div', 'xa-hint', 'Tap to try again'), foot());
       } else {
         add(c, head('REACTION', rating(st.last).toUpperCase()), add(h('div', 'xa-msg xa-result'), h('span', 'xa-ms', st.last), h('span', 'xa-unit', 'ms')),
-          h('div', 'xa-hint', 'Tap to go again'), foot());
+          tries(), h('div', 'xa-hint', 'Tap to go again'), foot());
       }
       c.addEventListener('click', (e) => {
         if (preview) return;

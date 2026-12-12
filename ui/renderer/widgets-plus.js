@@ -543,6 +543,8 @@
         const b = h('i');
         b.style.animationDelay = `${-((i * 137) % 900) / 1000}s`;
         b.style.animationDuration = `${0.6 + ((i * 53) % 50) / 100}s`;
+        // At rest (paused): a still, dimmed skyline rather than a flat line.
+        b.style.setProperty('--rest', `${14 + Math.round(30 * Math.abs(Math.sin(i * 0.55)) * (0.6 + 0.4 * Math.abs(Math.cos(i * 0.21))))}%`);
         add(row, b);
       }
       add(c, row);

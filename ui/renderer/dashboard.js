@@ -325,6 +325,13 @@ let enterTimer = 0;
 function render() {
   // A slider under a finger or the mouse: redraw when it is let go.
   if (W.kit.sliding) { renderHeld = true; return; }
+  // Arranging on the panel (panel-arrange.js): the page stands still, unless
+  // it was changed under it (a swipe, the page menu), which ends arranging.
+  if (W.panelArranging) {
+    if (window.EdgeArrange && pagesDoc.active !== window.EdgeArrange.pageId) { window.EdgeArrange.leave(); return; }
+    renderHeld = true;
+    return;
+  }
   noteOrientation();
   const page = activePage();
   fit();
