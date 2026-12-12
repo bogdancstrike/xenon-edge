@@ -1343,7 +1343,12 @@ function edAccount(t) {
 function edFields(def, t) {
   const out = [];
   let group = '';
+  // A field with `when: { key, is }` shows only while that other setting has
+  // that value (or one of them, when `is` is a list).
+  const props = EW.propsOf(def, t.props);
+  const shown = (p) => !p.when || [].concat(p.when.is).map(String).includes(String(props[p.when.key]));
   for (const p of def.props) {
+    if (!shown(p)) continue;
     if (p.group && p.group !== group) { group = p.group; out.push(el('div', { class: 'ed-sub' }, group)); }
     out.push(edField(def, p, t));
   }

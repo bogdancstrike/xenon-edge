@@ -7,7 +7,10 @@
 // tile, no script error in the frame. Every widget is drawn at its default
 // size and at its smallest. Sheets are saved as PNGs for a look by eye.
 //
-//   node tools/widget-audit/audit.js [--out DIR] [--only substr[,substr…]] [--sizes def,min,max]
+//   node tools/widget-audit/audit.js [--out DIR] [--only substr[,substr…]] [--sizes def,min,max] [--each setting]
+//
+// --each draws a widget once per option of that select setting (e.g. --each face
+// draws every clock face), named widget[setting=value] in the report.
 //
 // Needs the app running with --remote-debugging-port=9334 (see
 // docs/screenshots/README.md). Draws with sample readings (props.demo), so no
@@ -23,6 +26,7 @@ const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
 const OUT = path.resolve(opt('--out', path.join(os.tmpdir(), 'xenon-edge-widget-audit')));
 const ONLY = opt('--only', '');
+const EACH = opt('--each', '');
 const SIZES = opt('--sizes', 'def,min').split(',');
 const PORT = 9334;
 
@@ -52,7 +56,7 @@ const IN_PAGE = String.raw`
 window.__audit = {
   wait: (ms) => new Promise((r) => setTimeout(r, ms)),
   ids(only) { return Object.keys(EW.registry).filter((k) => !only || only.split(',').some((o) => k.includes(o))).sort(); },
-  pack(ids, which) {
+  pack(ids, which, each) {
     const pages = []; let cur = null, x = 0, y = 0, rowH = 0;
     const size = (def) => {
       const s = def.size || {};
@@ -61,11 +65,17 @@ window.__audit = {
     };
     const fresh = () => { cur = { id: 'audit-' + pages.length, name: 'Audit', layout: 'grid', grid: { cols: 16, rows: 6 }, skin: 'night', tiles: [] }; pages.push(cur); x = 0; y = 0; rowH = 0; };
     fresh();
-    ids.forEach((id, i) => {
-      const [w, h] = size(EW.registry[id]);
+    const items = [];
+    for (const id of ids) {
+      const f = each && (EW.registry[id].props || []).find((p) => p.key === each && p.type === 'select');
+      if (f) for (const [v] of f.options) items.push({ id, props: { demo: true, [each]: v }, tag: '[' + each + '=' + v + ']' });
+      else items.push({ id, props: { demo: true }, tag: '' });
+    }
+    items.forEach((it, i) => {
+      const [w, h] = size(EW.registry[it.id]);
       if (x + w > 16) { x = 0; y += rowH; rowH = 0; }
       if (y + h > 6) fresh();
-      cur.tiles.push({ id: 't' + i, plugin: id, props: { demo: true }, x, y, w, h });
+      cur.tiles.push({ id: 't' + i, plugin: it.id, props: it.props, tag: it.tag, x, y, w, h });
       x += w; rowH = Math.max(rowH, h);
     });
     return pages;
@@ -110,7 +120,7 @@ window.__audit = {
     const out = [];
     for (const t of page.tiles) {
       const el = doc.querySelector('[data-tile="' + t.id + '"]');
-      const r = { widget: t.plugin, cells: [t.w, t.h], problems: [] };
+      const r = { widget: t.plugin + (t.tag || ''), cells: [t.w, t.h], problems: [] };
       if (!el) { r.problems.push('not on the page'); out.push(r); continue; }
       const box = el.getBoundingClientRect();
       const card = el.querySelector('.card') || el;
@@ -238,7 +248,7 @@ window.__audit = {
   const report = [];
   try {
     for (const which of SIZES) {
-      const pages = await evaluate(`JSON.parse(JSON.stringify(__audit.pack(__audit.ids(${JSON.stringify(ONLY)}), ${JSON.stringify(which)})))`);
+      const pages = await evaluate(`JSON.parse(JSON.stringify(__audit.pack(__audit.ids(${JSON.stringify(ONLY)}), ${JSON.stringify(which)}, ${JSON.stringify(EACH)})))`);
       for (let i = 0; i < pages.length; i++) {
         const res = await evaluate(`(async () => {
           const page = ${JSON.stringify(pages[i])};

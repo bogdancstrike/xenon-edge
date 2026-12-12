@@ -14,9 +14,9 @@
 - [ ] 3.4 Style strip: live thumbnails of the widget's family, swap in place (AC-7.5)
 
 ## 4. Widgets
-- [ ] 4.1 Sensor list, Sensor pair, Sensor chart (AC-7.6)
-- [ ] 4.2 Clock face with a dozen faces (AC-7.7)
-- [ ] 4.3 Week weather (10 days, sunrise, sunset, wind)
+- [x] 4.1 Sensor list, Sensor pair, Sensor chart (AC-7.6)
+- [x] 4.2 Clock face with a dozen faces (AC-7.7)
+- [x] 4.3 Week weather (10 days, sunrise, sunset, wind)
 - [ ] 4.4 Slideshow and Video from the library
 - [ ] 4.5 Web page and YouTube tiles (AC-7.8)
 - [x] 4.6 Lyrics (LRCLIB) (AC-7.9)

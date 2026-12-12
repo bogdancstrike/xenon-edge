@@ -240,13 +240,37 @@
       { key: 'units', label: 'Units', type: 'select', default: 'c', options: [['c', '°C'], ['f', '°F']] },
       { key: 'days', label: 'Forecast days', type: 'number', default: 3, min: 0, max: 6 },
     ],
-    render(c, { props: p, extra }) {
+    render(c, { tile, props: p, extra }) {
       c.classList.add('w-weather');
+      // Large wide tiles: today on the left, the days as tall columns beside it.
+      const px = (tile && tile.px) || {};
+      const TW = px.width > 0 ? px.width : ((tile && tile.w) || 4) * 157.6 - 14;
+      const TH = px.height > 0 ? px.height : ((tile && tile.h) || 2) * 115 - 14;
+      const big = TH >= 260 && TW / TH >= 1.6 && p.days > 0;
       const wx = extra.weather ? extra.weather(p.city, p.units) : null;
       add(c, head((p.city || 'WEATHER').toUpperCase(), wx && wx.ok ? wx.place : ''));
       if (!wx) return K.skeleton(c, 2);
       if (!wx.ok) return K.failed(c, 'No weather', wx.error, extra.weatherRetry ? () => extra.weatherRetry(p.city, p.units) : null);
       const [label, glyph] = WMO[wx.code] || ['—', '·'];
+      if (big) {
+        c.classList.add('big');
+        c.style.setProperty('--wx-fs', `${Math.round(Math.max(16, Math.min(TH * 0.07, TW * 0.016, 40)))}px`);
+        const nowBox = add(h('div', 'now'), h('span', 'glyph', glyph),
+          add(h('span', 'temp'), h('span', null, Math.round(wx.temp)), h('span', 'unit', `°${p.units === 'f' ? 'F' : 'C'}`)),
+          add(h('span', 'desc'), h('span', null, label), h('span', 'dim', `feels ${Math.round(wx.feels)}° · wind ${Math.round(wx.wind)} km/h`)));
+        const cols = h('div', 'wx-cols');
+        const days = (wx.daily || []).slice(1, 1 + p.days);
+        for (const d of days) {
+          const [dl, dg] = WMO[d.code] || ['—', '·'];
+          const col = add(h('div', 'wx-col'), h('span', 'dn', new Date(`${d.date}T12:00`).toLocaleDateString(undefined, { weekday: 'long' })),
+            h('span', 'g', dg), h('span', 'hi', `${Math.round(d.max)}°`), h('span', 'lo', `${Math.round(d.min)}°`),
+            h('span', 'dl', d.rain >= 0 ? `${dl} · ${Math.round(d.rain)}%` : dl));
+          col.title = dl;
+          add(cols, col);
+        }
+        add(c, add(h('div', 'wx-big'), nowBox, cols));
+        return;
+      }
       add(c, add(h('div', 'now'), h('span', 'glyph', glyph),
         add(h('span', 'temp'), h('span', null, Math.round(wx.temp)), h('span', 'unit', `°${p.units === 'f' ? 'F' : 'C'}`)),
         add(h('span', 'desc'), h('span', null, label), h('span', 'dim', `feels ${Math.round(wx.feels)}° · wind ${Math.round(wx.wind)} km/h`))));

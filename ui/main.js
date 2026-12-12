@@ -1321,9 +1321,9 @@ ipcMain.handle('weather', async (_e, q) => {
     const place = geo.results && geo.results[0];
     if (!place) return { ok: false, error: `no place called “${city}”` };
     const f = await fetchJson('https://api.open-meteo.com/v1/forecast'
-      + `?latitude=${place.latitude}&longitude=${place.longitude}&timezone=auto&forecast_days=7`
+      + `?latitude=${place.latitude}&longitude=${place.longitude}&timezone=auto&forecast_days=10`
       + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m'
-      + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,uv_index_max'
       + (units === 'f' ? '&temperature_unit=fahrenheit' : ''));
     const value = {
       ok: true,
@@ -1332,6 +1332,8 @@ ipcMain.handle('weather', async (_e, q) => {
       code: f.current.weather_code, wind: f.current.wind_speed_10m,
       daily: (f.daily.time || []).map((date, i) => ({
         date, code: f.daily.weather_code[i], max: f.daily.temperature_2m_max[i], min: f.daily.temperature_2m_min[i],
+        sunrise: (f.daily.sunrise || [])[i] || '', sunset: (f.daily.sunset || [])[i] || '',
+        rain: (f.daily.precipitation_probability_max || [])[i], wind: (f.daily.wind_speed_10m_max || [])[i], uv: (f.daily.uv_index_max || [])[i],
       })),
     };
     weatherMemo.set(key, { at: Date.now(), value });

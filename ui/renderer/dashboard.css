@@ -1815,3 +1815,17 @@ body.reduce-motion .dt-root, body.reduce-motion .dt-card { transition: none; }
 .dt-peak.l span { left: 0; transform: none; }
 .dt-peak.r span { left: auto; right: 0; transform: none; }
 .dt-peak.low span { bottom: auto; top: 18px; }
+
+/* Weather on a large wide tile: today on the left, the days as columns. */
+.w-weather.big .wx-big { flex: 1 1 auto; min-height: 0; display: flex; gap: clamp(14px, 2.4cqw, 40px); }
+.w-weather.big .now { flex: 0 0 36%; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; gap: .2em; }
+.w-weather.big .glyph { font-size: min(30cqh, 9cqw); }
+.w-weather.big .temp { font-size: min(32cqh, 10cqw); }
+.w-weather.big .desc { font-size: var(--wx-fs); }
+.w-weather.big .wx-cols { flex: 1 1 auto; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(6px, 1.2cqw, 16px); font-size: var(--wx-fs); }
+.w-weather.big .wx-col { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: .4em .2em; border-radius: 14px; background: var(--item); text-align: center; }
+.w-weather.big .wx-col .dn { color: var(--kicker); font-size: max(12px, .72em); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.w-weather.big .wx-col .g { font-size: 2.2em; line-height: 1; }
+.w-weather.big .wx-col .hi { font-family: var(--mono); font-size: 1.5em; font-weight: 600; }
+.w-weather.big .wx-col .lo { font-family: var(--mono); color: var(--text2); }
+.w-weather.big .wx-col .dl { color: var(--kicker); font-size: max(12px, .66em); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
