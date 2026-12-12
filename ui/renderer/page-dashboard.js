@@ -1617,6 +1617,91 @@ function edInspector() {
     ...edLooks(t))));
 }
 
+// -------------------------------------------------------------- style strip
+
+// The selected tile's family (other clocks for a clock, other reading cards
+// for a gauge…) drawn live, at the tile's own shape, in one preview frame
+// that is built once and kept across redraws. Tap one to swap it in place.
+const edStyle = { box: null, frame: null, ready: false, sent: '', head: null, hits: null, view: 0, famId: '' };
+function edStyleBox() {
+  const frame = el('iframe', { class: 'ed-style-frame', src: 'dashboard.html?preview', tabindex: '-1', title: 'Style choices' });
+  frame.addEventListener('load', () => { edStyle.ready = true; edStyle.sent = ''; edStyleUpdate(); });
+  edStyle.frame = frame;
+  edStyle.head = el('div', { class: 'ed-style-head' });
+  edStyle.hits = el('div', { class: 'ed-style-hits' });
+  edStyle.box = el('div', { class: 'card ed-style', hidden: true }, edStyle.head,
+    el('div', { class: 'ed-style-stage' }, frame, edStyle.hits));
+  return edStyle.box;
+}
+// Thumbnail size: the tile's own shape when at least four fit (or all of a
+// small family), smaller otherwise; never under any member's smallest size.
+function edStyleCell(t, members) {
+  const minW = Math.max(...members.map((x) => edSizeLimits(x.plugin).min[0]));
+  const minH = Math.max(...members.map((x) => edSizeLimits(x.plugin).min[1]));
+  let w = Math.max(minW, Math.min(t.w, 16));
+  let h = Math.max(minH, Math.min(t.h, 6));
+  const want = Math.min(members.length, 4);
+  while (Math.floor(16 / w) * Math.floor(6 / h) < want && (w > minW || h > minH)) {
+    if ((w / 16 >= h / 6 && w > minW) || h <= minH) w--; else h--;
+  }
+  return { w, h, per: Math.max(1, Math.floor(16 / w) * Math.floor(6 / h)) };
+}
+function edStyleUpdate() {
+  if (!edStyle.box) return;
+  const t = edTile();
+  const fam = t && EW.familyOf ? EW.familyOf(t) : null;
+  edStyle.box.hidden = !fam;
+  if (!fam) return;
+  if (edStyle.famId !== `${fam.id}:${t.id}`) {
+    edStyle.famId = `${fam.id}:${t.id}`;
+    edStyle.view = Math.floor(fam.current / edStyleCell(t, fam.members).per);
+  }
+  const cell = edStyleCell(t, fam.members);
+  const views = Math.ceil(fam.members.length / cell.per);
+  edStyle.view = Math.max(0, Math.min(views - 1, edStyle.view));
+  const shown = fam.members.slice(edStyle.view * cell.per, (edStyle.view + 1) * cell.per);
+  const across = Math.floor(16 / cell.w);
+  const host = edPage() || {};
+  const tiles = shown.map((mb, i) => {
+    const lim = edSizeLimits(mb.plugin);
+    const w = Math.max(lim.min[0], Math.min(lim.max[0], cell.w));
+    const h = Math.max(lim.min[1], Math.min(lim.max[1], cell.h));
+    return { id: `st${i}`, plugin: mb.plugin, x: (i % across) * cell.w, y: Math.floor(i / across) * cell.h, w, h, props: { ...EW.swapProps(t, mb), demo: true } };
+  });
+  const page = { id: '_style', name: 'Style', layout: 'grid', grid: { cols: 16, rows: 6 }, skin: host.skin, look: host.look, bg: host.bg, tiles };
+  const key = JSON.stringify(page);
+  if (edStyle.ready && edStyle.frame.contentWindow && edStyle.sent !== key) {
+    edStyle.sent = key;
+    edStyle.frame.contentWindow.postMessage({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true, plugins: EW.pluginFrames.list }, '*');
+  }
+  const nav = (d) => { edStyle.view = (edStyle.view + d + views) % views; edStyleUpdate(); };
+  edStyle.head.replaceChildren(...[
+    el('div', { class: 'card-kicker' }, `STYLE · ${fam.label.toUpperCase()}`),
+    el('span', { class: 'ed-dim' }, 'Tap one to swap: same place and size, your colours and the settings both share are kept.'),
+    el('div', { class: 'ed-spacer' }),
+    views > 1 ? el('div', { class: 'ed-style-nav' },
+      el('button', { class: 'icon-btn', 'aria-label': 'Previous styles', onclick: () => nav(-1) }, icon('fa-solid fa-chevron-left')),
+      el('span', { class: 'ed-dim' }, `${edStyle.view + 1} / ${views}`),
+      el('button', { class: 'icon-btn', 'aria-label': 'More styles', onclick: () => nav(1) }, icon('fa-solid fa-chevron-right'))) : null].filter(Boolean));
+  // Show only the rows in use: the stage is cut to their height.
+  const A = EW.ARTBOARD;
+  const usedH = Math.min(A.h, Math.max(...tiles.map((x) => { const r = EW.tileRect(page, x); return r.top + r.height; })) + A.padY);
+  const stage = edStyle.frame.parentElement;
+  stage.style.aspectRatio = `${A.w} / ${Math.round(usedH)}`;
+  edStyle.frame.style.height = `${(A.h / usedH) * 100}%`;
+  edStyle.hits.replaceChildren(...tiles.map((tile, i) => {
+    const mb = shown[i];
+    const r = EW.tileRect(page, tile);
+    const now = edStyle.view * cell.per + i === fam.current;
+    return el('button', {
+      class: `ed-style-hit${now ? ' now' : ''}`, 'aria-pressed': now ? 'true' : 'false',
+      'aria-label': `${EW.memberName(mb)}${now ? ' (this tile now)' : ''}`, title: EW.memberName(mb),
+      style: `left:${(r.left / A.w) * 100}%;top:${(r.top / usedH) * 100}%;width:${(r.width / A.w) * 100}%;height:${(r.height / usedH) * 100}%`,
+      onclick: () => { if (!now) edReplaceTile(t.id, mb.plugin, EW.swapProps(t, mb)); },
+    }, el('span', { class: 'ed-style-name' }, now ? `${EW.memberName(mb)} · now` : EW.memberName(mb)));
+  }));
+}
+
 // ------------------------------------------------------------------ gallery
 
 // Templates matching the gallery's group chip and search box.
@@ -1727,7 +1812,7 @@ function edBuild() {
   // Each tab gets the full width: Widgets (the palette) and Widget settings
   // (the selected tile) are separate panels.
   ed.cols = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-widgets', 'aria-labelledby': 'ed-tab-widgets' }, part('palette'));
-  ed.inspectBox = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-inspect', 'aria-labelledby': 'ed-tab-inspect' }, part('inspector'));
+  ed.inspectBox = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-inspect', 'aria-labelledby': 'ed-tab-inspect' }, edStyleBox(), part('inspector'));
   ed.root = el('div', { class: 'ed' },
     part('header'), part('banner'), part('pages'),
     el('div', { class: 'ed-stage' }, frame, overlay, edStageGrip()),
@@ -1845,6 +1930,7 @@ function edRebuild(only) {
     if (sc2) sc2.scrollTop = keep;
   }
   if (want('gallery')) fill(p.gallery, edGallery());
+  if (want('inspector')) edStyleUpdate();
   const stage = ed.root.querySelector('.ed-stage');
   if (stage) stage.classList.toggle('portrait', !!ed.portrait);
   for (const [cls, [l, t]] of Object.entries(inner)) {

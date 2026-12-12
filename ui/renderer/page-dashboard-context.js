@@ -9,11 +9,12 @@
 'use strict';
 
 // Keeps the tile's place; fits the new widget's sizes; keeps colour and
-// look settings (props starting with "_") but not the old widget's options.
-function edReplaceTile(id, plugin) {
+// look settings (props starting with "_") but not the old widget's options,
+// unless `props` (the Style strip's swap) says what to keep.
+function edReplaceTile(id, plugin, props) {
   const page = edPage();
   const t = page && page.tiles.find((x) => x.id === id);
-  if (!t || t.plugin === plugin) return;
+  if (!t || (t.plugin === plugin && !props)) return;
   const lim = edSizeLimits(plugin);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   let w = clamp(t.w, lim.min[0], lim.max[0]);
@@ -26,7 +27,7 @@ function edReplaceTile(id, plugin) {
     spot = free;
   }
   const keep = Object.fromEntries(Object.entries(t.props || {}).filter(([k]) => k.startsWith('_')));
-  edMutTile(id, (x) => { x.plugin = plugin; x.props = keep; x.x = spot.x; x.y = spot.y; x.w = w; x.h = h; })
+  edMutTile(id, (x) => { x.plugin = plugin; x.props = props || keep; x.x = spot.x; x.y = spot.y; x.w = w; x.h = h; })
     .then((ok) => { if (ok) { ed.sel = id; ed.tab = 'inspect'; edBump(); render(); } });
 }
 

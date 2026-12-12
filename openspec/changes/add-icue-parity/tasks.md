@@ -11,7 +11,7 @@
 - [ ] 3.1 Page wallpaper: photo, GIF, video or slideshow with dim, blur and drift (AC-7.2)
 - [ ] 3.2 Tile style: background picture / GIF / video, blur, depth (AC-7.3)
 - [x] 3.3 Size presets S / M / L / XL in Widget settings (AC-7.4)
-- [ ] 3.4 Style strip: live thumbnails of the widget's family, swap in place (AC-7.5)
+- [x] 3.4 Style strip: live thumbnails of the widget's family, swap in place (AC-7.5)
 
 ## 4. Widgets
 - [x] 4.1 Sensor list, Sensor pair, Sensor chart (AC-7.6)

@@ -97,6 +97,7 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 - **Tap a tile for details.** Tap a CPU, GPU, memory, temperature, network, disk, power or fan tile (or any gauge, graph or number) and it opens over the page: the value now, the last 2 minutes, hour or day as a large chart with the peak marked, lowest/average/highest, and a tab for each related reading.
 - **Status pill.** One island-style pill with the most important live thing, in your priority order: PC running hot, low battery (laptop, mouse, headset), a meeting about to start (tap to join), what is playing (tap to pause), a muted microphone, or else the time and load. Other live things wait beside it as bubbles; volume, mute, output, new track and device changes pop out of it and fade.
 - **Alerts on any tile.** Pick a reading and a line; the tile glows, pulses, or puts the whole panel on red alert, with a badge naming the value. Sustain times and hysteresis keep it calm and predictable.
+- **Style strip.** Select a tile and Widget settings shows its whole family live, at the tile's own shape: every clock and clock face for a clock, every reading card for a gauge, every now-playing layout for a player. Tap one to swap it in place; your colours and the settings both widgets share come along, and Undo puts it back.
 - **312 widgets in 14 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
   - *Calendars (ICS, webcal, GNOME/Evolution; no sign-in):* the next meeting as a countdown with a Join button for Meet, Zoom, Teams and Webex that pulses as it nears and flashes when it starts, an agenda grouped by day in each calendar's colour, today as a timeline of blocks, the week ahead, and free time with the next focus block. Recurring events, time zones and moved or cancelled meetings are handled; events never leave the machine.
   - *Time & date:* a Clock face widget with fifteen faces (neon, minimal, bold, outline, LCD segments, nixie tubes, dot matrix, terminal, split blocks, stacked, rings, day progress, three analog dials) and a day panel on wide tiles; digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
@@ -136,6 +137,8 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 | <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
 
 Templates mix widgets with the plugins: *Music Lounge* and *DJ Booth* (Spotify), *YouTube Music*, *Listening Party* (Spotify and Discord voice), *Slack HQ*, *Deep Work*, *Team Hub*, *World Office*, *AI Pair* (Codenotch), *Launchpad*, *Kitchen*, *Game Night*, *Creator Studio*, *PC Health*, *GPU Lab* and more. Filter the gallery by group or search it by name, widget or plugin.
+
+<img src="docs/screenshots/editor-style-strip.png" alt="Style strip: the selected clock tile's whole family drawn live, tap one to swap it in place" width="100%">
 
 <img src="docs/screenshots/editor-template-music.png" alt="The template gallery filtered to Music: Spotify, YouTube Music and Discord pages" width="100%">
 
