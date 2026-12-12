@@ -53,6 +53,9 @@ contextBridge.exposeInMainWorld('edgeline', {
   // The panel says which way it is laid out; the control window hears it.
   panelOrientation: (o) => ipcRenderer.send('panel-orientation', o),
   onPanelOrientation: (cb) => ipcRenderer.on('panel-orientation', (_e, v) => cb(v)),
+  // Visualizer tiles: ask for the sound (output or mic) and hear its bands.
+  audioLevels: (id, on, source) => ipcRenderer.send('audio-levels-want', { id, on, source }),
+  onAudioLevels: (cb) => ipcRenderer.on('audio-levels', (_e, m) => cb(m)),
   dashboardLayout: (layout) => ipcRenderer.invoke('dashboard-layout', layout),
   openCalibration: () => ipcRenderer.invoke('open-calibration'),
   closeCalibration: () => ipcRenderer.invoke('close-calibration'),

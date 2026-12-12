@@ -615,6 +615,7 @@ function openDashboardWindow() {
   dashWindow.loadFile(path.join(__dirname, 'renderer', 'dashboard.html'));
   dashWindow.on('closed', () => {
     dashWindow = null;
+    audioLevels.stop();
     setTimeout(syncPetWindow, 100);
     setDisplayMode('desktop');
     notify('dashboard-status', { open: false });
@@ -1800,6 +1801,16 @@ ipcMain.handle('dashboard', (_e, on) => {
 });
 let panelOrient = 'landscape';
 ipcMain.handle('dashboard-state', () => ({ open: !!dashWindow, orientation: panelOrient }));
+// The visualizer tiles hear the speakers (or the microphone) through
+// pw-record, only while one is on the panel (audio-levels.js).
+const audioLevels = require('./audio-levels').create({
+  send: (m) => { if (dashWindow && !dashWindow.isDestroyed()) dashWindow.webContents.send('audio-levels', m); },
+});
+ipcMain.on('audio-levels-want', (e, m) => {
+  if (!dashWindow || e.sender !== dashWindow.webContents || !m) return;
+  audioLevels.want(String(m.id || '').slice(0, 64), !!m.on, m.source === 'mic' ? 'mic' : 'output');
+});
+
 ipcMain.on('panel-orientation', (e, o) => {
   if (!dashWindow || e.sender !== dashWindow.webContents) return;
   if (o !== 'portrait' && o !== 'landscape') return;

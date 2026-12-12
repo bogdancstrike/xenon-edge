@@ -26,7 +26,7 @@
     { id: 'timers', label: 'Timers', members: [m('countdown'), m('timer'), m('stopwatch'), m('pomodoro'), m('interval-timer')] },
     { id: 'calendar', label: 'Calendar', members: [m('calendar'), m('cal-next'), m('cal-agenda'), m('cal-day'), m('cal-week'), m('cal-free'), m('day-timeline')] },
     { id: 'day', label: 'The day', members: [m('date'), m('day-progress'), m('sun-times'), m('moon-phase'), m('week-number')] },
-    { id: 'now-playing', label: 'Now playing', members: [m('now-playing'), m('track-card'), m('media-mini'), m('album-poster'), m('track-progress'), m('track-waveform'), m('synced-lyrics'), m('visualizer')] },
+    { id: 'now-playing', label: 'Now playing', members: [m('now-playing'), m('track-card'), m('media-mini'), m('album-poster'), m('track-progress'), m('track-waveform'), m('synced-lyrics'), m('visualizer'), m('audio-visualizer')] },
     { id: 'weather', label: 'Weather', members: [m('weather'), m('week-weather'), m('hourly-forecast'), m('rain-radar'), m('air-quality')] },
     { id: 'notes', label: 'Notes and lists', members: [m('note'), m('todo'), m('kanban'), m('sticker')] },
     { id: 'quick-settings', label: 'Quick settings', members: [m('control-center'), m('wifi'), m('bluetooth'), m('dnd'), m('night-light'), m('dark-style'), m('vpn')] },
