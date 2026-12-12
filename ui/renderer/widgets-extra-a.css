@@ -407,7 +407,8 @@
 }
 .w-cheat-sheet .xa-item {
   display: flex; align-items: center; gap: .7em; min-width: 0; min-height: 0; overflow: hidden;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-size: clamp(12px, min(6cqh, 2.2cqw), 22px);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  font-size: clamp(12px, min(calc((100cqh - 70px) / var(--rows, 6) * .46), calc(3.6cqw / var(--cols, 1))), 26px);
 }
 .w-cheat-sheet .xa-keys { flex: none; max-width: 55%; display: flex; align-items: center; gap: .2em; overflow: hidden; }
 .w-cheat-sheet .xa-kbd {

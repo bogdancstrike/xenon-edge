@@ -513,12 +513,25 @@
     desc: 'The European air quality index, PM2.5 and PM10 for a city, from Open-Meteo.',
     size: { min: [2, 2], def: [4, 2], max: [10, 6] },
     props: [{ key: 'city', label: 'City', type: 'text', default: 'Bucharest' }],
-    render(c, { props: p, extra }) {
+    render(c, { props: p, extra, tile }) {
       c.classList.add('w-air');
       add(c, head('AIR', String(p.city || '').toUpperCase()));
       withFeed(c, extra, 'air', { city: p.city }, (f) => {
         const [, label, tn] = AQI.find(([max]) => f.european_aqi <= max) || AQI[0];
         add(c, add(h('div', 'aq'), h('span', `idx ${tn}`, Math.round(f.european_aqi)), add(h('span', 'desc'), h('span', null, label), h('span', 'dim', 'European AQI'))));
+        // A big tile: each pollutant against the WHO daily guideline (the
+        // bar's middle), amber past it, instead of one line of numbers.
+        if (tile && tile.h >= 3 && tile.w >= 4) {
+          const bars = h('div', 'aq-bars');
+          for (const [name, v, who] of [['PM2.5', f.pm2_5, 15], ['PM10', f.pm10, 45], ['O₃', f.ozone, 100]]) {
+            if (v == null) continue;
+            const fill = Object.assign(h('div', 'aq-fill'), { style: `width:${Math.round(Math.min(1, v / (who * 2)) * 100)}%` });
+            add(bars, add(h('div', `aq-row${v > who ? ' over' : ''}`), h('span', 'aq-n', name), add(h('div', 'aq-track'), fill, h('i', 'aq-mark')),
+              h('span', 'aq-v', `${v.toFixed(0)} µg/m³`)));
+          }
+          add(c, bars);
+          return;
+        }
         add(c, add(h('div', 'parts'), h('span', null, `PM2.5 ${f.pm2_5 != null ? f.pm2_5.toFixed(0) : '—'}`), h('span', null, `PM10 ${f.pm10 != null ? f.pm10.toFixed(0) : '—'}`),
           h('span', null, `O₃ ${f.ozone != null ? f.ozone.toFixed(0) : '—'}`), h('span', 'dim', 'µg/m³')));
       });

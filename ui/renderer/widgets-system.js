@@ -180,11 +180,19 @@
     desc: '1, 5 and 15 minute load against the thread count, and process counts.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
     props: [],
-    render(c, { s }) {
+    render(c, { s, tile }) {
       c.classList.add('w-loadavg');
       const threads = s.cpuThreads > 0 ? s.cpuThreads : 1;
       add(c, head('LOAD', s.procsTotal > 0 ? `${s.procsRunning} running · ${s.procsTotal} procs` : ''));
       if (!(s.load1 >= 0)) return none(c, 'no reading');
+      // Three rows or more: the 1-minute load over the last minutes above
+      // the numbers, scaled to the thread count.
+      if (tile && tile.h >= 3) {
+        // Scaled to the busiest moment shown (at least one thread's worth),
+        // so a quiet machine still draws a readable line.
+        const hist = history('m:load1').slice(-90);
+        add(c, add(h('div', 'chart'), spark(hist, 'cpu', Math.max(1, ...hist, s.load1) * 1.25, true)));
+      }
       const row = h('div', 'loads');
       for (const [label, v] of [['1 MIN', s.load1], ['5 MIN', s.load5], ['15 MIN', s.load15]])
         add(row, add(h('div', 'l'), h('div', 'v', v.toFixed(2)), bar(v / threads), h('div', 'u', label)));

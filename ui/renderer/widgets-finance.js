@@ -496,6 +496,8 @@
         if (p.show === 'both' && d.ratio > 2.3 && d.TW > 560) {
           const two = h('div', 'fn-mv-two');
           const r = Math.max(1, rows - 1);
+          // Both columns get the same rows, so gainers and losers line up.
+          two.style.setProperty('--r', String(Math.max(1, Math.min(r, Math.max(gainers.length, losers.length)))));
           two.append(add(h('div', 'fn-mv-col'), h('div', 'fn-sub up', 'GAINERS'), gainers.length ? moverList(gainers.slice(0, r), max, d, true) : h('div', 'fn-empty', 'none today')));
           two.append(add(h('div', 'fn-mv-col'), h('div', 'fn-sub down', 'LOSERS'), losers.length ? moverList(losers.slice(0, r), max, d, true) : h('div', 'fn-empty', 'none today')));
           return add(c, two);

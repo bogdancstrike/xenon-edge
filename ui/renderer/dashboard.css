@@ -1676,7 +1676,7 @@ body.reduce-motion .skel-line, body.reduce-motion .fail-retry.busy i { animation
    height and their text grows with each row's share, limited by the
    width, not by a fixed size, so a large tile is filled, not sparse. */
 .w-rows .mrow, .w-progress .prow, .w-events .erow { max-height: none; font-size: clamp(12px, min(calc((100cqh - 74px) / var(--rows, 4) * .42), 5.4cqw), 64px); }
-.w-rows .mrow .kicker { font-size: .62em; }
+.w-rows .mrow .kicker { font-size: max(12px, .62em); }
 .w-rows .mrow .v, .w-progress .prow .pct { font-size: .8em; }
 .w-rows .mrow .v.big { font-size: 1.05em; }
 .w-crypto .mrow .chg { font-size: .66em; }
@@ -1916,3 +1916,17 @@ body.reduce-motion .w-stat .fan-glyph i { animation: none; }
 }
 
 .w-viz:not(.playing) .vbars i { height: var(--rest, 8%); opacity: .35; }
+
+/* Load: with a chart above, the numbers sit under it. */
+.w-loadavg .chart { flex: 1; min-height: 0; }
+.w-loadavg .chart + .loads { flex: none; }
+/* Air quality on a big tile: pollutants against the WHO guideline. */
+.w-air .aq { flex: 1 1 auto; }
+.w-air .aq-bars { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: .55em; }
+.w-air .aq-row { display: grid; grid-template-columns: 4.2em 1fr 6.5em; align-items: center; gap: .8em; font-family: var(--mono); font-size: clamp(12px, min(6cqh, 3.2cqw), 22px); }
+.w-air .aq-n { color: var(--text2); }
+.w-air .aq-v { text-align: right; color: var(--text); white-space: nowrap; }
+.w-air .aq-track { position: relative; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.w-air .aq-fill { height: 100%; border-radius: 4px; background: var(--ok); }
+.w-air .aq-row.over .aq-fill { background: var(--warn); }
+.w-air .aq-mark { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: color-mix(in srgb, var(--text) 45%, transparent); }
