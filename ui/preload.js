@@ -59,6 +59,8 @@ contextBridge.exposeInMainWorld('edgeline', {
   // Clipboard history (off until turned on): get, enable, pause, copy, fav, delete…
   clip: (op, args) => ipcRenderer.invoke('clip-op', { ...(args || {}), op }),
   onClipboard: (cb) => ipcRenderer.on('clipboard', (_e, v) => cb(v)),
+  // Page rules: which rule holds the panel now.
+  pageRulesStatus: () => ipcRenderer.invoke('page-rules-status'),
   // Voice notes: get, start, stop, cancel, delete, rename.
   voice: (op, args) => ipcRenderer.invoke('voice-op', { ...(args || {}), op }),
   onVoiceNotes: (cb) => ipcRenderer.on('voice-notes', (_e, v) => cb(v)),

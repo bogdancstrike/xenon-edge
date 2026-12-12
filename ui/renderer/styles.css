@@ -1323,3 +1323,10 @@ button.xk-item:hover { background: var(--sunken); }
 .clip-add input { flex: 1 1 190px; min-width: 0; }
 .clip-add .clip-name { flex: 1 1 120px; }
 .clip-deny { width: 300px; max-width: 100%; }
+
+/* Settings › Pages by app: one rule per line, reading as a sentence */
+.pr-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pr-rule .pr-when, .pr-rule .pr-arrow { color: var(--text-dim, var(--muted)); font-size: 13px; }
+.pr-rule .pr-app { flex: 1 1 160px; min-width: 120px; max-width: 240px; }
+.pr-rule .pr-page { flex: 1 1 150px; min-width: 120px; max-width: 220px; }
+.pr-rule .pr-del { margin-left: auto; }

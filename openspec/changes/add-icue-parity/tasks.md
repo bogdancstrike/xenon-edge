@@ -55,4 +55,5 @@
 - [x] 8.19 Clipboard shelf (#11): see add-plugin-clipboard
 - [x] 8.20 Muted-microphone indicator on every panel page (#31)
 - [x] 8.21 Voice notes tile (#28)
-- [ ] 8.22 Now-playing retro skins (#10, second half) and the rest of the gap list (#17, #20, #21, #22, #30, #37)
+- [x] 8.23 Pages by app: the panel follows the app in front (#30, by app; by schedule and meetings later)
+- [ ] 8.22 Now-playing retro skins (#10, second half) and the rest of the gap list (#17, #20, #21, #22, #37)

@@ -482,6 +482,7 @@ PAGES.settings = (host) => {
       startupCard(),
       systemCard(),
       SettingsClipboard.card(),
+      SettingsPageRules.card(),
       defaultAppsCard(),
       updatesCard(),
       backupCard()));

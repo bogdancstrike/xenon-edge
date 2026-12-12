@@ -53,6 +53,7 @@ the computer's and the user's names, a signed-in account and the home city with 
 | `widgets-tools.png` | Dice, coin flip, random pick, scoreboard, calculator, breathing guide, habit tracker, water tracker |
 | `widgets-words.png` | Goal progress, magic 8-ball, quote, headline, ticker, sticker, colour block, section label |
 | `widgets-web.png` | Upcoming dates, tip of the day, exchange rates, crypto, air quality, sunrise and sunset, GitHub repository, Hacker News |
+| `settings-pages-by-app.png` | Settings › Pages by app with one rule: When steam is in front, show Gaming |
 | `widgets-voice-notes.png` | Voice notes: idle with one note playing (top), and recording at 0:02 with Cancel (bottom) |
 | `panel-mute.png` | The microphone-muted indicator: the MUTED flash when the mic is muted, then the red pill that stays (tap to unmute) |
 | `widgets-clipboard.png` | The Clipboard shelf on the panel: a big history tile (one card just copied, one held open for Copy, Star, Delete), a Favourites tile and a small history tile |

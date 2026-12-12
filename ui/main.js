@@ -733,6 +733,7 @@ function appPrefs() { return { ...APP_PREFS_DEFAULTS, ...readJson(petFile('app-p
 function setAppPrefs(patch) {
   const next = mergeAppPrefs(appPrefs(), patch);
   writeJson(petFile('app-prefs.json'), next);
+  if (patch && ('pageRulesOn' in patch || 'pageRules' in patch)) pageRules.reset();
   applyAppPrefs(next);
   notify('app-prefs', next);
   return next;
@@ -1158,7 +1159,9 @@ function noteAgentEvent(msg) {
     refreshProfilesForTray();
     dirty = true;
   }
+  if (msg.event === 'activity') pageRules.onActivity(d);
   if (msg.event === 'pages' && d.pages) {
+    pageRules.onPages(d);
     setTrayPages(d);
     dirty = true;
   }
@@ -1190,7 +1193,7 @@ function setTrayPages(doc) {
 async function primeTrayState() {
   try {
     const all = await rpc('state.all');
-    if (all.pages) setTrayPages(all.pages);
+    if (all.pages) { setTrayPages(all.pages); pageRules.onPages(all.pages); }
     agentState.touchMode = (all.touch || {}).mode || null;
     const d6 = ((all.ddc || {}).values || {}).d6;
     agentState.blanked = d6 ? d6.value !== 1 : false;
@@ -1825,6 +1828,9 @@ app.whenReady().then(() => {
     log: (m) => console.warn(m),
   });
 });
+// Page rules: the panel follows the app in front (Settings › Pages by app).
+const pageRules = require('./page-rules').create({ rpc: (m, p) => rpc(m, p), prefs: () => appPrefs(), log: (m) => console.warn(m) });
+ipcMain.handle('page-rules-status', () => pageRules.status());
 // Voice notes (tap to record from the microphone, tap to stop).
 let voiceNotes = null;
 app.whenReady().then(() => {

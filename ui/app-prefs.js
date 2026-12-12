@@ -19,6 +19,9 @@ const APP_PREFS_DEFAULTS = Object.freeze({
   fileManager: '', terminal: '',
   // Microphone muted, on the panel: 'off', 'pill' (a pill at the top) or 'full' (a banner across it).
   muteIndicator: 'pill',
+  // Switch the panel's page by the app in front: off unless turned on.
+  // pageRules: [{ app: 'steam', page: 'gaming', on: true }]; first match wins.
+  pageRulesOn: false, pageRulesBack: true, pageRules: [],
 });
 
 function clampNum(v, lo, hi) {
@@ -45,6 +48,11 @@ const RULES = {
   bgMotion: (v) => (['on', 'battery', 'off'].includes(v) ? v : undefined),
   language: (v) => (['en', 'ro'].includes(v) ? v : undefined),
   muteIndicator: (v) => (['off', 'pill', 'full'].includes(v) ? v : undefined),
+  pageRules: (v) => (Array.isArray(v) ? v.filter((r) => r && typeof r === 'object').slice(0, 30).map((r) => ({
+    app: typeof r.app === 'string' ? r.app.trim().slice(0, 60) : '',
+    page: typeof r.page === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(r.page) ? r.page : '',
+    on: r.on !== false,
+  })) : undefined),
   fileManager: (v) => (v === '' || /^[A-Za-z0-9._-]{1,120}\.desktop$/.test(String(v)) ? String(v) : undefined),
   terminal: (v) => (v === '' || /^[A-Za-z0-9._-]{1,120}\.desktop$/.test(String(v)) ? String(v) : undefined),
   nightFrom: hhmm,
