@@ -561,13 +561,15 @@ const dashPrefs = (() => {
     const motion = p.bgMotion || 'battery';
     // Thumbnails (page strip, template gallery) are small previews: keep them still.
     const thumb = PREVIEW && window.innerWidth < 600;
-    W.setBackgroundsPaused(document.hidden || thumb || !!p.reduceMotion || motion === 'off' || (motion === 'battery' && onBattery));
+    W.setBackgroundsPaused(document.hidden || thumb || (window.EdgeA11y ? EdgeA11y.reducedMotion() : p.reduceMotion === true) || motion === 'off' || (motion === 'battery' && onBattery));
   }
   document.addEventListener('visibilitychange', bgTick);
   window.addEventListener('resize', bgTick);
   bgTick();
   if (navigator.getBattery) {
     navigator.getBattery().then((b) => {
+  // "Follow the system" changed with the desktop setting.
+  if (window.EdgeA11y) EdgeA11y.onChange = bgTick;
       const upd = () => { onBattery = !b.charging; bgTick(); };
       b.addEventListener('chargingchange', upd); upd();
     }).catch(() => {});
@@ -578,10 +580,12 @@ const dashPrefs = (() => {
     bgTick();
     if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
     document.body.classList.toggle('hide-cursor', !!p.hideCursor);
+    // Reduce motion, large targets, minimum text size, high contrast: classes
+    // on the root element (a11y.js). Before bgTick, which asks about motion.
+    if (window.EdgeA11y) EdgeA11y.apply(p, { textFloor: true });
     document.body.classList.toggle('has-shade-gear', !!p.shadeGear);
     // A changed indicator mode may add or drop the audio watch.
     if (window.MuteIndicator && MuteIndicator.setMode(p.muteIndicator || 'pill')) { lastSystem = ''; render(); }
-    document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
     if (!p.pixelShift) document.body.style.transform = '';
     rotateAt = Date.now() + (p.rotateSec || 0) * 1000;
     dimTick();
@@ -619,5 +623,12 @@ const dashPrefs = (() => {
 if (!PREVIEW) dashPrefs.init();
 else if (window.I18N) {
   // Previews (the editor, thumbnails) take the interface language of the window around them.
+if (PREVIEW && window.EdgeA11y) {
+  // A preview shows what the panel would: it takes the accessibility settings
+  // of the window around it, which also hands it later changes.
+  let outer = null;
+  try { outer = window.parent !== window && window.parent.EdgeA11y ? window.parent.EdgeA11y.prefs : null; } catch { /* not same-origin */ }
+  EdgeA11y.apply(outer || {}, { textFloor: true });
+}
   try { if (window.parent !== window && window.parent.I18N) I18N.setLang(window.parent.I18N.lang); } catch { /* not same-origin */ }
 }

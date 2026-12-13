@@ -20,7 +20,9 @@
     + '@keyframes xe-done {'
     + ' 0% { box-shadow: 0 0 0 0 var(--xe-ring, color-mix(in srgb, var(--edgeline-accent, var(--acc, #ff5b1e)) 75%, transparent)); }'
     + ' 100% { box-shadow: 0 0 0 10px transparent; } }'
-    + '@media (prefers-reduced-motion: reduce) { .xe-press { scale: 1; } .xe-done { animation-duration: .2s; } }';
+    + '@media (prefers-reduced-motion: reduce) { .xe-press { scale: 1; } .xe-done { animation-duration: .2s; } }'
+    // The app's own Reduce motion setting (a class on the root element).
+    + '.reduce-motion .xe-press { scale: 1; } .reduce-motion .xe-done { animation: none; }';
 
   function addStyle() {
     if (document.getElementById('xe-press-style')) return;

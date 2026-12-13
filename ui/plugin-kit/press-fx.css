@@ -5,5 +5,5 @@
  0% { box-shadow: 0 0 0 0 var(--xe-ring, color-mix(in srgb, var(--edgeline-accent, var(--acc, #ff5b1e)) 75%, transparent)); }
  100% { box-shadow: 0 0 0 10px transparent; } }
 @media (prefers-reduced-motion: reduce) { .xe-press { scale: 1; } .xe-done { animation-duration: .2s; } }
-body.reduce-motion .xe-press { scale: 1; }
-body.reduce-motion .xe-done { animation: none; }
+.reduce-motion .xe-press { scale: 1; }
+.reduce-motion .xe-done { animation: none; }

@@ -171,6 +171,8 @@
 @media (prefers-reduced-motion: reduce) {
   .mp-art.spinning, .mp-eq i, .mp-tt.scroll { animation: none; }
 }
+/* The app's own Reduce motion setting (the bridge puts it on the root element). */
+.reduce-motion .mp-art.spinning, .reduce-motion .mp-eq i, .reduce-motion .mp-tt.scroll { animation: none; }
 
 /* Card and wide: the cover never takes more than about a third of the width,
    and the controls wrap under each other before they would run under the pane. */

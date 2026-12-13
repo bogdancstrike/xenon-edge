@@ -136,7 +136,7 @@ function pvCard(m) {
     : { text: 'No setup needed', state: 'ok', tab: 'about' });
   const statusTab = svc ? 'account' : status.tab;
   const ic = { ok: 'fa-solid fa-circle-check', warn: 'fa-solid fa-circle-exclamation', off: 'fa-regular fa-circle' }[status.state];
-  return el('div', { class: `card pv-card${on ? '' : ' disabled'}`, role: 'listitem', 'aria-label': m.name },
+  return el('div', { class: `card pv-card${on ? '' : ' disabled'}`, 'data-key': `pv:${m.id}`, role: 'listitem', 'aria-label': m.name },
     el('div', { class: 'pv-head' },
       pvIcon(m),
       el('div', { class: 'pv-meta' },
@@ -198,7 +198,7 @@ function pvDetails() {
         m.source ? el('span', {}, `From ${m.source}`) : null,
         m.installedAt ? el('span', {}, `Installed ${new Date(m.installedAt).toLocaleString()}`) : null));
   }
-  return el('div', { class: 'ed-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); }, onkeydown: (e) => { if (e.key === 'Escape') close(); } },
+  return el('div', { class: 'ed-modal', 'data-key': `pv-details:${m.id}`, onclick: (e) => { if (e.target === e.currentTarget) close(); }, onkeydown: (e) => { if (e.key === 'Escape') close(); } },
     el('div', { class: 'ed-modal-box pv-sheet pv-detail', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${m.name} details` },
       el('div', { class: 'pv-head' }, pvIcon(m),
         el('div', { class: 'pv-meta' },
@@ -209,7 +209,7 @@ function pvDetails() {
       el('div', { class: 'ed-tabs pv-dtabs', role: 'tablist' }, ...tabs.map(([id, label]) => el('button', {
         class: `ed-tab${tab === id ? ' on' : ''}`, role: 'tab', 'aria-selected': tab === id ? 'true' : 'false', onclick: () => pick(id),
       }, label))),
-      el('div', { class: 'pv-dbody', role: 'tabpanel' }, body)));
+      el('div', { class: 'pv-dbody', 'data-key': `tab:${tab}`, role: 'tabpanel' }, body)));
 }
 
 function pvSheet() {
@@ -218,12 +218,12 @@ function pvSheet() {
   const m = s.manifest;
   const close = () => { pv.sheet = null; pvBump(); render(); };
   const errors = s.errors || [];
-  return el('div', { class: 'ed-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
-    el('div', { class: 'ed-modal-box pv-sheet' },
+  return el('div', { class: 'ed-modal', 'data-key': 'pv-sheet', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
+    el('div', { class: 'ed-modal-box pv-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': m ? `Install ${m.name}` : 'Import a plugin' },
       el('div', { class: 'ed-modal-head' },
         el('div', { class: 'card-kicker' }, m ? (m.kind === 'icue' ? 'IMPORT AN iCUE WIDGET' : 'INSTALL A PLUGIN') : 'IMPORT'),
         el('div', { class: 'ed-spacer' }),
-        el('button', { class: 'icon-btn', title: 'Close', onclick: close }, icon('fa-solid fa-xmark'))),
+        el('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close', onclick: close }, icon('fa-solid fa-xmark'))),
       m ? el('div', { class: 'pv-head' }, pvIcon({ ...m, iconUrl: '' }, true),
         el('div', { class: 'pv-meta' },
           el('div', { class: 'pv-name' }, m.name, el('span', { class: 'pv-ver' }, ` ${m.version}`)),
@@ -328,16 +328,16 @@ PAGES.plugins = (host) => {
   pv.drawn = pv.v;
   const on = pv.list.filter((m) => m.enabled !== false).length;
   const icue = pv.list.filter((m) => m.kind === 'icue').length;
-  const scroll = host.scrollTop;
   const shown = pvFiltered();
-  // Typing in the search rebuilds the page: keep the caret where it was.
-  const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('.pv-search');
-  const caret = typing ? document.activeElement.selectionStart : -1;
-  fill(host,
+  // patch(), not fill(): the elements stay, so the search box keeps its caret,
+  // the page its scroll position, and the switch or button that was just
+  // pressed its keyboard focus when the plugin list comes back changed.
+  patch(host,
     el('div', { class: 'pv-page', ...pvDropHandlers() },
       pageHead('Plugins', `${pv.list.length} INSTALLED · ${on} ON${icue ? ` · ${icue} iCUE` : ''}`),
       pvToolbar(),
-      pv.msg ? el('div', { class: `pv-msg${pv.msgBad ? ' bad' : ''}`, role: 'status' }, pv.msg,
+      pv.msg ? el('div', { class: `pv-msg${pv.msgBad ? ' bad' : ''}`, 'data-key': 'pv-msg', role: 'status' },
+        pv.msgBad ? icon('fa-solid fa-circle-exclamation pv-msg-ic') : null, pv.msg,
         el('button', { class: 'pv-msg-x', 'aria-label': 'Dismiss', onclick: () => { pv.msg = ''; pvBump(); render(); } }, icon('fa-solid fa-xmark'))) : null,
       el('div', { class: 'pv-list', role: 'list', 'aria-label': 'Installed plugins' },
         ...(shown.length ? shown.map(pvCard)
@@ -346,7 +346,5 @@ PAGES.plugins = (host) => {
       el('div', { class: 'pv-drop-hint', 'aria-hidden': 'true' }, icon('fa-solid fa-file-import'), 'Drop to import the plugin')),
     pvSheet(),
     pvDetails());
-  host.scrollTop = scroll;
-  if (typing) { const i = host.querySelector('.pv-search input'); if (i) { i.focus(); i.setSelectionRange(caret, caret); } }
 };
 PAGES.plugins.selfGuarded = true;

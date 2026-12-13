@@ -20,3 +20,19 @@ body {
 }
 .el-btn:active { transform: scale(.97); background: color-mix(in srgb, var(--edgeline-accent, #ff5b1e) 25%, transparent); }
 .el-btn.primary { background: var(--edgeline-accent, #ff5b1e); border-color: transparent; color: #fff; }
+
+/* Accessibility. The host's Settings › Accessibility reach a plugin page as
+   classes on its root element (set by the bridge): reduce-motion,
+   a11y-large-targets, a11y-high-contrast, and --edgeline-min-text. */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+.reduce-motion .el-btn:active { transform: none; }
+.a11y-large-targets :is(button, [role="button"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .el-btn) { min-height: 48px; min-width: 48px; }
+.a11y-large-targets input:is([type="checkbox"], [type="radio"]) { width: 28px; height: 28px; }
+.a11y-min-text body { font-size: max(var(--edgeline-min-text, 0px), 20px); }
+.a11y-min-text .el-kicker { font-size: max(var(--edgeline-min-text, 0px), 15px); }
+.a11y-high-contrast .el-btn { border-color: var(--edgeline-text, #fff); }
+/* Keyboard focus: light inside, dark outside, so it shows on any skin. */
+:focus-visible { outline: 2px solid #fff !important; outline-offset: 2px !important; box-shadow: 0 0 0 4px #000 !important; }

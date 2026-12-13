@@ -51,21 +51,44 @@ function onEv(node, type, fn) {
 // patch(node, ...children): like fill(), but keeps the elements already there
 // and changes only what differs. An iframe moved in the document reloads, and
 // a page full of live previews rebuilt on every change blinks and stalls, so
-// pages with frames redraw with this. Children are matched by data-key (or
-// data-keep), the rest by position and tag. Focus, scroll and input state
-// survive. Elements built outside el() carry their state in __data.
+// pages with frames redraw with this. Every page that follows live data does
+// too: a kept element keeps keyboard focus, the caret, its scroll position
+// and the press of a finger, which a rebuilt one loses once a second.
+// Children are matched by data-key (or data-keep), the rest by position and
+// tag. Elements built outside el() carry their state in __data.
+//
+// With a translation showing (i18n.js) the text on screen is not the English
+// the page was built with: what a node stands for is compared, not what it
+// shows, so a redraw with nothing new writes nothing.
 const patchKey = (n) => (n.nodeType === 1 ? (n.getAttribute('data-keep') || n.getAttribute('data-key') || '') : '');
+const I18N_ATTRS = { title: 1, placeholder: 1, 'aria-label': 1 };
+function patchAttrNow(a, name) {
+  const v = a.getAttribute(name);
+  return I18N_ATTRS[name] && a[`__done_${name}`] !== undefined && a[`__done_${name}`] === v ? a[`__en_${name}`] : v;
+}
 function patchInto(a, b) {
   if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return b;
-  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return a; }
+  if (a.nodeType !== 1) {
+    const now = a.__done !== undefined && a.__en !== undefined && a.nodeValue === a.__done ? a.__en : a.nodeValue;
+    if (now !== b.nodeValue) a.nodeValue = b.nodeValue;
+    return a;
+  }
   const keep = b.getAttribute('data-keep');
   if (keep) return a.getAttribute('data-keep') === keep ? a : b;
   if (a.getAttribute('data-key') !== b.getAttribute('data-key')) return b;
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
-  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  for (const { name, value } of b.attributes) {
+    if (patchAttrNow(a, name) === value) continue;
+    // The content security policy refuses a style attribute set as text; the
+    // style object is allowed (el() sets it the same way).
+    if (name === 'style') a.style.cssText = value; else a.setAttribute(name, value);
+  }
   if (a.__on) for (const t in a.__on) if (!b.__on || !(t in b.__on)) a.__on[t] = null;
   if (b.__on) for (const t in b.__on) onEv(a, t, b.__on[t]);
   if (b.__data !== undefined) a.__data = b.__data;
+  // A handler written for b may hold b itself or its neighbours: live() takes
+  // it to the element that stayed on screen.
+  b.__live = a;
   patchKids(a, [...b.childNodes]);
   if (document.activeElement !== a) {
     if (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') {
@@ -106,6 +129,11 @@ function patch(node, ...children) {
     .map((c) => (c.nodeType ? c : document.createTextNode(String(c)))));
   return node;
 }
+// The element on screen that `node` stands for: itself when it was put in the
+// document, the kept one when a patch() kept that instead. Handlers that
+// reach for an element built beside them (a slider's value label) go through
+// this, because the element they were built with may never have been shown.
+function live(node) { return (node && node.__live) || node; }
 
 // A node that must not leave the document between redraws (a live frame):
 // the node itself while it is off screen, a stand-in while it is on. patch()
@@ -200,8 +228,14 @@ function render() {
         ? gesturesModal()
     : null;
   // The same rule for a modal's fields, but a modal that has been closed is
-  // always removed, focused or not.
-  if (!(modal && holdingFormControl(layer))) layer.replaceChildren(...(modal ? [modal] : []));
+  // always removed, focused or not. An open one is patched, so its buttons
+  // keep keyboard focus through the readings that redraw it.
+  const kind = !modal ? '' : (typeof rulesEditor !== 'undefined' && rulesEditor.open) ? 'rules' : 'gestures';
+  if (!(modal && holdingFormControl(layer))) {
+    if (kind && kind === layer.__kind) patch(layer, modal);
+    else layer.replaceChildren(...(modal ? [modal] : []));
+    layer.__kind = kind;
+  }
 }
 
 // While the agent is away every page is showing old or no data: say so at
@@ -298,8 +332,10 @@ function setTab(tab) {
     api.call('touch.unsubscribe').catch(() => {});
   }
   state.tab = tab;
-  for (const b of document.querySelectorAll('.nav-item'))
+  for (const b of document.querySelectorAll('.nav-item')) {
     b.classList.toggle('active', b.dataset.tab === tab);
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  }
   render();
 }
 
@@ -355,8 +391,26 @@ function savedThemeChoice() {
 function wireShell() {
   for (const b of document.querySelectorAll('.nav-item'))
     b.addEventListener('click', () => setTab(b.dataset.tab));
-  for (const b of document.querySelectorAll('[data-win]'))
+  for (const b of document.querySelectorAll('[data-win]')) {
     b.addEventListener('click', () => api.windowAction(b.dataset.win));
+    if (b.title && !b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title);
+  }
+  // The profile switcher and the two footer links are divs in the markup:
+  // give them a role, a place in the Tab order and Enter / Space.
+  for (const [sel, role] of [['#profilePill', 'button'], ['#footRepo', 'link'], ['#footIssue', 'link']]) {
+    const n = document.querySelector(sel);
+    if (!n) continue;
+    n.setAttribute('role', role);
+    n.tabIndex = 0;
+    if (role === 'button') n.setAttribute('aria-haspopup', 'menu');
+    n.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      n.click();
+    });
+  }
+  const side = document.getElementById('sidebar');
+  if (side) side.setAttribute('aria-label', 'Pages');
 }
 
 // ---------------------------------------------------------------- agent
@@ -536,7 +590,8 @@ function applyAppPrefsUi(p) {
     root.setProperty('--on-accent', lum > 0.6 ? '#1a1512' : '#ffffff');
   } else { root.removeProperty('--accent'); root.removeProperty('--accent-hi'); root.removeProperty('--on-accent'); }
   document.body.classList.toggle('compact-sidebar', !!p.compactSidebar);
-  document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
+  // Reduce motion, large touch targets, high contrast (a11y.js, a11y.css).
+  if (window.EdgeA11y) EdgeA11y.apply(p);
   for (const b of document.querySelectorAll('#sidebar .nav-item')) if (!b.title) b.title = b.textContent.trim();
   if (window.I18N) I18N.setLang(p.language || 'en');
 }

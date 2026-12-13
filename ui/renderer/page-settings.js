@@ -3,8 +3,28 @@
 'use strict';
 
 /** One row of the settings list: label on the left, control on the right. */
+// A control gets its row's label as its accessible name when it has none of
+// its own: a switch or a slider is otherwise announced as just "switch".
+function nameControl(control, label) {
+  if (typeof label !== 'string' || !control || control.nodeType !== 1) return;
+  const bare = (n) => !n.getAttribute('aria-label') && !n.getAttribute('aria-labelledby');
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) || (control.tagName === 'BUTTON' && !control.textContent.trim())) {
+    if (bare(control)) control.setAttribute('aria-label', label);
+    return;
+  }
+  if (control.classList.contains('set-chips') || control.classList.contains('set-swatches')) {
+    if (bare(control)) { control.setAttribute('role', 'group'); control.setAttribute('aria-label', label); }
+    return;
+  }
+  const inner = [...control.querySelectorAll('input, select, button.toggle')].filter(bare);
+  if (inner.length === 1) inner[0].setAttribute('aria-label', label);
+}
+
 function settingRow(label, control, opts = {}) {
-  return el('div', { class: 'set-row' },
+  nameControl(control, label);
+  // Keyed by its label: a row that appears above (Night hours under Night
+  // dimming) must not make patch() turn each later row into its neighbour.
+  return el('div', { class: 'set-row', 'data-key': opts.key || (typeof label === 'string' ? `row:${label}` : null) },
     el('div', { class: 'set-row-text' },
       el('div', { class: 'set-row-label' }, label),
       opts.note ? el('div', { class: 'set-row-note' }, opts.note) : null),
@@ -97,7 +117,7 @@ function updatesCard() {
             await api.call('updates.settings', { enabled: !(state.system.updatesEnabled !== false) });
             await refreshAll();
           } catch { /* ignore */ }
-        }, { lg: true, disabled: !state.connected })),
+        }, { lg: true, disabled: !state.connected, label: 'Check automatically on launch' })),
       el('div', { style: 'font-size:11.5px;color:var(--text5);flex-basis:100%' },
         'One request to github.com a day. Nothing is downloaded or installed.')));
 }
@@ -161,19 +181,20 @@ function setPref(patch) {
   api.appPrefsSet(patch).then((p) => { if (p) state.appPrefs = p; render(); }).catch(() => {});
 }
 function prefToggle(key) { return toggle(!!prefs()[key], () => setPref({ [key]: !prefs()[key] })); }
-function prefSlider(key, min, max, step, fmt) {
+function prefSlider(key, min, max, step, fmt, opts = {}) {
   const v = Number(prefs()[key]) || 0;
   const out = el('span', { class: 'v' }, fmt(v));
   return el('div', { class: 'set-slider' },
     el('input', {
       type: 'range', min, max, step, value: v,
-      oninput: (e) => { out.textContent = fmt(Number(e.target.value)); },
+      'aria-label': opts.label || null,
+      oninput: (e) => { live(out).textContent = fmt(Number(e.target.value)); },
       onchange: (e) => setPref({ [key]: Number(e.target.value) }),
     }), out);
 }
 function prefChips(key, options) {
   return el('div', { class: 'set-chips', style: options.length <= 2 ? 'flex-wrap:nowrap' : null }, options.map(([v, label]) =>
-    el('button', { class: `chip${prefs()[key] === v ? ' on' : ''}`, onclick: () => setPref({ [key]: v }) }, label)));
+    el('button', { class: `chip${prefs()[key] === v ? ' on' : ''}`, 'aria-pressed': prefs()[key] === v ? 'true' : 'false', onclick: () => setPref({ [key]: v }) }, label)));
 }
 function prefTime(key) {
   return el('input', {
@@ -187,8 +208,8 @@ function prefTime(key) {
 }
 function setCard(iconCls, title, note, ...rows) {
   const list = rows.flat().filter(Boolean);
-  return el('div', { class: 'card set-card' },
-    el('div', { class: 'set-card-head' }, el('i', { class: iconCls }), el('b', {}, title), note ? el('span', {}, note) : null),
+  return el('div', { class: 'card set-card', 'data-key': `card:${title}` },
+    el('div', { class: 'set-card-head' }, el('i', { class: iconCls, 'aria-hidden': 'true' }), el('b', {}, title), note ? el('span', {}, note) : null),
     list);
 }
 const minutes = (v) => (v ? `${v} min` : 'Off');
@@ -211,12 +232,12 @@ function accentSliders(p) {
   const cur = { h: h0, l: Math.min(75, Math.max(30, l0)) };
   const hex = () => window.EdgeWidgets.hslHex(cur.h, 82, cur.l);
   const val = el('span', { class: 'acc-val', style: 'color:var(--text3)' }, p.accent ? p.accent : 'theme');
-  const live = () => { const c = hex(); val.textContent = c; hueIn.style.setProperty('--l', `${cur.l}%`); applyAppPrefsUi({ ...prefs(), accent: c }); };
+  const show = () => { const c = hex(); live(val).textContent = c; live(hueIn).style.setProperty('--l', `${cur.l}%`); applyAppPrefsUi({ ...prefs(), accent: c }); };
   const commit = () => setPref({ accent: hex() });
-  const hueIn = el('input', { type: 'range', class: 'acc-hue', min: 0, max: 359, step: 1, value: cur.h, title: 'Hue', style: `--l:${cur.l}%`,
-    oninput: (e) => { cur.h = Number(e.target.value); live(); }, onchange: commit });
-  const lightIn = el('input', { type: 'range', class: 'acc-light', min: 30, max: 75, step: 1, value: cur.l, title: 'Lightness',
-    oninput: (e) => { cur.l = Number(e.target.value); live(); }, onchange: commit });
+  const hueIn = el('input', { type: 'range', class: 'acc-hue', min: 0, max: 359, step: 1, value: cur.h, title: 'Hue', 'aria-label': 'Accent hue', style: `--l:${cur.l}%`,
+    oninput: (e) => { cur.h = Number(e.target.value); show(); }, onchange: commit });
+  const lightIn = el('input', { type: 'range', class: 'acc-light', min: 30, max: 75, step: 1, value: cur.l, title: 'Lightness', 'aria-label': 'Accent lightness',
+    oninput: (e) => { cur.l = Number(e.target.value); show(); }, onchange: commit });
   return el('div', { class: 'set-slider', style: 'gap:12px' }, hueIn, lightIn, val);
 }
 
@@ -237,8 +258,33 @@ function appearanceCard() {
     settingRow('Accent hue', accentSliders(p), { note: 'Or fine-tune: drag for any colour, the second slider for lighter or darker.' }),
     settingRow('Interface size', prefSlider('zoom', 70, 160, 5, pctTxt), { note: 'Zoom for this window. Ctrl+scroll works too.' }),
     settingRow('Compact sidebar', prefToggle('compactSidebar'), { note: 'Icons only; names show on hover.' }),
-    settingRow('Reduce motion', prefToggle('reduceMotion'), { note: 'Turns off animations here and on the dashboard. The pet still walks.' }),
     settingRow('Language', prefChips('language', [['en', 'English'], ['ro', 'Română']]), { note: 'The interface language. Plugins and the Documentation text may stay in English.', last: true }));
+}
+
+// Settings that make the window and the panel easier to see and to press.
+// They apply as soon as they change, in this window, on the panel and in the
+// panel's previews (a11y.js puts them on each window's root element).
+function accessibilityCard() {
+  const p = prefs();
+  const motion = window.EdgeA11y ? EdgeA11y.motionMode(p.reduceMotion) : 'system';
+  const reduced = window.EdgeA11y ? EdgeA11y.reducedMotion() : false;
+  const sizes = (window.EdgeA11y ? EdgeA11y.MIN_TEXT_SIZES : [0, 12, 14, 16, 18]).map((n) => [n, n ? `${n} px` : 'Off']);
+  return setCard('fa-solid fa-universal-access', 'Accessibility', 'applies live',
+    settingRow('Large touch targets', prefToggle('largeTargets'),
+      { note: 'In this window buttons, switches, sliders and chips grow to at least 48 px. On the panel tiles keep their layout, and a tap just beside a small button counts as a tap on it.' }),
+    settingRow('Minimum text size', prefChips('minTextPx', sizes),
+      { note: p.minTextPx
+        ? 'No text on the panel is drawn smaller than this. Tiles keep their size, so a small tile may shorten a long line with an ellipsis.'
+        : 'Off: tiles use the sizes they were designed with. Pick a size and no text on the panel is drawn smaller.' }),
+    settingRow('High contrast', prefToggle('highContrast'),
+      { note: 'Stronger text and borders on top of the theme and the panel skin in use. Secondary text becomes almost as strong as the main text.' }),
+    settingRow('Reduce motion', el('div', { class: 'set-chips' }, [['system', 'Follow the system'], ['on', 'On'], ['off', 'Off']].map(([v, label]) =>
+      el('button', { class: `chip${motion === v ? ' on' : ''}`, 'aria-pressed': motion === v ? 'true' : 'false', onclick: () => setPref({ reduceMotion: v }) }, label))),
+    { note: motion === 'on' ? 'Animations are off in this window, on the panel and in plugins. The pet still walks.'
+      : motion === 'off' ? 'Animations play, whatever the desktop setting says.'
+        : reduced ? 'Animations are reduced when your desktop asks for less motion. Right now it does, so they are reduced.'
+          : 'Animations are reduced when your desktop asks for less motion. Right now it does not, so they play.',
+    last: true }));
 }
 
 // Whether closing leaves an icon in the top bar: asked once, then kept fresh
@@ -487,7 +533,12 @@ function backupCard() {
         { label: 'Share layout only…', icon: 'fa-solid fa-table-cells', onclick: () => exportFile({ layout: true }) },
         { label: 'Open the settings folder', icon: 'fa-solid fa-folder-open', onclick: () => api.openConfigFolder() },
         'sep',
-        { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) api.resetAppPrefs().catch((e) => say('Not reset. ' + e.message)); } },
+        { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => {
+          if (!confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) return;
+          // The theme is kept by this window, not with the other settings.
+          setTheme('auto');
+          api.resetAppPrefs().then(() => say('The settings on this page are back to their defaults.')).catch((e) => say('Not reset. ' + e.message));
+        } },
       ], { label: 'More backup actions' })),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
     el('div', { class: 'set-msg' }, 'Full backups are plain JSON and may contain widget passwords, headers, private URLs and plugin data. Keep them private. Reconnect accounts and approve permissions separately. Share layout only exports widget IDs and positions with blank settings and generic page names.'),
@@ -517,8 +568,11 @@ function defaultAppsCard() {
       : valueText('Looking…'), { note: 'Opens the Terminal button and commands set to show in a terminal.', last: true }));
 }
 
+// Redrawn with patch(): sensor readings arrive about once a second while this
+// page is open, and a rebuilt page took keyboard focus away from whatever
+// button or switch had it.
 PAGES.settings = (host) => {
-  fill(host,
+  patch(host,
     pageHeadBar('Settings', 'THE APP, THE PANEL AND YOUR MACHINE'),
     // One wall of cards in balanced columns: no row leaves a hole under a
     // short card, whatever the window's width.
@@ -527,6 +581,7 @@ PAGES.settings = (host) => {
       // screen + look + network | panel + GPU | the rest.
       panelScreenCard(),
       appearanceCard(),
+      accessibilityCard(),
       SettingsSources.cards()[0],
       panelCard(),
       SettingsSources.cards()[1],

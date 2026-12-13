@@ -81,11 +81,11 @@ function screenSliderRow(label, field) {
 
   const input = el('input', {
     type: 'range', min: 0, max: '100', value: String(value),
-    style: 'width:100%',
+    style: 'width:100%', 'aria-label': label,
     'data-default': SCREEN_DEFAULTS[field] === undefined ? null : String(SCREEN_DEFAULTS[field]),
     title: ok ? 'Double-click the knob to reset' : (scr.error || 'The panel\'s HID interface is not available'),
     disabled: !ok,
-    oninput: (e) => { out.textContent = e.target.value; },
+    oninput: (e) => { live(out).textContent = e.target.value; },
     onchange: (e) => writeScreen(field, Number(e.target.value)),
   });
 
@@ -110,11 +110,11 @@ function sliderRow(label, code, opts = {}) {
 
   const input = el('input', {
     type: 'range', min: 0, max: String(max), value: String(value),
-    style: 'width:100%',
+    style: 'width:100%', 'aria-label': label,
     'data-default': vcpDefault(code, max),
     title: 'Double-click the knob to reset',
     disabled: !supported || !state.ddc.ready,
-    oninput: (e) => { out.textContent = e.target.value; },
+    oninput: (e) => { live(out).textContent = e.target.value; },
     onchange: (e) => writeVcp(code, Number(e.target.value)),
   });
 
@@ -194,15 +194,15 @@ function gainCard() {
       const out = el('div', { class: 'mono', style: 'font-size:13px;color:var(--text3);text-align:right' },
         v ? String(value) : '—');
       return el('div', { style: 'display:grid;grid-template-columns:18px 1fr 40px;align-items:center;gap:14px' },
-        el('div', { class: 'mono', style: `font-size:13px;color:${colour}` }, name),
+        el('div', { class: 'mono rgb-letter', style: `font-size:13px;color:${colour}` }, name),
         unlocked
           ? el('input', {
               type: 'range', min: 0, max: String(max), value: String(value),
-              style: 'width:100%',
+              style: 'width:100%', 'aria-label': `${name} gain`,
               'data-default': vcpDefault(code, max),
               title: 'Double-click the knob to reset',
               disabled: !state.ddc.ready,
-              oninput: (e) => { out.textContent = e.target.value; },
+              oninput: (e) => { live(out).textContent = e.target.value; },
               onchange: (e) => writeVcp(code, Number(e.target.value)),
             })
           : el('div', { style: 'height:6px;border-radius:3px;background:var(--border2)' },
@@ -366,6 +366,7 @@ function deviceCard() {
         edge ? '2560 × 720 · 14.5″ · attached' : '2560 × 720 · 14.5″ · not attached'),
       el('input', {
         type: 'text', value: deviceUi.label, maxlength: '40', spellcheck: 'false',
+        'aria-label': 'Label for this panel',
         placeholder: 'Label this panel, e.g. Black or White',
         title: 'The black and white models are identical over USB, so this is yours to set',
         style: 'margin-top:4px;background:var(--sunken);border:1px solid var(--border2);border-radius:8px;'
@@ -412,8 +413,8 @@ function rulesCard() {
       ? el('div', { class: 'mono', style: 'font-size:11px;color:var(--text5)' },
           `focused: ${focused.wmClassFull}`)
       : null,
-    el('div', {
-      style: `font-size:12.5px;color:var(--accent);cursor:${state.connected ? 'pointer' : 'default'}`,
+    el('button', {
+      class: 'link-btn', disabled: !state.connected || null,
       onclick: () => { if (state.connected) openRulesModal(); },
     }, 'Edit rules ›'));
 }
@@ -457,10 +458,12 @@ PAGES.picture = (host) => {
     ddcLogCard(),
     autoBrightnessCard());
 
-  fill(host,
+  // patch(), not fill(): the DDC log and readings change this page while it
+  // is open, and a rebuilt page dropped keyboard focus and the slider in hand.
+  patch(host,
     pageHead('Picture', 'DDC/CI'),
     !state.ddc.ready
-      ? el('div', { class: 'banner warn', style: 'margin:0 0 20px' },
+      ? el('div', { class: 'banner warn', 'data-key': 'ddc-warn', role: 'status', style: 'margin:0 0 20px' },
           icon('fa-solid fa-triangle-exclamation'),
           el('span', {}, state.connected
             ? (state.ddc.message || 'looking for the panel on DDC…')

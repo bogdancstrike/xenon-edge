@@ -746,8 +746,8 @@ function petConfig() { return { ...PET_DEFAULTS, ...readJson(petFile('pet.json')
 // Interface-wide settings from the Settings page (app-prefs.json). The main
 // process applies the window ones; the control window and the dashboard get
 // the whole object and apply their own parts.
-const { APP_PREFS_DEFAULTS, mergeAppPrefs, startsInDashboard } = require('./app-prefs');
-function appPrefs() { return { ...APP_PREFS_DEFAULTS, ...readJson(petFile('app-prefs.json'), {}) }; }
+const { APP_PREFS_DEFAULTS, mergeAppPrefs, readAppPrefs, resetPatch, startsInDashboard } = require('./app-prefs');
+function appPrefs() { return readAppPrefs(readJson(petFile('app-prefs.json'), {})); }
 function setAppPrefs(patch) {
   const next = mergeAppPrefs(appPrefs(), patch);
   writeJson(petFile('app-prefs.json'), next);
@@ -1879,7 +1879,7 @@ function refreshFocus() {
   }
   rpc('activity.get', { days: 1 }).then(pageRules.onActivity).catch(() => {});
 }
-ipcMain.handle('app-prefs-reset', (e) => fromControl(e) ? setAppPrefs({ ...APP_PREFS_DEFAULTS, startMode: 'last' }) : null);
+ipcMain.handle('app-prefs-reset', (e) => fromControl(e) ? setAppPrefs(resetPatch()) : null);
 ipcMain.handle('page-rules-status', () => pageRules.status());
 // Voice notes (tap to record from the microphone, tap to stop).
 let voiceNotes = null;

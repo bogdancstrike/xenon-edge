@@ -187,20 +187,22 @@
   function fitMeasured(el) {
     const box = el.parentElement;
     if (!box || !el.clientWidth) return;
-    const key = `${el.clientWidth}x${el.clientHeight}|${el.dataset.fitMax}|${el.dataset.fitShare}|${el.className}|${el.textContent}`;
+    // Never under 12 px, or under the minimum set in Settings › Accessibility.
+    const min = Math.max(12, (root.EdgeA11y && root.EdgeA11y.minText()) || 0);
+    const key = `${el.clientWidth}x${el.clientHeight}|${el.dataset.fitMax}|${el.dataset.fitShare}|${min}|${el.className}|${el.textContent}`;
     const known = fitCache.get(key);
     if (known) { el.style.fontSize = known; return; }
     if (fitCache.size > 400) fitCache.clear();
     const max = Number(el.dataset.fitMax) || 200;
     const fits = () => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
-    let lo = 12, hi = max;
+    let lo = min, hi = Math.max(min, max);
     for (let i = 0; i < 9 && hi - lo > 0.5; i += 1) {
       const mid = (lo + hi) / 2;
       el.style.fontSize = `${mid}px`;
       if (fits()) lo = mid; else hi = mid;
     }
     // A touch under the limit, so descenders and the last line breathe.
-    el.style.fontSize = `${Math.max(12, lo * (Number(el.dataset.fitShare) || 0.92)).toFixed(1)}px`;
+    el.style.fontSize = `${Math.max(min, lo * (Number(el.dataset.fitShare) || 0.92)).toFixed(1)}px`;
     fitCache.set(key, el.style.fontSize);
   }
 
@@ -209,8 +211,6 @@
   // card starts from the old one's numbers, bar widths and ring arcs and
   // eases to its own. Only matching shapes are carried (same count, same
   // number format); anything else simply appears. Off with Reduce motion.
-  const EASE_MS = 520;
-  const NUM_SEL = '.big > span:not(.unit):not(.arrow), .ring-value, .num, .val, div.value';
   //
   // The glide is taken in a few steps that every tile takes together, not on
   // every screen refresh: readings change once a second, so gliding at 60
@@ -218,7 +218,7 @@
   // time (measured on the Edge: 4.7 % of a CPU core for the easing alone).
   // Six steps along the same ease-out curve look the same on changes this
   // small and make six frames a second instead of thirty.
-  const NUM_RX = /^(-?)(\d{1,9})(?:\.(\d{1,2}))?(\s?%?)$/;
+  const EASE_MS = 520;
   const EASE_STEPS = 6;
   const tweens = new Set();
   let tweenTimer = 0, batchAt = -Infinity;
@@ -243,9 +243,14 @@
     if (!tweenTimer) tweenTimer = setInterval(tweenTick, Math.round(EASE_MS / EASE_STEPS));
   }
   W.easing = { ms: EASE_MS, steps: EASE_STEPS, tween, active: () => tweens.size };
+  const NUM_SEL = '.big > span:not(.unit):not(.arrow), .ring-value, .num, .val, div.value';
+  const NUM_RX = /^(-?)(\d{1,9})(?:\.(\d{1,2}))?(\s?%?)$/;
   function motionOff() {
     const d = root.document;
-    return !d || (d.body && d.body.classList.contains('reduce-motion')) ||
+    if (!d) return true;
+    // Settings › Accessibility › Reduce motion (On, Off or as the desktop asks).
+    if (root.EdgeA11y) return root.EdgeA11y.reducedMotion();
+    return (d.body && d.body.classList.contains('reduce-motion')) ||
       (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
   function carryMotion(oldCard, card) {
@@ -254,6 +259,7 @@
       const a = oldCard.querySelectorAll(sel), b = card.querySelectorAll(sel);
       if (a.length && a.length === b.length && a.length <= 64) b.forEach((el, i) => fn(a[i], el));
     };
+    // A bar's width: both in the same unit (%, px), or it simply appears.
     pair('.bar > .fill', (a, b) => {
       const from = a.style.width, to = b.style.width;
       if (!from || !to || from === to) return;
@@ -262,8 +268,8 @@
       const f = Number(ma[1]), t = Number(mb[1]);
       b.style.transition = 'none';
       tween(b, (e) => { b.style.width = e >= 1 ? to : `${(f + (t - f) * e).toFixed(2)}${mb[2]}`; });
-    // A bar's width: both in the same unit (%, px), or it simply appears.
     });
+    // A ring's arc: "drawn gap" pairs of numbers.
     pair('.ring circle.value', (a, b) => {
       const from = a.getAttribute('stroke-dasharray'), to = b.getAttribute('stroke-dasharray');
       if (!from || !to || from === to) return;
@@ -271,7 +277,6 @@
       if (fa.length !== ta.length || fa.some((v) => !Number.isFinite(v)) || ta.some((v) => !Number.isFinite(v))) return;
       b.style.transition = 'none';
       tween(b, (e) => { b.setAttribute('stroke-dasharray', e >= 1 ? to : fa.map((v, i) => (v + (ta[i] - v) * e).toFixed(2)).join(' ')); });
-    // A ring's arc: "drawn gap" pairs of numbers.
     });
     pair(NUM_SEL, (a, b) => {
       if (a.children.length || b.children.length) return;

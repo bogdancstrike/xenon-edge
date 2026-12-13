@@ -627,7 +627,8 @@
     const lh = o.lh || 1.3;
     let fs = Math.sqrt((Wb * Hb * (o.fill || 0.6)) / ((o.cw || 0.5) * lh * n));
     fs = Math.min(fs, Hb / lh, o.max || 72);
-    el.style.fontSize = `${Math.max(o.min || 12, fs).toFixed(1)}px`;
+    // Never under the minimum text size of Settings › Accessibility.
+    el.style.fontSize = `${Math.max(o.min || 12, (root.EdgeA11y && root.EdgeA11y.minText()) || 0, fs).toFixed(1)}px`;
     el.style.lineHeight = String(lh);
     // On the panel the size is then measured after layout (stage.js): the
     // element takes the free height and the text grows until it fills it.

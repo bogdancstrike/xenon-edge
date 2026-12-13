@@ -41,13 +41,17 @@
   }
   // Heights of the shared pieces, from the same clamps as the CSS.
   const headPx = (d) => clamp(0.62 * d.fs, 12, 19) * 1.35 + d.gap;
-  const smallFont = (d) => clamp(0.62 * d.fs, 12, 19);
-  const rowFont = (d) => clamp(0.72 * d.fs, 12, 22);
+  // The smallest text: 12 px, or the minimum set in Settings › Accessibility.
+  const minFont = () => Math.max(12, (root.EdgeA11y && root.EdgeA11y.minText()) || 0);
+  const smallFont = (d) => clamp(0.62 * d.fs, minFont(), Math.max(19, minFont()));
+  const rowFont = (d) => clamp(0.72 * d.fs, minFont(), Math.max(22, minFont()));
   const chipPx = (d) => rowFont(d) * 2.3;
   // The largest font (px) that fits text of n characters into w x hgt.
   // Plex Mono advances .6 em a character; Plex Sans averages about .56.
-  const fitFont = (n, w, hgt, mono = true) => Math.max(12, Math.min(hgt, w / (Math.max(1, n) * (mono ? 0.61 : 0.56))));
+  const fitFont = (n, w, hgt, mono = true) => Math.max(minFont(), Math.min(hgt, w / (Math.max(1, n) * (mono ? 0.61 : 0.56))));
   const px = (v) => `${Math.round(v * 10) / 10}px`;
+  // A font size: never under the minimum text size.
+  const fpx = (v) => px(Math.max(v, (root.EdgeA11y && root.EdgeA11y.minText()) || 0));
 
   // --------------------------------------------------------------- dates
   const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -260,7 +264,7 @@
   // A span with a fixed font size (px), for numbers sized to the tile.
   function sized(cls, text, fontPx) {
     const e = h('span', cls, text);
-    e.style.fontSize = px(fontPx);
+    e.style.fontSize = fpx(fontPx);
     return e;
   }
   // One column per day, today last: a bar for the value, a day letter under
@@ -319,7 +323,7 @@
     // Still too wide: the optional ones go, from the end.
     for (let i = specs.length - 1; i >= 0 && total() > width; i--) if (specs[i].optional) { specs = specs.filter((_, j) => j !== i); showText.splice(i, 1); }
     const row = h('div', 'hl-chips');
-    row.style.fontSize = px(fontPx);
+    row.style.fontSize = fpx(fontPx);
     specs.forEach((s, i) => {
       const b = chip(s.cls, s.fa, showText[i] ? s.text : null, s.fn);
       if (!showText[i] && s.text) b.title = s.text;
@@ -423,7 +427,7 @@
       ex.style.width = px(sideW);
       ex.style.height = px(sh);
       ex.classList.add('hl-side');
-      ex.style.fontSize = px(clamp(sh * 0.07, 12, 22));
+      ex.style.fontSize = fpx(clamp(sh * 0.07, 12, 22));
       body.append(ex);
     }
     c.append(body);
@@ -431,7 +435,7 @@
       const ex = o.extra.node(d.IW, extraH);
       ex.style.height = px(extraH);
       ex.classList.add('hl-extra');
-      ex.style.fontSize = px(clamp(extraH * 0.16, 12, 22));
+      ex.style.fontSize = fpx(clamp(extraH * 0.16, 12, 22));
       c.append(ex);
     }
     return { ringSize, infoW };
@@ -772,7 +776,7 @@
     for (let i = 0; i < n; i++) {
       const k = (cur + i) % list.length;
       const row = add(h('div', `hl-crow${i === 0 ? ' hl-cur' : ''}`), icon(i === 0 ? 'fa-solid fa-circle-dot' : 'fa-regular fa-circle'), h('span', null, list[k]));
-      row.style.fontSize = px(rf);
+      row.style.fontSize = fpx(rf);
       box.append(row);
     }
     return box;
@@ -1053,7 +1057,7 @@
     const n = Math.max(1, Math.min(rest.length, Math.floor((hgt - rf * 1.4) / (rf * 1.7))));
     for (const x of rest.slice(0, n)) {
       const row = add(h('div', 'hl-nrow'), icon(x.fa), h('span', 'hl-nn', x.name), h('span', 'hl-ns', `${secs(x)}s`));
-      row.style.fontSize = px(rf);
+      row.style.fontSize = fpx(rf);
       box.append(row);
     }
     return box;
@@ -1419,7 +1423,7 @@
         for (const x of todayDoses) { if (x.t < x0) continue; const dt = h('span', 'hl-cdose'); dt.style.left = `${X(x.t).toFixed(2)}%`; dt.style.top = '100%'; plot.append(dt); }
         ch.append(plot);
         const axis = h('div', 'hl-caxis');
-        axis.style.fontSize = px(lf);
+        axis.style.fontSize = fpx(lf);
         const labs = [[x0, clockOf(360, p.h24)], [day0.getTime() + 12 * 3600e3, clockOf(720, p.h24)], [day0.getTime() + 18 * 3600e3, clockOf(1080, p.h24)], [bedT, clockOf(bedM, p.h24)]];
         let lastR = -1e9;
         for (const [t, txt] of labs) {
@@ -1502,7 +1506,7 @@
         const late = !on && x.at !== null && nowM > x.at + 60;
         const row = button(`hl-mrow${on ? ' hl-on' : ''}${items.indexOf(x) === nextIdx ? ' hl-next' : ''}${late ? ' hl-late' : ''}`, null, () => toggle(x));
         row.style.height = px(rh);
-        row.style.fontSize = px(rf);
+        row.style.fontSize = fpx(rf);
         add(row, h('span', 'hl-mtime', x.at === null ? 'any' : clockOf(x.at, p.h24)), h('span', 'hl-mname', x.name));
         if (week) {
           const dots = h('span', 'hl-mweek');

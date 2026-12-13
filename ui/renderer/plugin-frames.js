@@ -169,9 +169,14 @@
     // Light or dark, so form controls and scrollbars match; the frame element
     // gets the same scheme, or the browser paints the frame opaque.
     const scheme = P && /^#[0-9a-f]{6}$/i.test(cardColor) && P.isLight(cardColor) ? 'light' : 'dark';
+    // Settings › Accessibility, for the plugin kit (plugin-kit/bridge.js puts
+    // them on the plugin page's root element).
+    const a = (root.EdgeA11y && root.EdgeA11y.now) || {};
     return {
       bg: v('--bg'), card: cardColor, text: v('--text'), text2: v('--text2'), accent: v('--accent'),
       line: v('--line'), muted: v('--kicker'), track: v('--track'), font: cs.fontFamily, scheme,
+      motion: a.reduceMotion ? 'reduce' : 'full', targets: a.largeTargets ? 'large' : 'normal',
+      contrast: a.highContrast ? 'more' : 'normal', 'min-text': `${a.minTextPx || 0}px`,
     };
   }
 

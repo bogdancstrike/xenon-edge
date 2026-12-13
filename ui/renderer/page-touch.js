@@ -42,8 +42,11 @@ async function setTouchMode(id) {
 
 function modeCard(m) {
   const selected = state.touch.mode === m.id;
-  return el('div', {
+  // A real button: reachable with Tab and pressed with Enter or Space.
+  return el('button', {
+    type: 'button', 'aria-pressed': selected ? 'true' : 'false', disabled: touchUi.busy || null,
     style: 'border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--card);'
+         + 'font:inherit;color:inherit;text-align:left;display:block;width:100%;'
          + `border:1px solid ${selected ? 'var(--accent)' : 'var(--border)'};`
          + (touchUi.busy ? 'opacity:.6;pointer-events:none;' : ''),
     onclick: () => setTouchMode(m.id),
@@ -234,7 +237,7 @@ function lockZoneCard() {
         onclick: () => saveTouchCfg((c) => { c.lockZone = { ...(c.lockZone || {}), side: sd, enabled: true, fraction: z.fraction || 0.4 }; }),
       }, sd[0].toUpperCase() + sd.slice(1)))),
       el('input', {
-        type: 'range', min: '5', max: '90', value: String(pct), class: 'tc-lock-range', 'data-default': '40',
+        type: 'range', min: '5', max: '90', value: String(pct), class: 'tc-lock-range', 'data-default': '40', 'aria-label': 'Size of the lock zone',
         title: 'Double-click the knob to reset', disabled: !on || !state.connected || null,
         onchange: (e) => saveTouchCfg((c) => { c.lockZone = { ...(c.lockZone || {}), enabled: true, side, fraction: Number(e.target.value) / 100 }; }),
       }),
@@ -256,6 +259,7 @@ function gesturesModal() {
   },
     el('div', { style: 'font-size:13.5px;color:var(--text2)' }, g.replace(/-/g, ' ')),
     el('select', {
+      'aria-label': `Action for ${g.replace(/-/g, ' ')}`,
       style: 'background:var(--sunken);border:1px solid var(--border2);border-radius:12px;'
            + 'padding:4px 10px;color:var(--text3);font-family:inherit;font-size:12.5px;outline:none',
       disabled: !on || !state.connected,
@@ -287,6 +291,7 @@ function gesturesModal() {
         el('button', {
           style: 'margin-left:auto;width:24px;height:24px;border-radius:50%;background:var(--border);'
                + 'color:var(--text2);border:none;cursor:pointer',
+          'aria-label': 'Close', title: 'Close',
           onclick: () => { touchUi.gesturesOpen = false; render(); },
         }, '✕')),
 
@@ -354,11 +359,13 @@ PAGES.touch = (host) => {
   const bound = GESTURE_NAMES.filter((g) => ((cfg.gestures && cfg.gestures.bindings) || {})[g] && cfg.gestures.bindings[g] !== 'none').length;
   const sw = (on, title, fn) => el('button', { class: `toggle${on ? ' on' : ''}`, role: 'switch', 'aria-checked': on ? 'true' : 'false', title,
     disabled: !live || !state.connected || null, onclick: fn }, el('div', { class: 'knob' }));
-  fill(host,
+  // patch(), not fill(): every contact on the Touch test and every reading
+  // redraws this page, and a rebuilt page dropped keyboard focus each time.
+  patch(host,
     pageHeadBar('Touch', ev.available ? `${(ev.node || '').replace('/dev/input/', '').toUpperCase()} · ${ev.name || 'DIGITIZER'}` : 'NO DIGITIZER',
       el('button', { class: 'btn', onclick: () => { setTab('docs'); setTimeout(() => { const d = document.getElementById('doc-gestures'); if (d) d.scrollIntoView(); }, 300); } },
         icon('fa-solid fa-book', 'margin-right:8px'), 'All gestures')),
-    touchUi.error ? el('div', { class: 'banner warn', style: 'margin:0 0 12px' }, icon('fa-solid fa-triangle-exclamation'), el('span', {}, touchUi.error)) : null,
+    touchUi.error ? el('div', { class: 'banner warn', 'data-key': 'touch-error', role: 'alert', style: 'margin:0 0 12px' }, icon('fa-solid fa-triangle-exclamation'), el('span', {}, touchUi.error)) : null,
     sectionHead('Mode', { note: 'Who the Edge’s touch belongs to. Alt+` switches too.' }),
     ownershipCard(),
     sectionHead('Gestures', { count: bound || null, note: 'The panel’s own gestures, and your bindings for the rest.',

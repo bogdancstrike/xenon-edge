@@ -663,9 +663,17 @@ const DOCS = [
         ['Accent colour', 'Eight colours, your own (the last swatch opens a colour picker), or the theme’s own (the rainbow swatch).'],
         ['Interface size', 'Zoom for the control window, 70 to 160 %.'],
         ['Compact sidebar', 'Icons only; hover one to see its name.'],
-        ['Reduce motion', 'Turns off animations in the window and on the dashboard. The pet keeps walking.'],
         ['Language', 'English (the default) or Română. It applies at once to this window, the dashboard on the panel and the editor\'s previews, dates included. Text without a translation, plugin tiles and this Documentation page stay in English.'],
       ]],
+      ['h', 'Accessibility'],
+      ['p', 'Four settings that apply at once to this window and to the panel. They work on top of the theme and the panel skin you use, and they are part of a settings backup.'],
+      ['dl', [
+        ['Large touch targets', 'In this window buttons, chips, sliders, menus and the window buttons grow to at least 48 px; switches keep their shape and answer in a 48 px box. On the panel tiles keep their layout: a tap that lands within the 48 px box around a smaller button counts as a tap on it, and a tap that hits a button is never moved to another. Where two buttons touch (a game grid, a tight list) each keeps its own ground, so those answer in less than 48 px.'],
+        ['Minimum text size', 'Off, 12, 14, 16 or 18 px. No text in a tile is drawn smaller than the size you pick. Tiles keep their size, so a long line in a small tile may end in an ellipsis; make the tile larger in the editor if that happens. Text inside drawings (dials, charts) and inside plugins that do not use the plugin kit is not changed.'],
+        ['High contrast', 'Stronger text and borders. Secondary text reaches a contrast of at least 7:1 in this window and at least 4.5:1 on the panel, for all six themes and all nine skins; lines and borders reach 3:1. A few widgets that set their own colours (the chess and word games, the teleprompter) are not changed. With a skin of your own, each tile gets white or black text, whichever is stronger on its colour.'],
+        ['Reduce motion', 'Follow the system (the default) reduces animations when your desktop asks for less motion. On reduces them always, in this window, on the panel and in plugins. Off lets them play. The pet keeps walking.'],
+      ]],
+      ['p', 'Always on, with no setting: a two-tone focus ring (white inside, black outside) on whatever has keyboard focus, so it shows on every theme; and warnings in numbers, bars and status dots that do not rely on colour (chart lines and coloured cells still do). A reading in the warning range gets a triangle after it and a striped bar; a critical one gets a filled circle with an exclamation mark and a tighter stripe. Status dots change shape: round is fine, a triangle warns, a diamond is critical.'],
       ['h', 'Dashboard on the panel'],
       ['dl', [
         ['Cycle pages', 'Moves to the next page of the running profile every few seconds or minutes. A touch pauses it for a minute.'],
@@ -769,10 +777,15 @@ function docsBlock([kind, body]) {
 }
 
 PAGES.docs = (host) => {
+  // The text is fixed: once drawn for a search it is not built again, however
+  // many readings arrive while the page is open.
+  const drawnFor = `${docsUi.query}\n${docsUi.section}`;
+  if (host.firstChild && docsUi.drawn === drawnFor) return;
+  docsUi.drawn = drawnFor;
   const shown = DOCS.filter((s) => docsMatches(s, docsUi.query));
   const toc = el('div', { class: 'doc-toc' },
     el('input', {
-      type: 'search', class: 'doc-search', placeholder: 'Search the docs', value: docsUi.query,
+      type: 'search', class: 'doc-search', placeholder: 'Search the docs', 'aria-label': 'Search the docs', value: docsUi.query,
       spellcheck: 'false',
       oninput: (e) => {
         docsUi.query = e.target.value;
@@ -785,7 +798,10 @@ PAGES.docs = (host) => {
       },
     }),
     el('div', { class: 'doc-toc-list' }, ...docsTocItems(shown, host)));
-  fill(host,
+  // patch(), not fill(): nothing here changes with the readings, yet the page
+  // was rebuilt on each of them, which took keyboard focus off the contents
+  // list. A redraw with nothing new now touches nothing.
+  patch(host,
     pageHead('Documentation', 'HOW EVERYTHING WORKS'),
     el('div', { class: 'doc-layout' }, toc, el('div', { class: 'doc-body' }, ...docsSections(shown))));
 };
@@ -805,11 +821,11 @@ function docsGo(id) {
 function docsTocItems(sections, host) {
   if (!sections.length) return [el('div', { class: 'doc-empty' }, 'Nothing matches.')];
   return sections.map((s) => el('button', {
-    class: `doc-toc-item${docsUi.section === s.id ? ' on' : ''}`,
+    class: `doc-toc-item${docsUi.section === s.id ? ' on' : ''}`, 'data-key': `toc:${s.id}`,
     onclick: (e) => {
       docsUi.section = s.id;
       const target = host.querySelector(`#doc-${s.id}`);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (target) target.scrollIntoView({ behavior: window.EdgeA11y && EdgeA11y.reducedMotion() ? 'auto' : 'smooth', block: 'start' });
       for (const b of host.querySelectorAll('.doc-toc-item')) b.classList.toggle('on', b === e.currentTarget);
     },
   }, icon(s.icon), el('span', {}, s.title)));
@@ -817,7 +833,7 @@ function docsTocItems(sections, host) {
 
 function docsSections(sections) {
   if (!sections.length) return [el('div', { class: 'card doc-card' }, el('p', { class: 'doc-p' }, 'Nothing matches that search.'))];
-  return sections.map((s) => el('section', { class: 'card doc-card', id: `doc-${s.id}` },
+  return sections.map((s) => el('section', { class: 'card doc-card', id: `doc-${s.id}`, 'data-key': `doc:${s.id}` },
     el('h2', { class: 'doc-title' }, icon(s.icon), el('span', {}, s.title)),
     ...s.blocks.map(docsBlock)));
 }

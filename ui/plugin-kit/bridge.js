@@ -29,8 +29,23 @@
   function fire(kind, v) {
     listeners[kind].forEach(function (cb) { try { cb(v); } catch (e) { console.error(e); } });
   }
+  // The host's Settings › Accessibility arrive with the theme (motion,
+  // targets, contrast, min-text). They become classes on the root element,
+  // the same names the host's own windows use, so the kit's style sheet and a
+  // plugin's own can follow them:
+  //   html.reduce-motion  html.a11y-large-targets  html.a11y-high-contrast
+  //   --edgeline-min-text: the smallest text size asked for (0px = none)
+  function applyA11y(t) {
+    var cl = document.documentElement.classList;
+    cl.toggle('reduce-motion', t.motion === 'reduce');
+    cl.toggle('a11y-large-targets', t.targets === 'large');
+    cl.toggle('a11y-high-contrast', t.contrast === 'more');
+    cl.toggle('a11y-min-text', !!t['min-text'] && t['min-text'] !== '0px');
+    if (document.body) document.body.classList.toggle('reduce-motion', t.motion === 'reduce');
+  }
   function applyTheme(t) {
     var st = document.documentElement.style;
+    applyA11y(t || {});
     if (t && (t.scheme === 'light' || t.scheme === 'dark')) st.colorScheme = t.scheme;
     Object.keys(t || {}).forEach(function (k) {
       if (/^[a-z0-9-]+$/i.test(k)) st.setProperty('--edgeline-' + k, String(t[k]));

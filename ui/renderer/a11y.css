@@ -1,0 +1,209 @@
+/* Xenon-Edge: accessibility, for the control window and the panel.
+   SPDX-License-Identifier: GPL-3.0-or-later
+
+   Loaded last by index.html and dashboard.html. a11y.js puts the settings of
+   Settings › Accessibility on the root element as classes; everything here is
+   plain CSS switched by them, so a setting costs nothing while nothing moves.
+
+     html.reduce-motion        (and body.reduce-motion, the older name)
+     html.a11y-large-targets   nothing to press is smaller than 48 px
+     html.a11y-high-contrast   stronger text and borders, on top of the theme
+     html.a11y-min-text        --a11y-min-text holds the smallest text size
+                               (a11y.js rewrites the font sizes to honour it)
+
+   The keyboard focus ring and the marks on warnings are always on. */
+
+/* ---------------------------------------------------------- keyboard focus
+   One ring for everything that takes keyboard focus, in both windows. Two
+   tones, light inside and dark outside: against any colour one of the two has
+   a contrast of at least 4.58:1 (white and black multiply to 21, so the better
+   of them is never under its square root), which is why this ring shows on
+   every theme, skin and accent colour without knowing any of them. Mouse and
+   touch presses do not draw it (:focus-visible). !important because many
+   controls switch the outline off inline. */
+:root { --a11y-ring: #FFFFFF; --a11y-ring-halo: #000000; }
+:focus-visible {
+  outline: 2px solid var(--a11y-ring) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px var(--a11y-ring-halo) !important;
+}
+/* Inside a box that clips (a list, a card with rounded corners) the ring is
+   drawn inwards instead, or it would be cut away. */
+.more-item:focus-visible, .ed-tab:focus-visible, .doc-toc-item:focus-visible, .nav-item:focus-visible,
+.xk-item:focus-visible, .pf-menu-item:focus-visible, .seg-btn:focus-visible, .mon-row:focus-visible,
+input[type="text"]:focus-visible, input[type="search"]:focus-visible, input[type="password"]:focus-visible,
+input[type="number"]:focus-visible, input:not([type]):focus-visible, textarea:focus-visible, select:focus-visible,
+#board [role="button"]:focus-visible, #board button:focus-visible, #board [tabindex]:focus-visible {
+  outline-offset: -2px !important;
+  box-shadow: inset 0 0 0 4px var(--a11y-ring-halo) !important;
+}
+.link-btn {
+  appearance: none; border: 0; background: none; padding: 2px 0; margin: 0; font: inherit; font-size: 12.5px;
+  color: var(--accent); cursor: pointer; text-align: left; align-self: flex-start;
+}
+.link-btn:disabled { cursor: default; opacity: .6; }
+
+/* ------------------------------------------------------------ reduce motion
+   The same rule the two windows had under body.reduce-motion, for the root
+   class too, so anything drawn outside <body>'s reach is covered. */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+
+/* ------------------------------------------------- high contrast: the window
+   Built from the theme in use, not instead of it: the grey text tiers move
+   most of the way to the theme's own text colour, and borders to a visible
+   step off the surface. Measured in ui/test/a11y.test.js for all six themes:
+   every text tier at least 7:1 on every surface, borders at least 3:1. */
+.a11y-high-contrast body[data-theme] {
+  --text2: color-mix(in srgb, var(--text) 96%, var(--bg));
+  --text3: color-mix(in srgb, var(--text) 92%, var(--bg));
+  --text4: color-mix(in srgb, var(--text) 88%, var(--bg));
+  --text5: color-mix(in srgb, var(--text) 86%, var(--bg));
+  --border: color-mix(in srgb, var(--text) 50%, var(--bg));
+  --border2: color-mix(in srgb, var(--text) 58%, var(--bg));
+  --line: color-mix(in srgb, var(--text) 66%, var(--bg));
+}
+/* The accent as text or as a fill: pulled towards the text colour until it
+   reads on the page (at least 4.5:1 for the six themes' own accents), and
+   whatever is written on it is the stronger of white and black. Set on what
+   <body> holds, because an accent of your own is written on <body> itself. */
+.a11y-high-contrast body[data-theme] {
+  --a11y-accent: color-mix(in srgb, var(--accent) 62%, var(--text));
+  --a11y-accent-hi: color-mix(in srgb, var(--accent-hi) 62%, var(--text));
+}
+.a11y-high-contrast body[data-theme] > * {
+  --accent: var(--a11y-accent);
+  --accent-hi: var(--a11y-accent-hi);
+  --on-accent: color(from var(--a11y-accent) xyz-d65
+    calc(0.9505 * clamp(0, (0.179 - y) * 1000, 1)) clamp(0, (0.179 - y) * 1000, 1) calc(1.089 * clamp(0, (0.179 - y) * 1000, 1)));
+}
+.a11y-high-contrast body[data-theme] .card { border-color: var(--border2); }
+.a11y-high-contrast body[data-theme] :disabled { opacity: .6; }
+/* A part of a page that is switched off is dimmed, not faded out. */
+.a11y-high-contrast body[data-theme] .page :is([style*="opacity: 0.2"], [style*="opacity: 0.3"], [style*="opacity: 0.4"], [style*="opacity: 0.5"]) { opacity: .78 !important; }
+.a11y-high-contrast body[data-theme] :is(.tc-gest.dim, .tc-lock.dim, .unavailable) { opacity: .8; }
+.a11y-high-contrast body[data-theme] :is(.tc-bind.off .tc-g-grid, .tc-lock-ctl.off) { opacity: .9; }
+/* Colours that were picked for a dark or a light page only. */
+.a11y-high-contrast body[data-theme] .rgb-letter { color: var(--text) !important; }
+.a11y-high-contrast body[data-theme] .pf-badge { color: color-mix(in srgb, var(--c) 55%, var(--text)); }
+.a11y-high-contrast body[data-theme] .win-buttons button { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.a11y-high-contrast body[data-theme] .win-buttons button:hover { background: var(--text); color: var(--bg); }
+
+/* ------------------------------------------------- high contrast: the panel
+   Each surface gets the ink that contrasts most with it, pure white or pure
+   black (whichever the surface's luminance calls for), secondary text nine
+   tenths of the way there, and lines a clear step off the surface. Worked out
+   from the skin's own --bg and --card, so it holds for the nine skins, for a
+   skin file of your own and for a tile with its own colours. Measured in
+   ui/test/a11y.test.js: secondary text at least 4.5:1 (5.19 on the weakest
+   of the nine skins), lines at least 3:1.
+   The skin sits on the panel's root element (data-theme, and inline
+   variables for a seeded or custom skin, which is why these are !important). */
+:root.a11y-high-contrast[data-theme], :root.a11y-high-contrast[data-theme] #board .card {
+  /* White when the surface's luminance (y) is under 0.179, else black: the
+     point where the two contrast with it equally, so this is always the
+     stronger of the two (never under 4.58:1). */
+  --a11y-ink: color(from var(--a11y-surface) xyz-d65
+    calc(0.9505 * clamp(0, (0.179 - y) * 1000, 1)) clamp(0, (0.179 - y) * 1000, 1) calc(1.089 * clamp(0, (0.179 - y) * 1000, 1)));
+  --text: var(--a11y-ink) !important;
+  --text2: color-mix(in srgb, var(--a11y-ink) 90%, var(--a11y-surface)) !important;
+  --kicker: color-mix(in srgb, var(--a11y-ink) 86%, var(--a11y-surface)) !important;
+  --line: color-mix(in srgb, var(--a11y-ink) 56%, var(--a11y-surface)) !important;
+  --btn-line: color-mix(in srgb, var(--a11y-ink) 64%, var(--a11y-surface)) !important;
+  --item-line: color-mix(in srgb, var(--a11y-ink) 56%, var(--a11y-surface)) !important;
+  --art-line: color-mix(in srgb, var(--a11y-ink) 56%, var(--a11y-surface)) !important;
+  --track: color-mix(in srgb, var(--a11y-ink) 26%, var(--a11y-surface)) !important;
+  /* What is written on the accent colour: the stronger of white and black. */
+  --on-accent: color(from var(--accent) xyz-d65
+    calc(0.9505 * clamp(0, (0.179 - y) * 1000, 1)) clamp(0, (0.179 - y) * 1000, 1) calc(1.089 * clamp(0, (0.179 - y) * 1000, 1))) !important;
+  color: var(--text);
+}
+:root.a11y-high-contrast[data-theme] { --a11y-surface: var(--bg); }
+:root.a11y-high-contrast[data-theme] #board .card { --a11y-surface: var(--card); }
+
+/* ------------------------------------------- large touch targets: the window
+   Nothing to press is smaller than 48 px. Controls that can simply grow get a
+   real minimum size (their row grows with them); the two with a fixed shape,
+   the switch and the window buttons, keep it and answer in a 48 px box. */
+.a11y-large-targets body :is(.btn, .btn-small, .chip, .seg-btn, .nav-item, .more-item, .pf-menu-item, .doc-toc-item,
+  .link-btn, .xk-item, .ed-tab, .ed-page, .set-select, .input, select, textarea, input[type="text"], input[type="search"],
+  input[type="number"], input[type="password"], input[type="time"], input:not([type])) { min-height: 48px; }
+.a11y-large-targets body :is(.btn, .btn-small, .chip, .seg-btn, .ed-page) { min-width: 48px; }
+.a11y-large-targets body :is(.chip, .link-btn, .seg-btn) { display: inline-flex; align-items: center; justify-content: center; }
+.a11y-large-targets body :is(.icon-btn, .more-btn, .more-btn.small) { min-width: 48px; width: auto; height: 48px; }
+.a11y-large-targets body :is(.set-swatch, .set-swatch-pick) { width: 48px; height: 48px; }
+.a11y-large-targets body .win-buttons button { width: 48px; height: 48px; }
+.a11y-large-targets body .seg.seg-sm .seg-btn { min-width: 48px; }
+.a11y-large-targets body :is(.profile-pill, .foot-link, .pv-status, .pv-link, .ed-screen-link) { min-height: 48px; }
+.a11y-large-targets body :is(.profile-pill, .foot-link, .ed-screen-link) { display: inline-flex; align-items: center; }
+.a11y-large-targets body .sidebar-foot .foot-link { display: flex; }
+.a11y-large-targets body .ed-strip-nav { width: 48px; height: 48px; top: 21px; }
+.a11y-large-targets body .toggle { position: relative; }
+.a11y-large-targets body .toggle::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 48px); height: 48px; transform: translate(-50%, -50%);
+}
+/* A row with a switch is as tall as the box that answers for it. */
+.a11y-large-targets body .set-row { min-height: 48px; }
+/* A slider is 48 px tall to the finger and draws its track in the middle. */
+.a11y-large-targets body input[type="range"] {
+  height: 48px; border-radius: 0; background-color: transparent;
+  background-size: 100% 6px; background-position: center; background-repeat: no-repeat;
+}
+.a11y-large-targets body input[type="range"]:not(.acc-hue):not(.acc-light) { background-image: linear-gradient(var(--border2), var(--border2)); }
+.a11y-large-targets body input[type="range"]:is(.acc-hue, .acc-light) { background-size: 100% 12px; }
+.a11y-large-targets body input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; }
+.a11y-large-targets body input[type="checkbox"], .a11y-large-targets body input[type="radio"] { width: 24px; height: 24px; margin: 12px; }
+
+/* -------------------------------------------- large touch targets: the panel
+   Tiles are laid out to the pixel, so their buttons keep their size; a11y.js
+   sends a tap that lands within a 48 px box around a smaller one to it. What
+   is drawn outside the tiles grows for real. */
+.a11y-large-targets .slider::before { inset: -13px 0; }
+
+/* ------------------------------------------------- warnings without colour
+   Always on. A reading that turns amber or red also changes in a way that
+   does not need colour:
+     a number or a word   gets a mark after it: a triangle for a warning,
+                          a filled circle with ! for the critical state
+     a bar                is striped: slanted for a warning, upright and
+                          tight for critical
+     a status dot         changes shape: round is fine, a triangle warns,
+                          a diamond is critical
+   The marks are Font Awesome glyphs (the icon font both windows load), half
+   the size of the text they follow. */
+:is(.w-bignum .n, .w-air .idx, .card .meta, .aid-age, .aid-stxt, .aid-chip, .ds-chip, .dev-ri, .dev-eolt, .dev-v, .dev-ssub,
+  .a2-rt-time, .xb-mag, .w-session-peaks .v, .dc-chip):is(.warn, .hot, .bad)::after,
+.w-multi .cell:is(.warn, .hot, .bad) .n::after, .gd-cell:is(.warn, .hot, .bad) .gd-v::after, .sx-row:is(.warn, .hot, .bad) .sx-val::after,
+.sp-cell:is(.warn, .hot, .bad) .sp-n::after, .sc-num:is(.warn, .hot, .bad) .sc-n::after, .db-dev:is(.warn, .hot, .bad) .db-pc::after,
+.a2-mc-q:is(.warn, .hot, .bad) .a2-mc-qv::after, .d2-up-cell:is(.warn, .hot, .bad) .d2-up-ms::after, .aid-fit:is(.warn, .hot, .bad) .aid-fv::after,
+.cl-cell:is(.warn, .hot, .bad) .v::after,
+.ring:has(.value:is(.warn, .hot)) .ring-value::after,
+.pv-log-line:is(.warn, .error, .violation) b::after {
+  font-family: "Font Awesome 6 Free"; font-weight: 900; font-style: normal; font-size: max(.5em, 11px); line-height: 1;
+  display: inline-block; margin-left: .3em; vertical-align: .35em; content: "\f071"; -webkit-text-fill-color: currentColor;
+}
+:is(.w-bignum .n, .w-air .idx, .card .meta, .aid-age, .aid-stxt, .aid-chip, .ds-chip, .dev-ri, .dev-eolt, .dev-v, .dev-ssub,
+  .a2-rt-time, .xb-mag, .w-session-peaks .v, .dc-chip):is(.hot, .bad)::after,
+.w-multi .cell:is(.hot, .bad) .n::after, .gd-cell:is(.hot, .bad) .gd-v::after, .sx-row:is(.hot, .bad) .sx-val::after,
+.sp-cell:is(.hot, .bad) .sp-n::after, .sc-num:is(.hot, .bad) .sc-n::after, .db-dev:is(.hot, .bad) .db-pc::after,
+.a2-mc-q:is(.hot, .bad) .a2-mc-qv::after, .d2-up-cell:is(.hot, .bad) .d2-up-ms::after, .aid-fit:is(.hot, .bad) .aid-fv::after,
+.cl-cell:is(.hot, .bad) .v::after,
+.ring:has(.value.hot) .ring-value::after,
+.pv-log-line:is(.error, .violation) b::after { content: "\f06a"; }
+
+:is(.bar.warn .fill, .sx-row.warn .sx-bar span, .a2-rt-bar.warn .a2-rt-fill, .w-thermo .tube.warn .mercury, .aid-fit.warn .aid-want) {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(0, 0, 0, .5) 5px 8px);
+}
+:is(.bar.hot .fill, .sx-row.hot .sx-bar span, .w-cores .cores.bars .core.hot .fill, .gd-cell.hot .gd-fill, .w-thermo .tube.hot .mercury, .aid-fit.hot .aid-want) {
+  background-image: repeating-linear-gradient(90deg, transparent 0 3px, rgba(0, 0, 0, .6) 3px 6px);
+}
+
+:is(.ds-dot, .aid-dot, .d2-dot, .home-dot, .w-health .light, .ds-orb).warn {
+  border-radius: 0; clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+}
+:is(.ds-dot, .aid-dot, .d2-dot, .home-dot, .w-health .light, .ds-orb):is(.hot, .bad), .w-health .bad .dot, #footDetect.bad::before, .status.down .dot {
+  border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.pv-msg-ic { margin-right: 7px; }
