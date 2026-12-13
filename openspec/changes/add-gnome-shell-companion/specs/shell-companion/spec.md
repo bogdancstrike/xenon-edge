@@ -21,6 +21,25 @@ The companion SHALL create pointer barriers along every edge of the Edge monitor
 - **WHEN** barriers are enabled and the Edge is placed above, below, left of, or right of the main monitor
 - **THEN** in each arrangement the pointer cannot cross into the Edge, and it moves freely once barriers are disabled
 
+### Requirement: The fence leaves the neighbouring screen whole
+While barriers are enabled the pointer SHALL NOT rest on the Edge: a pointer stopped at the shared border SHALL be on the neighbouring screen's last row or column, and a pointer that is on the Edge when barriers are enabled SHALL be moved to the nearest point of a neighbouring screen. The barriers SHALL NOT take pointer hits away from anything else that uses the shared border, such as a dock that opens when the pointer is pushed against that border. No part of the cursor's picture SHALL be drawn on the Edge while the pointer is on a neighbouring screen.
+
+#### Scenario: AC-1b.6 The pointer rests on the neighbour
+- **WHEN** barriers are enabled, the Edge is below the main monitor, and the pointer is pushed down against the shared border and then left alone
+- **THEN** the pointer's position is on the main monitor's last row, and it was never further onto the Edge than the barrier line
+
+#### Scenario: AC-1b.7 A hiding dock still opens
+- **WHEN** barriers are enabled and a dock set to hide and to open on pressure sits on the main monitor's border with the Edge
+- **THEN** pushing the pointer against that border opens the dock, every time
+
+#### Scenario: AC-1b.8 No cursor on the Edge
+- **WHEN** barriers are enabled and the pointer is on the main monitor within a cursor's height of the Edge
+- **THEN** the system cursor is hidden and the same picture is drawn clipped to the main monitor, so none of it is on the Edge; further away the system cursor is shown again
+
+#### Scenario: AC-1b.9 An outdated companion is not used
+- **WHEN** the running shell still has a companion older than interface version 4 loaded
+- **THEN** the agent does not ask it for barriers, `pointer.fence` reports `outdated: true`, and Settings asks for one log out
+
 ### Requirement: Clipboard observation with sensitivity filter
 When clipboard watching is enabled, the companion SHALL signal each clipboard owner change with its MIME types and a sensitivity flag. It SHALL serve content only for non-sensitive offers and within the size limits (text 1 MB, image 20 MB).
 

@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 191
+Total acceptance criteria: 195
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -32,6 +32,10 @@ Total acceptance criteria: 191
 | AC-1b.3 | M1b | `add-gnome-shell-companion` | shell-companion | Pointer barriers around the Edge | Barrier in every arrangement | HW | Not started |
 | AC-1b.4 | M1b | `add-gnome-shell-companion` | shell-companion | Clipboard observation with sensitivity filter | Password manager copy skipped | Auto | Not started |
 | AC-1b.5 | M1b | `add-gnome-shell-companion` | shell-companion | Stage placement on the Edge | Stage stays put | HW | Not started |
+| AC-1b.6 | M1b | `add-gnome-shell-companion` | shell-companion | The fence leaves the neighbouring screen whole | The pointer rests on the neighbour | Auto | Not started |
+| AC-1b.7 | M1b | `add-gnome-shell-companion` | shell-companion | The fence leaves the neighbouring screen whole | A hiding dock still opens | Auto | Not started |
+| AC-1b.8 | M1b | `add-gnome-shell-companion` | shell-companion | The fence leaves the neighbouring screen whole | No cursor on the Edge | Auto | Not started |
+| AC-1b.9 | M1b | `add-gnome-shell-companion` | shell-companion | The fence leaves the neighbouring screen whole | An outdated companion is not used | Auto | Not started |
 | AC-2.1 | M2 | `add-display-modes-and-pages` | display-modes | Theme and Desktop modes | Reliable toggling | HW | Not started |
 | AC-2.2 | M2 | `add-display-modes-and-pages` | hotkeys | Tap and hold on one combo | Hold opens the picker | HW | Not started |
 | AC-2.3 | M2 | `add-display-modes-and-pages` | hotkeys | Page picker navigation | Alt-Tab style selection | Auto | Not started |

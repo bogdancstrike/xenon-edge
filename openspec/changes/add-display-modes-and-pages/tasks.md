@@ -53,3 +53,11 @@
 - [x] P.4 Press vs hold from key repeats (`ui/shortcut-press.js`, fake-clock tests); page menu on the panel; `pages.menu` RPC and `edgeline pages menu [hide]` (AC-2.16)
 - [x] P.5 Verified on GNOME 50 Wayland with a uinput keyboard: press, 2 s hold from both modes, press-to-close, tap a profile and a page
   Note: GNOME custom keybindings report no key release, so AC-2.2's progress ring and AC-2.3's Alt-held cycling need the portal back end (still open).
+
+## Panel gestures and quick settings (owner request, 2026-12-11)
+- [x] G.1 The page follows two or three fingers, springs back short of an eighth of the width, slides on past it or on a flick; no animation with Reduce motion (`renderer/panel-pager.js`, thresholds in `stage-touch.js` with tests) (AC-2.20)
+- [x] G.2 One finger in from the left edge goes back to the page shown before, from the right edge forward again, with an edge arrow; a gesture bound on the Touch page wins (AC-2.21)
+- [x] G.3 Quick settings sheet from the top edge that follows the finger: Controls, Media, Dashboards and Xenon-Edge tabs, closes on swipe up, a tap outside, the chevron or Escape (`renderer/panel-shade.js`) (AC-2.22)
+- [x] G.4 Settings › Quick settings button: a button in the panel's top-right corner that opens the same sheet, off by default (AC-2.23)
+- [ ] G.5 Automated checks for the sheet and the edge gestures in the running panel (today: the swipe thresholds are unit tested, the rest was verified by hand on the virtual panel)
+
