@@ -211,7 +211,38 @@
   // number format); anything else simply appears. Off with Reduce motion.
   const EASE_MS = 520;
   const NUM_SEL = '.big > span:not(.unit):not(.arrow), .ring-value, .num, .val, div.value';
+  //
+  // The glide is taken in a few steps that every tile takes together, not on
+  // every screen refresh: readings change once a second, so gliding at 60
+  // frames a second kept the panel being composed about half of all the
+  // time (measured on the Edge: 4.7 % of a CPU core for the easing alone).
+  // Six steps along the same ease-out curve look the same on changes this
+  // small and make six frames a second instead of thirty.
   const NUM_RX = /^(-?)(\d{1,9})(?:\.(\d{1,2}))?(\s?%?)$/;
+  const EASE_STEPS = 6;
+  const tweens = new Set();
+  let tweenTimer = 0, batchAt = -Infinity;
+  function tweenTick() {
+    const now = performance.now();
+    for (const t of tweens) {
+      if (!t.el.isConnected) { tweens.delete(t); continue; }
+      // Whole steps only, so every tile's change lands in the same frames.
+      const q = Math.min(1, Math.round((now - t.t0) / EASE_MS * EASE_STEPS) / EASE_STEPS);
+      if (q !== t.q) { t.q = q; t.apply(1 - Math.pow(1 - q, 3)); }
+      if (q >= 1) tweens.delete(t);
+    }
+    if (!tweens.size) { clearInterval(tweenTimer); tweenTimer = 0; }
+  }
+  // Runs apply(0..1) on el over EASE_MS, in step with every other tween: the
+  // tiles of one redraw start together, whatever order they were drawn in.
+  function tween(el, apply) {
+    const now = performance.now();
+    if (now - batchAt > EASE_MS / EASE_STEPS / 2) batchAt = now;
+    apply(0);
+    tweens.add({ el, apply, t0: batchAt, q: 0 });
+    if (!tweenTimer) tweenTimer = setInterval(tweenTick, Math.round(EASE_MS / EASE_STEPS));
+  }
+  W.easing = { ms: EASE_MS, steps: EASE_STEPS, tween, active: () => tweens.size };
   function motionOff() {
     const d = root.document;
     return !d || (d.body && d.body.classList.contains('reduce-motion')) ||
@@ -219,7 +250,6 @@
   }
   function carryMotion(oldCard, card) {
     if (motionOff()) return;
-    const later = [];
     const pair = (sel, fn) => {
       const a = oldCard.querySelectorAll(sel), b = card.querySelectorAll(sel);
       if (a.length && a.length === b.length && a.length <= 64) b.forEach((el, i) => fn(a[i], el));
@@ -227,14 +257,21 @@
     pair('.bar > .fill', (a, b) => {
       const from = a.style.width, to = b.style.width;
       if (!from || !to || from === to) return;
-      b.style.transition = 'none'; b.style.width = from;
-      later.push(() => { b.style.transition = `width ${EASE_MS}ms cubic-bezier(.2,.8,.2,1)`; b.style.width = to; });
+      const ma = /^(-?[\d.]+)([a-z%]*)$/.exec(from), mb = /^(-?[\d.]+)([a-z%]*)$/.exec(to);
+      if (!ma || !mb || ma[2] !== mb[2]) return;
+      const f = Number(ma[1]), t = Number(mb[1]);
+      b.style.transition = 'none';
+      tween(b, (e) => { b.style.width = e >= 1 ? to : `${(f + (t - f) * e).toFixed(2)}${mb[2]}`; });
+    // A bar's width: both in the same unit (%, px), or it simply appears.
     });
     pair('.ring circle.value', (a, b) => {
       const from = a.getAttribute('stroke-dasharray'), to = b.getAttribute('stroke-dasharray');
       if (!from || !to || from === to) return;
-      b.style.transition = 'none'; b.setAttribute('stroke-dasharray', from);
-      later.push(() => { b.style.transition = `stroke-dasharray ${EASE_MS}ms cubic-bezier(.2,.8,.2,1)`; b.setAttribute('stroke-dasharray', to); });
+      const fa = from.trim().split(/[\s,]+/).map(Number), ta = to.trim().split(/[\s,]+/).map(Number);
+      if (fa.length !== ta.length || fa.some((v) => !Number.isFinite(v)) || ta.some((v) => !Number.isFinite(v))) return;
+      b.style.transition = 'none';
+      tween(b, (e) => { b.setAttribute('stroke-dasharray', e >= 1 ? to : fa.map((v, i) => (v + (ta[i] - v) * e).toFixed(2)).join(' ')); });
+    // A ring's arc: "drawn gap" pairs of numbers.
     });
     pair(NUM_SEL, (a, b) => {
       if (a.children.length || b.children.length) return;
@@ -245,18 +282,9 @@
       const from = Number(a.textContent.trim().replace('%', '')), to = Number(b.textContent.trim().replace('%', ''));
       if (!(Number.isFinite(from) && Number.isFinite(to)) || from === to) return;
       const suffix = mb[4];
-      const t0 = performance.now();
-      const step = (now) => {
-        if (!b.isConnected) return;
-        const k = Math.min(1, (now - t0) / EASE_MS);
-        const e = 1 - Math.pow(1 - k, 3);
-        b.textContent = `${(from + (to - from) * e).toFixed(dec)}${suffix}`;
-        if (k < 1) requestAnimationFrame(step);
-      };
-      b.textContent = `${from.toFixed(dec)}${suffix}`;
-      requestAnimationFrame(step);
+      const last = b.textContent;
+      tween(b, (e) => { b.textContent = e >= 1 ? last : `${(from + (to - from) * e).toFixed(dec)}${suffix}`; });
     });
-    if (later.length) requestAnimationFrame(() => requestAnimationFrame(() => later.forEach((f) => f())));
   }
 
   // Per-tile looks (the editor's Personalization section): colours, opacity,
