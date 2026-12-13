@@ -83,6 +83,21 @@ function rig(over = {}) {
     assert.strictEqual(t.r.status().held, null);
   });
 
+  await check('manual override survives heartbeats until focus changes', async () => {
+    const t = rig();
+    await t.focus('steam', { sinceMs: 1 });
+    t.r.onPages({ active: 'media' });
+    await t.focus('steam', { sinceMs: 1 });
+    assert.equal(t.calls.length, 1);
+    assert.ok(t.r.status().manual);
+    await t.focus('steam', { sinceMs: 2 });
+    assert.equal(t.calls.length, 2);
+    t.r.reset();
+    t.set({ pageRulesPauseUntil: Date.now() + 10000 });
+    await t.focus('code');
+    assert.equal(t.calls.length, 2);
+  });
+
   await check('prefs keep rules tidy', () => {
     const p = mergeAppPrefs(APP_PREFS_DEFAULTS, { pageRules: [{ app: '  Steam ', page: 'gaming' }, { app: 'x', page: 'bad id!', on: false }, null, 'str'] });
     assert.deepStrictEqual(JSON.parse(JSON.stringify(p.pageRules)), [{ app: 'Steam', page: 'gaming', on: true }, { app: 'x', page: '', on: false }]);

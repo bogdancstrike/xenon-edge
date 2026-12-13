@@ -576,7 +576,13 @@ const dashPrefs = (() => {
       for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) window.addEventListener(ev, activity, { passive: true, capture: true });
       setInterval(() => {
         dimTick();
-        if (p.rotateSec && Date.now() >= rotateAt) { rotateAt = Date.now() + p.rotateSec * 1000; act('page-step', 1); }
+        if (p.rotateSec && Date.now() >= rotateAt && !W.panelArranging) {
+          rotateAt = Date.now() + p.rotateSec * 1000;
+          const due = rotateAt;
+          api.pageRulesStatus().then((st) => {
+            if (due === rotateAt && !st.held && !st.manual && !W.panelArranging) act('page-step', 1);
+          }).catch(() => {});
+        }
         if (p.pixelShift && Date.now() >= shiftAt) {
           shiftAt = Date.now() + 180000;
           const r = () => Math.round(Math.random() * 4 - 2);

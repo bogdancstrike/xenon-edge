@@ -42,9 +42,14 @@
       [!r.page || !pages.some((p) => p.id === r.page) ? el('option', { value: r.page || '', selected: true }, r.page ? `${r.page} (gone)` : 'Choose a page') : null,
         ...pages.map((p) => el('option', { value: p.id, selected: p.id === r.page || null }, p.name))]);
     const on = toggle(r.on !== false, () => { list[i].on = r.on === false; save(list); }, { label: `Rule ${i + 1} on` });
+    const up = el('button', { class: 'icon-btn', disabled: i === 0 || null, 'aria-label': 'Raise rule priority', title: 'Move up', onclick: () => {
+      ui.edits = {};
+      [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      save(list);
+    } }, el('i', { class: 'fa-solid fa-arrow-up' }));
     const del = el('button', { class: 'icon-btn pr-del', title: 'Remove this rule', 'aria-label': `Remove rule ${i + 1}`, onclick: () => { ui.edits = {}; list.splice(i, 1); save(list); } },
       el('i', { class: 'fa-regular fa-trash-can' }));
-    return el('div', { class: 'set-row pr-rule' }, el('span', { class: 'pr-when' }, 'When'), app, el('span', { class: 'pr-arrow' }, 'is in front, show'), page, on, del);
+    return el('div', { class: 'set-row pr-rule' }, el('span', { class: 'pr-when' }, 'When'), app, el('span', { class: 'pr-arrow' }, 'is in front, show'), page, on, up, del);
   }
 
   function card() {
@@ -54,7 +59,8 @@
     const st = ui.status;
     let now = '';
     if (p.pageRulesOn && st) {
-      if (st.held) now = `Now showing ${pageName(st.held.page)} for ${st.held.app || 'an app'}${p.pageRulesBack && st.held.before ? `; back to ${pageName(st.held.before)} after` : ''}.`;
+      if (st.manual) now = 'Manual page until the foreground app changes.';
+      else if (st.held) now = `Now showing ${pageName(st.held.page)} for ${st.held.app || 'an app'}${p.pageRulesBack && st.held.before ? `; back to ${pageName(st.held.before)} after` : ''}.`;
       else if (st.last && st.last.app) now = `In front: ${st.last.app}, no rule for it.`;
     }
     const rows = [
@@ -66,6 +72,12 @@
     if (p.pageRulesOn) {
       rows.push(settingRow('Go back when the app leaves', toggle(p.pageRulesBack !== false, () => setPref({ pageRulesBack: p.pageRulesBack === false }), { label: 'Go back when the app leaves' }),
         { note: 'Return to the page you were on before, when no rule matches the app in front.' }));
+      const paused = p.pageRulesPauseUntil > Date.now();
+      rows.push(settingRow('Automatic switching', UI.Btn(paused ? 'Resume' : 'Pause for 1 hour', { small: true,
+        onclick: () => setPref({ pageRulesPauseUntil: paused ? 0 : Date.now() + 3600000 }) }),
+        { note: paused ? 'Paused until ' + new Date(p.pageRulesPauseUntil).toLocaleTimeString() : 'App rules take priority over timed rotation.' }));
+      if (st && st.events && st.events.length) rows.push(el('details', { class: 'set-msg' }, el('summary', {}, 'Recent page changes'),
+        ...st.events.map(x => el('div', {}, new Date(x.at).toLocaleTimeString() + ' · ' + x.reason + ' · ' + pageName(x.page)))));
       rows.push(el('datalist', { id: 'pr-apps' }, ui.apps.map((a) => el('option', { value: a.key }, a.name))));
       list.forEach((r, i) => rows.push(ruleRow(r, i, list)));
       const firstPage = (ui.pages && ui.pages[0] && ui.pages[0].id) || '';
@@ -75,5 +87,15 @@
     return setCard('fa-solid fa-shuffle', 'Pages by app', p.pageRulesOn ? `${list.filter((r) => r.on !== false && r.app && r.page).length} on` : 'off', ...rows);
   }
 
+  if (root.edgeline && root.edgeline.onEvent) {
+    root.edgeline.onEvent((msg) => {
+      if (msg.event === 'pages' || msg.event === 'activity') {
+        ui.asked = false;
+        if (state.tab === 'settings') redraw();
+      }
+    });
+    root.edgeline.onStatus(() => { ui.asked = false; });
+    root.edgeline.onAppPrefs(() => { ui.asked = false; });
+  }
   root.SettingsPageRules = { card, refresh: () => load(true) };
 })(window);

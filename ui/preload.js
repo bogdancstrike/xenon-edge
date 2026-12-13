@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('edgeline', {
   clip: (op, args) => ipcRenderer.invoke('clip-op', { ...(args || {}), op }),
   onClipboard: (cb) => ipcRenderer.on('clipboard', (_e, v) => cb(v)),
   // Page rules: which rule holds the panel now.
+  resetAppPrefs: () => ipcRenderer.invoke('app-prefs-reset'),
   pageRulesStatus: () => ipcRenderer.invoke('page-rules-status'),
   // Voice notes: get, start, stop, cancel, delete, rename.
   voice: (op, args) => ipcRenderer.invoke('voice-op', { ...(args || {}), op }),

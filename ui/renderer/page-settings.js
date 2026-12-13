@@ -436,7 +436,7 @@ function backupCard() {
       moreMenu(() => [
         { label: 'Open the settings folder', icon: 'fa-solid fa-folder-open', onclick: () => api.openConfigFolder() },
         'sep',
-        { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) setPref({ accent: '', zoom: 100, compactSidebar: false, reduceMotion: false, startHidden: false, openDashboardAtStart: false, startMode: 'last', closeAction: 'tray', startPage: 'home', rotateSec: 0, idleDimMin: 0, idleDimLevel: 35, nightDim: false, nightFrom: '22:00', nightTo: '07:00', nightLevel: 55, pixelShift: false, hideCursor: false, tapSound: false, tapVolume: 40, panelOrientation: 'auto', bgMotion: 'battery', language: 'en', fileManager: '', terminal: '' }); } },
+        { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) api.resetAppPrefs().catch((e) => say('Not reset. ' + e.message)); } },
       ], { label: 'More backup actions' })),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
     el('div', { class: 'set-msg' }, 'In the file: these settings, the panel, every page and profile, the pet, plugin data and which plugins are on, picture snapshots, auto brightness and the monitor choice. Importing replaces all of that. Not in it: sign-ins (Discord, Spotify, Slack), plugin permissions and approved launcher commands, which you set again on a new computer.'),

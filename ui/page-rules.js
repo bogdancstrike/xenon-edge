@@ -30,6 +30,12 @@ function create({ rpc, prefs, log = () => {}, delayMs = 700, setTimer = setTimeo
   let pageIds = null;   // pages that exist (null = not known yet)
   let held = null;      // { page, before, rule } while a rule holds the panel
   let pendingCur = null, timer = null;
+  let focus = '', manual = '';
+  const events = [];
+  function record(reason, page) {
+    events.unshift({ at: Date.now(), reason, page });
+    events.length = Math.min(events.length, 20);
+  }
   let last = { app: '', rule: null };
 
   function noteDoc(doc) {
@@ -38,7 +44,11 @@ function create({ rpc, prefs, log = () => {}, delayMs = 700, setTimer = setTimeo
     if (typeof doc.active === 'string') {
       active = doc.active;
       // Picked by hand while a rule held the panel: the rule lets go.
-      if (held && active !== held.page) held = null;
+      if (held && active !== held.page) {
+        manual = focus;
+        held = null;
+        record('Manual selection', active);
+      }
     }
   }
   const go = (id) => {
@@ -49,10 +59,13 @@ function create({ rpc, prefs, log = () => {}, delayMs = 700, setTimer = setTimeo
 
   async function apply(cur) {
     const p = prefs();
-    if (!p.pageRulesOn) { held = null; return; }
+    if (!p.pageRulesOn || p.pageRulesPauseUntil > Date.now()) { held = null; return; }
     if (!cur || cur.locked) return;
     if (!cur.key && !cur.wmClass && !cur.name) return;   // nothing in front: no opinion
-    const rule = matchRule(p.pageRules, cur);
+    focus = JSON.stringify([cur.key || cur.wmClass || cur.name, cur.sinceMs || 0]);
+    if (manual === focus) return;
+    manual = '';
+    const rule = matchRule((p.pageRules || []).filter(r => r && (!pageIds || pageIds.has(r.page))), cur);
     last = { app: cur.name || cur.wmClass || cur.key || '', rule };
     if (rule) {
       if (held && held.page === rule.page) return;
@@ -61,12 +74,13 @@ function create({ rpc, prefs, log = () => {}, delayMs = 700, setTimer = setTimeo
       // is recognised as ours and not taken for the user's own pick.
       held = { page: rule.page, before, rule };
       if (!(await go(rule.page)) && active !== rule.page) held = null;
+      else record('App rule', rule.page);
       return;
     }
     if (held) {
       const back = p.pageRulesBack && held.before && held.before !== held.page ? held.before : '';
       held = null;
-      if (back) await go(back);
+      if (back && await go(back)) record('Return', back);
     }
   }
 
@@ -82,8 +96,15 @@ function create({ rpc, prefs, log = () => {}, delayMs = 700, setTimer = setTimeo
     },
     onPages: noteDoc,
     // Rules changed or were turned off: let go of the panel.
-    reset() { held = null; },
-    status() { return { active, held: held ? { page: held.page, before: held.before, app: held.rule.app } : null, last: { app: last.app, page: last.rule ? last.rule.page : '' } }; },
+    reset() {
+      if (timer) clearTimer(timer);
+      timer = null;
+      pendingCur = null;
+      held = null;
+      manual = '';
+      last = { app: '', rule: null };
+    },
+    status() { return { active, manual: !!manual, events: events.slice(), held: held ? { page: held.page, before: held.before, app: held.rule.app } : null, last: { app: last.app, page: last.rule ? last.rule.page : '' } }; },
     _apply: apply,
   };
 }

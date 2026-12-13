@@ -733,7 +733,10 @@ function appPrefs() { return { ...APP_PREFS_DEFAULTS, ...readJson(petFile('app-p
 function setAppPrefs(patch) {
   const next = mergeAppPrefs(appPrefs(), patch);
   writeJson(petFile('app-prefs.json'), next);
-  if (patch && ('pageRulesOn' in patch || 'pageRules' in patch)) pageRules.reset();
+  if (patch && ['pageRulesOn', 'pageRules', 'pageRulesPauseUntil'].some(k => k in patch)) {
+    pageRules.reset();
+    if (next.pageRulesOn) refreshFocus();
+  }
   applyAppPrefs(next);
   notify('app-prefs', next);
   return next;
@@ -1194,6 +1197,8 @@ async function primeTrayState() {
   try {
     const all = await rpc('state.all');
     if (all.pages) { setTrayPages(all.pages); pageRules.onPages(all.pages); }
+    pageRules.reset();
+    if (appPrefs().pageRulesOn) refreshFocus();
     agentState.touchMode = (all.touch || {}).mode || null;
     const d6 = ((all.ddc || {}).values || {}).d6;
     agentState.blanked = d6 ? d6.value !== 1 : false;
@@ -1830,6 +1835,17 @@ app.whenReady().then(() => {
 });
 // Page rules: the panel follows the app in front (Settings › Pages by app).
 const pageRules = require('./page-rules').create({ rpc: (m, p) => rpc(m, p), prefs: () => appPrefs(), log: (m) => console.warn(m) });
+let resumeRules;
+function refreshFocus() {
+  clearTimeout(resumeRules);
+  const pause = appPrefs().pageRulesPauseUntil - Date.now();
+  if (pause > 0) {
+    resumeRules = setTimeout(refreshFocus, Math.min(2147483647, pause));
+    return;
+  }
+  rpc('activity.get', { days: 1 }).then(pageRules.onActivity).catch(() => {});
+}
+ipcMain.handle('app-prefs-reset', (e) => fromControl(e) ? setAppPrefs({ ...APP_PREFS_DEFAULTS, startMode: 'last' }) : null);
 ipcMain.handle('page-rules-status', () => pageRules.status());
 // Voice notes (tap to record from the microphone, tap to stop).
 let voiceNotes = null;

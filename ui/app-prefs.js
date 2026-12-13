@@ -21,7 +21,7 @@ const APP_PREFS_DEFAULTS = Object.freeze({
   muteIndicator: 'pill',
   // Switch the panel's page by the app in front: off unless turned on.
   // pageRules: [{ app: 'steam', page: 'gaming', on: true }]; first match wins.
-  pageRulesOn: false, pageRulesBack: true, pageRules: [],
+  pageRulesPauseUntil: 0, pageRulesOn: false, pageRulesBack: true, pageRules: [],
 });
 
 function clampNum(v, lo, hi) {
@@ -48,6 +48,7 @@ const RULES = {
   bgMotion: (v) => (['on', 'battery', 'off'].includes(v) ? v : undefined),
   language: (v) => (['en', 'ro'].includes(v) ? v : undefined),
   muteIndicator: (v) => (['off', 'pill', 'full'].includes(v) ? v : undefined),
+  pageRulesPauseUntil: (v) => clampNum(v, 0, Number.MAX_SAFE_INTEGER),
   pageRules: (v) => (Array.isArray(v) ? v.filter((r) => r && typeof r === 'object').slice(0, 30).map((r) => ({
     app: typeof r.app === 'string' ? r.app.trim().slice(0, 60) : '',
     page: typeof r.page === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(r.page) ? r.page : '',
