@@ -427,21 +427,7 @@ function backupCard() {
   const exportFile = (options) => api.settingsExport(options).then((r) => {
     if (r?.ok) say(`Saved ${r.counts.pages} pages to ${r.path}`);
   }).catch((e) => say(`Not saved. ${e.message || e}`));
-  const pass = (label, optional) => el('input', { class: 'input', type: 'password', 'aria-label': label,
-    placeholder: label, required: !optional, minlength: optional ? 0 : 12, autocomplete: optional ? 'current-password' : 'new-password' });
-  const doExport = () => {
-    const password = pass('Passphrase'), again = pass('Repeat passphrase');
-    again.oninput = password.oninput = () => again.setCustomValidity('');
-    promptBackup('Encrypted backup', 'Use at least 12 characters. Keep this passphrase safe. The file can include private widget settings and plugin data.',
-      'Choose destination', [password, again], () => {
-        if (password.value !== again.value) {
-          again.setCustomValidity('Passphrases must match');
-          again.reportValidity();
-          return false;
-        }
-        exportFile({ password: password.value });
-      });
-  };
+  const doExport = () => exportFile({});
   const failed = (e) => say(`Not imported. ${e.message || e}`);
   function review(info) {
     if (!info) return;
@@ -460,23 +446,26 @@ function backupCard() {
         }).catch(failed);
       });
   }
-  const doImport = () => {
-    const password = pass('Passphrase (optional)', true);
-    promptBackup('Open a backup', 'Leave the passphrase blank for older backups, shared layouts and local recovery copies.',
+  const doImport = () => api.settingsInspect().then(review).catch(failed);
+  const openEncrypted = () => {
+    const password = el('input', { class: 'input', type: 'password', 'aria-label': 'Passphrase',
+      placeholder: 'Passphrase', required: true, autocomplete: 'current-password' });
+    promptBackup('Open an older encrypted backup', 'Enter the passphrase used when exporting.',
       'Choose file', [password], () => { api.settingsInspect(password.value).then(review).catch(failed); });
   };
-  return setCard('fa-solid fa-box-archive', 'Backup', 'Encrypted backup and selective restore',
+  return setCard('fa-solid fa-box-archive', 'Backup', 'JSON export and selective restore',
     el('div', { class: 'set-btns' },
-      el('button', { class: 'btn btn-small btn-accent', onclick: doExport }, icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export encrypted…'),
+      el('button', { class: 'btn btn-small btn-accent', onclick: doExport }, icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export all settings…'),
       el('button', { class: 'btn btn-small', onclick: doImport }, icon('fa-solid fa-file-import', 'margin-right:7px'), 'Import settings…'),
       moreMenu(() => [
+        { label: 'Open older encrypted backup…', icon: 'fa-solid fa-lock-open', onclick: openEncrypted },
         { label: 'Share layout only…', icon: 'fa-solid fa-table-cells', onclick: () => exportFile({ layout: true }) },
         { label: 'Open the settings folder', icon: 'fa-solid fa-folder-open', onclick: () => api.openConfigFolder() },
         'sep',
         { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) api.resetAppPrefs().catch((e) => say('Not reset. ' + e.message)); } },
       ], { label: 'More backup actions' })),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
-    el('div', { class: 'set-msg' }, 'Full backups include pages, profiles, picture snapshots, plugin data and device settings. Reconnect accounts and approve permissions separately. Share layout only exports widget IDs and positions with blank settings and generic page names.'),
+    el('div', { class: 'set-msg' }, 'Full backups are plain JSON and may contain widget passwords, headers, private URLs and plugin data. Keep them private. Reconnect accounts and approve permissions separately. Share layout only exports widget IDs and positions with blank settings and generic page names.'),
     el('div', { class: 'mono', style: 'font-size:12px;line-height:1.6;color:var(--text4);word-break:break-all;padding:0 16px 14px' },
       el('div', {}, sys.configPath || '—'), el('div', {}, sys.profilesPath || '—')));
 }

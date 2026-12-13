@@ -2129,8 +2129,7 @@ ipcMain.handle('settings-export', async (e, options = {}) => {
   if (r.canceled || !r.filePath) return { ok: false };
   const full = await buildBackup();
   const doc = options.layout ? backup.layout(full) : full;
-  if (!options.layout && !options.password) throw Error('Full exports need a passphrase');
-  backup.write(r.filePath, await backup.encode(doc, options.layout ? undefined : options.password));
+  backup.write(r.filePath, backup.encode(doc));
   return { ok: true, path: r.filePath, pages: !!doc.pages, counts: { pages: doc.pages ? doc.pages.pages.length : 0, profiles: doc.pages && doc.pages.profiles ? doc.pages.profiles.length : 0, plugins: Object.keys(doc.pluginData || {}).length, snapshots: Object.keys(doc.snapshots || {}).length } };
 });
 let pendingImport;
@@ -2164,7 +2163,7 @@ ipcMain.handle('settings-import', async (e, id, sections) => {
     const safety = path.join(dir, `before-import-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
     // Abort before the first change if even one section cannot be captured.
     const current = await buildBackup();
-    backup.write(safety, await backup.encode(current));
+    backup.write(safety, backup.encode(current));
     await backup.decode(fs.readFileSync(safety, 'utf8'));
     const res = await restoreBackup(doc);
     if (!res.failed.length) {

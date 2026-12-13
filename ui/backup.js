@@ -44,19 +44,13 @@ function layout(doc) {
   return out;
 }
 
-async function encode(doc, password) {
-  const text = JSON.stringify(validate(doc));
+function encode(doc) {
+  const text = JSON.stringify(validate(doc), null, 2);
   if (Buffer.byteLength(text) > limit) throw Error('Backup exceeds 32 MiB');
-  if (password === undefined) return text;
-  if (typeof password !== 'string' || password.length < 12) throw Error('Use at least 12 characters');
-  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
-  const key = await derive(password, salt, 32, { N: 32768, maxmem: 64 * 1024 * 1024 });
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const data = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
-  return JSON.stringify({ kind: kind + '-encrypted', version: 1, salt: salt.toString('hex'),
-    iv: iv.toString('hex'), tag: cipher.getAuthTag().toString('hex'), data: data.toString('base64') });
+  return text;
 }
 
+// Read compatibility with the earlier encrypted backup format.
 async function decode(text, password) {
   if (Buffer.byteLength(text) > 2 * limit) throw Error('File too large');
   const doc = JSON.parse(text);

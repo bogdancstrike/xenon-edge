@@ -15,11 +15,19 @@ const backup = require('../backup');
     const pages = { version: 1, active: 'p', pages: [{ id: 'p', name: 'private', grid: { cols: 16, rows: 6 },
       tiles: [{ id: 't', plugin: 'qr-code', props, x: 0, y: 0, w: 2, h: 2 }] }] };
     const doc = { kind: backup.kind, version: 2, pages, app: {}, pluginData: { example: props } };
-    const text = await backup.encode(doc, password);
-    assert.ok(!text.includes('private'));
-    assert.deepEqual(await backup.decode(text, password), doc);
-    await assert.rejects(backup.decode(text, 'incorrect'));
-    await assert.rejects(backup.decode(JSON.stringify({ ...JSON.parse(text), tag: '00'.repeat(16) }), password));
+    const text = backup.encode(doc);
+    assert.deepEqual(JSON.parse(text), doc);
+    assert.deepEqual(await backup.decode(text), doc);
+    // Compatibility fixture for prerelease files.
+    const crypto = require('node:crypto');
+    const salt = Buffer.alloc(16), iv = Buffer.alloc(12);
+    const key = crypto.scryptSync(password, salt, 32, { N: 32768, maxmem: 64 * 1024 * 1024 });
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const data = Buffer.concat([cipher.update(text), cipher.final()]).toString('base64');
+    const legacy = JSON.stringify({ kind: backup.kind + '-encrypted', version: 1, data,
+      salt: salt.toString('hex'), iv: iv.toString('hex'), tag: cipher.getAuthTag().toString('hex') });
+    assert.deepEqual(await backup.decode(legacy, password), doc);
+    await assert.rejects(backup.decode(legacy, 'incorrect'));
     assert.ok(!JSON.stringify(backup.layout(doc)).includes('private'));
     assert.ok(!backup.select(doc, ['app']).pages);
     assert.throws(() => backup.select(doc, []));
@@ -56,5 +64,5 @@ const backup = require('../backup');
     assert.equal(changed, 1);
     assert.deepEqual((await backup.decode(fs.readFileSync(res.safety, 'utf8'))).pages, pages);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  console.log('Encrypted backups, sharing, selective restore and fail-closed recovery checks passed');
+  console.log('Plain JSON, legacy import, sharing, selective restore and fail-closed recovery checks passed');
 })().catch((err) => { console.error(err); process.exitCode = 1; });
