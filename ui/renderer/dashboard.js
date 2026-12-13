@@ -565,11 +565,11 @@ const dashPrefs = (() => {
   }
   document.addEventListener('visibilitychange', bgTick);
   window.addEventListener('resize', bgTick);
+  // "Follow the system" changed with the desktop setting.
+  if (window.EdgeA11y) EdgeA11y.onChange = bgTick;
   bgTick();
   if (navigator.getBattery) {
     navigator.getBattery().then((b) => {
-  // "Follow the system" changed with the desktop setting.
-  if (window.EdgeA11y) EdgeA11y.onChange = bgTick;
       const upd = () => { onBattery = !b.charging; bgTick(); };
       b.addEventListener('chargingchange', upd); upd();
     }).catch(() => {});
@@ -577,12 +577,12 @@ const dashPrefs = (() => {
   function apply(next) {
     p = next || {};
     if (window.I18N) I18N.setLang(p.language || 'en');
-    bgTick();
-    if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
-    document.body.classList.toggle('hide-cursor', !!p.hideCursor);
     // Reduce motion, large targets, minimum text size, high contrast: classes
     // on the root element (a11y.js). Before bgTick, which asks about motion.
     if (window.EdgeA11y) EdgeA11y.apply(p, { textFloor: true });
+    bgTick();
+    if ((p.panelOrientation || 'auto') !== orientPref) { orientPref = p.panelOrientation || 'auto'; render(); }
+    document.body.classList.toggle('hide-cursor', !!p.hideCursor);
     document.body.classList.toggle('has-shade-gear', !!p.shadeGear);
     // A changed indicator mode may add or drop the audio watch.
     if (window.MuteIndicator && MuteIndicator.setMode(p.muteIndicator || 'pill')) { lastSystem = ''; render(); }
@@ -620,9 +620,6 @@ const dashPrefs = (() => {
   };
 })();
 
-if (!PREVIEW) dashPrefs.init();
-else if (window.I18N) {
-  // Previews (the editor, thumbnails) take the interface language of the window around them.
 if (PREVIEW && window.EdgeA11y) {
   // A preview shows what the panel would: it takes the accessibility settings
   // of the window around it, which also hands it later changes.
@@ -630,5 +627,8 @@ if (PREVIEW && window.EdgeA11y) {
   try { outer = window.parent !== window && window.parent.EdgeA11y ? window.parent.EdgeA11y.prefs : null; } catch { /* not same-origin */ }
   EdgeA11y.apply(outer || {}, { textFloor: true });
 }
+if (!PREVIEW) dashPrefs.init();
+else if (window.I18N) {
+  // Previews (the editor, thumbnails) take the interface language of the window around them.
   try { if (window.parent !== window && window.parent.I18N) I18N.setLang(window.parent.I18N.lang); } catch { /* not same-origin */ }
 }
