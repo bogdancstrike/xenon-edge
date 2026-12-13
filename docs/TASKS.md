@@ -14,10 +14,29 @@ UX 9, measurement accuracy and transparency 10, accessibility 8, automated testi
 |---|---|---|
 | App sometimes "does not start" | done | It was already running with its window hidden: a second launch only focused a visible window. Now a second launch shows the window; the tray is checked on the session bus (GNOME without AppIndicator support shows none, and this desk has it switched off); no hiding at login without a tray; Settings › Startup has Quit; the login entry heals itself (this desk's pointed at the checkout's development Electron). `ui/app-lifecycle.js`, 30 unit checks, and a sandboxed real run: visible, closed to hidden, second launch, visible again. Commit 450df98. |
 | Mouse set not to enter the Edge: cursor half on the panel, Ubuntu dock stops opening | done (needs one log out) | Cause found in Mutter's source: a stopped pointer rests ON the barrier's line (the Edge's first row), and only the closest barrier on a line is hit, so the fence took the dock's pressure hits at random. Barriers now stand 1 px inside the Edge, a cursor guard returns a caught pointer and draws the cursor clipped to its own screen. Companion interface 4; the agent refuses older ones and Settings asks for one log out. `tools/shell-test/run.sh` proves it beside the real dock in a throwaway headless shell (15 checks; the old extension fails 2 or 3 of them). Commit c84377d. |
-| `install.sh` installs the app | doing | Package builds; installer now says when a log out is needed and names the app correctly. Install on this desk needs the owner's password (polkit dialog or a terminal). |
-| Audit of da381da: what is still open after the 12 follow-up commits | doing | Gap analysis running against HEAD; rows are added below as it reports. |
-| Power widget: choose what it shows (CPU, each GPU, combined, whole PC, battery) | pending | Owner request; part of the measurement work. |
-| Pets: 3D, animations, special moves, interactions, smarter; the Bog and Mia duo first | pending | Owner request. |
+| `install.sh` installs the app | done | Ran on this desk (0.8.0~alpha.1 over itself), app reopened, log-out note printed. The first installed build could not start: `app-lifecycle.js` was missing from the package list. Fixed, and `ui/test/packaging.test.js` now fails when a module the app requires is not packaged. |
+| Audit of da381da: what is still open after the 12 follow-up commits | done | 100 items checked against HEAD: 46 done, 32 partial, 22 open. The open and partial ones are the rows below, by impact. |
+| Power widget: choose what it shows | done | Sources: CPU package, one GPU, all GPUs, CPU + one GPU, whole PC (estimate), wall meter, battery. Each tile says Measured, Added up or Estimate. Breakdown view shows every part; assumed parts are hatched and named. A CPU whose counter is root-only is guessed from load and marked as a guess. 11 new checks in `ui/test/widgets-power.test.js`. |
+| Measurement class and freshness on other tiles (Energy cost, Sensor list, gauges) | pending | `K.measure` returns quality; only the Power tile shows it so far. Add stale state. |
+| Energy cost counted by the agent, not the panel window | pending | Today it only counts while the dashboard is drawn. Needs an agent-side history store (also serves Cooling health, data usage). |
+| CPU package power readable without root | pending (owner decision) | The kernel keeps `energy_uj` to root (side-channel hardening). A udev rule could open it to the user; not done without the owner saying so. |
+| Keyboard focus kept on every page during live updates | pending | `patch()` covers Home and Profiles; Settings, Picture, Touch, Plugins, Docs and Pet still rebuild. |
+| Accessibility: large touch targets, minimum text size, high-contrast skin, focus rings, reduced motion everywhere | pending | No prefs for these yet. Target 8/10. |
+| Editor: full-screen mode, collapsible page strip, resizable inspector, zoom, saved/unsaved state | pending | |
+| System health: "N of M checks available" with one row per check | pending | Unknown state exists; the per-check table does not. |
+| Sensor pickers: CPU temperature sensor, network interface or all, all-disks total | pending | |
+| One units module, selectable units | pending | Values agree now; no shared module or setting. |
+| Backups: secrets in widget settings left out or encrypted | pending | Full backup still carries widget passwords, headers and URLs in clear. |
+| One device status model (display, picture control, touch, dashboard, agent) | pending | `hardwareStatus()` covers three of six. |
+| Dates and times follow the app language | pending | 21 `toLocale*String([])` calls in 10 widget files. |
+| Portrait: verify the three fixed tiles, check Net worth, Wind-down, ISS passes, Eclipse, Uptime board | pending | Needs a portrait audit run. |
+| Touch page resubscribes after an agent restart; pages recovery chooser | pending | Minor leftovers of audit 1.2 and 1.3. |
+| Smaller accuracy labels: Local LLM, AI tokens, FPS method, Time Tracker coverage, Cooling confidence | pending | |
+| Plugins: Codenotch history, Discord privacy mode, Docker poll interval and read-only mode, Notes tags and search, Spotify recently played, Slack mentions-only, System Pulse states | pending | iCUE widgets untouched since the audit. |
+| New features: Sensor explorer, Diagnostics center, agent-side history, automation engine, custom widget builder, integrations (Home Assistant, MQTT, OBS, UPS) | pending | In that order. |
+| Architecture: split the 2,000-line files, fewer shared globals, agent emits the measurement model | pending | `ui/test/helpers/widget-rig.js` is the shared test rig from now on (17 tests still carry their own copy). |
+| Release: CI builds the .deb and AppImage; README widget counts generated from the registry | pending | README says 320+, 328 and 317 in three places. |
+| Pets: 3D, animations, special moves, interactions, smarter; the Bog and Mia duo first | pending | Today: 2D SVG with CSS 3D, ten moves each, one duo scene. `docs/PET.md` lists 19 unbuilt ideas. |
 | README kept current with every change | doing | Updated for the two fixes above. |
 
 ## Where things stand
