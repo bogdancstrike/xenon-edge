@@ -128,7 +128,7 @@ window.__audit = {
       const why = card.querySelector('.why');
       if (why && /could not draw/.test(why.textContent)) r.problems.push(why.textContent.trim());
       if (/\bundefined\b|\bNaN\b|\[object Object\]|Infinity%/.test(text)) r.problems.push('bad text: ' + (text.match(/.{0,30}(undefined|NaN|\[object Object\]|Infinity%).{0,30}/) || [text.slice(0, 60)])[0]);
-      const visual = card.querySelector('canvas, svg, img, iframe, video');
+      const visual = card.querySelector('canvas, svg, img, iframe, video, .skel[aria-label]');
       // Spacer and colour block are meant to be blank.
       if (!text && !visual && !/^(spacer|color-block)$/.test(t.plugin)) r.problems.push('empty');
       // Anything visible drawn outside the tile's own box.
@@ -142,10 +142,13 @@ window.__audit = {
         let clipped = false;
         for (let a = c.parentElement; a && a !== el.parentElement; a = a.parentElement) {
           const ac = getComputedStyle(a);
+          // Items below the viewport of a scrollable list remain reachable.
+          if ((['auto', 'scroll'].includes(ac.overflowY) && a.scrollHeight > a.clientHeight)
+            || (['auto', 'scroll'].includes(ac.overflowX) && a.scrollWidth > a.clientWidth)) { clipped = true; break; }
           if (ac.overflow !== 'visible' || ac.overflowX !== 'visible' || ac.overflowY !== 'visible') {
             const ab = a.getBoundingClientRect();
-            if (b.left >= ab.left - 1 && b.right <= ab.right + 1 && b.top >= ab.top - 1 && b.bottom <= ab.bottom + 1) break;
-            if (a === card || a === el) { clipped = true; break; }
+            if (b.left >= ab.left - 1 && b.right <= ab.right + 1 && b.top >= ab.top - 1 && b.bottom <= ab.bottom + 1) continue;
+            if (a !== card && a !== el && ab.left >= box.left - 1 && ab.right <= box.right + 1 && ab.top >= box.top - 1 && ab.bottom <= box.bottom + 1) { clipped = true; break; }
           }
         }
         if (clipped) continue;

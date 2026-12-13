@@ -135,3 +135,13 @@
 .dev-calm i { font-size: clamp(24px, min(22cqh, 12cqw), 64px); margin-bottom: .1em; }
 .dev-calm-t { font-size: clamp(14px, min(9cqh, 5cqw), 30px); font-weight: 500; color: var(--text); }
 .dev-calm-s { font-size: clamp(12px, min(5cqh, 3cqw), 17px); color: var(--kicker); font-family: var(--mono); }
+
+@container (height < 165px) {
+  .w-dev-epoch .head + .dev-epochn { font-size: min(19cqh, 7cqw); }
+  .w-dev-epoch { gap: 3px; }
+}
+
+@container (height < 165px) {
+  .w-dev-epoch .dev-epochn { flex: none; line-height: 1.18; }
+  .w-dev-epoch :is(.dev-iso, .dev-zones) { display: none; }
+}

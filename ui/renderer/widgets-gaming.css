@@ -583,3 +583,9 @@
 :is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm .gm-setup-h { flex-direction: column; white-space: normal; gap: .35em; font-size: clamp(15px, min(8cqh, 4cqw), 30px); }
 :is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm .gm-setup-h i { font-size: clamp(26px, min(20cqh, 9cqw), 64px); }
 :is(.w-gm-library, .w-gm-continue) .gm-setup.gm-calm .gm-setup-p { color: var(--kicker); max-width: 52ch; }
+
+@container (height < 170px) and (width < 400px) {
+  .w-gm-chess-puzzle .gm-pz-info { gap: 4px; overflow-y: auto; }
+  .w-gm-chess-puzzle .gm-pz-k { font-size: 12px; letter-spacing: 0; }
+  .w-gm-chess-puzzle .gm-pz-k:has(.gm-sample) > :first-child { display: none; }
+}

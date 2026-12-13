@@ -220,3 +220,8 @@ body.reduce-motion :is(.w-ai-ollama, .w-ai-prices, .w-ai-context, .w-ai-vram, .w
 .w-ai-glossary .a2-gl-rel { flex: none; display: flex; align-items: center; gap: .5em; overflow: hidden; white-space: nowrap; font-size: clamp(12px, 4cqh, 18px); }
 .w-ai-glossary .a2-gl-rel .a2-stat-l { margin-right: .3em; }
 .w-ai-glossary .a2-gl-rel .a2-chip { font-size: max(12px, .9em); }
+
+.w-ai-agents .a2-ag-grid.compact { overflow: auto; scrollbar-width: thin; }
+.w-ai-agents .compact .a2-ag-btn { padding: 0 6px; gap: 4px; }
+.w-ai-agents .compact :is(.a2-ag-ic, .a2-ag-c) { display: none; }
+.w-ai-agents .compact .a2-ag-l { font-size: 14px; }

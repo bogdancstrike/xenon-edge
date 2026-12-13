@@ -50,19 +50,20 @@ function homeStatus({ icon: ic, title, value, detail, health, action }) {
 
 function homeStatuses() {
   const out = [];
-  const edge = !!state.app.edgePresent || !!state.device.present;
+  const hw = hardwareStatus();
+  const edge = hw.display || hw.usb;
   const disp = homeUi.display;
   out.push(homeStatus({
     icon: 'fa-solid fa-display', title: 'XENEON EDGE',
-    value: edge ? 'Connected' : 'Not found',
+    value: hw.label,
     detail: edge
       ? [disp && disp.connector, disp && disp.found ? `${disp.widthPx || 2560}×${disp.heightPx || 720}` : '', disp && disp.scale ? `scale ${disp.scale}` : '']
         .filter(Boolean).join(' · ') || (state.device.serial ? `serial ${state.device.serial}` : '')
       : state.app.panel ? `Not connected: the dashboard uses ${state.app.panel.area === 'window' ? 'a window' : state.app.panel.label}. Plug the Edge in by USB-C or HDMI + USB.`
         : 'Plug the Edge in by USB-C (video and USB on one cable) or HDMI + USB.',
-    health: edge ? 'ok' : state.app.panel ? 'warn' : 'bad',
+    health: hw.display ? 'ok' : edge || state.app.panel ? 'warn' : 'bad',
   }));
-  const ddcReady = !!state.ddc.ready;
+  const ddcReady = hw.control;
   const bl = vcp(0x10);
   out.push(homeStatus({
     icon: 'fa-solid fa-sliders', title: 'PICTURE CONTROL',
@@ -266,7 +267,8 @@ PAGES.home = (host) => {
     }
   }
   const now = new Date();
-  const edge = !!state.app.edgePresent;
+  const hw = hardwareStatus();
+  const edge = hw.display;
   const panel = state.app.panel;
   const open = typeof ed !== 'undefined' && ed.open;
   patch(host,
@@ -279,10 +281,8 @@ PAGES.home = (host) => {
         el('div', { class: 'home-hero-right' },
           el('div', { class: 'home-hero-edge' },
             el('span', { class: `home-dot ${edge ? 'ok' : panel ? 'warn' : 'bad'}` }),
-            edge ? 'XENEON EDGE connected'
-              : panel ? el('span', {}, `No XENEON EDGE · dashboard ${panel.area === 'window' ? 'in a window' : `on ${panel.label}`} `,
-                  el('a', { href: '#', style: 'color:var(--accent)', onclick: (e) => { e.preventDefault(); setTab('settings'); } }, 'change'))
-              : 'No screen for the dashboard'),
+            el('span', {}, `EDGE · ${hw.label} · ${!open ? 'Dashboard off' : panel?.area === 'window' ? 'Dashboard in a window' : panel ? `Dashboard on ${panel.label}` : 'No screen'} `,
+              el('a', { href: '#', style: 'color:var(--accent)', onclick: (e) => { e.preventDefault(); setTab('settings'); } }, 'change'))),
           el('button', {
             class: `btn${open ? '' : ' btn-accent'} home-hero-btn`, disabled: !panel || !state.connected || null,
             onclick: () => toggleDashboard(),

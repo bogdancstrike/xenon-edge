@@ -210,3 +210,9 @@ body.reduce-motion :is(.w-dev-so, .w-dev-uptime, .w-dev-regex, .w-dev-semver, .w
 .w-dev-docker .d2-dk-archs { flex: none; display: flex; gap: .35em; font-size: .82em; }
 .w-dev-docker .d2-dk-size { min-width: 4.6em; text-align: right; color: var(--text2); }
 .w-dev-docker .d2-dk-age { min-width: 2.6em; text-align: right; font-size: .86em; }
+
+@container (height < 165px) {
+  .w-dev-uptime .d2-up-cell { padding: 4px 8px; gap: 3px; }
+  .w-dev-uptime .d2-up-spark { display: none; }
+  .w-dev-uptime .d2-up-ms { font-size: 16px; }
+}

@@ -286,3 +286,6 @@
 .w-hl-wind-down .hl-dtips { display: flex; flex-direction: column; gap: .35em; margin-top: .4em; }
 .w-hl-wind-down .hl-dtip { display: flex; align-items: center; gap: .6em; color: var(--text2); line-height: 1.3; white-space: nowrap; overflow: hidden; }
 .w-hl-wind-down .hl-dtip i { color: var(--hl); font-size: .7em; flex: none; }
+
+.w-hl-wind-down .hl-dtip > :last-child { min-width: 0; text-overflow: ellipsis; overflow: hidden; }
+.w-hl-wind-down .hl-dtips { min-height: 0; overflow: auto; }

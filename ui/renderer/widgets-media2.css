@@ -285,3 +285,10 @@ body.reduce-motion :is(.w-synced-lyrics, .w-internet-radio, .w-podcast-episodes,
 .w-track-waveform .m2-wf-svg .head { fill: var(--text); }
 .w-track-waveform .m2-wf-wave.go .m2-wf-svg .head { filter: drop-shadow(0 0 4px var(--accent)); }
 .w-synced-lyrics .m2-lyr-row.cur.wrap { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; text-align: center; }
+
+.w-album-poster .m2-ap-cover { max-width: 100%; max-height: 100%; }
+
+@container (aspect-ratio < 1.2) {
+  .w-album-poster .m2-ap-box { flex-direction: column; }
+  .w-album-poster .m2-ap-cover { width: auto !important; height: auto !important; aspect-ratio: 1; flex: 0 1 50%; min-height: 0; }
+}

@@ -358,14 +358,14 @@
 
   W.define({
     id: 'ai-local-llm', name: 'Local LLM', category: 'ai', icon: 'fa-solid fa-microchip',
-    desc: 'Your GPU for local models: idle, model loaded or inferring right now, and which model sizes fit in its memory.',
+    desc: 'Estimates model fit from VRAM. GPU activity can come from any application.',
     size: { min: [2, 2], def: [6, 2], max: [12, 6] },
     props: [
       { key: 'gpu', label: 'Card', type: 'gpu', default: 'auto' },
       { key: 'sizes', label: 'Model sizes to check (billions of parameters)', type: 'text', default: '3, 8, 14, 32, 70' },
       { key: 'bits', label: 'Quantization', type: 'select', default: '4', options: [['4', '4-bit (Q4)'], ['5', '5-bit (Q5)'], ['8', '8-bit (Q8)'], ['16', '16-bit (full)']] },
-      { key: 'busyAt', label: 'Counts as inferring above (% load)', type: 'number', default: 35, min: 5, max: 100 },
-      { key: 'loadedAt', label: 'Counts as a model loaded above (GB used)', type: 'number', default: 3, min: 0, max: 200 },
+      { key: 'busyAt', label: 'High GPU load above (% load)', type: 'number', default: 35, min: 5, max: 100 },
+      { key: 'loadedAt', label: 'High memory use above (GiB)', type: 'number', default: 3, min: 0, max: 200 },
     ],
     render(c, { s, props: p, tile }) {
       c.classList.add('w-ai-llm');
@@ -373,7 +373,7 @@
       const g = pickGpu(s, p.gpu);
       const sizes = String(p.sizes || '').split(/[\s,;]+/).map(Number).filter((x) => x > 0 && x < 2000).slice(0, 8);
       const bits = Number(p.bits) || 4;
-      const hd = topHead(c, 'LOCAL LLM', g ? `${shortGpu(g.name).toUpperCase().slice(0, 22)} · ${Math.round(g.total)} GB` : `${bits}-BIT`);
+      const hd = topHead(c, 'LOCAL LLM', g ? `${shortGpu(g.name).toUpperCase().slice(0, 22)} · ${Math.round(g.total)} GiB` : `${bits}-BIT`);
       hd.classList.add('aid-head');
       const livePx = clampF(11, 0.58 * d.fs, 18) * 1.3 + 1.7 * d.fs + clampF(5, 0.02 * d.TH, 10) + clampF(11, 0.56 * d.fs, 18) * 1.3 + 1.05 * d.fs + d.gap;
       const fits = (stacked) => {
@@ -404,10 +404,14 @@
       }
       const busy = g.util >= p.busyAt;
       const loaded = g.used >= Number(p.loadedAt);
-      const st = busy ? ['hot', 'INFERRING'] : loaded ? ['warn', 'MODEL LOADED'] : ['ok', 'IDLE'];
+      const st = busy ? ['hot', 'GPU BUSY'] : loaded ? ['warn', 'VRAM BUSY'] : ['ok', 'LOW LOAD'];
+      if (d.IH < 115) {
+        add(c, h('div', 'aid-state', `${st[1]} · ${g.used.toFixed(1)} GiB`));
+        return;
+      }
       const live = add(h('div', 'aid-live'),
         add(h('div', 'aid-state'), h('span', `aid-dot ${st[0]}${busy ? ' pulse' : ''}`), h('span', `aid-stxt ${st[0]}`, st[1])),
-        add(h('div', 'aid-big'), h('span', 'n', g.used.toFixed(1)), h('span', 'u', ` / ${Math.round(g.total)} GB`)),
+        add(h('div', 'aid-big'), h('span', 'n', g.used.toFixed(1)), h('span', 'u', ` / ${Math.round(g.total)} GiB`)),
         bar(g.used / g.total, g.used / g.total > 0.92 ? 'hot' : g.used / g.total > 0.8 ? 'warn' : ''),
         add(h('div', 'aid-stats'), h('span', null, `${g.util >= 0 ? Math.round(g.util) : '—'}% load`),
           g.power >= 0 ? h('span', null, `${Math.round(g.power)} W`) : null, g.temp >= 0 ? h('span', null, `${Math.round(g.temp)}°C`) : null));

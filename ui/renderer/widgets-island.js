@@ -187,8 +187,10 @@
       const rest = live.slice(1);
       const H = tile.px ? tile.px.height : tile.h * 54;
       const Wd = tile.px ? tile.px.width : tile.w * 77;
-      const big = H > 90;
-      c.style.setProperty('--is-h', `${Math.round(Math.min(H * (big ? 0.74 : 0.82), 150))}px`);
+      const room = p.bubbles ? Math.min(rest.length, 3, Math.max(0, Math.floor((Wd - 380) / 110))) : 0;
+      const limit = (Wd - room * 110 - 32) / 5.2;
+      const big = H > 90 && limit > 65;
+      c.style.setProperty('--is-h', `${Math.round(Math.min(H * (big ? 0.74 : 0.82), Math.max(30, limit), 150))}px`);
       const stage = put(c, h('div', 'is-stage'));
       stage.style.setProperty('--is-t', `${(now % 60000) / 1000}s`);
       const toast = st.toast && now - st.toast.at < TOAST_MS ? st.toast : null;
@@ -201,7 +203,6 @@
         el.addEventListener('click', (e) => { if (e.stopPropagation) e.stopPropagation(); main.tap(); });
       }
       if (p.bubbles && rest.length && Wd > 360) {
-        const room = Math.max(0, Math.floor((Wd - 380) / 110));
         for (const a of rest.slice(0, Math.min(3, room))) {
           const b = put(stage, h('div', `is-bubble${a.tone ? ` t-${a.tone}` : ''}`));
           put(b, h('i', a.icon));

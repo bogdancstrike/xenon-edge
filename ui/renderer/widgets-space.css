@@ -525,3 +525,16 @@
 /* People in space on a narrow, tall tile: the count over the list. */
 .w-sp-crew .sp-crew-body.sp-col { flex-direction: column; gap: clamp(8px, 2cqh, 16px); }
 .w-sp-crew .sp-crew-body.sp-col .sp-crew-n { font-size: clamp(36px, 20cqw, 110px); }
+
+.w-sp-element .sp-el-card:has(+ .sp-el-info) { max-width: 46%; max-height: 46cqw; align-self: center; }
+.w-sp-element .sp-el-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
+@container (height < 170px) {
+  :is(.w-sp-iss-passes, .w-sp-eclipses) .sp-list { overflow: auto; }
+  .w-sp-space-weather .sp-xr-cap { font-size: 12px; gap: .3em; }
+}
+
+@container (height < 170px) {
+  .w-sp-iss-passes .sp-pass-body.sp-wide { gap: 8px; }
+  .w-sp-iss-passes .sp-pass-list .sp-c-dir { display: none; }
+  .w-sp-iss-passes .sp-pass-list .sp-row { gap: 6px; font-size: 13px; }
+}

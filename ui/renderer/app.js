@@ -236,6 +236,14 @@ function renderAgentBanner() {
       busy ? el('i', { class: 'fa-solid fa-circle-notch fa-spin' }) : null, busy ? ' Starting…' : (lost ? 'Reconnect now' : 'Start the agent')));
 }
 
+function hardwareStatus() {
+  const display = !!state.app?.edgePresent;
+  const usb = !!(state.connected && state.device?.present);
+  const control = !!(state.connected && state.ddc?.ready);
+  const label = display && usb ? 'Display + USB' : display ? 'Display detected' : usb ? 'USB only' : 'Not detected';
+  return { display, usb, control, label };
+}
+
 function renderChrome() {
   renderAgentBanner();
   const st = $('#tbStatus');
@@ -248,7 +256,7 @@ function renderChrome() {
     txt.textContent = `${name} · i2c-${m ? m.bus : bus ? bus[1] : '?'}`;
   } else if (state.connected) {
     st.classList.add('down');
-    txt.textContent = state.device.present ? 'panel found, no DDC yet' : 'no panel';
+    txt.textContent = `${hardwareStatus().label} · DDC unavailable`;
   } else {
     st.classList.add('down');
     txt.textContent = 'agent not running';
@@ -266,8 +274,9 @@ function renderChrome() {
 
   const det = $('#footDetect');
   // Plain words with a green or amber dot: is the panel there?
-  det.textContent = state.ddc.ready ? 'Panel connected' : (state.connected ? 'No panel found' : 'Agent not running');
-  det.className = state.ddc.ready ? 'ok' : 'bad';
+  const hw = hardwareStatus();
+  det.textContent = state.connected ? `EDGE · ${hw.label}` : 'Agent not running';
+  det.className = state.connected && hw.display ? 'ok' : 'bad';
 
   // The repository this build actually comes from, and somewhere to ask for
   // things. Wired here rather than as an href because the content security

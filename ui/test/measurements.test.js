@@ -25,3 +25,10 @@ assert.deepEqual(K.history('gpuPower:b'), [25, 25]);
 K.sample({ ...both, gpuIdsShown: ['b'], gpuPowerW: 25 });
 assert.deepEqual(K.history('m:gpuPower'), [25]);
 console.log('Measurement source, coverage and history checks passed');
+
+const { expectedStatus } = require('../feeds-aidev2');
+assert.equal(expectedStatus()(404), false);
+assert.equal(expectedStatus()(200), true);
+assert.equal(expectedStatus('200-299,401')(401), true);
+assert.equal(expectedStatus('200-299,401')(302), false);
+assert.throws(() => expectedStatus('300-200'));

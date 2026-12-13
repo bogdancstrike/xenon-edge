@@ -977,8 +977,8 @@
     return out;
   }
   W.define({
-    id: 'track-waveform', name: 'Waveform', category: 'media', icon: 'fa-solid fa-wave-square',
-    desc: 'The playing track as a waveform that fills in as it plays. Tap anywhere on it to jump there.',
+    id: 'track-waveform', name: 'Stylized waveform', category: 'media', icon: 'fa-solid fa-wave-square',
+    desc: 'A seek bar with a decorative pattern generated from the track name. Tap anywhere on it to jump there.',
     size: { min: [3, 1], def: [8, 2], max: [16, 4] },
     live: 500,
     props: [{ key: 'title', label: 'Show the track', type: 'bool', default: true }],

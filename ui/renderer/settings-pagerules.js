@@ -76,7 +76,7 @@
       rows.push(settingRow('Automatic switching', UI.Btn(paused ? 'Resume' : 'Pause for 1 hour', { small: true,
         onclick: () => setPref({ pageRulesPauseUntil: paused ? 0 : Date.now() + 3600000 }) }),
         { note: paused ? 'Paused until ' + new Date(p.pageRulesPauseUntil).toLocaleTimeString() : 'App rules take priority over timed rotation.' }));
-      if (st && st.events && st.events.length) rows.push(el('details', { class: 'set-msg' }, el('summary', {}, 'Recent page changes'),
+      if (st && st.events && st.events.length) rows.push(el('details', { class: 'set-msg', open: ui.logOpen, ontoggle: (e) => { ui.logOpen = e.target.open; } }, el('summary', {}, 'Recent page changes'),
         ...st.events.map(x => el('div', {}, new Date(x.at).toLocaleTimeString() + ' · ' + x.reason + ' · ' + pageName(x.page)))));
       rows.push(el('datalist', { id: 'pr-apps' }, ui.apps.map((a) => el('option', { value: a.key }, a.name))));
       list.forEach((r, i) => rows.push(ruleRow(r, i, list)));

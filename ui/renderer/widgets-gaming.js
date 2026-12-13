@@ -322,12 +322,12 @@
         const body = add(h('div', `gm-fps-body ${tiny ? 'gm-tiny' : tall ? 'gm-tall' : 'gm-wide'}`));
         const hero = add(h('div', 'gm-fps-hero'),
           add(h('div', `gm-fps-n ${fpsTone(heroV, target)}`), h('span', null, finite(heroV) ? num(heroV) : '—'), h('span', 'gm-unit', live ? 'FPS' : 'AVG FPS')),
-          h('div', 'gm-fps-sub', live ? `1% low ${num(fps.p1)} · avg ${num(fps.avg)}` : `${span(ss.duration)} played · 1% low ${num(fps.p1)}`));
+          h('div', 'gm-fps-sub', live ? `sample P1 ${num(fps.p1)} · avg ${num(fps.avg)}` : `${span(ss.duration)} played · sample P1 ${num(fps.p1)}`));
         add(body, hero);
         if (!tiny) {
           const stats = add(h('div', 'gm-fps-stats'),
-            stat('1% LOW', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
-            stat('0.1% LOW', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
+            stat('P1 FPS', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
+            stat('P0.1 FPS', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
             live ? stat('AVERAGE', num(fps.avg), '', fpsTone(fps.avg, target)) : stat('PEAK GPU', finite(ss.peaks && ss.peaks.gpuTemp) ? num(ss.peaks.gpuTemp) : '—', '°C', tempTone(ss.peaks && ss.peaks.gpuTemp)),
             stat(live ? 'PLAYING' : 'FRAME TIME', live ? span(ss.duration) : num(ss.frametime && ss.frametime.avg, 1), live ? '' : 'ms'));
           add(body, stats);
@@ -350,9 +350,9 @@
     if (!finite(fps.avg) || !finite(fps.p1) || fps.avg <= 0) return { tone: '', text: 'Not enough frames logged for a verdict.' };
     const r = fps.p1 / fps.avg;
     const pctOf = Math.round(r * 100);
-    if (r >= 0.75) return { tone: 'gm-ok', text: `Smooth: the 1% low held ${pctOf}% of the average.` };
-    if (r >= 0.55) return { tone: 'gm-warn', text: `Some stutter: the 1% low fell to ${pctOf}% of the average.` };
-    return { tone: 'gm-hot', text: `Heavy stutter: the 1% low fell to ${pctOf}% of the average.` };
+    if (r >= 0.75) return { tone: 'gm-ok', text: `Smooth: the sample P1 held ${pctOf}% of the average.` };
+    if (r >= 0.55) return { tone: 'gm-warn', text: `Some stutter: the sample P1 fell to ${pctOf}% of the average.` };
+    return { tone: 'gm-hot', text: `Heavy stutter: the sample P1 fell to ${pctOf}% of the average.` };
   }
 
   W.define({
@@ -376,8 +376,8 @@
         add(c, add(h('div', `gm-verdict ${v.tone}`), h('i', `gm-vdot ${v.tone}`), h('span', null, v.text)));
         const big = add(h('div', `gm-db-stats${small ? ' gm-big' : ''}`),
           stat('AVG FPS', num(fps.avg), '', fpsTone(fps.avg, target)),
-          stat('1% LOW', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
-          small ? null : stat('0.1% LOW', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
+          stat('P1 FPS', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
+          small ? null : stat('P0.1 FPS', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
           small ? null : stat('FRAME TIME', num(ss.frametime && ss.frametime.avg, 1), 'ms'),
           !small && d.IW > 900 ? stat('PLAYED', span(ss.duration), '') : null);
         add(c, big);

@@ -517,8 +517,8 @@
   const langColor = (l) => LANG_COLORS[String(l || '').toLowerCase()] || `hsl(${hue(l)} 45% 55%)`;
 
   W.define({
-    id: 'github-trending', name: 'GitHub trending', category: 'web', icon: 'fa-brands fa-github',
-    desc: 'New GitHub repositories gaining the most stars this week, for a language or all of them. Tap one to open it.',
+    id: 'github-trending', name: 'New GitHub stars', category: 'web', icon: 'fa-brands fa-github',
+    desc: 'Recently created repositories ranked by total stars. Tap one to open it.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
       { key: 'lang', label: 'Language (empty: all)', type: 'text', default: '', placeholder: 'Rust, TypeScript, Python' },
@@ -532,8 +532,8 @@
       return withData(c, ctx, 'mw_trending', params, SAMPLE_GH, (f, sample) => {
         const items = f.items || [];
         const g = fit(items.length, d.IW, d.IH - headPx(d), 480, clamp(d.fs * 1.9, 48, 96), 3);
-        const span = { 1: 'today', 7: 'this week', 30: 'this month', 90: 'in 3 months' }[f.days] || 'this week';
-        top(c, `TRENDING${f.lang ? ` · ${f.lang.toUpperCase()}` : ''}`, [`New ${span}`, moreText(items.length, g.shown, d)].filter(Boolean).join(' · '), sample);
+        const span = { 1: 'today', 7: 'this week', 30: 'this month', 90: 'in 90 days' }[f.days] || 'this week';
+        top(c, `MOST STARS${f.lang ? ` · ${f.lang.toUpperCase()}` : ''}`, [`New ${span}`, moreText(items.length, g.shown, d)].filter(Boolean).join(' · '), sample);
         if (!items.length) return none(c, 'Nothing new', `No new ${f.lang || ''} repositories with stars ${span}.`.replace('  ', ' '));
         const box = listBox(c, 'w2-gh', g, 0.34);
         items.slice(0, g.shown).forEach((it) => {

@@ -652,8 +652,8 @@
   });
 
   W.define({
-    id: 'ping', name: 'Site ping', category: 'web', icon: 'fa-solid fa-satellite-dish',
-    desc: 'Is a website up, and how fast does it answer? Checked every minute.',
+    id: 'ping', name: 'HTTPS response time', category: 'web', icon: 'fa-solid fa-satellite-dish',
+    desc: 'Time until a site answers an HTTPS HEAD request, including error responses. Checked every minute.',
     size: { min: [2, 1], def: [3, 2], max: [8, 4] },
     props: [{ key: 'host', label: 'Host', type: 'text', default: 'github.com' }],
     render(c, { props: p, extra }) {

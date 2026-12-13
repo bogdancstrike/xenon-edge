@@ -576,10 +576,12 @@
         const sc = Math.abs(Math.log((d.IW / k) / (avail / rows) / 2.6)) + (k * rows - items.length) * 0.35 + (d.IW / k < 150 ? 1.5 : 0) + (avail / rows < 34 ? 2 : 0);
         if (sc < best) { best = sc; cols = k; }
       }
+      const compact = avail < 110 || d.IW < 340;
+      if (compact) cols = Math.max(1, Math.min(items.length, Math.floor(d.IW / 120)));
       const rows = Math.ceil(items.length / cols);
-      const grid = h('div', 'a2-ag-grid');
+      const grid = h('div', `a2-ag-grid${compact ? ' compact' : ''}`);
       grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-      grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      grid.style.gridTemplateRows = `repeat(${rows}, minmax(${compact ? '44px' : '0'}, 1fr))`;
       items.forEach((it, i) => {
         const b = button(`a2-ag-btn${st.busy === i ? ' busy' : ''}`, null, () => {
           if (preview) return;

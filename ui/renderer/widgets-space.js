@@ -1692,8 +1692,8 @@
       add(body, hero);
       const rest = all.slice(1);
       const heroH = wide ? 0 : (d.IH > 200 ? 128 : 80);
-      if (d.IH - headPx(d) - heroH > 40) {
-        const n = Math.min(rest.length, rowsFit(d.IH - headPx(d) - heroH - d.gap, 42));
+      if (d.IH > 135 && d.IH - headPx(d) - heroH > 48) {
+        const n = Math.min(rest.length, rowsFit(d.IH - headPx(d) - heroH - d.gap, 48));
         const l = list('sp-ec-list', n);
         for (const e of rest.slice(0, n)) {
           const v = upHere(e);
@@ -2189,7 +2189,7 @@
         const info = add(h('div', 'sp-el-info'), h('div', 'sp-el-fam', FAMILY[el.fam]),
           add(h('div', 'sp-el-facts'), stat('PHASE', phaseOf(el.z), null, 'sp-word'), stat('SHELLS', cfg.shells.join(' · '), null, 'sp-word'),
             d.IH > 200 || d.IW > 700 ? stat('CONFIG', cfg.text || '1s¹', null, 'sp-word sp-cfg') : null));
-        if (!bigTable && d.IH > 200 && d.IW > 560) {
+        if (!bigTable && d.IH > 200 && d.IW > 560 && d.ratio > 2.4) {
           // A Bohr diagram of the shells.
           const s = svg('svg', { class: 'sp-bohr', viewBox: '-100 -100 200 200' });
           s.append(svg('circle', { r: 9, class: 'sp-bohr-n' }));

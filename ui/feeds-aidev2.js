@@ -154,13 +154,21 @@ function checkUrl(raw) {
   if (u.protocol === 'http:' && local) return u.toString();
   return null;
 }
-async function probe(url) {
+function expectedStatus(input = '200-399') {
+  const ranges = String(input).split(',').map((part) => {
+    const m = /^([1-5]\d\d)(?:-([1-5]\d\d))?$/.exec(part.trim());
+    if (!m || (m[2] && m[2] < m[1])) throw Error('Expected HTTP statuses like 200-299,301');
+    return [Number(m[1]), Number(m[2] || m[1])];
+  });
+  return (status) => ranges.some(([min, max]) => status >= min && status <= max);
+}
+async function probe(url, matches) {
   const t0 = Date.now();
   try {
     const r = await fetch(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(8000), headers: { ...UA, Accept: '*/*' } });
     const ms = Date.now() - t0;
     try { if (r.body && r.body.cancel) await r.body.cancel(); } catch { /* already closed */ }
-    return { url, status: r.status, ms, up: r.status > 0 && r.status < 500 };
+    return { url, status: r.status, ms, up: matches(r.status) };
   } catch (err) {
     const why = err.name === 'TimeoutError' ? 'no answer in 8 s'
       : /ECONNREFUSED/.test(String(err.cause && err.cause.code)) ? 'connection refused'
@@ -173,7 +181,8 @@ async function httpBoard(p) {
   const raw = list(p.urls, 10, 300);
   const urls = raw.map(checkUrl).filter(Boolean);
   if (!urls.length) throw new Error('list https:// addresses (or http://localhost:port)');
-  return { items: await Promise.all(urls.slice(0, 10).map(probe)) };
+  const matches = expectedStatus(p.expected);
+  return { items: await Promise.all(urls.slice(0, 10).map((url) => probe(url, matches))) };
 }
 
 // -------------------------------------------------------------- npm versions
@@ -228,5 +237,5 @@ module.exports = {
   },
   TTL: { ai2_ollama: 1, ai2_openrouter: 60, ai2_hf_model: 60, dev2_so: 15, dev2_http: 1, dev2_npm_versions: 180, dev2_docker_tags: 60 },
   // For tests.
-  _checkUrl: checkUrl,
+  _checkUrl: checkUrl, expectedStatus,
 };

@@ -521,8 +521,8 @@
   });
 
   W.define({
-    id: 'visualizer', name: 'Visualizer', category: 'media', icon: 'fa-solid fa-chart-simple',
-    desc: 'Dancing bars while music plays; they settle when it stops.',
+    id: 'visualizer', name: 'Decorative bars', category: 'media', icon: 'fa-solid fa-chart-simple',
+    desc: 'Simulated bars follow playback state. Choose Audio visualizer for a live audio spectrum.',
     size: { min: [2, 1], def: [6, 2], max: [16, 6] },
     props: [{ key: 'bars', label: 'Bars', type: 'range', default: 24, min: 8, max: 64 }, { key: 'title', label: 'Show the track', type: 'bool', default: true }],
     render(c, { s, props: p }) {

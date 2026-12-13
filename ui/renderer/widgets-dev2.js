@@ -192,6 +192,7 @@
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [
       { key: 'urls', label: 'One per line: Name | https://address (http only for localhost)', type: 'textarea', default: UP_DEFAULT },
+      { key: 'expected', label: 'Healthy HTTP responses (e.g. 200-299,301,302)', type: 'text', default: '200-399' },
       { key: 'slow', label: 'Counts as slow above (ms)', type: 'number', default: 800, min: 50, max: 10000 },
     ],
     parseTargets,
@@ -203,7 +204,7 @@
       const targets = parseTargets(p.urls);
       if (!targets.length) { top(c, 'UPTIME'); return none(c, 'No addresses', 'add lines like “Site | https://example.com”'); }
       const st = state(`d2-up:${tile.id}`, { hist: {}, last: 0 });
-      withData(c, ctx, 'dev2_http', { urls: targets.map((t) => t.url).join('\n') }, UP_SAMPLE(targets), (f, sample) => {
+      withData(c, ctx, 'dev2_http', { expected: p.expected, urls: targets.map((t) => t.url).join('\n') }, UP_SAMPLE(targets), (f, sample) => {
         const byUrl = new Map((f.items || []).map((x) => [x.url, x]));
         if (!sample && f.at && f.at !== st.last) {
           st.last = f.at;

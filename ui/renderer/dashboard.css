@@ -1963,3 +1963,8 @@ body.reduce-motion #mute-indicator { animation: none; }
   max-width: 90%; padding: 14px 22px; background: #441c1c; color: white; border-radius: 12px;
   font: 600 18px/1.35 system-ui; overflow-wrap: anywhere; pointer-events: none;
 }
+
+@container (width < 720px) {
+  .w-tt .tt-week { gap: .22em; }
+  .w-tt .tt-week .day { font-size: 13px; letter-spacing: 0; }
+}
