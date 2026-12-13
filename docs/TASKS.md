@@ -4,6 +4,22 @@ Kept up to date while work happens. States: `pending` · `doing` · `done` · `b
 Specs live in `openspec/changes/<change>/tasks.md`; this file is the running log of where
 work stands.
 
+## Reliability and audit follow-up (started 2026-12-13)
+
+Owner requests of 2026-12-13, in the order they are being worked. One worker at a time.
+Target scores the owner set against the audit: architecture 9, maintainability 10, visual design 10,
+UX 9, measurement accuracy and transparency 10, accessibility 8, automated testing 9, release readiness 10.
+
+| Task | State | Notes |
+|---|---|---|
+| App sometimes "does not start" | done | It was already running with its window hidden: a second launch only focused a visible window. Now a second launch shows the window; the tray is checked on the session bus (GNOME without AppIndicator support shows none, and this desk has it switched off); no hiding at login without a tray; Settings › Startup has Quit; the login entry heals itself (this desk's pointed at the checkout's development Electron). `ui/app-lifecycle.js`, 30 unit checks, and a sandboxed real run: visible, closed to hidden, second launch, visible again. Commit 450df98. |
+| Mouse set not to enter the Edge: cursor half on the panel, Ubuntu dock stops opening | done (needs one log out) | Cause found in Mutter's source: a stopped pointer rests ON the barrier's line (the Edge's first row), and only the closest barrier on a line is hit, so the fence took the dock's pressure hits at random. Barriers now stand 1 px inside the Edge, a cursor guard returns a caught pointer and draws the cursor clipped to its own screen. Companion interface 4; the agent refuses older ones and Settings asks for one log out. `tools/shell-test/run.sh` proves it beside the real dock in a throwaway headless shell (15 checks; the old extension fails 2 or 3 of them). Commit c84377d. |
+| `install.sh` installs the app | doing | Package builds; installer now says when a log out is needed and names the app correctly. Install on this desk needs the owner's password (polkit dialog or a terminal). |
+| Audit of da381da: what is still open after the 12 follow-up commits | doing | Gap analysis running against HEAD; rows are added below as it reports. |
+| Power widget: choose what it shows (CPU, each GPU, combined, whole PC, battery) | pending | Owner request; part of the measurement work. |
+| Pets: 3D, animations, special moves, interactions, smarter; the Bog and Mia duo first | pending | Owner request. |
+| README kept current with every change | doing | Updated for the two fixes above. |
+
 ## Where things stand
 
 - **Now (doing):** space pass, round 4 (owner: "I dont like empty spaces, space not well used"); community research worker running (one at a time).

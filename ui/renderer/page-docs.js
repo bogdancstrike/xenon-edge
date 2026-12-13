@@ -19,6 +19,8 @@ const DOCS = [
       ]],
       ['h', 'Start at login'],
       ['p', 'Settings → Start on login adds an autostart entry. At login Xenon-Edge restores your last picture values and dashboard, then stays in the tray.'],
+      ['p', 'Opening Xenon-Edge while it is already running (from the app menu, the dock or a terminal) always brings this window back, whether it was closed to the tray or started hidden at login.'],
+      ['note', 'GNOME shows tray icons only with AppIndicator support turned on (on Ubuntu: the “Ubuntu AppIndicators” extension). Without it there is no icon in the top bar: Xenon-Edge notices, shows the window at login instead of hiding, says so in Settings → Startup and window, and offers Quit there.'],
       ['h', 'The tray'],
       ['ul', [
         'Profile: switch the running profile (the pages the panel steps through).',
@@ -680,7 +682,8 @@ const DOCS = [
         ['Start in the tray', 'No window at start even when you open it yourself; click the tray icon to show it.'],
         ['Panel at start', 'What the Edge shows when Xenon-Edge starts: your desktop, the dashboard, or “As I left it” (whichever it showed when you last switched).'],
         ['First page', 'The page this window opens on.'],
-        ['Close button', 'Hide to the tray (the dashboard keeps running) or quit Xenon-Edge.'],
+        ['Close button', 'Hide to the tray (the dashboard keeps running) or quit Xenon-Edge. Where the desktop shows no tray icons the choice reads “Keep running”: open Xenon-Edge again from the app menu to get the window back.'],
+        ['Quit', 'Stops the app and takes the dashboard off the panel. The same as Quit in the tray menu, for desktops without one.'],
       ]],
       ['h', 'Keyboard and monitor'],
       ['p', 'Turns the Alt+` shortcut on or off and shows which monitor bus and ddcutil Xenon-Edge uses.'],

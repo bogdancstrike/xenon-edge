@@ -124,13 +124,34 @@ if [ "$UI_WAS_RUNNING" = 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   bold "==> Xenon-Edge reopened"
 fi
 
+# GNOME keeps the shell extension it loaded at login, so after an update the
+# previous Xenon-Edge Companion is still the one running. The agent does not
+# use an outdated one for the pointer stop; say that one log out finishes it.
+RELOGIN=""
+EXT_META=/usr/share/gnome-shell/extensions/edgeline-companion@edgeline.dev/metadata.json
+if command -v gdbus >/dev/null && [ -f "$EXT_META" ] && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  want="$(sed -n 's/.*"version": *\([0-9][0-9]*\).*/\1/p' "$EXT_META" | head -1)"
+  have="$(gdbus call --session --timeout 2 -d dev.edgeline.Shell -o /dev/edgeline/Shell \
+    -m org.freedesktop.DBus.Properties.Get dev.edgeline.Shell1 Version 2>/dev/null \
+    | sed -n 's/.*uint32 \([0-9][0-9]*\).*/\1/p' || true)"
+  if [ -n "$want" ] && [ -n "$have" ] && [ "$have" != "$want" ]; then
+    RELOGIN="  Log out and back in once: this session still runs Xenon-Edge Companion $have,
+  the package brings $want. Until then the pointer stop at the Edge is off."
+  elif [ -n "$want" ] && [ -z "$have" ] && [ "${XDG_CURRENT_DESKTOP:-}" != "${XDG_CURRENT_DESKTOP#*GNOME}" ]; then
+    RELOGIN="  Log out and back in once so GNOME loads the Xenon-Edge Companion extension
+  (the focused app for Time Tracker, the window list, the pointer stop at the Edge)."
+  fi
+fi
+
 cat <<MSG
 
 $(bold "Xenon-Edge is installed.")
-  Start it from the app grid (EdgeLine), or run:  edgeline-ui
+  Start it from the app grid (Xenon-Edge), or run:  edgeline-ui
   Command line:                                     edgeline --help
   Alt+\`  shows the dashboard;  hold it for the page menu.
 
   If the panel's touch or brightness does not answer straight away,
   unplug and replug the Edge once (new udev rules), or log out and in.
+${RELOGIN:+
+$RELOGIN}
 MSG

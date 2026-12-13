@@ -15,7 +15,9 @@ if command -v udevadm >/dev/null 2>&1; then
     udevadm trigger --subsystem-match=hidraw || true
 fi
 
-echo "xeneon-ctl installed. Note: for DDC brightness control add yourself to the i2c group:"
+echo "Xenon-Edge installed. For DDC brightness control add yourself to the i2c group:"
 echo "  sudo usermod -aG i2c \"\$USER\"   (then log out and back in)"
+echo "GNOME loads the Xenon-Edge Companion shell extension at login: after an update,"
+echo "log out and back in once so the new one takes over (Settings says when it matters)."
 
 exit 0
