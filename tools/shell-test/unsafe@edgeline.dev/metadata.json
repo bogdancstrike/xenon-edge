@@ -1,0 +1,7 @@
+{
+  "uuid": "unsafe@edgeline.dev",
+  "name": "Xenon-Edge shell test helper",
+  "description": "Test rig only (tools/shell-test): lets the test driver run code in a throwaway headless shell. Never installed.",
+  "shell-version": ["48", "49", "50"],
+  "version": 1
+}

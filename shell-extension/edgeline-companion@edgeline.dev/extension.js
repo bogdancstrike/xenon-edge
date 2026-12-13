@@ -16,19 +16,25 @@
 // It also keeps the pointer off the Edge while the Xenon-Edge dashboard owns
 // it: pointer barriers along every border the Edge shares with another
 // screen let the pointer leave the Edge but never go in, so to the mouse the
-// Edge is not there (no dock popping up where the screens meet, no stray
-// clicks). Xenon-Edge asks for this and takes it back; nothing else changes.
+// Edge is not there (no stray clicks, and nothing of the cursor drawn on it).
+// The barriers stand one pixel inside the Edge, so a dock or a hot edge that
+// lives on the border itself still feels the pointer first (fence.js); the
+// cursor guard puts a caught pointer back and keeps the cursor's picture on
+// its own screen (cursorGuard.js). Xenon-Edge asks for this and takes it
+// back; nothing else changes.
 //
 // dev.edgeline.Shell1 at /dev/edgeline/Shell on the session bus:
 //   GetFocus() -> a{sv}
 //   signal FocusChanged(a{sv})
 //   SetPointerFence(s connector) -> u   barriers put up (0: none needed or no such screen)
 //   ClearPointerFence()
+//   GetFenceState() -> a{sv}            connector, barriers, guard, drawing, expelled
 //   ListWindows() -> aa{sv}             id, title, appId, app, icon, monitor, screen, minimized, maximized, focused
 //   WindowAction(u id, s action, s arg) -> b
 //   ListScreens() -> aa{sv}             index, connector, name, primary
 //   signal WindowsChanged()
-//   property Version (u)                2: has the pointer fence; 3: the window list
+//   property Version (u)                2: has the pointer fence; 3: the window list;
+//                                       4: the fence leaves the dock alone and keeps the cursor off the Edge
 //   property FenceConnector (s)         '' when there is no fence
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -36,6 +42,9 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+import * as Fence from './fence.js';
+import {CursorGuard} from './cursorGuard.js';
 
 // Mutter 18 (GNOME 50) dropped the flag arguments: is_maximized(),
 // maximize(), unmaximize(). Older shells take Meta.MaximizeFlags.BOTH.
@@ -50,6 +59,7 @@ const IFACE = `<node>
     <signal name="FocusChanged"><arg type="a{sv}" name="focus"/></signal>
     <method name="SetPointerFence"><arg type="s" direction="in" name="connector"/><arg type="u" direction="out" name="barriers"/></method>
     <method name="ClearPointerFence"/>
+    <method name="GetFenceState"><arg type="a{sv}" direction="out" name="state"/></method>
     <method name="ListWindows"><arg type="aa{sv}" direction="out" name="windows"/></method>
     <method name="ListScreens"><arg type="aa{sv}" direction="out" name="screens"/></method>
     <method name="WindowAction"><arg type="u" direction="in" name="id"/><arg type="s" direction="in" name="action"/><arg type="s" direction="in" name="arg"/><arg type="b" direction="out" name="ok"/></method>
@@ -73,6 +83,7 @@ export default class EdgelineCompanion extends Extension {
         this._timer = 0;
         this._fence = '';
         this._barriers = [];
+        this._guard = new CursorGuard();
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
             if (this._fence)
                 this._buildFence();
@@ -130,6 +141,7 @@ export default class EdgelineCompanion extends Extension {
         this._winTimer = 0;
         this._watchOwner(null);
         this._dropBarriers();
+        this._guard = null;
         this._fence = '';
         if (this._monitorsId)
             Main.layoutManager.disconnect(this._monitorsId);
@@ -151,7 +163,7 @@ export default class EdgelineCompanion extends Extension {
     }
 
     get Version() {
-        return 3;
+        return 4;
     }
 
     // Normal windows the user would see in a taskbar (not Xenon-Edge's own
@@ -302,13 +314,15 @@ export default class EdgelineCompanion extends Extension {
     }
 
     _dropBarriers() {
+        this._guard?.stop();
         for (const b of this._barriers)
             b.destroy();
         this._barriers = [];
     }
 
     // One barrier per stretch of border the Edge shares with another screen,
-    // letting the pointer through only on its way out of the Edge.
+    // letting the pointer through only on its way out of the Edge. Where they
+    // stand, and why, is in fence.js.
     _buildFence() {
         this._dropBarriers();
         if (!this._fence)
@@ -317,34 +331,37 @@ export default class EdgelineCompanion extends Extension {
         const idx = mm.get_monitor_for_connector(this._fence);
         if (idx < 0)
             return 0;
-        const e = global.display.get_monitor_geometry(idx);
-        const D = Meta.BarrierDirection;
-        const add = (x1, y1, x2, y2, directions) => {
-            if (x1 === x2 && y1 === y2)
-                return;
-            this._barriers.push(new Meta.Barrier({backend: global.backend, x1, y1, x2, y2, directions}));
+        const rect = (i) => {
+            const g = global.display.get_monitor_geometry(i);
+            return {x: g.x, y: g.y, width: g.width, height: g.height};
         };
+        const edge = rect(idx);
+        const others = [];
         const n = global.display.get_n_monitors();
         for (let i = 0; i < n; i++) {
-            if (i === idx)
-                continue;
-            const m = global.display.get_monitor_geometry(i);
-            const ox1 = Math.max(e.x, m.x), ox2 = Math.min(e.x + e.width, m.x + m.width);
-            const oy1 = Math.max(e.y, m.y), oy2 = Math.min(e.y + e.height, m.y + m.height);
-            if (ox2 > ox1) {
-                if (m.y + m.height === e.y)        // the other screen is above the Edge
-                    add(ox1, e.y, ox2, e.y, D.NEGATIVE_Y);
-                else if (e.y + e.height === m.y)   // below it
-                    add(ox1, m.y, ox2, m.y, D.POSITIVE_Y);
-            }
-            if (oy2 > oy1) {
-                if (m.x + m.width === e.x)         // to its left
-                    add(e.x, oy1, e.x, oy2, D.NEGATIVE_X);
-                else if (e.x + e.width === m.x)    // to its right
-                    add(m.x, oy1, m.x, oy2, D.POSITIVE_X);
-            }
+            if (i !== idx)
+                others.push(rect(i));
         }
+        const borders = Fence.sharedBorders(edge, others);
+        for (const border of borders) {
+            const {x1, y1, x2, y2, allow} = Fence.barrierFor(border);
+            this._barriers.push(new Meta.Barrier({
+                backend: global.backend, x1, y1, x2, y2,
+                directions: Meta.BarrierDirection[allow],
+            }));
+        }
+        this._guard?.start(edge, borders, others);
         return this._barriers.length;
+    }
+
+    GetFenceState() {
+        return this._pack({
+            connector: this._fence,
+            barriers: this._barriers.length,
+            guard: !!this._guard?.active,
+            drawing: !!this._guard?.drawing,
+            expelled: this._guard?.expelled ?? 0,
+        });
     }
 
     GetFocus() {

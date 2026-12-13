@@ -307,7 +307,7 @@ function mouseEntersRow() {
   const mouseEnters = st.enabled === false;
   let note = mouseEnters
     ? 'The pointer moves onto the panel as onto any screen (Input lock above decides whether its clicks count).'
-    : 'Off: in dashboard mode the pointer stops at the Edge\'s border, as if the Edge were not there. No dock or menus pop up where the screens meet. You can still move it off the Edge.';
+    : 'Off: in dashboard mode the pointer stops at the Edge\'s border, as if the Edge were not there: it never rests on the panel and none of the cursor is drawn on it. A dock that hides on that border still opens when you push against it.';
   let fix = null;
   if (!mouseEnters && fenceUi.st && !st.available) {
     if (comp.installed && !comp.enabled) {
@@ -328,9 +328,11 @@ function mouseEntersRow() {
     note += ` Active now (${st.barriers} border${st.barriers === 1 ? '' : 's'}).`;
   }
   if (fenceUi.msg) note += ` ${fenceUi.msg}`;
-  const login = !mouseEnters && fenceUi.st && !st.available && comp.installed && comp.enabled
+  const login = outdated || (!mouseEnters && fenceUi.st && !st.available && comp.installed && comp.enabled)
     ? el('div', { class: 'banner warn set-fence-login' }, icon('fa-solid fa-triangle-exclamation'),
-      el('span', {}, el('b', {}, 'Not active yet. '), 'GNOME loads the Xenon-Edge Companion, which stops the pointer at the Edge, only when you log in. Log out and back in once and this works from then on.'),
+      el('span', {}, el('b', {}, outdated ? 'Updated, not active yet. ' : 'Not active yet. '), outdated
+        ? 'This session still runs the previous Xenon-Edge Companion, whose pointer stop could keep a hiding dock from opening. It is switched off until GNOME loads the new one: log out and back in once.'
+        : 'GNOME loads the Xenon-Edge Companion, which stops the pointer at the Edge, only when you log in. Log out and back in once and this works from then on.'),
       el('button', { class: 'btn btn-small', onclick: () => {
         if (confirm('Log out now? Save your work first: every app in this session closes.')) api.call('session.logout').catch((err) => { fenceUi.msg = err.message; render(); });
       } }, 'Log out now…'))
@@ -345,6 +347,11 @@ function mouseEntersRow() {
           if (prefs().hideCursor) setPref({ hideCursor: false });
           if (lockUi.on) await setInputLock(false);
         }
+  // GNOME keeps the companion it loaded at login. The one from before this
+  // update put its barrier on the border itself, which could stop a hiding
+  // dock from opening and left the pointer on the panel's first row, so it
+  // is not used: the new one takes over at the next login.
+  const outdated = !mouseEnters && !!st.outdated;
         render();
       })),
     { note }), login];

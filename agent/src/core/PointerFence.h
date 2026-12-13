@@ -8,6 +8,13 @@
 // takes it back in Desktop mode. The extension drops the fence by itself if
 // this connection leaves the bus, so a crash never shuts the pointer out.
 // All calls are asynchronous: the agent's event loop never waits on the shell.
+//
+// A running shell keeps the extension it loaded at login, so after an upgrade
+// the old one stays in charge until the next login. Extensions older than
+// kMinShellVersion put their barrier on the border itself, which takes the
+// hits away from a dock that shows on pressure and leaves the pointer on the
+// Edge's first row. Those are not asked for a fence at all; the snapshot says
+// "outdated" and the interface asks for one log out.
 #pragma once
 
 #include <QJsonObject>
@@ -31,19 +38,28 @@ public:
     // The Edge's connector (Mutter's name, "DP-2"); empty while it is not found.
     void setConnector(const QString& connector);
 
-    // {enabled, active, available, fenced, barriers, connector, error}
+    // {enabled, active, available, fenced, barriers, connector, error,
+    //  shellVersion, outdated}
     [[nodiscard]] QJsonObject snapshot() const;
+
+    // The first companion whose fence stays out of the dock's way.
+    static constexpr int kMinShellVersion = 4;
+    // Whether a companion of this interface version may be asked for a fence
+    // (0: not answered yet).
+    [[nodiscard]] static bool usable(int shellVersion) { return shellVersion >= kMinShellVersion; }
 
 signals:
     void changed();
 
 private:
     void apply();
+    void askVersion();
 
     QDBusServiceWatcher* m_watch = nullptr;
     bool m_enabled = true;
     bool m_active = false;
     bool m_available = false;
+    int m_shellVersion = 0;   // dev.edgeline.Shell1.Version; 0 until it answers
     QString m_connector;
     QString m_applied;      // the connector the shell is fencing now ('' = none)
     int m_barriers = 0;

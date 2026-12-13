@@ -7,6 +7,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
+#include <QDBusVariant>
 #include <QSettings>
 
 namespace xen {
@@ -24,19 +25,41 @@ PointerFence::PointerFence(QObject* parent)
     m_enabled = QSettings().value(kSetting, true).toBool();
     auto bus = QDBusConnection::sessionBus();
     m_available = bus.isConnected() && bus.interface() && bus.interface()->isServiceRegistered(kService);
+    if (m_available)
+        askVersion();
     // The shell (re)starts, or the extension is turned on: fence again if due.
     m_watch = new QDBusServiceWatcher(kService, bus,
         QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
     connect(m_watch, &QDBusServiceWatcher::serviceRegistered, this, [this] {
         m_available = true;
+        m_shellVersion = 0;
         m_applied.clear();
-        apply();
+        askVersion();
         emit changed();
     });
     connect(m_watch, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
         m_available = false;
+        m_shellVersion = 0;
         m_applied.clear();
         m_barriers = 0;
+        emit changed();
+    });
+}
+
+// Which companion is running decides whether it is asked at all: see the header.
+void PointerFence::askVersion()
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(kService, kPath,
+        QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
+    msg << kIface << QStringLiteral("Version");
+    msg.setAutoStartService(false);
+    auto* w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg, 3000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+        w->deleteLater();
+        const QDBusPendingReply<QDBusVariant> r = *w;
+        // No answer is an extension from before the property existed.
+        m_shellVersion = r.isError() ? 1 : qMax(1, r.value().variant().toInt());
+        apply();
         emit changed();
     });
 }
@@ -71,8 +94,11 @@ void PointerFence::setConnector(const QString& connector)
 
 void PointerFence::apply()
 {
-    const QString want = (m_enabled && m_active) ? m_connector : QString();
-    if (!m_available || want == m_applied)
+    // Not known yet: askVersion() comes back here.
+    if (!m_available || m_shellVersion == 0)
+        return;
+    const QString want = (m_enabled && m_active && usable(m_shellVersion)) ? m_connector : QString();
+    if (want == m_applied)
         return;
     const quint64 seq = ++m_seq;
     QDBusMessage msg = want.isEmpty()
@@ -111,6 +137,10 @@ QJsonObject PointerFence::snapshot() const
         { QStringLiteral("barriers"), m_barriers },
         { QStringLiteral("connector"), m_connector },
         { QStringLiteral("error"), m_error },
+        { QStringLiteral("shellVersion"), m_shellVersion },
+        // The companion running in this session predates the fence that
+        // leaves the dock alone: it is loaded again at the next login.
+        { QStringLiteral("outdated"), m_available && m_shellVersion > 0 && !usable(m_shellVersion) },
     };
 }
 

@@ -52,7 +52,9 @@
     // ---- pointer fence, companion
     'Mouse can enter the dashboard screen': 'Mouse-ul poate intra pe ecranul panoului',
     'The pointer moves onto the panel as onto any screen (Input lock above decides whether its clicks count).': 'Cursorul trece pe panou ca pe orice ecran (Blocarea intrărilor de mai sus decide dacă clicurile contează).',
-    "Off: in dashboard mode the pointer stops at the Edge's border, as if the Edge were not there. No dock or menus pop up where the screens meet. You can still move it off the Edge.": 'Oprit: în modul panou cursorul se oprește la marginea Edge-ului, ca și cum Edge-ul n-ar fi acolo. Nu mai apar dock-ul sau meniuri unde se întâlnesc ecranele. Îl poți muta în continuare de pe Edge.',
+    "Off: in dashboard mode the pointer stops at the Edge's border, as if the Edge were not there: it never rests on the panel and none of the cursor is drawn on it. A dock that hides on that border still opens when you push against it.": 'Oprit: în modul panou cursorul se oprește la marginea Edge-ului, ca și cum Edge-ul n-ar fi acolo: nu rămâne niciodată pe panou și nimic din el nu se desenează acolo. Un dock care se ascunde pe acea margine se deschide în continuare când împingi în ea.',
+    'Updated, not active yet.': 'Actualizat, încă inactiv.',
+    'This session still runs the previous Xenon-Edge Companion, whose pointer stop could keep a hiding dock from opening. It is switched off until GNOME loads the new one: log out and back in once.': 'Sesiunea aceasta rulează încă vechiul Xenon-Edge Companion, a cărui oprire a cursorului putea împiedica deschiderea unui dock ascuns. Este oprită până când GNOME îl încarcă pe cel nou: deconectează-te și reconectează-te o dată.',
     'Turn on companion': 'Pornește companionul',
     'In dashboard mode the mouse cannot press anything on the panel; touch still works. Pages can override this in the editor.': 'În modul panou mouse-ul nu poate apăsa nimic pe panou; atingerea merge în continuare. Paginile pot schimba asta în editor.',
     // ---- editor tabs, page menu, right-click menu, widget picker
