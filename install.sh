@@ -26,7 +26,14 @@ die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 command -v apt-get >/dev/null || die "this installer is for Debian and Ubuntu (apt). See README › Build from source."
 
 SUDO=""
-[ "$(id -u)" -eq 0 ] || SUDO="sudo"
+if [ "$(id -u)" -ne 0 ]; then
+  SUDO=sudo
+  # In a graphical session launched without a terminal, authenticate in
+  # the desktop's own dialog. No password is read by this script.
+  if [ ! -t 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v pkexec >/dev/null && ! sudo -n true 2>/dev/null; then
+    SUDO=pkexec
+  fi
+fi
 
 BUILD_DEPS=(
   build-essential cmake ninja-build pkg-config dpkg-dev
@@ -71,7 +78,8 @@ bold "==> built $DEB"
 [ "$INSTALL" = 1 ] || exit 0
 
 NEW_VER="$(dpkg-deb -f "$DEB" Version)"
-OLD_VER="$(dpkg-query -W -f='${Status} ${Version}' edgeline 2>/dev/null | awk '$3=="installed"{print $4}')"
+OLD_VER="$(dpkg-query -W -f='${Status} ${Version}' edgeline 2>/dev/null | awk '$3=="installed"{print $4}' || true)"
+apt-get --simulate --no-remove install --reinstall "$DEB" || die "package upgrade check failed"
 
 # Your pages, settings, plugins and their data live in ~/.config/edgeline.
 # The package never touches that folder, but keep a copy anyway before
@@ -83,30 +91,30 @@ if [ -d "$CONF" ]; then
   (umask 077; mkdir -p "$BK")
   chmod 700 "$BK"
   STAMP="$(date +%Y%m%d-%H%M%S)"
-  (umask 077; tar -C "$CONF" -czf "$BK/config-$STAMP.tar.gz" \
+  ARCHIVE="$BK/config-$STAMP.tar.gz"
+  (umask 077; tar -C "$CONF" -czf "$ARCHIVE.tmp" \
     --exclude='icon-cache' --exclude='./discord/cache' --exclude='Shared Dictionary' \
     --exclude='Cache' --exclude='Code Cache' --exclude='GPUCache' --exclude='Dawn*' \
     --exclude='Crashpad' --exclude='Singleton*' --exclude='DevToolsActivePort' \
-    --exclude='*Storage*' --exclude='Network*' --exclude='Trust Tokens*' --exclude='Dictionaries' . 2>/dev/null) \
-    && bold "==> your settings are backed up to $BK/config-$STAMP.tar.gz"
-  ls -1t "$BK"/config-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
+    --exclude='Network*' --exclude='Trust Tokens*' --exclude='Dictionaries' .) \
+    && tar -tzf "$ARCHIVE.tmp" >/dev/null && mv "$ARCHIVE.tmp" "$ARCHIVE" \
+    || die "configuration backup failed, existing installation unchanged"
+  bold "==> your settings are backed up to $ARCHIVE"
+  find "$BK" -maxdepth 1 -name 'config-*.tar.gz' -type f -print0 | sort -zr | tail -z -n +6 | xargs -0r rm -f --
 fi
 
-# Stop a running copy so the new one starts clean; reopen it afterwards.
+# Leave the running app alone until authentication and installation succeed.
 UI_WAS_RUNNING=0
-pgrep -x edgeline-ui >/dev/null && UI_WAS_RUNNING=1
-pkill -x edgeline-ui 2>/dev/null || true
+pgrep -u "$(id -u)" -x edgeline-ui >/dev/null && UI_WAS_RUNNING=1
+bold "==> installing Xenon-Edge $NEW_VER${OLD_VER:+ over $OLD_VER}"
+$SUDO apt-get --no-remove install -y --reinstall "$DEB"
+pkill -u "$(id -u)" -x edgeline-ui 2>/dev/null || true
 systemctl --user stop edgeline-agent 2>/dev/null || true
-pkill -x edgeline-agent 2>/dev/null || true
-
-if [ -n "$OLD_VER" ]; then
-  bold "==> replacing Xenon-Edge $OLD_VER with $NEW_VER (your settings stay)"
-  # remove, not purge: system config files and everything in your home stay.
-  $SUDO apt-get remove -y edgeline
-else
-  bold "==> installing Xenon-Edge $NEW_VER"
-fi
-$SUDO apt-get install -y "$DEB"
+pkill -u "$(id -u)" -x edgeline-agent 2>/dev/null || true
+for attempt in {1..50}; do
+  pgrep -u "$(id -u)" -x 'edgeline-ui|edgeline-agent' >/dev/null || break
+  sleep 0.1
+done
 
 # Start the agent again (the UI starts it too when it opens).
 systemctl --user daemon-reload 2>/dev/null || true

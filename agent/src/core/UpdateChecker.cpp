@@ -13,7 +13,7 @@
 #include <QUrl>
 
 #ifndef EDGELINE_UPDATE_REPO
-#define EDGELINE_UPDATE_REPO "aabdelghani/corsair-xeneon-edge-linux"
+#define EDGELINE_UPDATE_REPO "bogdancstrike/xenon-edge"
 #endif
 
 namespace xen {

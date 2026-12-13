@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
-project(edgeline-agent VERSION 0.8.0 LANGUAGES C CXX)
+set(UI_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/../ui/package.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${UI_MANIFEST}")
+file(READ "${UI_MANIFEST}" UI_JSON)
+string(JSON UI_VERSION GET "${UI_JSON}" version)
+string(REGEX MATCH "^[0-9]+[.][0-9]+[.][0-9]+" VERSION_CORE "${UI_VERSION}")
+project(edgeline-agent VERSION ${VERSION_CORE} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,11 +18,13 @@ find_package(PkgConfig REQUIRED)
 # Strict warnings for our own code (kept warning-clean; not applied to Qt moc).
 add_compile_options(-Wall -Wextra -Wpedantic)
 
-# Single source of truth for the version. Overridable so a packager can stamp a
-# build, and so the update check can be exercised against a real release
-# without editing the project version.
-set(EDGELINE_VERSION_STRING "${PROJECT_VERSION}" CACHE STRING
-    "Version string this build reports")
+# Drop the old cached default. The UI manifest also supplies prerelease tags.
+if(EDGELINE_VERSION_STRING STREQUAL "0.8.0")
+    unset(EDGELINE_VERSION_STRING CACHE)
+endif()
+if(NOT EDGELINE_VERSION_STRING)
+    set(EDGELINE_VERSION_STRING "${UI_VERSION}")
+endif()
 add_compile_definitions(EDGELINE_VERSION="${EDGELINE_VERSION_STRING}")
 
 # Releases carry a codename, as the design's Updates card shows. Kept beside the
@@ -27,7 +34,10 @@ add_compile_definitions(EDGELINE_CODENAME="${EDGELINE_CODENAME}")
 
 # Where the update check looks. A fork should point this at its own repo rather
 # than silently telling its users to install someone else's releases.
-set(EDGELINE_UPDATE_REPO "aabdelghani/corsair-xeneon-edge-linux" CACHE STRING
+if(EDGELINE_UPDATE_REPO STREQUAL "aabdelghani/corsair-xeneon-edge-linux")
+    unset(EDGELINE_UPDATE_REPO CACHE)
+endif()
+set(EDGELINE_UPDATE_REPO "bogdancstrike/xenon-edge" CACHE STRING
     "GitHub owner/repo the update check queries")
 add_compile_definitions(EDGELINE_UPDATE_REPO="${EDGELINE_UPDATE_REPO}")
 

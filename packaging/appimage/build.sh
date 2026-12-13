@@ -25,7 +25,7 @@ OUT="$ROOT/dist"
 WORK="$ROOT/build-appimage"
 VERSION="$(node -p "require('$ROOT/ui/package.json').version")"
 NAME="EdgeLine-${VERSION}-x86_64.AppImage"
-UPDATE="gh-releases-zsync|aabdelghani|corsair-xeneon-edge-linux|latest|EdgeLine-*-x86_64.AppImage.zsync"
+UPDATE="gh-releases-zsync|bogdancstrike|xenon-edge|latest|EdgeLine-*-x86_64.AppImage.zsync"
 IMAGE=ubuntu:22.04
 
 echo "==> EdgeLine $VERSION AppImage"
@@ -43,11 +43,12 @@ docker run --rm -v "$ROOT:/src:ro" -v "$WORK:/work" -e VERSION="$VERSION" -e UPD
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
   apt-get install -y -qq --no-install-recommends build-essential cmake pkg-config \
-      qt6-base-dev libhidapi-dev libx11-dev libxi-dev libdbus-1-dev \
+      qt6-base-dev libhidapi-dev libx11-dev libxi-dev libdbus-1-dev libudev-dev libevdev-dev libxfixes-dev xvfb xauth dbus \
       patchelf zsync file ca-certificates curl libssl3 >/dev/null
-  cmake -S /src/agent -B /tmp/agent -DCMAKE_BUILD_TYPE=Release -DEDGELINE_VERSION_STRING="$VERSION" >/dev/null
+  cmake -S /src/agent -B /tmp/agent -DCMAKE_BUILD_TYPE=Release -DEDGELINE_VERSION_STRING="$VERSION" -DEDGELINE_UPDATE_REPO=bogdancstrike/xenon-edge >/dev/null
   cmake --build /tmp/agent -j"$(nproc)" >/dev/null
-  ( cd /tmp/agent && ctest --output-on-failure >/dev/null ) && echo "  tests pass on 22.04"
+  xvfb-run -a dbus-run-session -- ctest --test-dir /tmp/agent -LE "slow|uinput" --output-on-failure
+  echo "  tests pass on 22.04"
 
   A=/work/AppDir/resources/agent
   rm -rf "$A"; mkdir -p "$A/lib" "$A/plugins/tls"
