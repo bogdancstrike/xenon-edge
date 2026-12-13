@@ -85,6 +85,21 @@ try:
     check("active page restored", doc["active"] == "my-desk", doc["active"])
     check("state.all carries pages", "pages" in c.call("state.all")["result"])
     c.close()
+    a.terminate()
+    path = os.path.join(cfg, "pages.json")
+    with open(path, "w") as f:
+        f.write('{"pages":[')
+    with open(path + ".bad", "w") as f:
+        f.write("previous damaged file")
+    a.start()
+    c = a.client()
+    check("recovered personal pages", any(p["id"] == "my-desk" for p in c.call("pages.get")["result"]["pages"]))
+    check("visible recovery notice", ".bad.1" in c.call("system.info")["result"]["pageRecovery"])
+    with open(path + ".bad.1") as f:
+        check("preserved truncated input", f.read() == '{"pages":[')
+    with open(path + ".bad") as f:
+        check("preserved previous failure", f.read() == "previous damaged file")
+    c.close()
 finally:
     a.cleanup()
 

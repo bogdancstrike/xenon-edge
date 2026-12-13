@@ -8,6 +8,7 @@
 namespace xen::pages {
 
 QString path();
+QString recoveryMessage();
 
 // Reads pages.json; on a first run migrates the old panel.json written by the
 // UI (theme, page, hidden tiles) and saves the result, so later runs read the

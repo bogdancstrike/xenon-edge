@@ -355,6 +355,11 @@ function wireShell() {
 async function refreshAll() {
   try {
     const all = await api.call('state.all');
+    const recovery = all.system && all.system.pageRecovery;
+    if (recovery && recovery !== state.system.pageRecovery) {
+      if (confirm(`Dashboard recovery\n\n${recovery}\n\nOpen the settings folder to inspect the saved revisions?`))
+        api.openConfigFolder();
+    }
     Object.assign(state, {
       system: all.system || {},
       device: all.device || {},

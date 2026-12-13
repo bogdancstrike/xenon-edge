@@ -677,6 +677,7 @@ QJsonObject Api::systemSnapshot() const
         { QStringLiteral("codename"), QStringLiteral(EDGELINE_CODENAME) },
         { QStringLiteral("configPath"), settings::configPath() },
         { QStringLiteral("profilesPath"), profiles::directory() },
+        { QStringLiteral("pageRecovery"), pages::recoveryMessage() },
         { QStringLiteral("ddcutilPath"), ToolInfo::instance().path(QStringLiteral("ddcutil")) },
         { QStringLiteral("xinputPath"), ToolInfo::instance().path(QStringLiteral("xinput")) },
         { QStringLiteral("i2cBus"), bus },
