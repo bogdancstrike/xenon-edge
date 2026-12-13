@@ -30,8 +30,14 @@ if [ "$(id -u)" -ne 0 ]; then
   SUDO=sudo
   # In a graphical session launched without a terminal, authenticate in
   # the desktop's own dialog. No password is read by this script.
-  if [ ! -t 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v pkexec >/dev/null && ! sudo -n true 2>/dev/null; then
+  # A script that drives this one names its own password helper the way sudo
+  # documents (SUDO_ASKPASS): then no dialog is opened that nobody is there
+  # to answer.
+  if [ -n "${SUDO_ASKPASS:-}" ] && [ -x "${SUDO_ASKPASS}" ]; then
+    SUDO="sudo -A"
+  elif [ ! -t 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v pkexec >/dev/null && ! sudo -n true 2>/dev/null; then
     SUDO=pkexec
+    PKEXEC_NOTE=1
   fi
 fi
 
@@ -107,6 +113,7 @@ fi
 UI_WAS_RUNNING=0
 pgrep -u "$(id -u)" -x edgeline-ui >/dev/null && UI_WAS_RUNNING=1
 bold "==> installing Xenon-Edge $NEW_VER${OLD_VER:+ over $OLD_VER}"
+[ -z "${PKEXEC_NOTE:-}" ] || echo "    (no terminal here: your desktop asks for the password in its own dialog)"
 $SUDO apt-get --no-remove install -y --reinstall "$DEB"
 pkill -u "$(id -u)" -x edgeline-ui 2>/dev/null || true
 systemctl --user stop edgeline-agent 2>/dev/null || true

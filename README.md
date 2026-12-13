@@ -460,7 +460,7 @@ cd xenon-edge
 ./install.sh
 ```
 
-`install.sh` installs the build dependencies, builds the `.deb` into `build/` and installs it with apt, which also pulls in the runtime dependencies such as `ddcutil` and Qt 6. It asks for your password once. Re-run it to upgrade.
+`install.sh` installs the build dependencies, builds the `.deb` into `build/` and installs it with apt, which also pulls in the runtime dependencies such as `ddcutil` and Qt 6. It asks for your password once: in the terminal, or in the desktop's own dialog when it was started without one (from a file manager, say). A script that runs it unattended can name a password helper in `SUDO_ASKPASS`, as `sudo` documents, and no dialog is opened. Re-run it to upgrade.
 
 - `./install.sh --build-only` only builds the package.
 - `./install.sh --no-deps` skips apt for the build dependencies.
