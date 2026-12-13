@@ -412,34 +412,71 @@ function systemCard() {
 function backupCard() {
   const sys = state.system;
   const say = (m) => { const bad = /^Not |could not|failed/i.test(m); if (window.UI) UI.toast(m, { kind: bad ? 'error' : 'ok', ms: bad ? 8000 : 5000 }); setUi.msg = bad ? m : ''; render(); };
-  const doExport = () => api.settingsExport().then((r) => {
-    if (!r || !r.ok) { if (r && r.error) say(`Not saved: ${r.error}`); return; }
-    const c = r.counts || {};
-    say(`Saved to ${r.path}: ${c.pages || 0} pages, ${c.profiles || 0} profiles, data of ${c.plugins || 0} plugins, ${c.snapshots || 0} picture snapshots${r.pages ? '' : ' (no pages: the agent is not running)'}.`);
-  }).catch((e) => say(`Not saved: ${e.message || e}`));
-  const doImport = () => {
-    if (!confirm('Import settings from a backup file?\n\nEverything the file holds replaces what you have now: interface settings, pages and profiles, the pet, plugin data and picture snapshots. Your current settings are saved first, so you can go back.')) return;
-    api.settingsImport().then((r) => {
-      if (!r || (!r.ok && !r.error)) return;
-      const back = r.safety ? ` Your previous settings are kept in ${r.safety}.` : '';
-      if (r.ok) say(`Imported from ${r.from}: ${r.done.join(', ') || 'nothing'}.${back}`);
-      else say(`${r.done && r.done.length ? `Imported ${r.done.join(', ')}; ` : ''}not imported: ${r.error}.${back}`);
-      if (typeof refreshAll === 'function') refreshAll();
-      if (typeof loadProfiles === 'function') loadProfiles();
-      api.appPrefsGet().then((p) => { if (p && typeof applyAppPrefsUi === 'function') applyAppPrefsUi(p); }).catch(() => {});
-    }).catch((e) => say(`Not imported: ${e.message || e}`));
+  function promptBackup(title, detail, action, fields, submit) {
+    const dialog = el('dialog', { class: 'backup-dialog', 'aria-label': title });
+    const cancel = el('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Cancel');
+    const go = el('button', { type: 'submit', class: 'btn btn-accent' }, action);
+    dialog.append(el('form', { onsubmit: (ev) => {
+      ev.preventDefault();
+      if (submit() !== false) dialog.close();
+    } }, el('h2', {}, title), el('p', {}, detail), ...fields, el('div', { class: 'set-btns' }, cancel, go)));
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  const exportFile = (options) => api.settingsExport(options).then((r) => {
+    if (r?.ok) say(`Saved ${r.counts.pages} pages to ${r.path}`);
+  }).catch((e) => say(`Not saved. ${e.message || e}`));
+  const pass = (label, optional) => el('input', { class: 'input', type: 'password', 'aria-label': label,
+    placeholder: label, required: !optional, minlength: optional ? 0 : 12, autocomplete: optional ? 'current-password' : 'new-password' });
+  const doExport = () => {
+    const password = pass('Passphrase'), again = pass('Repeat passphrase');
+    again.oninput = password.oninput = () => again.setCustomValidity('');
+    promptBackup('Encrypted backup', 'Use at least 12 characters. Keep this passphrase safe. The file can include private widget settings and plugin data.',
+      'Choose destination', [password, again], () => {
+        if (password.value !== again.value) {
+          again.setCustomValidity('Passphrases must match');
+          again.reportValidity();
+          return false;
+        }
+        exportFile({ password: password.value });
+      });
   };
-  return setCard('fa-solid fa-box-archive', 'Backup', 'Everything in one file',
+  const failed = (e) => say(`Not imported. ${e.message || e}`);
+  function review(info) {
+    if (!info) return;
+    const checks = info.groups.map(([value]) => el('input', { type: 'checkbox', value, checked: true }));
+    const rows = checks.map((box, i) => el('label', {}, box, ' ', info.groups[i][1]));
+    promptBackup(`Restore from ${info.from}`,
+      `Only restore files you trust. Selected sections replace current settings (${info.pages} pages in the file). A private, unencrypted recovery copy will be saved locally first.`,
+      'Restore selected', rows, () => {
+        const keys = checks.filter((c) => c.checked).map((c) => c.value);
+        if (!keys.length) return false;
+        api.settingsImport(info.id, keys).then((r) => {
+          say(`${r.ok ? 'Imported' : 'Could not restore everything'} ${r.done.join(', ')}. ${r.error || ''} Recovery copy saved in ${r.safety}`);
+          if (typeof refreshAll === 'function') refreshAll();
+          if (typeof loadProfiles === 'function') loadProfiles();
+          api.appPrefsGet().then((p) => { if (p && typeof applyAppPrefsUi === 'function') applyAppPrefsUi(p); }).catch(() => {});
+        }).catch(failed);
+      });
+  }
+  const doImport = () => {
+    const password = pass('Passphrase (optional)', true);
+    promptBackup('Open a backup', 'Leave the passphrase blank for older backups, shared layouts and local recovery copies.',
+      'Choose file', [password], () => { api.settingsInspect(password.value).then(review).catch(failed); });
+  };
+  return setCard('fa-solid fa-box-archive', 'Backup', 'Encrypted backup and selective restore',
     el('div', { class: 'set-btns' },
-      el('button', { class: 'btn btn-small btn-accent', onclick: doExport }, icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export all settings…'),
+      el('button', { class: 'btn btn-small btn-accent', onclick: doExport }, icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export encrypted…'),
       el('button', { class: 'btn btn-small', onclick: doImport }, icon('fa-solid fa-file-import', 'margin-right:7px'), 'Import settings…'),
       moreMenu(() => [
+        { label: 'Share layout only…', icon: 'fa-solid fa-table-cells', onclick: () => exportFile({ layout: true }) },
         { label: 'Open the settings folder', icon: 'fa-solid fa-folder-open', onclick: () => api.openConfigFolder() },
         'sep',
         { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => { if (confirm('Put the interface settings on this page back to their defaults? Pages, profiles and the pet stay as they are.')) api.resetAppPrefs().catch((e) => say('Not reset. ' + e.message)); } },
       ], { label: 'More backup actions' })),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
-    el('div', { class: 'set-msg' }, 'In the file: these settings, the panel, every page and profile, the pet, plugin data and which plugins are on, picture snapshots, auto brightness and the monitor choice. Importing replaces all of that. Not in it: sign-ins (Discord, Spotify, Slack), plugin permissions and approved launcher commands, which you set again on a new computer.'),
+    el('div', { class: 'set-msg' }, 'Full backups include pages, profiles, picture snapshots, plugin data and device settings. Reconnect accounts and approve permissions separately. Share layout only exports widget IDs and positions with blank settings and generic page names.'),
     el('div', { class: 'mono', style: 'font-size:12px;line-height:1.6;color:var(--text4);word-break:break-all;padding:0 16px 14px' },
       el('div', {}, sys.configPath || '—'), el('div', {}, sys.profilesPath || '—')));
 }

@@ -2011,44 +2011,47 @@ ipcMain.handle('app-prefs-set', (e, patch) => (fromControl(e) ? setAppPrefs(patc
 // pointer fence). Not in it, on purpose: sign-ins and secrets (Discord,
 // Spotify, Slack...), plugin permissions and approved launcher commands; a
 // file someone hands you must not be able to grant those.
-const BACKUP_KIND = 'xenon-edge-settings';
+const backup = require('./backup');
+const BACKUP_KIND = backup.kind;
+function backupRead(fn, fallback) {
+  try { return fn(); } catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
+}
+const backupJson = (file, fallback = {}) => backupRead(() => JSON.parse(fs.readFileSync(file, 'utf8')), fallback);
 const pluginDataDir = () => path.join(app.getPath('userData'), 'plugin-data');
 const PLUGIN_ID = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const SNAPSHOT_NAME = /^[\w .,()+-]{1,64}\.(json|ini|conf)$/;
 
 async function buildBackup() {
-  const tryRpc = async (m, p) => { try { return await rpc(m, p); } catch { return null; } };
-  const pages = await tryRpc('pages.get');
-  if (pages) delete pages.rev;
+  const pages = await rpc('pages.get');
+  if (!Array.isArray(pages?.pages)) throw Error('Could not read the current pages');
+  delete pages.rev;
   const pluginData = {};
-  try {
-    for (const f of fs.readdirSync(pluginDataDir())) {
-      const id = f.replace(/\.json$/, '');
-      if (!f.endsWith('.json') || !PLUGIN_ID.test(id)) continue;
-      try { pluginData[id] = JSON.parse(fs.readFileSync(path.join(pluginDataDir(), f), 'utf8')); } catch { /* unreadable: skip */ }
-    }
-  } catch { /* none yet */ }
+  for (const f of backupRead(() => fs.readdirSync(pluginDataDir()), [])) {
+    const id = f.replace(/\.json$/, '');
+    if (!f.endsWith('.json') || !PLUGIN_ID.test(id)) continue;
+    pluginData[id] = JSON.parse(fs.readFileSync(path.join(pluginDataDir(), f), 'utf8'));
+  }
   const pluginsOn = {};
-  for (const [id, st] of Object.entries((readJson(path.join(app.getPath('userData'), 'plugins.json'), {}) || {}).plugins || {})) {
+  for (const [id, st] of Object.entries((backupJson(path.join(app.getPath('userData'), 'plugins.json'), {}) || {}).plugins || {})) {
     if (st && typeof st.enabled === 'boolean') pluginsOn[id] = st.enabled;
   }
   const snapshots = {};
-  const plist = await tryRpc('profiles.list');
-  if (plist && plist.directory) {
-    try {
-      for (const f of fs.readdirSync(plist.directory)) {
-        if (!SNAPSHOT_NAME.test(f)) continue;
-        const text = fs.readFileSync(path.join(plist.directory, f), 'utf8');
-        if (text.length < 64 * 1024) snapshots[f] = text;
-      }
-    } catch { /* none */ }
+  const plist = await rpc('profiles.list');
+  if (!plist.directory) throw Error('Could not locate picture snapshots');
+  for (const f of backupRead(() => fs.readdirSync(plist.directory), [])) {
+    if (!SNAPSHOT_NAME.test(f)) continue;
+    const text = fs.readFileSync(path.join(plist.directory, f), 'utf8');
+    if (text.length > 64 * 1024) throw Error('Picture snapshot too large to restore');
+    snapshots[f] = text;
   }
-  const ab = await tryRpc('autoBrightness.get');
-  const ddc = await tryRpc('ddc.state');
-  const fence = await tryRpc('pointer.fence');
+  const ab = await rpc('autoBrightness.get');
+  const ddc = await rpc('ddc.state');
+  const fence = await rpc('pointer.fence');
   return {
     kind: BACKUP_KIND, version: 2, exportedAt: new Date().toISOString(), appVersion: app.getVersion(),
-    app: appPrefs(), panel: readPanelPrefs(), pet: petConfig(), petState: readJson(petFile('pet-state.json'), null),
+    app: { ...APP_PREFS_DEFAULTS, ...backupJson(petFile('app-prefs.json')) },
+    panel: backupJson(panelPrefsPath()), pet: { ...PET_DEFAULTS, ...backupJson(petFile('pet.json')) },
+    petState: backupJson(petFile('pet-state.json'), null),
     pages, pluginData, pluginsOn, snapshots,
     agent: {
       autoBrightness: ab ? { enabled: ab.enabled, points: ab.points, rampMin: ab.rampMin } : null,
@@ -2086,7 +2089,7 @@ async function restoreBackup(doc) {
         if (!PLUGIN_ID.test(id) || !data || typeof data !== 'object') continue;
         const text = JSON.stringify(data);
         if (text.length > 4 * 1024 * 1024) continue;
-        fs.writeFileSync(path.join(pluginDataDir(), `${id}.json`), text);
+        backup.write(path.join(pluginDataDir(), `${id}.json`), text);
       }
     });
   }
@@ -2094,7 +2097,7 @@ async function restoreBackup(doc) {
     await step('plugins on/off', async () => {
       for (const [id, on] of Object.entries(doc.pluginsOn)) {
         if (!PLUGIN_ID.test(id) || typeof on !== 'boolean' || !plugins.get(id)) continue;
-        try { await plugins.setEnabled(id, on); } catch { /* one plugin cannot stop the rest */ }
+        try { await plugins.setEnabled(id, on); } catch (e) { failed.push(`${id}: ${e.message}`); }
       }
     });
   }
@@ -2105,7 +2108,7 @@ async function restoreBackup(doc) {
       fs.mkdirSync(list.directory, { recursive: true });
       for (const [f, text] of Object.entries(doc.snapshots)) {
         if (!SNAPSHOT_NAME.test(f) || path.basename(f) !== f || typeof text !== 'string' || text.length > 64 * 1024) continue;
-        fs.writeFileSync(path.join(list.directory, f), text);
+        backup.write(path.join(list.directory, f), text);
       }
     });
   }
@@ -2120,36 +2123,58 @@ async function restoreBackup(doc) {
   return { done, failed };
 }
 
-ipcMain.handle('settings-export', async (e) => {
+ipcMain.handle('settings-export', async (e, options = {}) => {
   if (!fromControl(e)) return null;
   const r = await dialog.showSaveDialog(mainWindow, { title: 'Export all Xenon-Edge settings', defaultPath: path.join(os.homedir(), `xenon-edge-backup-${new Date().toISOString().slice(0, 10)}.json`), filters: [{ name: 'Xenon-Edge backup', extensions: ['json'] }] });
   if (r.canceled || !r.filePath) return { ok: false };
-  const doc = await buildBackup();
-  fs.writeFileSync(r.filePath, JSON.stringify(doc, null, 1));
-  return { ok: true, path: r.filePath, pages: !!doc.pages, counts: { pages: doc.pages ? doc.pages.pages.length : 0, profiles: doc.pages && doc.pages.profiles ? doc.pages.profiles.length : 0, plugins: Object.keys(doc.pluginData).length, snapshots: Object.keys(doc.snapshots).length } };
+  const full = await buildBackup();
+  const doc = options.layout ? backup.layout(full) : full;
+  if (!options.layout && !options.password) throw Error('Full exports need a passphrase');
+  backup.write(r.filePath, await backup.encode(doc, options.layout ? undefined : options.password));
+  return { ok: true, path: r.filePath, pages: !!doc.pages, counts: { pages: doc.pages ? doc.pages.pages.length : 0, profiles: doc.pages && doc.pages.profiles ? doc.pages.profiles.length : 0, plugins: Object.keys(doc.pluginData || {}).length, snapshots: Object.keys(doc.snapshots || {}).length } };
 });
-ipcMain.handle('settings-import', async (e) => {
+let pendingImport;
+ipcMain.handle('settings-inspect', async (e, password) => {
   if (!fromControl(e)) return null;
-  const r = await dialog.showOpenDialog(mainWindow, { title: 'Import Xenon-Edge settings', properties: ['openFile'], filters: [{ name: 'Xenon-Edge backup', extensions: ['json'] }] });
-  if (r.canceled || !r.filePaths[0]) return { ok: false };
-  let doc;
-  try {
-    if (fs.statSync(r.filePaths[0]).size > 32 * 1024 * 1024) return { ok: false, error: 'the file is too big to be a backup' };
-    doc = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
-  } catch { return { ok: false, error: 'not a JSON file' }; }
-  if (!doc || doc.kind !== BACKUP_KIND) return { ok: false, error: 'not a Xenon-Edge settings file' };
-  // What is there now is kept first, so an import can be undone.
-  let safety = '';
+  pendingImport = null;
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Choose settings to review', properties: ['openFile'], filters: [{ name: 'Xenon-Edge backup', extensions: ['json'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const file = r.filePaths[0];
+  if (fs.statSync(file).size > 2 * backup.limit) throw Error('Backup too large');
+  const doc = await backup.decode(fs.readFileSync(file, 'utf8'), password);
+  const from = path.basename(file);
+  const id = require('node:crypto').randomUUID();
+  pendingImport = { id, doc, from };
+  setTimeout(() => { if (pendingImport?.id === id) pendingImport = null; }, 300000).unref();
+  const groups = Object.entries(backup.groups).filter(([k]) => doc[k]);
+  return { id, from, groups, pages: doc.pages?.pages.length || 0 };
+});
+let restoringSettings = false;
+ipcMain.handle('settings-import', async (e, id, sections) => {
+  if (!fromControl(e)) return null;
+  if (restoringSettings) throw Error('Another restore is in progress');
+  if (!pendingImport || pendingImport.id !== id) throw Error('Review expired. Choose the backup again.');
+  const { doc: source, from } = pendingImport;
+  pendingImport = null;
+  const doc = backup.select(source, sections);
+  restoringSettings = true;
   try {
     const dir = path.join(app.getPath('userData'), 'backups');
-    fs.mkdirSync(dir, { recursive: true });
-    safety = path.join(dir, `before-import-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
-    fs.writeFileSync(safety, JSON.stringify(await buildBackup(), null, 1));
-    const old = fs.readdirSync(dir).filter((f) => f.startsWith('before-import-')).sort();
-    for (const f of old.slice(0, Math.max(0, old.length - 10))) fs.unlinkSync(path.join(dir, f));
-  } catch { safety = ''; }
-  const res = await restoreBackup(doc);
-  return { ok: !res.failed.length, done: res.done, failed: res.failed, error: res.failed.join('; '), safety, from: path.basename(r.filePaths[0]) };
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const safety = path.join(dir, `before-import-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+    // Abort before the first change if even one section cannot be captured.
+    const current = await buildBackup();
+    backup.write(safety, await backup.encode(current));
+    await backup.decode(fs.readFileSync(safety, 'utf8'));
+    const res = await restoreBackup(doc);
+    if (!res.failed.length) {
+      const old = fs.readdirSync(dir).filter((f) => /^before-import-[0-9TZ-]+\.json$/.test(f)).sort();
+      for (const f of old.slice(0, -10)) {
+        try { fs.unlinkSync(path.join(dir, f)); } catch (err) { console.warn('Backup rotation', err.message); }
+      }
+    }
+    return { ok: !res.failed.length, done: res.done, error: res.failed.join('; '), safety, from };
+  } finally { restoringSettings = false; }
 });
 // .edgeskin files: the renderer builds and checks the skin; main only does
 // the file dialogs. Files over 64 KB are not skins.

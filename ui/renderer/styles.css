@@ -1330,3 +1330,13 @@ button.xk-item:hover { background: var(--sunken); }
 .pr-rule .pr-app { flex: 1 1 160px; min-width: 120px; max-width: 240px; }
 .pr-rule .pr-page { flex: 1 1 150px; min-width: 120px; max-width: 220px; }
 .pr-rule .pr-del { margin-left: auto; }
+
+.backup-dialog {
+  color: var(--text); background: var(--bg, #191c24); border: 1px solid var(--line, #777);
+  width: min(460px, 85vw); max-height: 85vh; border-radius: 16px; padding: 24px;
+}
+.backup-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.backup-dialog form { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.backup-dialog :is(h2, p) { margin: 0 0 8px; line-height: 1.45; }
+.backup-dialog label { min-height: 32px; display: flex; align-items: center; gap: 10px; }
+.backup-dialog .input { min-height: 40px; }
