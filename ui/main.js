@@ -14,6 +14,7 @@ const fs = require('fs');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const lifecycle = require('./app-lifecycle');
 
 const AGENT_NAME = 'edgeline-agent';
 
@@ -36,6 +37,20 @@ let mainWindow = null;
 let tray = null;
 let quitting = false;
 let trayHintShown = false;
+// Whether the desktop shows tray icons at all (a status notifier host on the
+// session bus): null until asked. Electron's Tray object exists either way.
+let trayHost = null;
+// Launched a second time while the first was still starting: come up visible.
+let showOnReady = false;
+const trayVisible = () => lifecycle.hasTray(tray, trayHost);
+async function refreshTrayHost() {
+  const host = await lifecycle.trayHostPresent(execFile);
+  if (host !== trayHost) {
+    trayHost = host;
+    notify('agent-event', { event: 'tray-host', data: { created: !!tray, host, visible: trayVisible() } });
+  }
+  return host;
+}
 
 // A small mirror of agent state, kept only so the tray menu can show what is
 // currently true without a round trip every time it is opened.
@@ -399,7 +414,7 @@ function createMainWindow() {
     });
   }
   const prefs = appPrefs();
-  const startHidden = process.argv.includes('--hidden') || prefs.startHidden;
+  const startHidden = !showOnReady && (process.argv.includes('--hidden') || prefs.startHidden);
   mainWindow.webContents.on('did-finish-load', () => applyAppPrefs());
   if (saved && saved.maximized) mainWindow.maximize();
   keepWindowState(mainWindow);
@@ -407,8 +422,12 @@ function createMainWindow() {
     // Started by the login entry (or asked to in Settings): come up in the
     // tray rather than throwing a window at someone who just logged in.
     if (!startHidden) mainWindow.show();
-    // No tray to come back from: show it after all.
-    else setTimeout(() => { if (!tray && mainWindow && !mainWindow.isVisible()) mainWindow.show(); }, 2500);
+    // No tray to come back from (none made, or a desktop that shows none):
+    // show it after all.
+    else setTimeout(async () => {
+      await refreshTrayHost();
+      if (!trayVisible() && mainWindow && !mainWindow.isVisible()) mainWindow.show();
+    }, 2500);
     refreshTray();
     if (startsInDashboard(prefs)) setTimeout(() => { if (!dashWindow) openDashboardWindow(); }, 2500);
   });
@@ -425,13 +444,12 @@ function createMainWindow() {
     refreshTray();
     if (!trayHintShown) {
       trayHintShown = true;
-      if (Notification.isSupported()) {
-        new Notification({
-          title: 'Xenon-Edge is still running',
-          body: 'It is in the top bar. Quit it from there when you are done.',
-          icon: APP_ICON,
-        }).show();
-      }
+      // Say where it went truthfully: "in the top bar" only when the desktop
+      // really shows the icon there.
+      refreshTrayHost().then(() => {
+        if (!Notification.isSupported()) return;
+        new Notification({ ...lifecycle.closeHint(trayVisible()), icon: APP_ICON }).show();
+      });
     }
   });
 
@@ -1237,21 +1255,31 @@ function setAutostart(on) {
       return { ok: true, enabled: false };
     }
     fs.mkdirSync(path.dirname(AUTOSTART_FILE), { recursive: true });
-    fs.writeFileSync(AUTOSTART_FILE,
-      '[Desktop Entry]\n'
-      + 'Type=Application\n'
-      + 'Name=Xenon-Edge\n'
-      + 'Comment=Picture, touch and a dashboard for the Corsair Xeneon Edge\n'
-      + `Exec=${relaunchCommand()}\n`
-      + 'Icon=dev.edgeline.Ctl\n'
-      // The panel and the display manager both need a moment to settle before
-      // DDC detection will find anything.
-      + 'X-GNOME-Autostart-Delay=6\n'
-      + 'X-GNOME-Autostart-enabled=true\n'
-      + 'StartupWMClass=edgeline\n', { mode: 0o644 });
+    fs.writeFileSync(AUTOSTART_FILE, lifecycle.autostartEntry(relaunchCommand()), { mode: 0o644 });
     return { ok: true, enabled: true };
   } catch (err) {
     return { ok: false, error: err.message };
+  }
+}
+
+// A login entry written by another build goes stale: one left by a source
+// checkout starts that checkout's development Electron, which breaks whenever
+// its sandbox helper loses its permissions, and then nothing starts at login.
+// The installed app takes the entry over; a checkout only repairs one whose
+// program is gone.
+function healAutostart() {
+  try {
+    if (!fs.existsSync(AUTOSTART_FILE)) return false;
+    const stale = lifecycle.autostartStale({
+      text: fs.readFileSync(AUTOSTART_FILE, 'utf8'),
+      wanted: relaunchCommand(),
+      packaged: app.isPackaged,
+      exists: (f) => { try { return fs.statSync(f).isFile(); } catch { return false; } },
+    });
+    if (stale) setAutostart(true);
+    return stale;
+  } catch {
+    return false;
   }
 }
 
@@ -1294,8 +1322,14 @@ ipcMain.handle('window-action', (e, action) => {
   if (action === 'minimize') w.minimize();
   else if (action === 'maximize') w.isMaximized() ? w.unmaximize() : w.maximize();
   else if (action === 'close') w.close();
+  else if (action === 'quit' && w === mainWindow) { quitting = true; app.quit(); }
   else return false;
   return true;
+});
+// Whether closing the window leaves an icon in the top bar to come back from.
+ipcMain.handle('tray-host', async () => {
+  await refreshTrayHost();
+  return { created: !!tray, host: trayHost, visible: trayVisible() };
 });
 
 ipcMain.handle('open-external', (_e, url) => {
@@ -2252,11 +2286,13 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
+  // Opening Xenon-Edge while it is already running means "show me the
+  // window". It used to only focus a window that was already on screen, so
+  // with the window closed to the tray (or started hidden at login) a second
+  // launch did nothing at all, which read as the app not starting.
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-    }
+    if (!app.isReady()) { showOnReady = true; return; }
+    showMainWindow();
   });
 
   app.whenReady().then(() => {
@@ -2341,8 +2377,10 @@ if (!app.requestSingleInstanceLock()) {
     screen.on('display-removed', onDisplaysChanged);
     screen.on('display-metrics-changed', onDisplaysChanged);
     createTray();
+    refreshTrayHost();
     createMainWindow();
     installShortcutOnce();
+    healAutostart();
     // Opening the panel window normally takes a click on the Dashboard page.
     // A plain flag lets shot.sh, and anyone checking the panel layout, bring
     // it up without driving the interface blind.

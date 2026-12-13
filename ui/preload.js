@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('edgeline', {
 
   // Chrome for the frameless window the design draws itself.
   windowAction: (action) => ipcRenderer.invoke('window-action', action),
+  trayHost: () => ipcRenderer.invoke('tray-host'),
 
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
 

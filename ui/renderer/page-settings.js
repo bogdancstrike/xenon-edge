@@ -241,7 +241,19 @@ function appearanceCard() {
     settingRow('Language', prefChips('language', [['en', 'English'], ['ro', 'Română']]), { note: 'The interface language. Plugins and the Documentation text may stay in English.', last: true }));
 }
 
+// Whether closing leaves an icon in the top bar: asked once, then kept fresh
+// by the main process.
+const trayUi = { st: null, asked: false };
+function trayLoad() {
+  if (trayUi.asked || !api.trayHost) return;
+  trayUi.asked = true;
+  api.trayHost().then((st) => { trayUi.st = st; if (state.tab === 'settings') render(); }).catch(() => {});
+  api.onEvent((m) => { if (m && m.event === 'tray-host') { trayUi.st = m.data; if (state.tab === 'settings') render(); } });
+}
+
 function startupCard() {
+  trayLoad();
+  const noTray = !!trayUi.st && !trayUi.st.visible;
   const tabs = [['home', 'Home'], ['profiles', 'Profiles'], ['plugins', 'Plugins'], ['dashboard', 'Dashboard'], ['pet', 'Pet'], ['picture', 'Picture'], ['touch', 'Touch'], ['docs', 'Documentation'], ['settings', 'Settings']];
   return setCard('fa-solid fa-power-off', 'Startup and window', null,
     settingRow('Start on login',
@@ -261,8 +273,14 @@ function startupCard() {
     settingRow('First page', el('select', { class: 'set-select', onchange: (e) => setPref({ startPage: e.target.value }) },
       tabs.map(([v, label]) => el('option', { value: v, selected: prefs().startPage === v || null }, label))),
       { note: 'The page this window opens on.' }),
-    settingRow('Close button', prefChips('closeAction', [['tray', 'Hide to tray'], ['quit', 'Quit']]),
-      { note: prefs().closeAction === 'quit' ? 'Closing the window quits Xenon-Edge and takes the dashboard off the panel.' : 'Closing hides the window; the dashboard and the agent keep running.', last: true }));
+    settingRow('Close button', prefChips('closeAction', [['tray', noTray ? 'Keep running' : 'Hide to tray'], ['quit', 'Quit']]),
+      { note: prefs().closeAction === 'quit' ? 'Closing the window quits Xenon-Edge and takes the dashboard off the panel.'
+        : noTray ? 'Closing hides the window; the dashboard and the agent keep running. This desktop shows no tray icons (on GNOME they need AppIndicator support turned on), so open Xenon-Edge again from the app menu to get the window back.'
+          : 'Closing hides the window; the dashboard and the agent keep running.' }),
+    settingRow('Quit', el('button', { class: 'btn btn-small', onclick: () => {
+      if (confirm('Quit Xenon-Edge? The dashboard leaves the panel until you start it again.')) api.windowAction('quit');
+    } }, icon('fa-solid fa-power-off'), ' Quit Xenon-Edge'),
+    { note: 'Stops the app and takes the dashboard off the panel.', last: true }));
 }
 
 // The global input lock lives in the pages document (defaults.inputLock), so
@@ -327,6 +345,11 @@ function mouseEntersRow() {
   } else if (!mouseEnters && st.fenced) {
     note += ` Active now (${st.barriers} border${st.barriers === 1 ? '' : 's'}).`;
   }
+  // GNOME keeps the companion it loaded at login. The one from before this
+  // update put its barrier on the border itself, which could stop a hiding
+  // dock from opening and left the pointer on the panel's first row, so it
+  // is not used: the new one takes over at the next login.
+  const outdated = !mouseEnters && !!st.outdated;
   if (fenceUi.msg) note += ` ${fenceUi.msg}`;
   const login = outdated || (!mouseEnters && fenceUi.st && !st.available && comp.installed && comp.enabled)
     ? el('div', { class: 'banner warn set-fence-login' }, icon('fa-solid fa-triangle-exclamation'),
@@ -347,11 +370,6 @@ function mouseEntersRow() {
           if (prefs().hideCursor) setPref({ hideCursor: false });
           if (lockUi.on) await setInputLock(false);
         }
-  // GNOME keeps the companion it loaded at login. The one from before this
-  // update put its barrier on the border itself, which could stop a hiding
-  // dock from opening and left the pointer on the panel's first row, so it
-  // is not used: the new one takes over at the next login.
-  const outdated = !mouseEnters && !!st.outdated;
         render();
       })),
     { note }), login];
