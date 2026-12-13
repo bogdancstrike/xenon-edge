@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Runs the Xenon-Edge Companion extension in a throwaway headless GNOME Shell
-# beside the real Ubuntu dock, and checks the pointer fence there.
+# beside the real Ubuntu dock, and checks there:
+#   fence          the pointer fence and the cursor guard
+#   dock-picture   a dock that hides beside an Edge at scale 1.25 is drawn right
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-#   tools/shell-test/run.sh              the extension from this checkout
-#   tools/shell-test/run.sh --ref HEAD~1 the extension as it was at a commit
+#   tools/shell-test/run.sh                          both, the extension from this checkout
+#   tools/shell-test/run.sh --scenario dock-picture  one of them
+#   tools/shell-test/run.sh --ref HEAD~1             the extension as it was at a commit
 #
 # Nothing of the real session is touched: HOME, the XDG folders and the
 # runtime folder are set to a temporary place BEFORE the private bus starts
@@ -16,13 +19,25 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 EXT=edgeline-companion@edgeline.dev
 REF=""
+SCENARIO=""
 ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref) REF="$2"; shift 2 ;;
+    --scenario) SCENARIO="$2"; shift 2 ;;
     *) ARGS+=("$1"); shift ;;
   esac
 done
+if [ -z "$SCENARIO" ]; then
+  # Each scenario gets its own shell: one after the other.
+  rc=0
+  for s in fence dock-picture; do
+    echo "== $s"
+    "$0" --scenario "$s" ${REF:+--ref "$REF"} "${ARGS[@]}" || rc=$?
+  done
+  exit "$rc"
+fi
+case "$SCENARIO" in fence|dock-picture) ;; *) echo "shell-test: unknown scenario $SCENARIO" >&2; exit 2 ;; esac
 
 command -v gnome-shell >/dev/null || { echo "shell-test: gnome-shell is not installed, skipped"; exit 77; }
 
@@ -54,6 +69,9 @@ dbus-run-session -- bash -c '
   gsettings set org.gnome.shell welcome-dialog-last-shown-version "999" || true
   # The test pointer starts in the top left corner: no overview from there.
   gsettings set org.gnome.desktop.interface enable-hot-corners false
+  if [ "$3" = dock-picture ]; then
+    gsettings set org.gnome.mutter experimental-features "['"'"'scale-monitor-framebuffer'"'"']"
+  fi
   if gsettings list-schemas | grep -qx org.gnome.shell.extensions.dash-to-dock; then
     S=org.gnome.shell.extensions.dash-to-dock
     gsettings set $S dock-position BOTTOM
@@ -61,6 +79,11 @@ dbus-run-session -- bash -c '
     gsettings set $S extend-height false
     gsettings set $S autohide true
     gsettings set $S intellihide false
+    if [ "$3" = dock-picture ]; then
+      # As on the reference desk: the dock dodges windows, and the Edge is at 1.25.
+      gsettings set $S intellihide true
+      gsettings set $S intellihide-mode ALL_WINDOWS
+    fi
     gsettings set $S require-pressure-to-show true
     gsettings set $S pressure-threshold 100.0
     gsettings set $S multi-monitor false
@@ -70,7 +93,7 @@ dbus-run-session -- bash -c '
   shell=$!
   trap "kill $shell 2>/dev/null || true; wait $shell 2>/dev/null || true" EXIT
   python3 "$2/drive.py" "${@:3}"
-' _ "$T" "$HERE" "${ARGS[@]}" 2>"$T/session.log" || status=$?
+' _ "$T" "$HERE" "$SCENARIO" "${ARGS[@]}" 2>"$T/session.log" || status=$?
 
 if [ "$status" -ne 0 ]; then
   echo "--- shell log (tail) ---"; grep -v "St-CRITICAL" "$T/shell.log" 2>/dev/null | grep -v '^$' | tail -n 30 || true

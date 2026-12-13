@@ -10,6 +10,7 @@
 - [x] 2.1 Pointer barriers around the Edge, rebuilt on `monitors-changed` (AC-1b.3) (`fence.js`: one barrier per shared stretch of border, on all four sides; `ui/test/shell-fence.test.js`)
 - [x] 2.1b Barriers one pixel inside the Edge so a dock or hot edge on the border is hit first; a caught pointer is returned to the neighbour; a pointer on the Edge is moved out when the fence goes up (AC-1b.6, AC-1b.7)
 - [x] 2.1c Cursor guard: near the Edge the system cursor is hidden and drawn clipped to its own screen (`cursorGuard.js`) (AC-1b.8)
+- [x] 2.1d Dock repair: a dock part that keeps a cached picture is redrawn when its scale changes, so a dock hidden on the Edge's side comes back whole (`dockRepair.js`; `tools/shell-test/run.sh --scenario dock-picture`) (AC-1b.10)
 - [ ] 2.2 Clipboard watch: owner-changed signal, sensitive flag, Get and Set with size caps (AC-1b.4)
 - [ ] 2.3 `PlaceStage`: move to the Edge monitor, keep above, stick, exclude from overview and alt-tab (AC-1b.5)
 - [ ] 2.4 `PlaceWindow` for workspaces (used by the launcher-deck change)

@@ -40,6 +40,10 @@ While barriers are enabled the pointer SHALL NOT rest on the Edge: a pointer sto
 - **WHEN** the running shell still has a companion older than interface version 4 loaded
 - **THEN** the agent does not ask it for barriers, `pointer.fence` reports `outdated: true`, and Settings asks for one log out
 
+#### Scenario: AC-1b.10 A hiding dock is drawn right beside an Edge at another scale
+- **WHEN** the Edge is below the main monitor at a different scale (for example 1.25 against 1) and a dock that hides at the main monitor's bottom is shown again (by the overview or by pushing the pointer)
+- **THEN** the dock is drawn at its own size and whole, not from a picture cached at the Edge's scale; this holds whether or not barriers are enabled
+
 ### Requirement: Clipboard observation with sensitivity filter
 When clipboard watching is enabled, the companion SHALL signal each clipboard owner change with its MIME types and a sensitivity flag. It SHALL serve content only for non-sensitive offers and within the size limits (text 1 MB, image 20 MB).
 

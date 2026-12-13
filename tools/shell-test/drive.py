@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Drives the headless shell started by run.sh and checks the pointer fence.
+"""Drives the headless shell started by run.sh. Two scenarios.
+
+fence (the default): the pointer fence.
 
 The layout mirrors the reference desk: a wide screen with the "Edge" centred
 below it, and the Ubuntu dock hiding at the bottom of the wide screen, to be
@@ -11,10 +13,20 @@ where the Edge begins, which is what used to break:
   - a pointer stopped by a barrier rests ON its line, which was the Edge's
     first row.
 
+dock-picture: the dock's picture beside an Edge at another scale. The Edge
+sits below at 1.25 against the main screen's 1, a maximized window makes the
+dock hide, and the overview brings it back. A hidden dock is parked on the
+Edge, so its cached picture is made at the Edge's scale; without the repair in
+dockRepair.js it comes back twice the size and cut off. The check compares
+what is on screen with the same dock after it was told to draw again.
+
 SPDX-License-Identifier: GPL-3.0-or-later
 """
 import json
+import os
+import subprocess
 import sys
+import tempfile
 import time
 
 import gi
@@ -87,8 +99,8 @@ def close_overview(sh):
     raise RuntimeError("the overview would not stay closed")
 
 
-def arrange(sh):
-    """Puts the second screen centred below the first."""
+def arrange(sh, scale=1.0):
+    """Puts the second screen centred below the first, at the given scale."""
     serial, monitors, _logical, _props = sh.call(
         "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig",
         "org.gnome.Mutter.DisplayConfig", "GetCurrentState").unpack()
@@ -99,13 +111,16 @@ def arrange(sh):
                 found[(w, h)] = (connector, mode_id)
     if MAIN not in found or EDGE not in found:
         raise RuntimeError(f"virtual monitors not found: {found}")
+    edge_x = EDGE_X if scale == 1.0 else int((MAIN[0] - EDGE[0] / scale) / 2)
     logical = [
         (0, 0, 1.0, 0, True, [(found[MAIN][0], found[MAIN][1], {})]),
-        (EDGE_X, BORDER, 1.0, 0, False, [(found[EDGE][0], found[EDGE][1], {})]),
+        (edge_x, BORDER, scale, 0, False, [(found[EDGE][0], found[EDGE][1], {})]),
     ]
+    # A scale that is not a whole number needs the logical layout mode.
+    props = {} if scale == 1.0 else {"layout-mode": GLib.Variant("u", 1)}
     sh.call("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig",
             "org.gnome.Mutter.DisplayConfig", "ApplyMonitorsConfig",
-            GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (serial, 1, logical, {})))
+            GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (serial, 1, logical, props)))
     return found[EDGE][0]
 
 
@@ -177,11 +192,124 @@ def companion_version(sh):
     return r.unpack()[0]
 
 
+DOCK_BOX = """
+(() => {
+  const d = Main.uiGroup.get_children().find((a) => a.name === 'dashtodockContainer');
+  if (!d || !d._box) return null;
+  const [x, y] = d._box.get_transformed_position();
+  const [w, h] = d._box.get_transformed_size();
+  return {x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), state: d._dockState,
+    cached: d.dash ? d.dash.offscreen_redirect === imports.gi.Clutter.OffscreenRedirect.ALWAYS : null};
+})()
+"""
+
+SHOT = """
+(() => {
+  const Shell = imports.gi.Shell, Gio = imports.gi.Gio;
+  const s = Gio.File.new_for_path(%s).replace(null, false, 0, null);
+  globalThis.__shot = 0;
+  new Shell.Screenshot().screenshot_area(%d, %d, %d, %d, s, (o, r) => {
+    try { o.screenshot_area_finish(r); s.close(null); globalThis.__shot = 1; } catch (e) { globalThis.__shot = String(e); }
+  });
+  return true;
+})()
+"""
+
+
+def shot(sh, path, box):
+    sh.eval(SHOT % (json.dumps(path), box["x"], box["y"], box["w"], box["h"]))
+    r = sh.wait("the screenshot", lambda: sh.eval("globalThis.__shot"), 15)
+    if r != 1:
+        raise RuntimeError(f"the screenshot failed: {r}")
+
+
+def differing(a, b):
+    """Percent of sampled pixels that differ clearly between two pictures."""
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+    pa, pb = GdkPixbuf.Pixbuf.new_from_file(a), GdkPixbuf.Pixbuf.new_from_file(b)
+    if (pa.get_width(), pa.get_height()) != (pb.get_width(), pb.get_height()):
+        return 100.0
+    da, db = pa.get_pixels(), pb.get_pixels()
+    ca, cb, ra, rb = pa.get_n_channels(), pb.get_n_channels(), pa.get_rowstride(), pb.get_rowstride()
+    big = n = 0
+    for y in range(0, pa.get_height(), 2):
+        for x in range(0, pa.get_width(), 2):
+            big += max(abs(da[y * ra + x * ca + k] - db[y * rb + x * cb + k]) for k in range(3)) > 48
+            n += 1
+    return 100.0 * big / max(1, n)
+
+
+def dock_picture(sh):
+    """The dock hides beside an Edge at scale 1.25 and must come back drawn right."""
+    version = companion_version(sh)
+    print(f"companion interface version {version}", flush=True)
+    arrange(sh, 1.25)
+    sh.wait("the layout", lambda: sh.eval(
+        "(() => { const m = Main.layoutManager.monitors; return m.length === 2 && m.some((x) => x.geometry_scale > 1.2 && x.y === %d); })()" % BORDER), 15)
+    sh.wait("start-up to finish", lambda: sh.eval("!Main.layoutManager._startingUp"), 30)
+    close_overview(sh)
+    sh.eval(POINTER_SETUP)
+    if dock(sh) is None:
+        print("note the Ubuntu dock is not installed here: nothing to check")
+        print("\nshell-dock-picture (live): skipped")
+        return 0
+    env = dict(os.environ, GDK_BACKEND="wayland", WAYLAND_DISPLAY=os.environ.get("EDGELINE_TEST_WAYLAND", "edgeline-shell-test"))
+    win = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "window.py")],
+                           env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        sh.wait("the test window", lambda: sh.eval("global.get_window_actors().length > 0"), 20)
+        move_to(sh, 960, 500)
+        sh.wait("the dock to hide behind the window", lambda: sh.eval(DOCK_BOX)["state"] == 0, 15)
+        time.sleep(1.0)    # one painted frame while hidden: the picture is now the Edge's
+        box = sh.eval(DOCK_BOX)
+        check(box["cached"] is True, "this dock keeps a cached picture of its icons (what goes stale)", json.dumps(box))
+        tmp = tempfile.mkdtemp(prefix="dock-picture-")
+        shown, redrawn = os.path.join(tmp, "shown.png"), os.path.join(tmp, "redrawn.png")
+        for turn in (1, 2):
+            sh.eval("(Main.overview.show(), true)")
+            sh.wait("the dock to show in the overview", lambda: sh.eval(DOCK_BOX)["state"] == 2, 10)
+            time.sleep(1.5)
+            box = sh.eval(DOCK_BOX)
+            check(box["h"] > 40 and box["y"] + box["h"] <= BORDER, f"show {turn}: the dock stands on the main screen", json.dumps(box))
+            shot(sh, shown, box)
+            sh.eval("(() => { const d = Main.uiGroup.get_children().find((a) => a.name === 'dashtodockContainer'); d.dash.queue_redraw(); return true; })()")
+            time.sleep(0.8)
+            shot(sh, redrawn, box)
+            pct = differing(shown, redrawn)
+            check(pct < 10.0, f"show {turn}: the dock comes back drawn at its own size, not from a stale picture",
+                  f"{pct:.1f}% of its pixels change when it is told to draw again")
+            sh.eval("(Main.overview.hide(), true)")
+            sh.wait("the dock to hide again", lambda: sh.eval(DOCK_BOX)["state"] == 0, 15)
+            time.sleep(1.0)
+        if version >= 5:
+            st = fence_state(sh)
+            check(st.get("dockParts", 0) >= 1 and st.get("dockRedraws", 0) >= 2, "the companion watched the dock and redrew it when its scale changed",
+                  json.dumps({k: st.get(k) for k in ("dockParts", "dockRedraws")}))
+        for f in (shown, redrawn):
+            if os.path.exists(f):
+                os.remove(f)
+        os.rmdir(tmp)
+    finally:
+        win.terminate()
+        try:
+            win.wait(5)
+        except subprocess.TimeoutExpired:
+            win.kill()
+    if failures:
+        print(f"\n{len(failures)} check(s) failed")
+        return 1
+    print("\nshell-dock-picture (live): ok")
+    return 0
+
+
 def main():
     sh = Shell()
     sh.wait("the shell", lambda: sh.has_name("org.gnome.Shell"), 60)
     sh.wait("Eval", lambda: sh.eval("1 + 1") == 2, 60)
     sh.wait("the companion", lambda: sh.has_name("dev.edgeline.Shell"), 30)
+    if "dock-picture" in sys.argv[1:]:
+        return dock_picture(sh)
     version = companion_version(sh)
     print(f"companion interface version {version}", flush=True)
     edge = arrange(sh)

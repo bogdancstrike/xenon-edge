@@ -28,13 +28,14 @@
 //   signal FocusChanged(a{sv})
 //   SetPointerFence(s connector) -> u   barriers put up (0: none needed or no such screen)
 //   ClearPointerFence()
-//   GetFenceState() -> a{sv}            connector, barriers, guard, drawing, expelled
+//   GetFenceState() -> a{sv}            connector, barriers, guard, drawing, expelled, dockParts, dockRedraws
 //   ListWindows() -> aa{sv}             id, title, appId, app, icon, monitor, screen, minimized, maximized, focused
 //   WindowAction(u id, s action, s arg) -> b
 //   ListScreens() -> aa{sv}             index, connector, name, primary
 //   signal WindowsChanged()
 //   property Version (u)                2: has the pointer fence; 3: the window list;
 //                                       4: the fence leaves the dock alone and keeps the cursor off the Edge
+//                                       5: a dock that hides beside an Edge at another scale is drawn right
 //   property FenceConnector (s)         '' when there is no fence
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -45,6 +46,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import * as Fence from './fence.js';
 import {CursorGuard} from './cursorGuard.js';
+import {DockRepair} from './dockRepair.js';
 
 // Mutter 18 (GNOME 50) dropped the flag arguments: is_maximized(),
 // maximize(), unmaximize(). Older shells take Meta.MaximizeFlags.BOTH.
@@ -84,6 +86,10 @@ export default class EdgelineCompanion extends Extension {
         this._fence = '';
         this._barriers = [];
         this._guard = new CursorGuard();
+        // Not tied to the fence: the dock's picture goes wrong beside an Edge
+        // at another scale whether or not the pointer is kept off it.
+        this._dockRepair = new DockRepair();
+        this._dockRepair.start();
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
             if (this._fence)
                 this._buildFence();
@@ -142,6 +148,8 @@ export default class EdgelineCompanion extends Extension {
         this._watchOwner(null);
         this._dropBarriers();
         this._guard = null;
+        this._dockRepair?.stop();
+        this._dockRepair = null;
         this._fence = '';
         if (this._monitorsId)
             Main.layoutManager.disconnect(this._monitorsId);
@@ -163,7 +171,7 @@ export default class EdgelineCompanion extends Extension {
     }
 
     get Version() {
-        return 4;
+        return 5;
     }
 
     // Normal windows the user would see in a taskbar (not Xenon-Edge's own
@@ -361,6 +369,8 @@ export default class EdgelineCompanion extends Extension {
             guard: !!this._guard?.active,
             drawing: !!this._guard?.drawing,
             expelled: this._guard?.expelled ?? 0,
+            dockParts: this._dockRepair?.watching ?? 0,
+            dockRedraws: this._dockRepair?.redraws ?? 0,
         });
     }
 
