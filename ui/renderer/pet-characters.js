@@ -1,5 +1,7 @@
-// EdgeLine Pet: the sixteen characters (eight female, eight male), drawn as SVG with named parts that
-// pet.css animates (legs, arms, tail, ears, eyes, lids, mouths, brows).
+// EdgeLine Pet: the characters, drawn as SVG with named parts that pet.css
+// animates (legs, arms, tail, ears, eyes, lids, mouths, brows). Twenty-four
+// are drawn here (animals, the anime friends, Bog and Mia); the ten other
+// people are put together from parts in pet-people.js, which makes 34.
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Every character uses a 120 x 120 box with the ground at y = 114, three
@@ -866,13 +868,13 @@
           <g class="pet-hairtop"><path d="M41.5 50 C 40 36, 48 25, 61 24 C 66 18, 75 21, 77 27 C 81 32, 80 42, 78.5 50 C 77 44, 76 40, 73 37 C 66 38, 58 36, 53 33 C 50 37, 46 40, 43.5 44 Z" class="c1" />
           <path d="M55 28 C 60 23, 68 22, 74 26" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="1.4" fill="none" />
           <path d="M63 24.6 C 67 20, 73 20.6, 76 24.4" stroke="#000" stroke-opacity=".18" stroke-width="1" fill="none" /></g>
-          ${eyes(52.5, 67.5, 52, 3.7, 4.8, 'var(--c2)')}
+          <g class="pet-face">${eyes(52.5, 67.5, 52, 3.7, 4.8, 'var(--c2)')}
           ${brows(52.5, 67.5, 45)}
           <path d="M48 44.6 L56 45.4 M72 44.6 L64 45.4" stroke="var(--c1)" stroke-width="1.8" stroke-linecap="round" />
           ${cheeks(47, 73, 59, 3)}
-          <path d="M60 54 Q58.6 58 60.4 58.6" stroke="#C99A82" stroke-width="1" fill="none" stroke-linecap="round" />
+          <path class="pet-nose" d="M60 54 Q58.6 58 60.4 58.6" stroke="#C99A82" stroke-width="1" fill="none" stroke-linecap="round" />
           <path d="M51 62 C 54 67.5, 66 67.5, 69 62 C 66 69.5, 54 69.5, 51 62 Z" fill="#3B2E27" opacity=".16" />
-          <g class="pet-mouth" transform="translate(60 63)">${MOUTHS}</g>
+          <g class="pet-mouth" transform="translate(60 63)">${MOUTHS}</g></g>
           ${w ? w.head : ''}
         </g>`; },
     },
@@ -908,13 +910,13 @@
           <g class="pet-hairtop"><path d="M42 56 C 39 36, 49 26, 60 26 C 71 26, 81 36, 78 56 C 77 46, 72 38, 61 35 L60 33 L59 35 C 48 38, 43 46, 42 56 Z" class="c1" />
           <path d="M59.4 27 L60 34" stroke="#000" stroke-opacity=".18" stroke-width=".8" />
           <path d="M50 30 C 54 27.6, 58 27.4, 59 28 M70 30.4 C 66 27.6, 62 27.4, 61 28" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="1.2" fill="none" stroke-linecap="round" /></g>
-          ${eyes(52.5, 67.5, 53, 4.2, 5.6, 'var(--c2)')}
+          <g class="pet-face">${eyes(52.5, 67.5, 53, 4.2, 5.6, 'var(--c2)')}
           ${liner(52.5, 67.5, 53, 4.2, 5.6)}
           ${brows(52.5, 67.5, 43.6)}
           ${cheeks(47, 73, 60, 3.2)}
-          <path d="M60 55 Q58.8 58.6 60.4 59" stroke="#D1A08A" stroke-width=".9" fill="none" stroke-linecap="round" />
+          <path class="pet-nose" d="M60 55 Q58.8 58.6 60.4 59" stroke="#D1A08A" stroke-width=".9" fill="none" stroke-linecap="round" />
+          <g class="pet-mouth" transform="translate(60 64)">${MOUTHS}</g></g>
           <circle cx="43.6" cy="59.6" r="1.3" fill="none" stroke="#E8C56A" stroke-width=".7" /><circle cx="76.4" cy="59.6" r="1.3" fill="none" stroke="#E8C56A" stroke-width=".7" />
-          <g class="pet-mouth" transform="translate(60 64)">${MOUTHS}</g>
           ${w.head}
         </g>`;
       },
@@ -927,7 +929,8 @@
   // own (besides its one special). Gaits are CSS (pet.css, g-<gait>); moves
   // are actions in the engine (signature()).
   P.GAITS = ['trot', 'prance', 'march', 'hop', 'sneak', 'glide', 'fly', 'scurry', 'bounce', 'waddle', 'strut', 'sway', 'skip', 'stomp'];
-  P.MOVES = ['wink', 'kiss', 'hairflip', 'twirl', 'peace', 'bow', 'flex', 'moonwalk', 'shimmy', 'salute', 'kick', 'sniff', 'loaf', 'tailflick', 'pose', 'fly', 'shuriken', 'firebreath', 'leap', 'swordplay', 'magic', 'snap', 'code', 'groove', 'photo', 'coffee', 'debug', 'selfie', 'catwalk', 'dentist'];
+  P.MOVES = ['wink', 'kiss', 'hairflip', 'twirl', 'peace', 'bow', 'flex', 'moonwalk', 'shimmy', 'salute', 'kick', 'sniff', 'loaf', 'tailflick', 'pose', 'fly', 'shuriken', 'firebreath', 'leap', 'swordplay', 'magic', 'snap', 'code', 'groove', 'photo', 'coffee', 'debug', 'selfie', 'catwalk', 'dentist',
+    'drone', 'deploy', 'standup', 'pirouette', 'jete', 'smilecheck'];
   P.SPECIALS = ['pounce', 'superhop', 'foxfire', 'slash', 'vanish', 'fire', 'spell', 'zoomies', 'concert', 'disguise', 'rainbow', 'slide', 'fly', 'chomp', 'roll', 'tongue', 'catwalk', 'kiss', 'blossom', 'transform', 'photo', 'runway', 'hotfix', 'dancefloor'];
   const STYLE = {
     mochi: ['prance', ['loaf', 'tailflick', 'wink']],
@@ -951,8 +954,8 @@
     sakura: ['glide', ['twirl', 'bow', 'peace', 'wink']],
     hana: ['skip', ['magic', 'twirl', 'kiss', 'peace', 'wink']],
     bruno: ['trot', ['snap', 'code', 'bow', 'peace', 'sniff']],
-    bog: ['trot', ['photo', 'snap', 'code', 'debug', 'coffee', 'flex', 'peace', 'salute', 'bow', 'moonwalk']],
-    mia: ['sway', ['dentist', 'groove', 'catwalk', 'selfie', 'pose', 'hairflip', 'twirl', 'kiss', 'wink', 'peace']],
+    bog: ['trot', ['photo', 'snap', 'code', 'debug', 'deploy', 'drone', 'coffee', 'standup', 'flex', 'peace', 'salute', 'bow', 'moonwalk']],
+    mia: ['sway', ['dentist', 'smilecheck', 'groove', 'pirouette', 'jete', 'catwalk', 'selfie', 'pose', 'hairflip', 'twirl', 'kiss', 'wink', 'peace']],
     vivi: ['strut', ['groove', 'pose', 'hairflip', 'kiss', 'wink', 'twirl', 'shimmy']],
   };
   for (const [id, [gait, moves]] of Object.entries(STYLE)) {

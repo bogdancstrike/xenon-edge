@@ -766,6 +766,7 @@ function dashboardShown() { return !!(dashWindow && !dashWindow.isDestroyed() &&
 // The dashboard's own screen (the Edge, or the monitor chosen for the panel).
 function petDisplay() { return dashboardShown() ? screen.getDisplayMatching(dashWindow.getBounds()) : null; }
 function petWanted(cfg = petConfig()) { return !!cfg.enabled && dashboardShown(); }
+const PET_BOUNDS_SLACK = 2;
 function syncPetWindow() {
   const cfg = petConfig();
   const disp = petDisplay();
@@ -773,10 +774,14 @@ function syncPetWindow() {
   if (petWindow && !petWindow.isDestroyed()) {
     const b = petWindow.getBounds();
     const d = disp.bounds;
-    if (b.x !== d.x || b.y !== d.y || b.width !== d.width || b.height !== d.height) { closePetWindow(); }
+    // Some window managers hand back a pixel less than was asked (1919x1079
+    // on a 1920x1080 screen): that is the same place, not a reason to build
+    // the window again on every check.
+    const off = Math.max(Math.abs(b.x - d.x), Math.abs(b.y - d.y), Math.abs(b.width - d.width), Math.abs(b.height - d.height));
+    if (off > PET_BOUNDS_SLACK) { closePetWindow(); }
     else { keepPetOnTop(); return; }
   }
-  petWindow = new BrowserWindow({
+  const win = petWindow = new BrowserWindow({
     title: 'Xenon-Edge pet', icon: APP_ICON,
     x: disp.bounds.x, y: disp.bounds.y, width: disp.bounds.width, height: disp.bounds.height,
     frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false,
@@ -787,10 +792,14 @@ function syncPetWindow() {
   petWindow.setAlwaysOnTop(true, 'screen-saver');
   // Nothing takes input until the engine reports where the pet is.
   petWindow.setShape([{ x: 0, y: 0, width: 1, height: 1 }]);
-  petWindow.once('ready-to-show', () => { if (petWindow) { petWindow.showInactive(); petWindow.setBounds(disp.bounds); keepPetOnTop(); } });
+  petWindow.once('ready-to-show', () => { if (petWindow === win) { win.showInactive(); win.setBounds(disp.bounds); keepPetOnTop(); } });
   noWebRtcLeaks(petWindow);
   petWindow.loadFile(path.join(__dirname, 'renderer', 'pet.html'));
-  petWindow.on('closed', () => { petWindow = null; petShapeRects = []; notifyPetRect(); });
+  // "closed" arrives after the call that closed it has returned. When the
+  // window was closed to be built again, petWindow already names the new
+  // one by then: forgetting it here left that window on screen, unknown to
+  // this file, and the next check built another on top of it.
+  win.on('closed', () => { if (petWindow !== win) return; petWindow = null; petShapeRects = []; notifyPetRect(); });
   if (!petCursorTimer) petCursorTimer = setInterval(petCursorPoll, 80);
 }
 // Above the dashboard (set again once shown: on XWayland the hint given

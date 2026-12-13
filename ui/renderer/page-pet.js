@@ -59,7 +59,11 @@ const PET_MOVES = {
   snap: ['Snapshot', 'fa-solid fa-camera'], code: ['Ship it', 'fa-solid fa-laptop-code'], groove: ['Groove', 'fa-solid fa-music'],
   photo: ['Photo session', 'fa-solid fa-camera-retro'], coffee: ['Coffee', 'fa-solid fa-mug-hot'], debug: ['Rubber duck', 'fa-solid fa-bug'],
   selfie: ['Selfie', 'fa-solid fa-mobile-screen'], catwalk: ['Catwalk', 'fa-solid fa-person-walking'],
+  drone: ['Fly the drone', 'fa-solid fa-helicopter'], deploy: ['Deploy', 'fa-solid fa-rocket'], standup: ['Back stretch', 'fa-solid fa-person-arrow-up-from-line'],
+  pirouette: ['Pirouette', 'fa-solid fa-arrows-spin'], jete: ['Grand jeté', 'fa-solid fa-person-running'], smilecheck: ['Smile check', 'fa-solid fa-face-grin-beam'],
 };
+// What it has seen you do most, in the words of the Pet page.
+const PET_LIKES = { hold: 'being held', headpat: 'head pats', tickle: 'tickles', carry: 'being carried', treat: 'treats', ball: 'the ball' };
 const PET_GAITS = {
   trot: 'trots', prance: 'prances on light paws', march: 'marches in step', hop: 'hops', sneak: 'sneaks low and quiet', glide: 'glides',
   fly: 'flies when it walks', scurry: 'scurries', bounce: 'bounces', waddle: 'waddles', strut: 'struts with a hip sway, chin up',
@@ -139,6 +143,10 @@ function petSet(patch, rebuildControls) {
   }, 250);
   if (rebuildControls) petControls();
 }
+// The previews here are small, in an ordinary window, and only on screen
+// while you look at this page, so they are stepped twice as often as the pet
+// on the panel (pet-engine.js, RATES), where every step redraws the whole panel.
+const PET_PREVIEW_RATES = { breathe: 10, move: 30, fast: 30 };
 function petPreviewCfg() { return { ...petUi.cfg, size: Math.min(Number(petUi.cfg.size) || 110, 150), nightSleep: false }; }
 
 function petCommand(name, arg) {
@@ -218,6 +226,7 @@ function petBuild() {
   const feeling = el('div', { class: 'petp-feeling' }, '');
   const statsLine = el('div', { class: 'petp-stats' }, '');
   const friend = el('div', { class: 'petp-friend' }, '');
+  const knows = el('div', { class: 'petp-knows' }, '');
   const where = el('div', { class: 'petp-where' }, '');
 
   petUi.root = el('div', { class: 'petp' },
@@ -239,17 +248,32 @@ function petBuild() {
           act('fa-solid fa-hand', 'Say hi', 'hello'),
           act('fa-solid fa-moon', 'Sleep', 'sleep'),
           act('fa-solid fa-sun', 'Wake', 'wake')),
-        el('div', { class: 'petp-mood' }, feeling, el('div', { class: 'petp-bars' }, petUi.bars), friend, statsLine))),
+        el('div', { class: 'petp-mood' }, feeling, el('div', { class: 'petp-bars' }, petUi.bars), friend, knows, statsLine))),
     el('div', { id: 'petp-left' }),
     el('div', { id: 'petp-right' }));
-  petUi.feelingEl = feeling; petUi.statsEl = statsLine; petUi.whereEl = where; petUi.friendEl = friend;
+  petUi.feelingEl = feeling; petUi.statsEl = statsLine; petUi.whereEl = where; petUi.friendEl = friend; petUi.knowsEl = knows;
 
   const host = document.getElementById('page-pet');
   fill(host, petUi.root);
+  const calm = () => (window.EdgeA11y && window.EdgeA11y.reducedMotion ? window.EdgeA11y.reducedMotion() : document.body.classList.contains('reduce-motion'));
   petUi.preview = window.EdgePet.createCast(stage, petPreviewCfg(), {
-    contained: true, directorGaps: { minGap: 6000, maxGap: 12000 },
+    contained: true, directorGaps: { minGap: 6000, maxGap: 12000 }, calm: calm(), rates: PET_PREVIEW_RATES,
     onStatus: (st) => { if (!petUi.running) petShowStatus(st); },
   });
+  // The preview runs only while this page is on screen: nothing while
+  // another page is open or the window is hidden.
+  if (petUi.watch) petUi.watch.disconnect();
+  if (window.IntersectionObserver) {
+    petUi.watch = new IntersectionObserver((es) => {
+      petUi.seen = es.some((e) => e.isIntersecting);
+      if (petUi.preview) { petUi.preview.pause(!petUi.seen || document.hidden); petUi.preview.setCalm(calm()); }
+    });
+    petUi.watch.observe(stage);
+  }
+  if (!petUi.hideHook) {
+    petUi.hideHook = true;
+    document.addEventListener('visibilitychange', () => { if (petUi.preview) petUi.preview.pause(document.hidden || petUi.seen === false); });
+  }
   petControls();
   petStatusLine();
   if (petUi.status && petUi.running) petShowStatus(petUi.status);
@@ -278,6 +302,15 @@ function petShowStatus(st) {
     const f = petFriendship(s);
     fill(petUi.friendEl, el('span', { class: 'hearts' }, '♥'.repeat(f.hearts), el('span', { class: 'off' }, '♥'.repeat(5 - f.hearts))),
       `Friendship level ${f.level}: ${f.name}`);
+  }
+  // What the pet remembers (kept on this PC, in its saved state): how the
+  // two of a duo get on, what you do with it most, when you usually come by.
+  if (petUi.knowsEl) {
+    const m = st.memory || {}, bits = [];
+    if (combo && Number.isFinite(m.bond)) bits.push(el('span', {}, el('span', {}, 'Between them:'), ' ', el('b', {}, m.tiff ? 'Not speaking for now' : P.bondName(m.bond))));
+    if (PET_LIKES[m.favourite]) bits.push(el('span', {}, el('span', {}, 'Likes most:'), ' ', el('b', {}, PET_LIKES[m.favourite])));
+    if (m.usualStart >= 0) bits.push(el('span', {}, el('span', {}, 'You usually come by around'), ` ${String(m.usualStart).padStart(2, '0')}:00`));
+    fill(petUi.knowsEl, ...bits);
   }
   if (petUi.drawTrophies) petUi.drawTrophies();
 }
@@ -346,7 +379,7 @@ function petStudio(cfg, ch, slot = 'studio') {
     el('div', { class: 'petp-hint' }, 'Drag to turn · scroll to zoom · double-click to reset. Trying things here does not change the pet on the panel.'))));
   setTimeout(() => {
     if (!turn.isConnected) return;
-    petUi[slot] = P.createCast(turn, { ...cfg, combo: '', size: 210, enabled: true, nightSleep: false }, { contained: true });
+    petUi[slot] = P.createCast(turn, { ...cfg, combo: '', size: 210, enabled: true, nightSleep: false }, { contained: true, rates: PET_PREVIEW_RATES });
     const e = petUi[slot].engines()[0];
     if (e) { e.command('direct', true); setTimeout(() => e.command('walk', turn.clientWidth / 2), 50); }
     apply(); kick();
@@ -379,7 +412,8 @@ function petPreviewModal(id, focus) {
 }
 
 // Right-click on a pet card.
-const PET_SCENE_LABELS = { photo: 'Photo shoot', closeup: 'Close-up', selfie: 'Selfie', duel: 'Duel', bow: 'Bow', chase: 'Tag', talk: 'Chat', dance: 'Dance', highfive: 'High five', showoff: 'Show-off', concert: 'Concert', magic: 'Magic', twirl: 'Twirl together', fly: 'Fly together', snack: 'Snack fight', meditate: 'Meditate', rest: 'Rest', devday: 'Dev day', checkup: 'Dental check-up' };
+const PET_SCENE_LABELS = { photo: 'Photo shoot', closeup: 'Close-up', selfie: 'Selfie', duel: 'Duel', bow: 'Bow', chase: 'Tag', talk: 'Chat', dance: 'Dance', highfive: 'High five', showoff: 'Show-off', concert: 'Concert', magic: 'Magic', twirl: 'Twirl together', fly: 'Fly together', snack: 'Snack fight', meditate: 'Meditate', rest: 'Rest', devday: 'Dev day', checkup: 'Dental check-up',
+  slowdance: 'Slow dance', hideseek: 'Hide and seek', gift: 'A gift', quarrel: 'A quarrel', makeup: 'Making up', stargaze: 'Stargazing', headphones: 'Shared earbuds', comfort: 'Cooling down' };
 function petCharMenu(e, id) {
   e.preventDefault();
   const P = window.EdgePet, ch = P.CHARACTERS[id], cfg = petUi.cfg;
@@ -562,7 +596,7 @@ function petControls() {
     petToggleRow('Speech bubbles', 'bubbles', 'Little lines when it wakes, gets poked, eats, gets bored…'),
     petToggleRow('Effects', 'effects', 'Hearts, notes, z’s, steam, crumbs and stars.'),
     petToggleRow('Follows the cursor', 'followCursor', 'Watches the mouse with its eyes and sometimes walks over to it.'),
-    petToggleRow('Can be picked up', 'throwable', 'Drag it to carry it around; let go fast to throw it.'),
+    petToggleRow('Can be picked up', 'throwable', 'Lift it or pull it away to carry it around; let go fast to throw it.'),
     petToggleRow('Special moves', 'specials', 'Does its special move now and then, and on a double tap.'),
     petToggleRow('Dances to music', 'reactMusic', 'Starts dancing when a player starts playing.'),
     petToggleRow('Feels the heat', 'reactHeat', 'Sweats and fans itself when the CPU runs hot.',
@@ -576,7 +610,8 @@ function petControls() {
     el('div', { class: 'card-kicker' }, 'WHERE IT LIVES'),
     el('div', { class: 'petp-note' }, 'On the dashboard only. It comes out when the dashboard opens (Alt+` or the Dashboard page) and goes home when the panel goes back to Desktop mode, so it never gets in the way of your desktop. It walks along the bottom of the panel; a tap on the pet goes to the pet, not to the tile underneath.'),
     el('div', { class: 'petp-howto' },
-      ['Tap: poke (too many pokes and it gets cross)', 'Double tap: special move', 'Rub back and forth: pet it', 'Drag: pick it up · fling: throw it', 'Treat and Ball: feed it and play'].map((t) => el('div', {}, t))));
+      ['Tap: poke (too many pokes and it gets cross)', 'Double tap: special move', 'Hold: it leans into your finger', 'Rub its head: a pat · rub lower down: a tickle',
+        'Lift or pull: pick it up · put it down gently, or fling it', 'Treat and Ball: feed it and play', 'It remembers what you do with it and when you come by. That stays on this PC.'].map((t) => el('div', {}, t))));
 
   fill(left, sectionHead('Choose a pet', { count: P.ORDER.length, note: 'Each has its own walk, signature moves, special and temper.',
     actions: [UI.Btn('Create your own', { small: true, primary: true, icon: 'fa-solid fa-user-pen', onclick: () => petBuilder(), title: 'Build a person: hair, face, outfit, moves, personality' }),

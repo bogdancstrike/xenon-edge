@@ -319,10 +319,13 @@ And eighteen more: **Coco** the poodle starlet, **Bella** the black cat, **Sakur
 - **They have quirks.** Night owls nap in the afternoon instead of at night, gluttons get hungry fast, hyper pets rarely tire, and vain ones pose a lot.
 - **They live their own lives.** They walk, run, nap, sleepwalk, dance, sing and meditate. They also get the zoomies, trip over nothing, sneeze, get hiccups after eating, peek in from the edge of the screen, do backflips, pose, sulk and throw tantrums.
 - **They react to you.**
-  - Poke, pet, drag and throw them; double-tap for their special move.
+  - Each touch does something different: a tap pokes, a double tap plays the special move, a held finger makes them lean into your hand, a rub over the head is a pat and lower down a tickle, lifting picks them up, and a fling throws them.
   - Feed them treats and toss them a ball.
   - Play **hide and seek**: they hide half off the edge, and you tap them to find them.
-- **They react to your machine.** They dance when music plays, sweat when the CPU runs hot and sleep at night.
+- **They react to your machine.** They dance when music plays and nod when the track changes, sweat when the CPU or the graphics card runs hot, remark on a CPU that has been flat out for a while, and sleep at night.
+- **They remember.** A few counters kept on this PC: which hours you usually come by, what you do with them most. They greet you after a long gap, notice when you are early or late, and avoid repeating the move they played last. Nothing is sent anywhere.
+- **Bog and Mia are a couple.** Besides the photo shoot they high-five at the top of a jump, slow-dance into a dip, play hide and seek, give each other gifts, quarrel and make up, stargaze at night, share earbuds while music plays, and fan each other when the machine runs hot. A relationship value (shown on the Pet page) moves with all of it and changes how they treat each other. On his own Bog flies a drone, deploys (not always with success) and stretches his back; Mia turns pirouettes, leaps a grand jeté and checks her smile.
+- **They cost next to nothing when nothing happens.** One clock steps everything a pet animates: 15 steps a second while it walks or performs, 24 in the air, 5 while it breathes or sleeps, and none when there is nothing to draw. Standing still with nobody at the panel it rests between breaths, and it stops completely while its window is hidden or the panel is off. Reduce motion (Settings, Accessibility) is respected.
 - **Friendship grows** with everything you do together, from *Strangers* up to *Inseparable*.
 
 | Luna casts a spell | Boba's concert |

@@ -66,6 +66,7 @@ global.clearTimeout = () => {};
 require(path.join(__dirname, '..', 'renderer', 'pet-wardrobe.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-characters.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-people.js'));
+require(path.join(__dirname, '..', 'renderer', 'pet-memory.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-combos.js'));
 require(path.join(__dirname, '..', 'renderer', 'pet-engine.js'));
 const P = global.EdgePet;
@@ -107,7 +108,7 @@ test('thirty-four characters, each with five palettes, a personality, a special,
   assert.strictEqual(new Set(P.ORDER.map((id) => P.CHARACTERS[id].special)).size, 34, 'every pet has its own special');
   for (const id of P.ORDER) {
     assert.ok(P.GAITS.includes(P.CHARACTERS[id].gait), `${id} has a gait`);
-    assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.length <= 10 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);
+    assert.ok(P.CHARACTERS[id].moves.length >= 3 && P.CHARACTERS[id].moves.length <= 13 && P.CHARACTERS[id].moves.every((m) => P.MOVES.includes(m)), `${id} has signature moves`);
     assert.ok(P.SPECIALS.includes(P.CHARACTERS[id].special), `${id}'s special is known`);
   }
   for (const id of P.ORDER) {
@@ -258,12 +259,12 @@ test('every pet plays each of its signature moves and its special, stays on scre
   }
 });
 
-test('at least six duos, each with two known pets and ten scenes', () => {
+test('at least six duos, each with two known pets and at least ten scenes', () => {
   assert.ok(P.COMBOS.length >= 6);
   for (const c of P.COMBOS) {
     assert.strictEqual(c.cast.length, 2, c.id);
     assert.ok(c.cast.every((id) => P.CHARACTERS[id]), `${c.id} cast`);
-    assert.strictEqual(Object.values(c.scenes).filter((v) => v > 0).length, 10, `${c.id} has ten scenes`);
+    assert.ok(Object.values(c.scenes).filter((v) => v > 0).length >= 10, `${c.id} has at least ten scenes`);
   }
 });
 

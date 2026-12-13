@@ -7,6 +7,10 @@
 // Used by the pet window over the Edge (pet.html) and by the Pet page's live
 // preview. The host gives a stage element and gets back the rectangles that
 // should take input (onShape) and a status for the Pet page (onStatus).
+//
+// Cost: the panel is always on, so the engine only asks for frames while it
+// is moving something itself (a walk, a jump, a toy, a drag). The rest of the
+// time one timer waits for the next thing that is due. See "loop" below.
 (function (root) {
   'use strict';
   const P = root.EdgePet;
@@ -14,6 +18,150 @@
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const now = () => performance.now();
+
+  // ------------------------------------------------------------------ clock
+  // One clock for everything a pet stage animates.
+  //
+  // The pet window is transparent, always on top and as large as the whole
+  // panel, so each frame a pet produces has the whole window composed again:
+  // the cost is the number of frames, not the size of the sprite. Left to
+  // the browser, one endless CSS animation (breathing) makes 60 of them a
+  // second. So nothing here runs free: every CSS animation and transition
+  // under the stage is held with pause() and its currentTime is moved on
+  // from this one timer, together with the engine's own motion, a few steps
+  // a second. Nothing to animate and nobody moving: the timer stops.
+  //
+  // Steps per second (test/pet-clock.test.js pins them):
+  //   breathe  a pet that stands, sits or sleeps: breathing, tail, hair, z's
+  //   move     walking, a pose, a move, a scene, the small effects
+  //   fast     in the air, in your hand, a thrown toy, a spin
+  const RATES = { breathe: 5, move: 15, fast: 24 };
+  function createClock(el, env, rates) {
+    const c = env || { now: () => performance.now(), set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id) };
+    const R = { ...RATES, ...(rates || {}) };
+    const GAP = 1000 / Math.max(R.fast, R.move, R.breathe);   // never two steps closer than this
+    const clients = new Set();
+    let held = [];            // [{ a: Animation, end: ms or Infinity }]
+    const mine = new WeakSet();
+    let id = 0, gen = 0, last = 0, tickedAt = -Infinity, looked = -Infinity, dirty = true, off = false, rate = 0, steps = 0, frames = 0, mo = null;
+    // One timer at a time; a timer that was replaced does nothing if it fires anyway.
+    const set = (ms) => { if (id) c.clear(id); const g = ++gen; id = c.set(() => { if (g === gen) tick(); }, ms); };
+    const unset = () => { if (id) c.clear(id); id = 0; gen++; };
+
+    // Take over what has started since the last look. CSS animations under
+    // the stage are born paused (pet.css, .pet-clocked), so the browser never
+    // runs one and still cancels it when its class goes; only their time is
+    // set from here. A transition cannot be held by a stylesheet: it is
+    // paused here, and finished at its end.
+    function adopt(t) {
+      looked = t; dirty = false;
+      if (typeof el.getAnimations !== 'function') return;
+      let live;
+      try { live = el.getAnimations({ subtree: true }); } catch (e) { return; }
+      const alive = new Set(live);
+      held = held.filter((h) => alive.has(h.a) && !orphan(h));
+      for (const a of live) {
+        if (mine.has(a)) continue;
+        const css = typeof a.animationName === 'string';
+        const st = a.playState;
+        if (st !== 'running' && !(css && st === 'paused')) continue;
+        let end = Infinity, scripted = false;
+        try {
+          if (st === 'running') { a.pause(); scripted = css; }
+          const tm = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+          if (tm && Number.isFinite(Number(tm.endTime))) end = Number(tm.endTime);
+        } catch (e) { continue; }
+        mine.add(a);
+        held.push({ a, end, css, scripted });
+      }
+      if (mo) mo.takeRecords();   // what this step changed has just been looked at
+    }
+    // A CSS animation that had to be paused from script (the stylesheet rule
+    // was not there) is no longer cancelled by the browser when its class
+    // goes: do that here, or it would stay on the pet for good.
+    function orphan(h) {
+      if (!h.scripted) return false;
+      try {
+        const target = h.a.effect && h.a.effect.target;
+        if (!target || typeof getComputedStyle !== 'function') return false;
+        const names = getComputedStyle(target, h.a.effect.pseudoElement || null).animationName.split(',').map((x) => x.trim());
+        if (names.includes(h.a.animationName)) return false;
+        h.a.cancel();
+      } catch (e) { return false; }
+      return true;
+    }
+    function tick() {
+      id = 0;
+      if (off) return;
+      const t = c.now();
+      const dt = last ? Math.min(400, Math.max(0, t - last)) : 0;   // a stall does not make it jump
+      last = t; tickedAt = t; steps++;
+      for (const k of clients) if (k.moving()) { frames++; k.frame(t); }
+      if (dt > 0 && held.length) {
+        const keep = [];
+        for (const h of held) {
+          // Its class went away and the browser cancelled it: let it go. (A
+          // write to currentTime now would bring it back to life.)
+          if (h.a.playState !== 'paused') { mine.delete(h.a); continue; }
+          const at = (Number(h.a.currentTime) || 0) + dt;
+          try {
+            if (at < h.end) { h.a.currentTime = at; keep.push(h); }
+            else if (h.css) h.a.currentTime = h.end;   // a one-off is over: it stays on its last frame
+            else h.a.finish();                         // a transition ends as it would have
+          } catch (e) { /* gone with its element */ }
+        }
+        held = keep;
+      }
+      if (dirty || t - looked >= 500) adopt(t);
+      arm(t);
+    }
+    // How fast it has to go now; 0 stops it.
+    function want() {
+      let r = 0, pace = '';
+      for (const k of clients) {
+        r = Math.max(r, k.rate() || 0);
+        const p = k.pace();
+        if (p && (!pace || R[p] > R[pace])) pace = p;
+      }
+      if (held.length && pace) r = Math.max(r, R[pace]);
+      return r;
+    }
+    function arm(t) {
+      rate = want();
+      if (rate > 0) set(Math.max(1, 1000 / rate - (c.now() - t)));
+      else { unset(); last = 0; }
+    }
+    // Something may have started: step soon, and look for new animations.
+    function wake(look) {
+      if (look) dirty = true;
+      if (off) return;
+      const t = c.now();
+      if (id && rate > 0 && 1000 / rate <= GAP + 1) return;   // the next step is close enough
+      set(Math.max(0, tickedAt + GAP - t));
+    }
+    if (el && el.classList) el.classList.add('pet-clocked');
+    if (typeof MutationObserver === 'function' && el && el.nodeType === 1) {
+      mo = new MutationObserver(() => wake(true));
+      mo.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    }
+    return {
+      rates: R,
+      add(k) { clients.add(k); wake(true); },
+      remove(k) { clients.delete(k); },
+      wake: () => wake(false),
+      poke: () => wake(true),
+      watching: () => !!mo,
+      // Hidden window, panel off: not one step.
+      stop() { off = true; unset(); last = 0; rate = 0; },
+      start() { if (!off) return; off = false; wake(true); },
+      dispose() { off = true; unset(); if (mo) mo.disconnect(); mo = null; clients.clear(); held = []; if (el && el.classList) el.classList.remove('pet-clocked'); },
+      get rate() { return rate; },
+      get held() { return held.length; },
+      get steps() { return steps; },     // timer steps taken
+      get frames() { return frames; },   // steps in which a pet moved itself
+      tick,
+    };
+  }
 
   const DEFAULTS = {
     character: 'mochi', name: '', palette: '', colors: null, accessory: 'auto', size: 110, speed: 100,
@@ -29,6 +177,25 @@
     ignore: ['…', 'Hmph.', '*looks away*'],
     special: ['Watch this!', 'Ta-da!', 'Hah!', '✨'],
     look: ['Ooh, what’s that?', 'Hm?', 'Whatcha doing?'],
+    held: ['That was nice.', 'Warm.', 'Stay a bit longer next time.', '…mm.'],
+    headpat: ['Hehe', 'Right there.', 'More.', '♥'],
+    tickle: ['Hihi!', 'That tickles!', 'Stop, stop!', 'Hahaha!'],
+    tickled: ['Okay, okay, enough!', 'I can’t breathe!', 'Truce!'],
+    brace: ['Gently this time?', 'No flying today, okay?', 'Not the ceiling again…'],
+    landed: ['Stuck the landing.', 'Ta-da!', 'Again!'],
+    setdown: ['Thanks for the lift.', 'Nice view from up there.', 'Soft landing.'],
+    waiting: ['Around this time you usually stop by.', 'Anyone coming?', '…'],
+    wantTreat: ['Did you bring a snack?', 'Snack? You usually bring one.'],
+    wantBall: ['Ball?', 'Did you bring the ball?'],
+    wantPat: ['Pat?', '*leans in*'],
+    wantLift: ['Lift me up?', 'Up?'],
+    busy: ['Busy in there.', 'The fans are working hard.'],
+    song: ['Ooh, this one.', 'New song!', '♪'],
+  };
+  // Lines that belong to one character.
+  const OWN_EXTRA = {
+    bog: { held: ['Okay. Break accepted.', 'Five minutes off. Approved.'], tickle: ['Hey, I’m holding a camera!', 'Haha, stop!'], brace: ['Careful, the lens!', 'Gently. The camera is not insured.'], landed: ['Nailed it. Did anyone film that?'], busy: ['Is that my build?', 'Somebody is compiling.'], waiting: ['Around this time you usually stop by.', 'I’ll get one more commit in.'] },
+    mia: { held: ['Aww. Stay.', 'You have warm hands.'], headpat: ['Careful with the hair~', 'Hihi ♥'], tickle: ['Hihi, stop~', 'Not the ribs!'], brace: ['Gently, please!', 'My hair just got done…'], landed: ['And she sticks the landing!', 'Ten from the judges.'], waiting: ['Around this time you usually stop by.', 'I’ll practise my turns.'] },
   };
 
   // Faces for the newer actions (the older ones are set in start()).
@@ -49,7 +216,41 @@
     fly: { mouth: 'grin' },
     chomp: { mouth: 'open', brow: 'angry' },
     spell: { mouth: 'grin', eyes: 'happy' },
+    nuzzle: { mouth: 'smile', eyes: 'closed', blush: 'love' },
+    headpat: { mouth: 'smile', eyes: 'happy', blush: 'love' },
+    tickle: { mouth: 'grin', eyes: 'happy' },
+    tumble: { mouth: 'open', eyes: 'wide', brow: 'up' },
+    pilot: { mouth: 'flat', eyes: 'open' },
+    cheer: { mouth: 'grin', eyes: 'happy' },
+    facepalm: { mouth: 'flat', eyes: 'closed', brow: 'sad' },
+    backstretch: { mouth: 'open', eyes: 'closed' },
+    pirouette: { mouth: 'smile', eyes: 'closed' },
+    arabesque: { mouth: 'smile', eyes: 'half' },
+    jete: { mouth: 'grin', eyes: 'happy' },
+    mirror: { mouth: 'grin', eyes: 'open' },
+    highfive: { mouth: 'grin', eyes: 'happy' },
+    hug: { mouth: 'smile', eyes: 'closed', blush: 'love' },
+    lean: { mouth: 'smile', eyes: 'closed', blush: 'love' },
+    stargaze: { mouth: 'smile', eyes: 'wide' },
+    nod: { mouth: 'smile', eyes: 'happy' },
+    fan: { mouth: 'o', brow: 'sad' },
+    huff: { mouth: 'frown', eyes: 'closed', brow: 'angry' },
+    count: { mouth: 'grin', eyes: 'closed' },
+    give: { mouth: 'grin', eyes: 'happy', blush: 'love' },
+    dip: { mouth: 'grin', eyes: 'happy', blush: 'love' },
+    hold: { mouth: 'smile', eyes: 'happy' },
+    slowdance: { mouth: 'smile', eyes: 'half', blush: 'love' },
+    slowdance2: { mouth: 'smile', eyes: 'half', blush: 'love' },
   };
+  // Poses a director (or the Pet page) may ask for by name with the "act" command.
+  const POSES = new Set(['highfive', 'hug', 'lean', 'stargaze', 'nod', 'fan', 'huff', 'count', 'give', 'dip', 'hold', 'slowdance', 'slowdance2', 'cheer', 'facepalm',
+    'sit', 'look', 'happy', 'love', 'angry', 'surprised', 'dizzy', 'dance', 'sing', 'pose', 'crouch', 'sweat', 'bored', 'wave', 'stretch', 'yawn', 'hiding', 'peek', 'twirl', 'idle', 'bow', 'wink']);
+  // Standing about: nothing here moves by itself, so when nobody is around the
+  // small idle loops (breathing, tail, hair) may rest between breaths.
+  const QUIET = new Set(['idle', 'sit', 'sleep', 'loaf', 'bored', 'look', 'hiding', 'stargaze', 'lean', 'huff']);
+  // Acts that throw off little effects while they last: the timer ticks faster.
+  const LIVELY = new Set(['dance', 'sing', 'eat', 'sweat', 'angry', 'tantrum', 'spell', 'dizzy', 'nuzzle', 'tickle', 'nod', 'fan', 'slowdance', 'slowdance2']);
+  const HOLD_MS = 600;
 
   function create(opts) {
     const stage = opts.stage;
@@ -57,11 +258,12 @@
     stage.classList.add('pet-stage');
     if (contained) stage.classList.add('contained');
     const fx = el('div', 'pet-fx');
+    const shade = el('div', 'pet-ground');   // the shadow left on the floor while it is in the air
     const wrap = el('div', 'pet-wrap');
     const flip = el('div', 'pet-flip');
     const bubble = el('div', 'pet-bubble');
     wrap.append(flip);
-    stage.append(fx, wrap, bubble);
+    stage.append(fx, shade, wrap, bubble);
 
     let cfg = { ...DEFAULTS, ...(opts.config || {}) };
     let directed = false;   // a combo scene is moving this pet
@@ -70,7 +272,15 @@
     let svg = null;
     let W = 0, H = 0, ground = 0;
     let destroyed = false;
-    let raf = 0, last = 0;
+    let last = 0, lazyGen = 0, paused = false, framing = false;
+    // The clock that steps this pet: the stage's own, or one shared by a duo.
+    const ownClock = !opts.clock;
+    const clock = opts.clock || createClock(opts.stage, null, opts.rates);
+    let calm = !!opts.calm;      // reduced motion: poses and lines, no decoration
+    let partner = null;          // () => where() of the other pet in a duo
+    let gaze = null;             // { x, until }: a glance at something for a moment
+    let breathAt = 0, breathUntil = 0, resting = false, breathing = false;
+    let lastWait = 0, greetedAt = 0;
 
     // Body
     const b = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, airborne: false, hidden: false, size: 110 };
@@ -78,12 +288,16 @@
     const mood = { energy: 80, fullness: 70, fun: 65, temper: 0 };
     const stats = { pets: 0, pokes: 0, treats: 0, throws: 0, naps: 0, balls: 0, specials: 0, found: 0, tricks: 0, born: Date.now() };
     if (opts.state) { Object.assign(mood, opts.state.mood || {}); Object.assign(stats, opts.state.stats || {}); }
+    // What it remembers of you (pet-memory.js). A duo shares one memory.
+    const mem = opts.memory || P.createMemory(stats.mem);
+    delete stats.mem;
     // What it is doing
     let act = { name: 'idle', until: 0, target: null, then: null, data: {} };
     let face = { mouth: 'smile', eyes: 'open', brow: '', blush: '' };
     let faceUntil = 0;
     let nextBlink = now() + rand(1500, 4000);
     let lastTouch = now();
+    let lastSeen = now();       // you were at the panel: a touch anywhere, the cursor over it
     let lastChat = 0;
     let pokes = [];
     let petDist = 0, petAt = 0;
@@ -91,7 +305,7 @@
     let lastCursorSeen = 0;
     let drag = null;
     let ball = null, treat = null;
-    let bubbleUntil = 0;
+    let bubbleUntil = 0, bubbleWH = [80, 30], bubbleAt = '';   // its size is measured when the words are set
     let shapeKey = '';
     let statusAt = 0;
     let signals = { playing: false, hot: false };
@@ -100,7 +314,7 @@
     let disguise = null;        // Taro's leaf: drawn as another pet for a while
     let lastAte = 0;
     let timers = [];
-    const later = (ms, fn) => { const id = setTimeout(() => { timers = timers.filter((x) => x !== id); if (!destroyed) fn(); }, ms); timers.push(id); };
+    const later = (ms, fn) => { const id = setTimeout(() => { timers = timers.filter((x) => x !== id); if (!destroyed) { fn(); kick(); } }, ms); timers.push(id); };
 
     function el(tag, cls) { const n = document.createElement(tag); if (cls) n.className = cls; return n; }
 
@@ -127,6 +341,11 @@
       stage.style.setProperty('--pet-fx', `${Math.round(b.size * 0.17)}px`);
       stage.style.setProperty('--pet-rise', `${Math.round(b.size * 0.7)}px`);
       stage.style.setProperty('--pet-treat', `${Math.round(b.size * 0.26)}px`);
+      shade.style.width = `${Math.round(b.size * 0.54)}px`; shade.style.height = `${Math.round(b.size * 0.075)}px`;
+      lookKey = '';
+      if (resting) svg.classList.add('rest');
+      if (breathing) svg.classList.add('breath');
+      if (inAir) svg.classList.add('air');
       applyFace();
       setAction(act.name, true);
     }
@@ -163,7 +382,7 @@
     // --------------------------------------------------------------- speech
     function lines(kind) {
       const id = realId();
-      const own = (P.CHAR_LINES[id] || {})[kind];
+      const own = (P.CHAR_LINES[id] || {})[kind] || (OWN_EXTRA[id] || {})[kind];
       const base = P.LINES[kind] || EXTRA[kind] || [];
       const pool = own && Math.random() < 0.6 ? own : base;
       return pool.length ? pool : base;
@@ -177,16 +396,28 @@
       if (!pool.length) return;
       lastChat = t;
       const voice = P.CHARACTERS[realId()].voice || '';
-      bubble.textContent = pick(pool).replace('{voice}', voice).replace('{name}', cfg.name || P.CHARACTERS[realId()].name);
-      bubble.classList.toggle('angry', kind === 'angry');
-      bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
-      bubbleUntil = t + (opts2.ms || 2400);
+      // Not the line it said last, if there is another.
+      let text = pick(pool);
+      if (pool.length > 1 && text === lastLine) text = pool[(pool.indexOf(text) + 1) % pool.length];
+      speak(text.replace('{voice}', voice).replace('{name}', cfg.name || P.CHARACTERS[realId()].name), opts2.ms || 2400, kind === 'angry');
+    }
+    // Show these words in the bubble (always, whatever the chattiness).
+    let lastLine = '';
+    function speak(text, ms = 2400, angry = false) {
+      if (!cfg.bubbles) return;
+      lastLine = text;
+      bubble.textContent = String(text).slice(0, 80);
+      bubble.classList.toggle('angry', !!angry);
+      bubble.classList.remove('show'); bubbleWH = [bubble.offsetWidth || 80, bubble.offsetHeight || 30]; bubble.classList.add('show');
+      bubbleUntil = now() + ms;
+      positionBubble();
+      tell('say', '');
     }
     function chance(pct) { return Math.random() * 100 < pct; }
 
     // -------------------------------------------------------------- effects
     function puff(kind, n = 1, opts2 = {}) {
-      if (!cfg.effects && !opts2.always) return;
+      if ((!cfg.effects && !opts2.always) || calm || paused) return;
       const top = petTop();
       for (let i = 0; i < n; i++) {
         const emo = kind.startsWith('e:') ? kind.slice(2) : '';
@@ -216,20 +447,32 @@
       const margin = b.size * 0.6;
       let x = rand(margin, W - margin);
       if (Math.abs(x - b.x) < b.size) x = clamp(b.x + (Math.random() < 0.5 ? -1 : 1) * rand(b.size, b.size * 3), margin, W - margin);
+      // In a duo: the closer the two are, the more often a stroll ends near
+      // the other one; after a tiff it ends well away.
+      const o = partner && partner();
+      if (o && !o.hidden) {
+        const pull = opts.bond ? opts.bond() : null;   // { bond, tiff }
+        if (pull && pull.tiff) { if (Math.abs(x - o.x) < b.size * 3) x = clamp(o.x + (b.x < o.x ? -1 : 1) * rand(b.size * 3, b.size * 6), margin, W - margin); }
+        else if (pull && chance(pull.bond * 0.45)) x = clamp(o.x + (b.x < o.x ? -1 : 1) * rand(b.size * 1.3, b.size * 2.6), margin, W - margin);
+      }
       return x;
     }
+    // Nobody at the panel for a while.
+    function awayFor() { return now() - Math.max(lastTouch, lastSeen); }
     // A new look: a spin in a puff of sparkles, then the new outfit.
     // What this pet is doing, for whoever listens (a duo partner reacts).
     function tell(kind, what) { if (opts.onAct) { try { opts.onAct(kind, what, outfit); } catch (e) { /* a listener must never break the pet */ } } }
 
+    let dressedAt = -1e9, dressing = 0;
     function changeOutfit(to) {
       const ward = (P.WARDROBES && P.WARDROBES[charId()]) || [];
       if (!ward.length) return start('happy', 600);
+      dressedAt = now();
+      const mine = ++dressing;   // a newer change of clothes wins over one still behind the screen
       const next = ward.includes(to) ? to : pick(ward.filter((o) => o !== outfit));
       const announce = () => {
         const o = P.OUTFIT_BY_ID[next];
-        bubble.textContent = pick([`${o.label}!`, `New look: ${o.label.toLowerCase()} ✨`, `How about ${o.label.toLowerCase()}?`]);
-        bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 2400;
+        speak(pick([`${o.label}!`, `New look: ${o.label.toLowerCase()} ✨`, `How about ${o.label.toLowerCase()}?`]));
       };
       if (!to && chance(45)) {
         // Behind a folding screen: it appears, she disappears behind it, the
@@ -240,20 +483,21 @@
         stage.append(scr);
         later(500, () => { wrap.style.visibility = 'hidden'; scr.classList.add('busy'); });
         for (let i = 0; i < 3; i++) later(800 + i * 380, () => puff('spark', 1, { x: b.x + rand(-b.size * 0.3, b.size * 0.3), y: ground - b.size * 0.95, always: true }));
-        later(2300, () => { outfit = next; rebuild(); tell('outfit', next); wrap.style.visibility = ''; scr.classList.remove('busy'); scr.classList.add('gone'); announce(); status(); });
+        later(2300, () => { wrap.style.visibility = ''; scr.classList.remove('busy'); scr.classList.add('gone'); if (mine !== dressing) return; outfit = next; rebuild(); tell('outfit', next); announce(); status(); });
         later(2900, () => scr.remove());
         return start('idle', 2600, () => start('pose', 1300));
       }
       puff('spark', 6, { orbit: b.size * 0.5, gap: 50, always: true });
       puff('smoke', 4, { gap: 40, always: true });
-      later(420, () => { outfit = next; rebuild(); announce(); status(); tell('outfit', next); });
+      later(420, () => { if (mine !== dressing) return; outfit = next; rebuild(); announce(); status(); tell('outfit', next); });
       return start('twirl', 1300, () => start('pose', 1300));
     }
 
     function choose() {
       const t = now();
-      if (directed) return start('idle', 300);
-      if (P.CHARACTERS[charId()].wardrobe && !cfg.outfit && chance((P.WARDROBE_RATE || {})[charId()] || 4)) return changeOutfit();
+      if (directed) return start('idle', 1500);
+      // A change of clothes now and then, never straight after the last one.
+      if (P.CHARACTERS[charId()].wardrobe && !cfg.outfit && now() - dressedAt > 240000 && chance((P.WARDROBE_RATE || {})[charId()] || 4)) return changeOutfit();
       // Needs first.
       if (inNight() && mood.energy < 85 && chance(70)) return start('yawn', 1600, () => start('sleep', rand(60000, 240000)));
       if (mood.energy < 18) return start('yawn', 1600, () => start('sleep', rand(40000, 120000)));
@@ -271,13 +515,20 @@
       if (t - lastTouch > 90000 && mood.fun < 40 && chance(50)) { say('bored'); return start('bored', rand(6000, 12000)); }
       if (ball && chance(70)) return start('chase', 0);
       if (cfg.followCursor && cursor && t - cursor.t < 3000 && chance(30 + cfg.playful * 0.3)) return start('walkTo', 0, null, { target: clamp(cursor.x, b.size * 0.6, W - b.size * 0.6), follow: true });
+      // What it remembers of your hours: nobody here for ten minutes and this
+      // is an hour you are rarely around, so it takes things slowly and naps;
+      // an hour you usually come by, and it keeps an eye out for you.
+      const away = awayFor() > 600000;
+      const usual = mem.expected(hour);
+      const slow = away ? (usual !== null && usual < 0.15 ? 2.6 : 1.7) : 1;
+      if (away && usual !== null && usual >= 0.5 && t - lastWait > 1800000 && chance(8)) { lastWait = t; say('waiting', { force: true }); return start('look', 2600); }
       // Otherwise, by personality.
       const w = [
-        ['idle', 18 + cfg.lazy * 0.25],
+        ['idle', (18 + cfg.lazy * 0.25) * slow],
         ['walk', 26 + cfg.playful * 0.15 - cfg.lazy * 0.1],
         ['run', 2 + cfg.playful * 0.12],
-        ['sit', 8 + cfg.lazy * 0.25],
-        ['nap', mood.energy < 50 ? 4 + cfg.lazy * 0.15 : 0],
+        ['sit', (8 + cfg.lazy * 0.25) * slow],
+        ['nap', mood.energy < 50 ? 4 + cfg.lazy * 0.15 : slow > 2 && mood.energy < 90 ? 6 : 0],
         ['look', 8],
         ['stretch', 4],
         ['dance', cfg.playful * 0.08],
@@ -295,14 +546,16 @@
         ['pose', trait('vain') ? 6 : 0.6],
         ['signature', (P.CHARACTERS[realId()].moves || []).length ? 4 + cfg.playful * 0.05 + (trait('vain') ? 3 : 0) : 0],
       ];
-      let sum = w.reduce((s, x) => s + Math.max(0, x[1]), 0), r = Math.random() * sum;
-      let choice = 'idle';
-      for (const [k, v] of w) { r -= Math.max(0, v); if (r <= 0) { choice = k; break; } }
+      // Not the thing it did a moment ago: recent picks weigh less (walking
+      // and standing about are not "moves" and may repeat).
+      const PLAIN = new Set(['idle', 'walk', 'sit', 'look']);
+      const choice = P.pickWeighted(w.map(([k, v]) => [k, PLAIN.has(k) ? Math.max(0, v) : mem.damp(`act:${k}`, Math.max(0, v))])) || 'idle';
+      if (!PLAIN.has(choice)) mem.played(`act:${choice}`);
       switch (choice) {
         case 'walk': return start('walkTo', 0, null, { target: walkTarget() });
         case 'run': return start('runTo', 0, null, { target: walkTarget() });
-        case 'sit': return start('sit', rand(3000, 8000));
-        case 'nap': return start('yawn', 1600, () => start('sleep', rand(15000, 45000)));
+        case 'sit': return start('sit', rand(3000, 8000) * slow);
+        case 'nap': return start('yawn', 1600, () => start('sleep', rand(15000, 45000) * slow));
         case 'look': if (chance(30)) say('look'); return start('look', rand(1800, 3500));
         case 'stretch': return start('stretch', 1400);
         case 'dance': say('dance'); return start('dance', rand(3500, 7000));
@@ -319,7 +572,7 @@
         case 'flip': return backflip();
         case 'scratch': if (chance(40)) say('scratch'); return start('scratch', 1800);
         case 'pose': say('pose'); puff('spark', 4, { gap: 100 }); return start('pose', 2200);
-        default: return start('idle', rand(2000, 5000));
+        default: return start('idle', rand(2000, 5000) * slow);
       }
     }
     function start(name, ms, then, data) {
@@ -362,7 +615,7 @@
       const sc = P.SCRIPTED && P.SCRIPTED[kind];
       if (sc) {
         for (const st of sc.fx || []) later(st[0], () => puff(st[1], st[2] || 1, { x: b.x + b.facing * b.size * (st[3] || 0), y: petTop() + b.size * (st[4] != null ? st[4] : 0.3), gap: st[5] || 90, dx: st[6] ? b.facing * b.size * st[6] : undefined, always: true }));
-        for (const [t, text] of sc.lines || []) later(t, () => { bubble.textContent = Array.isArray(text) ? pick(text) : text; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 1700; });
+        for (const [t, text] of sc.lines || []) later(t, () => speak(Array.isArray(text) ? pick(text) : text, 1700));
         if (sc.face) setFace(sc.face, sc.acts.reduce((n, a) => n + a[1], 0));
         if (sc.jump) later(sc.jump[0], () => { jump(b.facing * b.size * sc.jump[1], -b.size * sc.jump[2]); start('fall', 0); });
         const chain = (i) => (i >= sc.acts.length ? start('happy', 800) : start(sc.acts[i][0], sc.acts[i][1], () => chain(i + 1)));
@@ -381,7 +634,7 @@
       }
       if (kind === 'slash') {
         start('slash', 1100);
-        setTimeout(() => { puff('slash', 1, { x: b.x + b.facing * b.size * 0.45, y: petTop() + b.size * 0.3, always: true }); b.vx = b.facing * b.size * 4; }, 280);
+        later(280, () => { puff('slash', 1, { x: b.x + b.facing * b.size * 0.45, y: petTop() + b.size * 0.3, always: true }); b.vx = b.facing * b.size * 4; });
         return;
       }
       if (kind === 'vanish') {
@@ -541,25 +794,34 @@
       }
       return start('happy', 1500);
     }
-    function jump(vx, vy) { b.vx = vx; b.vy = vy; b.airborne = true; }
+    // Off the ground. g below 1 is a floatier jump (a dancer's leap, a high five).
+    function jump(vx, vy, g) { b.vx = vx; b.vy = vy; b.g = g || 1; b.airborne = true; }
+    // A jump described by where it goes, whatever the panel's height: dx pet
+    // sizes sideways, h sizes high, `air` seconds off the ground.
+    function leap(dx, h, air) {
+      const g = (8 * h * b.size) / (air * air);
+      jump((dx * b.size) / air, -(4 * h * b.size) / air, g / Math.max(1650, H * 5.2));
+    }
 
     // A pet's own moves (P.CHARACTERS[id].moves), one picked at random now and
     // then, or by name from the Pet page.
     function signature(name) {
       const id = realId();
       const moves = P.CHARACTERS[id].moves || [];
-      const m = name || pick(moves);
+      // Its own pick leans away from the moves it played last.
+      const m = name || P.pickWeighted(moves.map((x) => [x, mem.damp(`move:${x}`, 1)]));
       tell('move', m);
       if (!m) return start('happy', 900);
+      mem.played(`move:${m}`);
       const talk = (kind, p = 55) => { if (chance(p)) say(kind, { force: true }); };
       const at = (fx, fy) => ({ x: b.x + b.facing * b.size * fx, y: petTop() + b.size * fy });
       switch (m) {
         case 'code': {
           // The dev-guru routine: code, ship to prod, an error, rage, a fix, joy.
-          const line = (t) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 1900; };
+          const line = (t) => speak(t, 1900);
           setFace({ mouth: 'flat', eyes: 'half' }, 2600); line(pick(['git commit -m "fix"', 'Just one small change…', 'npm run ship']));
           later(1500, () => line(pick(['Tests? In prod. 😎', 'git push --force', 'Deploying on a Friday…'])));
-          later(2900, () => { puff('bang', 1, { ...at(0.2, 0.1), always: true }); setFace({ mouth: 'open', brow: 'angry' }, 2200); line(pick(['500?! WHO DID THIS', 'NullPointerException?!', 'It worked on my machine!'])); bubble.classList.add('angry'); puff('steam', 3, { gap: 140, always: true }); });
+          later(2900, () => { puff('bang', 1, { ...at(0.2, 0.1), always: true }); setFace({ mouth: 'open', brow: 'angry' }, 2200); speak(pick(['500?! WHO DID THIS', 'NullPointerException?!', 'It worked on my machine!']), 1900, true); puff('steam', 3, { gap: 140, always: true }); });
           later(5000, () => { setFace({ mouth: 'flat', brow: 'angry' }, 1400); line('*furious typing*'); });
           later(6400, () => { setFace({ mouth: 'grin', eyes: 'happy' }, 1800); line(pick(['Fixed it. I am a genius.', 'All green ✅', 'Ship it! 🚀'])); puff('spark', 5, { orbit: b.size * 0.5, gap: 70, always: true }); });
           return start('code', 6200, () => start('happy', 1600));
@@ -624,7 +886,7 @@
           return start('magic', 2000);
         case 'photo': {
           // The pro shot: down on one knee, a burst of three frames, a look at the screen.
-          const say2 = (t, ms) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + ms; };
+          const say2 = (t, ms) => speak(t, ms);
           setFace({ mouth: 'flat', eyes: 'half' }, 1800); say2(pick(['Hold it… hold it…', 'Chin up a little…', 'Golden hour, go!']), 1400);
           for (let i = 0; i < 3; i++) later(900 + i * 260, () => puff('flash', 1, { ...at(0.3, 0.42), always: true }));
           later(2000, () => { setFace({ mouth: 'grin', eyes: 'happy' }, 1500); say2(pick(['📸 Perfect!', 'That\'s the one.', 'Cover shot!']), 1600); puff('cam', 1, { ...at(0.1, 0.1), always: true }); });
@@ -639,7 +901,7 @@
           return start('sit', 2900);
         case 'debug': {
           // Rubber-duck debugging: explain the bug to a duck until the duck solves it.
-          const say2 = (t, ms, angry) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); if (angry) bubble.classList.add('angry'); bubbleUntil = now() + ms; };
+          const say2 = (t, ms, angry) => speak(t, ms, angry);
           puff('duck', 1, { ...at(0.55, 0.75), always: true });
           setFace({ mouth: 'flat', brow: 'angry' }, 1500); say2(pick(['So, duck. This loop…', 'Why is it undefined?!', 'It works on my machine…']), 1500, true);
           later(800, () => puff('bug', 1, { ...at(0.2, 0.2), always: true }));
@@ -650,7 +912,7 @@
         }
         case 'dentist': {
           // Dr. Mia: a giant toothbrush, a sparkling tooth, a floss lecture, a gold star.
-          const say2 = (t, ms) => { bubble.textContent = t; bubble.classList.remove('show', 'angry'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + ms; };
+          const say2 = (t, ms) => speak(t, ms);
           setFace({ mouth: 'grin', eyes: 'happy' }, 3600);
           say2(pick(['Open wide! 🦷', 'Say "aaah"…', 'Time for your check-up!']), 1500);
           puff('tooth', 1, { ...at(0.5, 0.25), always: true });
@@ -674,6 +936,74 @@
           setFace({ mouth: 'smile', eyes: 'half' }, 3000); talk('catwalk', 50);
           return start('walkTo', 0, () => { puff('spark', 2, { gap: 80, always: true }); start('hairflip', 1100, () => start('walkTo', 0, () => start('pose', 1400), { target: home })); }, { target: far });
         }
+        case 'drone': {
+          // He flies his drone: a toss, a slow orbit overhead while he steers
+          // and watches it, a photo from above, and it comes back to his hand.
+          speak(pick(['Drone up.', 'Aerial shot, hold on.', 'Checking the wind…']), 1500);
+          return start('crouch', 380, () => {
+            const r = clamp(petTop() + b.size * 0.4, b.size * 0.5, b.size * 1.5) / 1.3;
+            prop('pfx-drone', b.x, petTop() + b.size * 0.84, 3500, '', { '--r': `${r.toFixed(0)}px` });
+            gazeUp(3200);
+            later(1900, () => puff('flash', 1, { x: b.x, y: petTop() + b.size * 0.5 - r, always: true }));
+            later(3300, () => { speak(pick(['Got it from above.', 'That’s the establishing shot.', 'Smooth landing.']), 1800); puff('cam', 1, { ...at(0.1, 0.1), always: true }); });
+            start('pilot', 3400, () => start('happy', 900));
+          });
+        }
+        case 'deploy': {
+          // Types, salutes the rocket as it leaves the laptop. Most days it
+          // flies. Some days it comes back down and he fixes it forward.
+          const ok = !chance(30);
+          setFace({ mouth: 'flat', eyes: 'half' }, 1500);
+          speak(pick(['Deploying…', 'One click to prod.', 'Pipeline is green. Going.']), 1400);
+          return start('code', 1500, () => {
+            const r = clamp(petTop() + b.size * 0.4, b.size * 0.6, b.size * 2.2);
+            prop(ok ? 'pfx-rocket' : 'pfx-rocket fail', b.x + b.facing * b.size * 0.42, petTop() + b.size * 0.86, 2300, '🚀', { '--r': `${r.toFixed(0)}px` });
+            puff('smoke', 3, { ...at(0.42, 0.8), gap: 70, always: true });
+            gazeUp(1500);
+            if (ok) {
+              later(1300, () => { speak(pick(['Shipped.', 'It’s live!', 'Zero errors. Suspicious.']), 1800); puff('star', 5, { orbit: b.size * 0.5, gap: 80, always: true }); });
+              return start('salute', 1300, () => start('cheer', 1300, () => start('happy', 700)));
+            }
+            later(1500, () => { puff('bang', 1, { ...at(0, 0.1), always: true }); puff('smoke', 4, { ...at(0, 0.5), gap: 60, always: true }); speak(pick(['…Rollback.', 'Who approved this? Oh. Me.', 'It worked in staging.']), 1900, true); });
+            return start('salute', 1500, () => start('facepalm', 1700, () => start('code', 1100, () => { speak(pick(['Fixed forward.', 'Second try. Green.']), 1500); start('happy', 900); })));
+          });
+        }
+        case 'standup':
+          // Too long at the keyboard: hands on hips, a long lean back, a crack.
+          speak(pick(['Too long in that chair.', 'My back…', 'Stand-up. The literal kind.']), 1600);
+          later(950, () => puff('bang', 1, { ...at(-0.1, 0.5), always: true }));
+          later(1700, () => speak(pick(['*crack* …better.', 'Okay. Human again.']), 1600));
+          return start('backstretch', 1900, () => start('stretch', 1300, () => start('happy', 700)));
+        case 'pirouette':
+          // Ballet: a plié, up on her toes, three turns with her arms
+          // overhead, an arabesque she holds, a small bow.
+          speak(pick(['And… turn.', 'Spot the wall, spot the wall…', 'Five, six, seven, eight.']), 1300);
+          return start('crouch', 380, () => {
+            puff('spark', 5, { orbit: b.size * 0.5, gap: 110, always: true });
+            start('pirouette', 1800, () => start('arabesque', 1500, () => { speak(pick(['Triple. Clean.', 'Still got it.', 'Did you see that?']), 1600); start('bow', 1300); }));
+          });
+        case 'jete': {
+          // A grand jeté: two quick steps, a dip, a long split leap that
+          // hangs in the air, and a landing she holds.
+          speak(pick(['Clear the floor!', 'Watch the leap~']), 1200);
+          const room = (dir) => (dir > 0 ? W - b.size * 0.6 - b.x : b.x - b.size * 0.6);
+          const dir = room(b.facing) >= b.size * 3.8 || room(b.facing) >= room(-b.facing) ? b.facing : -b.facing;
+          const far = clamp((room(dir) - b.size * 1.2) / b.size, 0.5, 2.3);   // a shorter leap near an edge
+          return start('runTo', 0, () => start('crouch', 170, () => {
+            b.facing = dir;
+            leap(dir * far, 0.5, 0.62);
+            puff('spark', 3, { gap: 80, always: true });
+            start('jete', 0, () => { speak(pick(['Grand jeté!', 'And hold.', 'Ta-da~']), 1500); puff('star', 3, { orbit: b.size * 0.4, gap: 90, always: true }); start('arabesque', 1300, () => start('happy', 700)); }, { air: true });
+          }), { target: clamp(b.x + dir * b.size * 1.1, b.size * 0.6, W - b.size * 0.6) });
+        }
+        case 'smilecheck':
+          // The dentist checks her own smile in a hand mirror: a wide grin, a
+          // sparkle on the teeth, a wink.
+          speak(pick(['Smile check…', 'Mirror, mirror…', 'Let me see…']), 1300);
+          later(260, () => { if (act.name !== 'mirror') return; const h = hand(); prop('pfx-mirror', h.x + b.facing * b.size * 0.02, h.y - b.size * 0.06, 2100); });
+          later(1100, () => puff('spark', 2, { ...at(0.03, 0.5), gap: 120, always: true }));
+          later(1500, () => speak(pick(['Sparkling.', 'No spinach. Good.', 'Flossing pays off.']), 1500));
+          return start('mirror', 2400, () => { setFace({ mouth: 'smile', blush: 'love' }, 1200); start('wink', 1200); });
         case 'snap':
           // A photo: camera up, a flash at the lens.
           later(500, () => puff('flash', 1, { ...at(0.3, 0.36), always: true }));
@@ -726,6 +1056,27 @@
 
     // ------------------------------------------------------------- reactions
     function touched() { lastTouch = now(); }
+    // You are here (a touch, the cursor over the panel): it stops resting.
+    function seen() { lastSeen = now(); if (resting && !calm) setRest(false, false); }
+    // Something you did goes into the memory. The first touch after a while
+    // is a visit: it greets you by what it knows of your hours, then guesses
+    // what you came for from what you do most.
+    function noted(kind) {
+      const r = mem.note(kind);
+      seen();
+      tell('touch', kind);
+      if (r.visit && r.greeting && act.name !== 'sleep' && !directed) {
+        greetedAt = now();
+        later(900, () => { if (act.name !== 'sleep' && !(drag && drag.active)) speak(pick(r.greeting.lines), 2600); });
+        const fav = mem.favourite();
+        const want = { treat: 'wantTreat', ball: 'wantBall', headpat: 'wantPat', hold: 'wantPat', carry: 'wantLift' }[fav];
+        if (want && fav !== kind) later(3800, () => {
+          if (act.name === 'sleep' || directed || (drag && drag.active) || b.airborne || b.hidden) return;
+          say(want, { force: true }); start(fav === 'carry' ? 'cheer' : fav === 'ball' ? 'happy' : 'look', 1500);
+        });
+      }
+      return r;
+    }
     function wakeUp(rude) {
       if (act.name !== 'sleep') return false;
       say('wake', { force: true });
@@ -759,28 +1110,95 @@
       puff(chance(50) ? 'bang' : 'q', 1);
       return start('surprised', 600, () => start('happy', 900));
     }
-    function stroke(dist) {
-      touched();
+    // Rubbing back and forth. Over the head it is a pat: eyes shut, it leans
+    // in. Lower down it tickles: giggles, and after enough of it, it hops away.
+    const zoneAt = (y) => (y < petTop() + b.size * 0.47 ? 'head' : 'body');
+    let tickles = 0;
+    function stroke(dist, zone) {
+      touched(); seen();
       if (act.name === 'sleep') { if (chance(4)) puff('z', 1); return; }   // asleep: let it sleep
       const t = now();
       if (t - petAt > 900) petDist = 0;
       petDist += dist; petAt = t;
-      if (petDist > b.size * 2.2) {
-        petDist = 0; stats.pets++;
-        mood.fun = clamp(mood.fun + 6, 0, 100); mood.temper = clamp(mood.temper - 12, 0, 100);
+      if (petDist <= b.size * 2.2) return;
+      petDist = 0; stats.pets++;
+      const head = zone !== 'body';
+      noted(head ? 'headpat' : 'tickle');
+      mood.fun = clamp(mood.fun + (head ? 6 : 8), 0, 100); mood.temper = clamp(mood.temper - (head ? 14 : 8), 0, 100);
+      if (act.name === 'sulk' && mood.temper < 35) { say('calm', { force: true }); puff('heart', 2, { gap: 160 }); start('love', 2000); return; }
+      if (act.name === 'hiding' || b.airborne || directed) return;
+      if (head) {
         puff('heart', 2, { gap: 160 });
-        if (act.name === 'sulk' && mood.temper < 35) { say('calm', { force: true }); return start('love', 2000); }
-        if (act.name !== 'love') { say(chance(50) ? 'love' : 'pet'); start('love', 2200); }
+        if (act.name !== 'headpat') { say(chance(50) ? 'love' : 'headpat'); start('headpat', 2200); }
         else act.until = now() + 1600;
+        return;
       }
+      tickles = act.name === 'tickle' ? tickles + 1 : 1;
+      if (tickles >= 4) {
+        tickles = 0;
+        say('tickled', { force: true });
+        jump(-b.facing * b.size * 1.6, -b.size * 2.6);
+        start('fall', 0, () => start('happy', 900));
+        return;
+      }
+      puff('spark', 1);
+      if (act.name !== 'tickle') { say('tickle'); start('tickle', 1800); }
+      else act.until = now() + 1400;
+    }
+    // A finger resting on it: it leans into the hand and stays there until
+    // you let go. Asleep, it is tucked in and sleeps on.
+    function hold(d) {
+      d.held = true; touched(); noted('hold');
+      if (act.name === 'sleep') { puff('heart', 1); return; }
+      if (act.name === 'hiding' || b.airborne) return;
+      mood.temper = clamp(mood.temper - 15, 0, 100);
+      start('nuzzle', 15000);
+    }
+    // Where the eyes point (--lx, --ly) and how far the head has turned with
+    // them (--tx, --ty: the face slides across the head, the hair the other
+    // way, so the head reads as round). Local to the sprite: +x is "ahead".
+    let lookKey = '';
+    function look(lx, ly, tx, ty) {
+      if (!svg) return;
+      const key = `${lx.toFixed(1)},${ly.toFixed(1)},${tx.toFixed(1)},${ty.toFixed(1)}`;
+      if (key === lookKey) return;
+      lookKey = key;
+      svg.style.setProperty('--lx', lx.toFixed(1)); svg.style.setProperty('--ly', ly.toFixed(1));
+      svg.style.setProperty('--tx', tx.toFixed(1)); svg.style.setProperty('--ty', ty.toFixed(1));
     }
     function lookAt(x, y) {
-      if (!svg) return;
       const cx = b.x, cy = petTop() + b.size * 0.42;
       const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
       const k = Math.min(1, d / (b.size * 1.5));
-      svg.style.setProperty('--lx', ((dx / d) * 1.7 * k).toFixed(2));
-      svg.style.setProperty('--ly', ((dy / d) * 1.3 * k).toFixed(2));
+      const ux = (dx / d) * k * b.facing, uy = (dy / d) * k;
+      look(ux * 1.7, uy * 1.3, ux, uy);
+    }
+    // A glance: at the other pet when it does something, up at a drone.
+    function glance(x, ms = 1600) {
+      if (act.name === 'sleep') return;
+      const ahead = (x - b.x) * b.facing >= 0;
+      look(ahead ? 1.5 : -1.6, 0, ahead ? 0.8 : -1, 0);
+      gaze = { until: now() + ms };
+    }
+    function gazeUp(ms) { look(0, -1.3, 0, -1); gaze = { until: now() + ms }; }
+    // Where its leading hand is now, in stage px (from the drawing when it
+    // can be measured, else a fair guess for an arm held out ahead).
+    function hand() {
+      const arm = svg && svg.querySelector && svg.querySelector('.pet-armR');
+      const r = arm && arm.getBoundingClientRect && arm.getBoundingClientRect(), s0 = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+      if (r && s0 && r.width > 0) return { x: (b.facing > 0 ? r.right : r.left) - s0.left, y: r.top - s0.top };
+      return { x: b.x + b.facing * b.size * 0.24, y: petTop() + b.size * 0.62 };
+    }
+    // A drawn thing that is not the pet: a drone, a rocket, a mirror, a gift.
+    function prop(cls, x, y, ms, text, vars) {
+      const n = el('div', `pfx-prop ${cls}`);
+      if (text) n.textContent = text;
+      n.style.left = `${Math.round(x)}px`; n.style.top = `${Math.round(y)}px`;
+      n.style.setProperty('--u', `${(b.size / 110).toFixed(3)}`);
+      for (const [k, v] of Object.entries(vars || {})) n.style.setProperty(k, String(v));
+      fx.append(n);
+      if (ms) setTimeout(() => n.remove(), ms);
+      return n;
     }
 
     // ------------------------------------------------------------- treats, toys
@@ -811,10 +1229,19 @@
 
     // ------------------------------------------------------------- physics
     function petTop() { return ground - b.y - b.size; }
-    let shownFacing = 0, turnTimer = null;
+    let shownFacing = 0, turnTimer = null, inAir = false;
     function place() {
       wrap.style.transform = `translate(${(b.x - b.size / 2).toFixed(1)}px, ${petTop().toFixed(1)}px)`;
       flip.classList.toggle('left', b.facing < 0);
+      // Off the floor: its shadow stays down there, smaller and fainter the
+      // higher it goes (the sprite's own shadow is hidden meanwhile).
+      const up = b.y > 2;
+      if (up !== inAir) { inAir = up; shade.classList.toggle('show', up); if (svg) svg.classList.toggle('air', up); }
+      if (up) {
+        const k = 1 - 0.55 * Math.min(1, b.y / (b.size * 2.2));
+        shade.style.transform = `translate(${(b.x - b.size * 0.27).toFixed(1)}px, ${(ground - b.size * 0.05).toFixed(1)}px) scale(${k.toFixed(2)})`;
+        shade.style.opacity = (0.25 + 0.75 * k).toFixed(2);
+      }
       // A turn: the head leads, the hair and tail lag, the shadow narrows.
       if (shownFacing && shownFacing !== b.facing && svg) {
         svg.classList.remove('turning'); if (svg.getBoundingClientRect) svg.getBoundingClientRect(); svg.classList.add('turning');
@@ -854,26 +1281,39 @@
       // Gravity and bounces.
       if ((b.airborne || b.y > 0) && act.name !== 'fly') {
         // Gravity scaled to the screen, so a throw arcs within it.
-        b.vy += Math.max(1650, H * 5.2) * dt;
-        b.y -= b.vy * dt;
+        // (Exact for any step length, so a jump is as high at 15 steps a second as at 60.)
+        const g = Math.max(1650, H * 5.2) * (b.g || 1);
+        b.y -= b.vy * dt + 0.5 * g * dt * dt;
+        b.vy += g * dt;
         b.x += b.vx * dt;
         // The top of the screen is a ceiling: bonk.
         const top = Math.max(0, ground - b.size);
         if (b.y > top) { b.y = top; if (b.vy < 0) { b.vy = -b.vy * 0.35; if (act.data.thrown) puff('star', 2, { orbit: b.size * 0.3 }); } }
         if (b.x < b.size / 2) { b.x = b.size / 2; b.vx = Math.abs(b.vx) * 0.5; }
         if (b.x > W - b.size / 2) { b.x = W - b.size / 2; b.vx = -Math.abs(b.vx) * 0.5; }
-        if (b.y <= 0) {
+        if (b.y <= 0 && b.vy < 0) b.y = 0;   // still on its way up: not a landing
+        else if (b.y <= 0) {
           b.y = 0;
           const impact = b.vy;
           if (impact > b.size * 9 && act.data.thrown) { b.vy = -impact * 0.35; b.vx *= 0.6; puff('star', 3, { orbit: b.size * 0.3 }); }
           else {
-            b.vy = 0; b.vx = 0; b.airborne = false;
+            b.vy = 0; b.vx = 0; b.airborne = false; b.g = 1;
+            // The harder the landing, the deeper the squash; a hard one kicks up dust.
+            const hit = clamp(impact / (b.size * 22), 0.08, 0.3);
+            wrap.style.setProperty('--land', hit.toFixed(2));
             wrap.classList.remove('squash'); void wrap.offsetWidth; wrap.classList.add('squash');
+            if (hit > 0.17) for (const side of [-1, 1]) puff('dust', 1, { x: b.x + side * b.size * 0.28, y: ground - b.size * 0.1, dx: side * b.size * 0.4 });
             if (act.data.thrown) {
+              const up = act.data.style === 'up';
               act.data.thrown = false;
-              if (cfg.grumpy > 60 && chance(40)) { say('angry', { force: true }); mood.temper += 20; start('angry', 1800); }
+              if ((cfg.grumpy > 60 && chance(40)) || (mem.roughHandled() && chance(30))) { say('angry', { force: true }); mood.temper = clamp(mood.temper + 20, 0, 100); start('angry', 1800); }
+              else if (up && chance(65)) { say('landed', { force: true }); puff('spark', 4, { gap: 90 }); start('pose', 1700); }
               else { say('dizzy'); start('dizzy', 2200); }
-            } else if (act.name === 'fall') finish();
+            } else if (act.data.set) {
+              act.data.set = false;
+              if (chance(45)) say('setdown', { force: true });
+              start('stretch', 1100);
+            } else if (act.name === 'fall' || act.data.air) finish();
           }
         }
         place();
@@ -972,10 +1412,24 @@
         say('sleepwalk');
         start('walkTo', 0, () => start('sleep', rand(20000, 60000)), { target: walkTarget(), sleepwalk: true, mood: { eyes: 'closed', mouth: 'flat' } });
       } else if (a.until && t >= a.until) finish();
-      else if (!a.until && a.name === 'idle') finish();
+      else if (!a.until && (a.name === 'idle' || (a.data.air && !b.airborne))) finish();
+
+      // Nobody around and nothing going on: the small idle loops (breathing,
+      // tail, hair) rest between breaths, so the panel has nothing to redraw.
+      // With reduced motion they rest all the time, without the breaths.
+      const quiet = QUIET.has(act.name) && !b.airborne && (calm || (!directed && t - lastSeen > 45000));
+      if (quiet && !calm && t >= breathAt) {
+        breathUntil = t + 3400; breathAt = breathUntil + rand(7000, 12000);
+        if (act.name === 'sleep') puff('z', 1);
+      }
+      setRest(quiet, quiet && !calm && t < breathUntil);
 
       // Little things.
-      if (a.name === 'sleep' && chance(dt * 45)) puff('z', 1);
+      if (a.name === 'sleep' && !resting && chance(dt * 45)) puff('z', 1);
+      if (a.name === 'nuzzle' && chance(dt * 110)) puff('heart', 1);
+      if (a.name === 'nod' && chance(dt * 90)) puff('note', 1);
+      if ((a.name === 'slowdance' || a.name === 'slowdance2') && chance(dt * 45)) puff('note', 1);
+      if (a.name === 'fan' && chance(dt * 110)) puff('e:💨', 1, { x: b.x + b.facing * b.size * 0.5, y: petTop() + b.size * 0.4, dx: b.facing * b.size * 0.5 });
       if (a.name === 'dance' && chance(dt * 140)) puff('note', 1);
       if (a.name === 'sing' && chance(dt * 110)) puff('note', 1, { x: b.x + b.facing * b.size * 0.3 });
       if (a.name === 'meditate' && chance(dt * 30)) puff('spark', 1);
@@ -987,13 +1441,25 @@
       if (a.name === 'dizzy' && chance(dt * 60)) puff('star', 1, { orbit: b.size * 0.3 });
       if (svg && a.name !== 'sleep' && t > nextBlink) {
         svg.classList.add('blink'); setTimeout(() => svg && svg.classList.remove('blink'), 140);
-        nextBlink = t + rand(2200, 5200) * (mood.energy < 30 ? 0.6 : 1);
+        nextBlink = t + rand(2200, 5200) * (mood.energy < 30 ? 0.6 : 1) * (resting ? 2.5 : 1);
       }
       if (faceUntil && t > faceUntil) { faceUntil = 0; setFace(moodFace()); }
-      if (cursor && t - cursor.t < 4000 && a.name !== 'sleep') lookAt(cursor.x, cursor.y);
-      else if (svg && t - lastCursorSeen > 4000) { svg.style.setProperty('--lx', a.name === 'look' ? (b.facing * 1.3).toFixed(1) : '0'); svg.style.setProperty('--ly', '0'); }
+      // Eyes and head: the cursor or finger when it is near, else a glance in
+      // progress, else straight ahead (a little to the side while looking about).
+      if (cursor && t - cursor.t < 4000 && act.name !== 'sleep') lookAt(cursor.x, cursor.y);
+      else if (gaze && t < gaze.until) { /* set when the glance began */ }
+      else {
+        gaze = null;
+        const side = act.name === 'look' || act.name === 'peek', up = act.name === 'stargaze';
+        look(side ? 1.3 : up ? 0.5 : 0, up ? -1.3 : 0, side ? 0.7 : up ? 0.3 : 0, up ? -1 : 0);
+      }
       if (bubbleUntil && t > bubbleUntil) { bubble.classList.remove('show'); bubbleUntil = 0; }
       if (bubbleUntil) positionBubble();
+    }
+    function setRest(on, breath) {
+      if (on === resting && breath === breathing) return;
+      resting = on; breathing = breath;
+      if (svg) { svg.classList.toggle('rest', on); svg.classList.toggle('breath', breath); }
     }
 
     function eat() {
@@ -1009,16 +1475,19 @@
 
     let nudge = { dx: 0, dy: 0 };   // set by a duo so two bubbles never overlap
     function bubbleBox() {
-      const bw = bubble.offsetWidth || 80, bh = bubble.offsetHeight || 30;
+      const [bw, bh] = bubbleWH;
       return { x: clamp(b.x - bw / 2, 4, W - bw - 4), y: Math.max(4, petTop() - bh - 6), w: bw, h: bh, shown: bubble.classList.contains('show'), W };
     }
     function positionBubble() {
-      const bw = bubble.offsetWidth || 80, bh = bubble.offsetHeight || 30;
+      const [bw, bh] = bubbleWH;
       const bx = clamp(b.x - bw / 2 + nudge.dx, 4, W - bw - 4);
       const by = Math.max(4, petTop() - bh - 6 + nudge.dy);
       const tr = `translate(${bx.toFixed(0)}px, ${by.toFixed(0)}px)`;
       // The tail keeps pointing at the pet when the bubble is pushed aside.
-      bubble.style.setProperty('--tail-x', `${clamp(b.x - bx, 12, bw - 12).toFixed(0)}px`);
+      const tail = `${clamp(b.x - bx, 12, bw - 12).toFixed(0)}px`;
+      if (tr + tail === bubbleAt) return;   // where it already is
+      bubbleAt = tr + tail;
+      bubble.style.setProperty('--tail-x', tail);
       bubble.style.setProperty('--bt', tr);
       bubble.style.transform = tr;
     }
@@ -1032,12 +1501,19 @@
       const key = rects.map((r) => r.map((v) => Math.round(v / 4)).join(',')).join('|');
       if (key !== shapeKey) { shapeKey = key; opts.onShape(rects.map((r) => r.map(Math.round))); }
     }
+    // For the Pet page. Sent when something it shows has changed (at most
+    // once a second), not on a clock: mood moves slowly.
+    let statusKey = '';
     function status() {
       if (!opts.onStatus) return;
       const t = now();
       if (t - statusAt < 1000) return;
-      statusAt = t;
-      opts.onStatus({ mood: { ...mood }, stats: { ...stats }, action: act.name, feeling: feeling(), asleep: act.name === 'sleep', outfit });
+      const st = { mood: { ...mood }, stats: { ...stats }, action: act.name, feeling: feeling(), asleep: act.name === 'sleep', outfit,
+        memory: { favourite: mem.favourite(), usualStart: mem.usualStart(), visits: mem.dump().visits, days: mem.dump().days, bond: opts.bond ? opts.bond().bond : null, tiff: opts.bond ? opts.bond().tiff : false } };
+      const key = [Math.round(mood.energy), Math.round(mood.fullness), Math.round(mood.fun), Math.round(mood.temper), st.feeling, outfit, JSON.stringify(stats), JSON.stringify(st.memory)].join('|');
+      if (key === statusKey && t - statusAt < 60000) return;
+      statusKey = key; statusAt = t;
+      opts.onStatus(st);
     }
     function feeling() {
       if (act.name === 'sleep') return 'Sleeping';
@@ -1063,66 +1539,152 @@
     // ---------------------------------------------------------------- input
     // Pointer on the pet: tap to poke, move across to pet, drag to carry,
     // fling to throw, double tap for its special move.
+    // Each does something different:
+    //   tap           a poke (too many and it gets cross); on a hiding pet, found
+    //   double tap    its special move
+    //   hold          it leans into the finger and stays until you let go
+    //   rub the head  a head pat; rub lower down and it tickles
+    //   pull          picks it up; put it down gently, or
+    //   fling         throws it: sideways it tumbles, straight up it may land a pose
     let lastTap = 0;
     // Shared by the mouse (pointer events) and the panel's touch stream.
-    function down(x, y) { drag = { sx: x, sy: y, x, y, active: false, trail: [{ x, y, t: now() }], t: now() }; }
+    function down(x, y) {
+      const d = { sx: x, sy: y, x, y, active: false, rub: false, held: false, path: 0, trail: [{ x, y, t: now() }], t: now() };
+      drag = d; seen();
+      later(HOLD_MS, () => { if (drag === d && !d.active && !d.rub && Math.hypot(d.x - d.sx, d.y - d.sy) < 10) hold(d); });
+    }
+    function pickUp() {
+      drag.active = true; touched(); noted('carry');
+      wrap.classList.add('dragging');
+      if (act.name === 'sleep') say('wake', { force: true });
+      b.airborne = false; b.vx = b.vy = 0;
+      start('dangle', 0);
+      // Thrown about a lot before: it asks you to go easy this time.
+      if (mem.roughHandled() && chance(60)) say('brace', { force: true }); else say('thrown');
+      shape();
+    }
     function move(x, y, mx, my) {
-      cursor = { x, y, t: now() }; lastCursorSeen = cursor.t;
-      if (!drag) { stroke(Math.hypot(mx || 0, my || 0)); return; }
-      drag.x = x; drag.y = y;
-      drag.trail.push({ x, y, t: now() }); if (drag.trail.length > 6) drag.trail.shift();
-      // A finger held still and moved a little over the pet is petting, not a drag.
-      if (!drag.active && !cfg.throwable) { stroke(Math.hypot(mx || 0, my || 0)); return; }
-      if (!drag.active && cfg.throwable && Math.hypot(x - drag.sx, y - drag.sy) > 8) {
-        drag.active = true; touched();
-        wrap.classList.add('dragging');
-        if (act.name === 'sleep') say('wake', { force: true });
-        b.airborne = false; b.vx = b.vy = 0;
-        start('dangle', 0); say('thrown');
-        shape();
-      }
+      cursor = { x, y, t: now() }; lastCursorSeen = cursor.t; seen();
+      const dist = Math.hypot(mx || 0, my || 0);
+      if (!drag) { stroke(dist, zoneAt(y)); return; }
+      const d = drag;
+      d.x = x; d.y = y;
+      d.trail.push({ x, y, t: now() }); if (d.trail.length > 6) d.trail.shift();
+      if (d.active) return;
+      // Lifting it (upward) or a long straight pull picks it up; back and
+      // forth over it is petting, and once it is petting it stays petting.
+      d.path += dist;
+      const net = Math.hypot(x - d.sx, y - d.sy);
+      const sx = Math.sign(mx || 0);
+      if (sx && sx !== d.dir) { if (d.dir && d.runX > b.size * 0.08) d.rub = true; d.dir = sx; d.runX = 0; }
+      d.runX = (d.runX || 0) + Math.abs(mx || 0);
+      const straight = d.path < net * 1.5;
+      if (!d.rub && !d.held && cfg.throwable && straight && (net > b.size * 0.6 || d.sy - y > Math.max(14, b.size * 0.28))) { pickUp(); return; }
+      if (!d.held) stroke(dist, zoneAt(y));
     }
     const release = () => {
       if (!drag) return;
       const d = drag; drag = null;
       wrap.classList.remove('dragging');
       if (!d.active) {
+        if (d.held) {
+          if (act.name === 'nuzzle') { stats.pets++; mood.fun = clamp(mood.fun + 8, 0, 100); say('held', { force: true }); puff('heart', 2, { gap: 160 }); start('love', 1400); }
+          return;
+        }
+        if (d.rub) return;
         const t = now();
-        if (t - lastTap < 320 && cfg.specials) { lastTap = 0; touched(); if (!wakeUp(false)) special(); }
-        else { lastTap = t; poke(d.x, d.y); }
+        if (t - lastTap < 320 && cfg.specials) { lastTap = 0; touched(); noted('double'); if (!wakeUp(false)) special(); }
+        else { lastTap = t; noted('tap'); poke(d.x, d.y); }
         return;
       }
-      // Throw with the pointer's last velocity.
+      // Let go: thrown with the pointer's last velocity, or just put down.
       const tr = d.trail;
       let vx = 0, vy = 0;
       if (tr.length > 1) { const a = tr[0], z = tr[tr.length - 1], dt = Math.max(0.016, (z.t - a.t) / 1000); vx = (z.x - a.x) / dt; vy = (z.y - a.y) / dt; }
       const fast = Math.hypot(vx, vy) > 900;
-      b.vx = clamp(vx, -2600, 2600); b.vy = clamp(vy, -2600, 2600); b.airborne = true;
-      if (fast) stats.throws++;
-      act = { name: 'fall', until: 0, data: { thrown: fast }, then: null };
-      setAction('fall');
+      const up = fast && vy < -700 && Math.abs(vx) < Math.abs(vy);
+      b.vx = clamp(vx, -2600, 2600); b.vy = clamp(vy, -2600, 2600); b.airborne = true; b.g = 1;
+      if (fast) { stats.throws++; noted('fling'); }
+      act = { name: 'fall', until: 0, data: { thrown: fast, style: up ? 'up' : 'side', set: !fast && b.y > b.size * 0.3 }, then: null };
+      tell('act', 'fall');
+      setAction(fast ? 'tumble' : 'fall');
       setFace(fast ? { mouth: 'open', eyes: 'wide', brow: 'up' } : { mouth: 'o', eyes: 'wide' });
     };
     const local = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     wrap.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       try { wrap.setPointerCapture(e.pointerId); } catch { /* fine */ }
-      down(...local(e));
+      down(...local(e)); kick();
     });
-    wrap.addEventListener('pointermove', (e) => move(...local(e), e.movementX, e.movementY));
-    wrap.addEventListener('pointerup', release);
-    wrap.addEventListener('pointercancel', release);
+    wrap.addEventListener('pointermove', (e) => { move(...local(e), e.movementX, e.movementY); kick(); });
+    wrap.addEventListener('pointerup', () => { release(); kick(); });
+    wrap.addEventListener('pointercancel', () => { release(); kick(); });
     wrap.addEventListener('pointerleave', () => { if (!drag) petDist = 0; });
 
     // ---------------------------------------------------------------- loop
-    function frame(t) {
-      raf = 0;
-      if (destroyed) return;
-      const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60;
+    // Frames only while the engine itself is moving something: a walk, a
+    // jump, a fall, a toy in flight, a pet in your hand. Otherwise nothing
+    // runs but one timer, set for the next thing that is due (the action
+    // ends, a blink, the bubble goes away). Paused (the window is hidden,
+    // the panel is off): nothing at all.
+    const FRAME_ACTS = new Set(['walkTo', 'runTo', 'sulk', 'chase', 'slide', 'roll', 'moonwalk', 'fly', 'hiccup']);
+    let lazyId = 0;
+    function moving() {
+      if (drag && drag.active) return true;
+      if (b.airborne || b.y > 0 || Math.abs(b.vx) > 1) return true;
+      if (treat && !treat.landed) return true;
+      if (ball && (ball.vy !== 0 || Math.abs(ball.vx) > 4 || ball.y < ground - ball.r * 2 - 1)) return true;
+      return FRAME_ACTS.has(act.name);
+    }
+    // One step of the clock while it moves.
+    function frame() {
+      if (destroyed || paused) return;
+      const t = now();
+      const dt = last ? Math.min(0.1, Math.max(0, (t - last) / 1000)) : 1 / clock.rates.move;
       last = t;
       if (W > 0) { step(dt); shape(); status(); }
-      raf = requestAnimationFrame(frame);
+      schedule();
     }
+    function lazyTick() {
+      if (destroyed || paused) return;
+      const t = now();
+      const dt = last ? clamp((t - last) / 1000, 0, 2.5) : 1 / 60;
+      last = t;
+      if (W > 0) { step(dt); shape(); status(); }
+      schedule();
+      clock.poke();   // in case something started that nothing reported
+    }
+    function schedule() {
+      if (destroyed || paused) return;
+      const go = moving();
+      if (go !== framing) { framing = go; wrap.classList.toggle('moving', go); if (go) clock.wake(); }
+      clearTimeout(lazyId); lazyGen++;
+      if (go) return;   // the clock steps it, and calls this again
+      const t = now();
+      let due = t + (LIVELY.has(act.name) ? 250 : act.name === 'sleep' ? 1500 : 2000);
+      const sooner = (x) => { if (x && x < due) due = x; };
+      if (!act.until && (act.name === 'idle' || (act.data.air && !b.airborne))) due = t;
+      sooner(act.until); sooner(faceUntil); sooner(bubbleUntil);
+      if (act.name !== 'sleep') sooner(nextBlink);
+      if (gaze) sooner(gaze.until);
+      if (cursor && cursor.t + 4000 > t) sooner(cursor.t + 4050);
+      if (resting && !calm) sooner(breathing ? breathUntil : breathAt);
+      const g = lazyGen;
+      lazyId = setTimeout(() => { if (g === lazyGen) lazyTick(); }, Math.max(16, due - t));
+    }
+    // Something may have changed from outside (a command, a touch, a signal).
+    function kick() { if (destroyed || paused) return; schedule(); if (!clock.watching()) clock.poke(); }
+    // What the clock asks: is it moving by itself (then how fast), and how
+    // fast do the CSS animations on it have to be stepped.
+    const SWIFT = new Set(['pirouette', 'tumble', 'twirl', 'flip', 'slide', 'roll']);
+    const flying = () => (drag && drag.active) || b.airborne || b.y > 0 || (treat && !treat.landed) || (ball && (ball.vy !== 0 || Math.abs(ball.vx) > 4));
+    const client = {
+      moving: () => !destroyed && !paused && framing,
+      frame,
+      rate: () => (destroyed || paused || !framing ? 0 : flying() || SWIFT.has(act.name) ? clock.rates.fast : clock.rates.move),
+      pace: () => (destroyed || paused ? '' : flying() || SWIFT.has(act.name) ? 'fast' : QUIET.has(act.name) ? 'breathe' : 'move'),
+    };
+    clock.add(client);
     function resize() {
       const r = stage.getBoundingClientRect();
       W = r.width; H = r.height;
@@ -1130,17 +1692,18 @@
       b.x = clamp(b.x || W * (cfg._seat === 1 ? 0.62 : cfg._seat === 0 ? 0.38 : 0.5), b.size / 2, Math.max(b.size / 2, W - b.size / 2));
       place();
     }
-    const ro = new ResizeObserver(resize);
+    const ro = new ResizeObserver(() => { resize(); kick(); });
     ro.observe(stage);
 
     rebuild();
     resize();
     b.x = W * (0.3 + Math.random() * 0.4);
     place();
-    setTimeout(() => { if (!destroyed) { say('hello', { force: true }); start('wave', 1800); } }, 500);
-    raf = requestAnimationFrame(frame);
+    if (calm) stage.classList.add('calm');
+    later(500, () => { say('hello', { force: true }); start('wave', 1800); });
+    schedule();
 
-    return {
+    const api = {
       setConfig(next) {
         const old = cfg;
         cfg = { ...DEFAULTS, ...(next || {}) };
@@ -1160,7 +1723,8 @@
         if (x == null) { cursor = null; return; }
         const t = now();
         const prev = cursor;
-        cursor = { x, y, t }; lastCursorSeen = t;
+        cursor = { x, y, t }; lastCursorSeen = t; seen();
+        if (act.name !== 'sleep') lookAt(x, y);
         // Came at it fast: startled.
         if (prev && t - prev.t < 120 && act.name !== 'sleep') {
           const v = Math.hypot(x - prev.x, y - prev.y) / Math.max(0.016, (t - prev.t) / 1000);
@@ -1169,18 +1733,21 @@
         }
         // Moving across the pet without a button: petting.
         const over = Math.abs(x - b.x) < b.size * 0.45 && y > petTop() && y < petTop() + b.size;
-        if (over && prev && t - prev.t < 200) stroke(Math.hypot(x - prev.x, y - prev.y));
+        if (over && prev && t - prev.t < 200) stroke(Math.hypot(x - prev.x, y - prev.y), zoneAt(y));
         // Back after a long absence: a wave.
         if (prev == null || t - prev.t > 60000) { if (act.name !== 'sleep' && chance(60)) { say('hello'); start('wave', 1500); } }
       },
       // Touch from the panel's stream, in stage px. touchStart returns whether
       // the contact landed on the pet (and so belongs to it until it ends).
-      touchStart(x, y) { if (!this.hitTest(x, y)) return false; down(x, y); return true; },
+      touchStart(x, y) { if (!api.hitTest(x, y)) return false; down(x, y); return true; },
       touchMove(x, y, dx, dy) { move(x, y, dx, dy); },
       touchEnd() { release(); },
       hitTest(x, y) { return !b.hidden && Math.abs(x - b.x) < b.size * 0.5 && y > petTop() - 4 && y < petTop() + b.size + 4; },
-      command(name, arg) {
+      // `who` is 'you' when it comes from the person (the Pet page, a menu),
+      // empty when a scene's director or the desk buddy moves the pet.
+      command(name, arg, who) {
         touched();
+        if (who === 'you') { seen(); if (name === 'treat' || name === 'ball') noted(name); else if (name === 'pet') noted('headpat'); }
         switch (name) {
           case 'treat': return giveTreat(arg);
           case 'ball': return throwBall(arg);
@@ -1190,10 +1757,33 @@
           case 'move': if (!wakeUp(false)) signature(arg); return undefined;
           case 'outfit': if (!wakeUp(false)) changeOutfit(arg); return undefined;
           // For a combo's director (two pets acting together).
-          case 'direct': directed = !!arg; if (!directed && act.name === 'idle') act.until = 1; return undefined;
+          case 'direct': directed = !!arg; if (directed && !calm) setRest(false, false); else if (!directed && act.name === 'idle') act.until = 1; return undefined;
           case 'walk': if (!wakeUp(false)) start('walkTo', 0, null, { target: clamp(Number(arg), b.size * 0.6, W - b.size * 0.6) }); return undefined;
           case 'run': if (!wakeUp(false)) start('runTo', 0, null, { target: clamp(Number(arg), b.size * 0.6, W - b.size * 0.6) }); return undefined;
           case 'face': b.facing = Number(arg) < b.x ? -1 : 1; place(); return undefined;
+          // A pose by name, for as long as asked: { name, ms, face }.
+          case 'act': {
+            if (!arg || !POSES.has(arg.name) || wakeUp(false)) return undefined;
+            start(arg.name, clamp(Number(arg.ms) || 1500, 200, 30000));
+            if (arg.face) setFace(arg.face, Number(arg.ms) || 1500);
+            return undefined;
+          }
+          // A jump: { dx, h, air } (sizes sideways, sizes high, seconds), the pose in the air and after.
+          case 'jump': {
+            if (!arg || wakeUp(false) || b.airborne) return undefined;
+            leap(clamp(Number(arg.dx) || 0, -4, 4), clamp(Number(arg.h) || 0.5, 0.1, 2), clamp(Number(arg.air) || 0.6, 0.2, 1.5));
+            start(POSES.has(arg.pose) ? arg.pose : 'fall', 0, () => start(POSES.has(arg.then) ? arg.then : 'happy', 900), { air: true });
+            return undefined;
+          }
+          case 'glance': glance(Number(arg)); return undefined;
+          // Run to an edge of the panel and hide half off it: { side, ms }.
+          case 'edge': {
+            if (!arg || wakeUp(false)) return undefined;
+            const side = Number(arg.side) < 0 ? -1 : 1;
+            return start('runTo', 0, () => { b.facing = -side; place(); start('hiding', clamp(Number(arg.ms) || 8000, 1000, 45000), () => start('walkTo', 0, null, { target: walkTarget() })); }, { target: side < 0 ? -b.size * 0.22 : W + b.size * 0.22 });
+          }
+          // Something drawn on the floor or in the air: { cls, x, fy, ms, text, vars }.
+          case 'prop': if (arg && /^[a-z0-9 -]{1,40}$/.test(String(arg.cls))) return prop(`pfx-${arg.cls}`, arg.x != null ? Number(arg.x) : b.x, arg.y != null ? ground - Number(arg.y) * b.size : petTop() + b.size * (arg.fy != null ? Number(arg.fy) : 0.3), Number(arg.ms) || 3000, arg.text ? String(arg.text).slice(0, 8) : '', arg.vars); return undefined;
           case 'emote': {
             if (wakeUp(false)) return undefined;
             const ms = { love: 2400, happy: 1200, angry: 1800, surprised: 900, dizzy: 1600, sit: 3000, look: 1500, dance: 5000, sing: 5000, pose: 2000 }[arg] || 1200;
@@ -1202,7 +1792,8 @@
             return start(arg in { love: 1, happy: 1, angry: 1, surprised: 1, dizzy: 1, sit: 1, look: 1, dance: 1, sing: 1, pose: 1 } ? arg : 'happy', ms);
           }
           case 'fx': if (arg && arg.kind) puff(arg.kind, arg.n || 1, { x: arg.x != null ? arg.x : b.x, y: petTop() + b.size * (arg.fy != null ? arg.fy : 0.3), dx: arg.dx, gap: arg.gap, always: true }); return undefined;
-          case 'line': if (arg) { bubble.textContent = String(arg).slice(0, 80); bubble.classList.toggle('angry', false); bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show'); bubbleUntil = now() + 3200; } return undefined;          case 'sleep': say('sleep', { force: true }); return start('yawn', 1600, () => start('sleep', 120000));
+          case 'line': if (arg) speak(arg, 3200); return undefined;
+          case 'sleep': say('sleep', { force: true }); return start('yawn', 1600, () => start('sleep', 120000));
           case 'wake': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1500); } return undefined;
           case 'hello': if (!wakeUp(false)) { say('hello', { force: true }); start('wave', 1800); } return undefined;
           case 'come': if (!wakeUp(false)) start('runTo', 0, null, { target: arg != null ? arg : W / 2 }); return undefined;
@@ -1210,23 +1801,61 @@
           case 'hide': if (!wakeUp(false)) hideSeek(); return undefined;
           case 'zoomies': if (!wakeUp(false)) { say('zoomies', { force: true }); zoomies(5); } return undefined;
           case 'sing': if (!wakeUp(false)) { say('sing', { force: true }); start('sing', 6000); } return undefined;
-          case 'say': bubble.textContent = String(arg || '').slice(0, 80); bubble.classList.add('show'); bubbleUntil = now() + 3000; return undefined;
+          case 'say': speak(arg || '', 3000); return undefined;
           default: return undefined;
         }
       },
+      // What the app knows: music (on or off, and the track), heat, a
+      // notification, a busy CPU.
       signal(kind, data) {
-        if (kind === 'playing') { const was = signals.playing; signals.playing = !!data; if (!was && data && cfg.reactMusic && act.name !== 'sleep' && chance(60)) { say('dance'); start('dance', rand(6000, 12000)); } }
+        const awake = act.name !== 'sleep' && !directed && !b.airborne && !(drag && drag.active);
+        if (kind === 'playing') { const was = signals.playing; signals.playing = !!data; if (!was && data && cfg.reactMusic && awake && chance(60)) { say('dance'); start('dance', rand(6000, 12000)); } }
+        if (kind === 'track') {
+          const title = String(data || '').slice(0, 60), was = signals.title;
+          signals.title = title;
+          if (title && was && title !== was && signals.playing && cfg.reactMusic && awake && chance(40)) { say('song', { force: true }); start('nod', 2600); }
+        }
         if (kind === 'temp') { const hot = Number(data) >= (Number(cfg.heatC) || 85); if (hot && !signals.hot && cfg.reactHeat && act.name !== 'sleep') { say('hot', { force: true }); start('sweat', 5000); } signals.hot = hot; }
-        if (kind === 'notify' && act.name !== 'sleep') { say('notify'); start('surprised', 700, () => start('look', 1400)); }
+        if (kind === 'notify' && awake) { say('notify'); start('surprised', 700, () => start('look', 1400)); }
+        if (kind === 'load') {
+          signals.busy = Number(data) >= 90 ? (signals.busy || 0) + 1 : 0;
+          if (signals.busy === 5 && awake && now() - (signals.busyAt || -1e9) > 900000) { signals.busyAt = now(); say('busy', { force: true }); start('look', 1800); }
+        }
       },
-      state() { return { mood: { ...mood }, stats: { ...stats } }; },
+      state() { return { mood: { ...mood }, stats: { ...stats, mem: mem.dump() } }; },
+      memory: () => mem,
       bubbleBox,
-      setBubbleNudge(dx, dy) { nudge = { dx: dx || 0, dy: dy || 0 }; },
-      where() { return { x: b.x, size: b.size, facing: b.facing, act: act.name, asleep: act.name === 'sleep', hidden: !!b.hidden, airborne: !!b.airborne, held: act.name === 'dangle', directed, outfit, W }; },
+      setBubbleNudge(dx, dy) { nudge = { dx: dx || 0, dy: dy || 0 }; if (bubbleUntil) positionBubble(); },
+      where() {
+        return { x: b.x, y: b.y, size: b.size, facing: b.facing, act: act.name, asleep: act.name === 'sleep', hidden: !!b.hidden, airborne: !!b.airborne, held: act.name === 'dangle',
+          directed, outfit, W, fun: mood.fun, temper: mood.temper, energy: mood.energy, playing: !!signals.playing, hot: !!signals.hot, title: signals.title || '', resting, framing };
+      },
+      // The other pet of a duo: where it is, for glances and for strolling over.
+      setPartner(fn) { partner = fn; },
+      // You are at the panel (a touch anywhere on it).
+      presence() { seen(); },
+      // Reduced motion: poses and lines stay, decoration goes.
+      setCalm(on) { calm = !!on; stage.classList.toggle('calm', calm); },
+      // Nothing runs while paused (the window is hidden, the panel is off).
+      pause(on) {
+        if (!!on === paused) return;
+        paused = !!on;
+        stage.classList.toggle('paused', paused);
+        if (paused) { clearTimeout(lazyId); lazyGen++; framing = false; wrap.classList.remove('moving'); }
+        else { last = 0; clock.poke(); }
+      },
+      paused: () => paused,
       resize,
-      destroy() { destroyed = true; timers.forEach(clearTimeout); cancelAnimationFrame(raf); ro.disconnect(); stage.replaceChildren(); },
+      clock: () => clock,
+      destroy() { destroyed = true; timers.forEach(clearTimeout); clearTimeout(lazyId); clock.remove(client); if (ownClock) clock.dispose(); ro.disconnect(); stage.replaceChildren(); },
     };
+    // Every call from outside may start something, so each one re-arms the loop.
+    for (const k of ['setConfig', 'pointer', 'touchStart', 'touchMove', 'touchEnd', 'command', 'signal', 'presence', 'setCalm', 'pause', 'resize']) {
+      const fn = api[k];
+      api[k] = (...a) => { const r = fn(...a); kick(); return r; };
+    }
+    return api;
   }
 
-  root.EdgePetEngine = { create, DEFAULTS };
+  root.EdgePetEngine = { create, DEFAULTS, createClock, RATES };
 })(typeof window !== 'undefined' ? window : globalThis);

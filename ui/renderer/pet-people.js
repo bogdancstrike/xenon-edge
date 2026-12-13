@@ -64,16 +64,16 @@
           <g class="pet-earR">${lockR}</g>
           <path d="M43 50 C 43 62, 50 70, 60 70 C 70 70, 77 62, 77 50 C 77 38, 70 31, 60 31 C 50 31, 43 38, 43 50 Z" class="c2" />
           <g class="pet-hairtop">${FRINGE[o.fringe || 'centre']}${o.fringe === 'curly' ? '' : SHINE}</g>
-          ${eyes(52.5, 67.5, 53, 4.2, o.eyeH || 5.6, 'var(--c2)')}
+          <g class="pet-face">${eyes(52.5, 67.5, 53, 4.2, o.eyeH || 5.6, 'var(--c2)')}
           ${P.PARTS.liner(52.5, 67.5, 53, 4.2, o.eyeH || 5.6, o.liner ? Math.min(1.3, o.liner / 1.4) : 1)}
           ${brows(52.5, 67.5, o.fringe === 'bangs' ? 42.4 : 43.6)}
           ${cheeks(47, 73, 60, 3.2)}
           ${o.freckles ? '<g fill="#B9785A" opacity=".55"><circle cx="49" cy="58" r=".5" /><circle cx="51" cy="59.4" r=".5" /><circle cx="47.6" cy="59.6" r=".45" /><circle cx="71" cy="58" r=".5" /><circle cx="69" cy="59.4" r=".5" /><circle cx="72.4" cy="59.6" r=".45" /></g>' : ''}
           ${o.mole ? '<circle cx="66.4" cy="63.6" r=".55" fill="#4A2E22" />' : ''}
-          <path d="M60 55 Q58.8 58.6 60.4 59" stroke="#D1A08A" stroke-width=".9" fill="none" stroke-linecap="round" />
-          ${EARRING[o.earrings || 'hoop']}
+          <path class="pet-nose" d="M60 55 Q58.8 58.6 60.4 59" stroke="#D1A08A" stroke-width=".9" fill="none" stroke-linecap="round" />
           <g class="pet-mouth" transform="translate(60 64)">${P.PARTS.MOUTHS}</g>
-          ${o.lips ? `<path d="M57.4 64.4 Q60 66 62.6 64.4" stroke="${o.lips}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".75" />` : ''}
+          ${o.lips ? `<path d="M57.4 64.4 Q60 66 62.6 64.4" stroke="${o.lips}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".75" />` : ''}</g>
+          ${EARRING[o.earrings || 'hoop']}
           ${w.head}
         </g>`;
     };
@@ -112,14 +112,14 @@
           <g class="pet-earR"><ellipse cx="79.4" cy="52" rx="3" ry="4.4" class="c2" />${o.earring ? '<circle cx="80" cy="56" r=".9" fill="#C9CDD6" />' : ''}</g>
           <path d="M42 50 C 42 62, 49 70, 60 70 C 71 70, 78 62, 78 50 C 78 38, 70 31, 60 31 C 50 31, 42 38, 42 50 Z" class="c2" />
           <g class="pet-hairtop">${TOP[o.hair]}</g>
-          ${eyes(52.5, 67.5, 52, 3.7, 4.8, 'var(--c2)')}
+          <g class="pet-face">${eyes(52.5, 67.5, 52, 3.7, 4.8, 'var(--c2)')}
           ${brows(52.5, 67.5, 45)}
           <path d="M48 44.6 L56 45.4 M72 44.6 L64 45.4" stroke="var(--c1)" stroke-width="1.8" stroke-linecap="round" />
           ${cheeks(47, 73, 59, 3)}
-          <path d="M60 54 Q58.6 58 60.4 58.6" stroke="#C99A82" stroke-width="1" fill="none" stroke-linecap="round" />
+          <path class="pet-nose" d="M60 54 Q58.6 58 60.4 58.6" stroke="#C99A82" stroke-width="1" fill="none" stroke-linecap="round" />
           ${BEARD[o.beard || 'none']}
           <g class="pet-mouth" transform="translate(60 63)">${P.PARTS.MOUTHS}</g>
-          ${o.glasses ? `<g fill="none" stroke="${o.glasses}" stroke-width="1.2"><rect x="46.4" y="47.4" width="12" height="9.6" rx="3.4" /><rect x="61.6" y="47.4" width="12" height="9.6" rx="3.4" /><path d="M58.4 51 h3.2 M46.4 50 l-4 -1.4 M73.6 50 l4 -1.4" /></g>` : ''}
+          ${o.glasses ? `<g fill="none" stroke="${o.glasses}" stroke-width="1.2"><rect x="46.4" y="47.4" width="12" height="9.6" rx="3.4" /><rect x="61.6" y="47.4" width="12" height="9.6" rx="3.4" /><path d="M58.4 51 h3.2 M46.4 50 l-4 -1.4 M73.6 50 l4 -1.4" /></g>` : ''}</g>
           ${w ? w.head : ''}
         </g>`;
     };
