@@ -560,6 +560,8 @@
   function historyLong(key) { return histLong.get(key) || []; }
   const identities = new Map();
   let lastSample = 0;
+  // The newest snapshot, for views that ask "can this be read at all?".
+  let lastSnapshot = null;
   function sample(s) {
     const now = s.sampledAtMs || Date.now();
     if (s.sampledAtMs && now === lastSample) return;
@@ -580,6 +582,7 @@
       if (now < lastSample) lastLong = 0;
     }
     lastSample = now;
+    lastSnapshot = s;
     if (now - lastLong >= LONG_EVERY) {
       lastLong = now;
       if (!longSince) longSince = now;
@@ -639,6 +642,6 @@
     skeleton, failed, staleChip, withFeed, plainReason, fitText,
     whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
     history, sample, METRICS, power, POWER_DEFAULTS, cpuFromLoad, measure, health, valid, metricOptions, metricValueText, state,
-    historyLong, longInfo: () => ({ since: longSince, every: LONG_EVERY }),
+    historyLong, longInfo: () => ({ since: longSince, every: LONG_EVERY }), latest: () => lastSnapshot,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1831,6 +1831,14 @@ body.reduce-motion .card.alerting, body.reduce-motion.red-alert::after { animati
 .dt-peak span { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 8px; background: rgba(0, 0, 0, .75); font-size: 13px; font-weight: 600; }
 .dt-axis { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: rgba(242, 242, 244, .45); }
 .dt-wait { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(242, 242, 244, .55); font-size: 16px; }
+/* A reading this computer does not give: said plainly, with the reason. */
+.dt-none { align-content: center; gap: 8px; text-align: center; padding: 0 12%; }
+.dt-none b { font-size: 20px; font-weight: 600; color: rgba(242, 242, 244, .85); }
+.dt-none span { font-size: 15px; line-height: 1.4; }
+/* What kind of number it is, in words; the outline only repeats it. */
+.dt-q { align-self: center; padding: 2px 9px; border: 1px solid rgba(242, 242, 244, .4); border-radius: 999px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; letter-spacing: .1em; color: rgba(242, 242, 244, .7); white-space: nowrap; }
+.dt-q-estimated { border-style: dashed; color: rgba(242, 242, 244, .9); }
 body.reduce-motion .dt-root, body.reduce-motion .dt-card { transition: none; }
 .dt-peak.l span { left: 0; transform: none; }
 .dt-peak.r span { left: auto; right: 0; transform: none; }
