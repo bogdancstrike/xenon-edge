@@ -43,9 +43,19 @@ function drawSpark() {
   spark.setAttribute('viewBox', `0 0 ${w} ${h}`);
   if (history.length < 2) { spark.innerHTML = ''; return; }
   const step = w / 59;
-  const pts = history.map((v, i) => `${(i * step).toFixed(1)},${(h - (v / 100) * (h - 2) - 1).toFixed(1)}`).join(' ');
+  const pts = history.map((v, i) => Number.isFinite(v) && v >= 0
+    ? `${(i * step).toFixed(1)},${(h - (v / 100) * (h - 2) - 1).toFixed(1)}` : '').join('|');
   const color = props.ringColor || 'var(--edgeline-accent)';
-  spark.innerHTML = `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+  spark.replaceChildren();
+  for (const segment of pts.split(/\|{2,}/)) {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    line.setAttribute('points', segment.replaceAll('|', ' '));
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', color);
+    line.setAttribute('stroke-width', '1.6');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    spark.append(line);
+  }
 }
 
 function draw(s) {
@@ -53,7 +63,7 @@ function draw(s) {
   setRing('cpu', s.cpuLoadPct);
   setRing('gpu', s.gpuOk ? s.gpuUtilPct : -1);
   setRing('ram', s.ramPct);
-  document.getElementById('host').textContent = s.hostName || '';
+  document.getElementById('host').textContent = [s.hostName, props.showGpu && (s.gpuName || 'GPU unavailable')].filter(Boolean).join(' · ');
 }
 
 edgeline.ready(async () => {
@@ -62,7 +72,7 @@ edgeline.ready(async () => {
   edgeline.onProps((p) => { props = p; layout(); drawSpark(); });
   edgeline.subscribe('sensors', (s) => {
     draw(s);
-    history.push(Math.max(0, s.cpuLoadPct || 0));
+    history.push(Number.isFinite(s.cpuLoadPct) && s.cpuLoadPct >= 0 ? s.cpuLoadPct : null);
     if (history.length > 60) history.shift();
     drawSpark();
   });

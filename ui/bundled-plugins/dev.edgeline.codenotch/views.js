@@ -150,7 +150,8 @@
     const working = sess.filter((x) => x.state === 'busy').length;
     const waiting = sess.filter((x) => x.state === 'waiting').length;
     const st = status(p);
-    const foot = `<div class="cv-foot">${st || `${working ? `<span class="green">● ${working} working</span>` : ''}${waiting ? `<span class="amber">● ${waiting} waiting</span>` : ''}${!working && !waiting ? '<span>No sessions running</span>' : ''}`}${sampleTag(ctx)}</div>`;
+    const age = !ctx.sample && p.updatedAt ? `<span>Updated ${Math.max(0, Math.floor((now() - p.updatedAt) / 60))} min ago</span>` : '';
+    const foot = `<div class="cv-foot">${st || `${working ? `<span class="green">● ${working} working</span>` : ''}${waiting ? `<span class="amber">● ${waiting} waiting</span>` : ''}${!working && !waiting ? '<span>No sessions running</span>' : ''}`}${!st ? age : ''}${sampleTag(ctx)}</div>`;
     const side = `<div class="cv-side"><div class="cv-title">${esc(p.name)}</div>${wins.length ? wins.slice(0, H < 300 ? 2 : 4).map((w, i) => line(w, i === 0)).join('') : `<div class="cv-none">${esc(p.message || 'No allowance reported')}</div>`}${foot}</div>`;
     return `<div class="cv-usage ${W / H >= 1.25 ? 'row' : 'col'}"><div class="cv-ringbox">${ring}${centre}</div>${side}</div>`;
   }

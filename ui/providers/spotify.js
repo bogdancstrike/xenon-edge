@@ -221,15 +221,21 @@ class SpotifyProvider extends EventEmitter {
           this.st.liked = Array.isArray(c) ? !!c[0] : null;
         }
         const q = await this.api('GET', '/me/player/queue').catch(() => null);
+        this.st.queueAvailable = Array.isArray(q?.queue);
         this.st.queue = ((q && q.queue) || []).slice(0, 10).map((t) => ({
           title: t.name, artist: (t.artists || []).map((a) => a.name).join(', ') || (t.show && t.show.name) || '',
           art: kitImg(smallest((t.album && t.album.images) || t.images)), uri: t.uri,
         }));
       }
       if (this.now() - this.listsAt > 10 * 60 * 1000) {
+        const lists = [];
+        for (let offset = 0; offset < 500; offset += 50) {
+          const page = await this.api('GET', `/me/playlists?limit=50&offset=${offset}`);
+          lists.push(...(page?.items || []));
+          if (!page?.next || !page.items?.length) break;
+        }
         this.listsAt = this.now();
-        const lists = await this.api('GET', '/me/playlists?limit=30').catch(() => null);
-        this.st.playlists = ((lists && lists.items) || []).filter(Boolean).map((p) => ({
+        this.st.playlists = lists.filter(Boolean).map((p) => ({
           title: p.name, sub: `${(p.tracks && p.tracks.total) || 0} songs`, art: kitImg(smallest(p.images, 120)), uri: p.uri,
         }));
       }

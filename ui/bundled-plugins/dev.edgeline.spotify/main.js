@@ -56,7 +56,7 @@ const config = {
       lists: pane === 'both' || pane === 'lists' ? sp.playlists : [],
       listsTitle: 'Playlists',
       note: sp.premium === false ? 'Spotify lets only Premium accounts start playlists or skip in the queue from here.' : '',
-      hint: { queue: 'Nothing is lined up after this song.', lists: sp.error || 'No playlists in your library yet.' },
+      hint: { queue: sp.error || (!sp.device ? 'Choose a Spotify playback device.' : sp.queueAvailable === false ? 'Queue access unavailable.' : 'Nothing is lined up after this song.'), lists: sp.error || 'No playlists in your library yet.' },
     };
   },
   // Above the title in "Now playing": where Spotify is playing (tap to move it).
@@ -85,9 +85,9 @@ function syncDevice() {
   if (!mp) return;
   const big = window.innerHeight >= 170 && window.innerWidth >= 420;
   const props = mp.props();
-  const show = VIEW() === 'full' && big && accountOn(props) && sp.device && props.showBrand !== false;
+  const show = VIEW() === 'full' && big && accountOn(props) && props.showBrand !== false;
   devBtn.hidden = !show;
-  if (show) devBtn.innerHTML = (DEV_ICON[sp.device.type] || DEV_ICON.Computer) + esc(sp.device.name);
+  if (show) devBtn.innerHTML = (DEV_ICON[sp.device?.type] || DEV_ICON.Computer) + esc(sp.device?.name || 'Choose device');
 }
 async function openDevices() {
   sheet.hidden = false;

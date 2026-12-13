@@ -97,7 +97,7 @@ const DV = (function () {
     const rows = list.map((x) => {
       const run = x.state === 'running';
       const mid = run
-        ? `${wide ? spark(x.spark, 'mini') : ''}<span class="vnum"><b>${pct(x.cpu)}</b><small>CPU</small></span>`
+        ? `${wide ? spark(x.spark, 'mini') : ''}<span class="vnum"><b>${x.cpuReady === false ? '—' : pct(x.cpu)}</b><small>CPU · 100%/core</small></span>`
           + `<span class="vnum"><b>${bytes(x.mem)}</b><small>${x.memLimit ? `of ${bytes(x.memLimit, 0)}` : 'memory'}</small></span>`
           + `${narrow ? '' : `<span class="vnum dim"><b>${uptime(x.startedAt)}</b><small>up</small></span>`}`
         : `<span class="vst">${esc(stateLabel(x))}${narrow ? '' : ` · ${esc((x.status || '').replace(/^Exited \(\d+\) /, ''))}`}</span>`;
@@ -146,7 +146,7 @@ const DV = (function () {
       return `<div class="vview vct1">${top}<div class="vidle">${icon('box', 'whale big')}<b>${esc(stateLabel(x))}</b><small>${esc(x.status || '')}</small>
         ${x.restarts ? `<small>${x.restarts} restarts · policy ${esc(x.restartPolicy || 'no')}</small>` : ''}</div></div>`;
     }
-    const gauges = `<div class="vgauges">${gauge(x.cpu / ncpu / 100, pct(x.cpu), 'CPU', x.cpuLimit ? `of ${x.cpuLimit} CPU` : `of ${ncpu} CPUs`)}`
+    const gauges = `<div class="vgauges">${gauge(x.cpu / ncpu / 100, x.cpuReady === false ? '—' : pct(x.cpu), 'CPU · 100%/core', x.cpuLimit ? `of ${x.cpuLimit} CPU` : `of ${ncpu} CPUs`)}`
       + `${gauge(x.mem / memMax, bytes(x.mem), 'Memory', x.memLimit ? `of ${bytes(x.memLimit, 0)}` : 'no limit')}</div>`;
     if (small) return `<div class="vview vct1 small">${top}${gauges}</div>`;
     const fact = (k, v, sub) => `<div class="vf"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
@@ -189,7 +189,7 @@ const DV = (function () {
     }).join('');
     const dot = p.unhealthy ? 'bad' : p.state === 'running' ? 'running' : p.state === 'partial' ? 'paused' : 'exited';
     return `<div class="vview vproj"><div class="vch"><i class="dot big ${dot}"></i><div class="vct"><b>${esc(p.name)}</b>
-        <small>${p.running}/${p.total} running · ${pct(p.cpu)} CPU · ${bytes(p.mem)}${p.unhealthy ? ` · <em>${p.unhealthy} unhealthy</em>` : ''}</small></div><span class="sp"></span>
+        <small>${p.running < p.total ? '<em>Partial</em> · ' : ''}${p.running}/${p.total} running · ${pct(p.cpu)} CPU · ${bytes(p.mem)}${p.unhealthy ? ` · <em>${p.unhealthy} unhealthy</em>` : ''}</small></div><span class="sp"></span>
         <div class="vacts">${p.running < p.total ? b('start', 'Up', 'play', 'go') : ''}${p.running ? b('restart', 'Restart', 'restart', '', true) + b('stop', 'Stop', 'stop', 'danger', true) : ''}<button class="abtn sm" data-plogs="${esc(p.name)}">${icon('logs')}<span>Logs</span></button></div></div>
       <div class="scroll vsvcs" data-sk="vsvcs">${tiles}</div></div>`;
   }

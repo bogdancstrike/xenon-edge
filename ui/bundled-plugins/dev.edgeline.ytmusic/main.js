@@ -86,9 +86,18 @@ const config = {
     if ((kind === 'like' || kind === 'dislike') && !apiOn() && accountOn()) {
       // A second tap on the same thumb takes the rating back.
       const want = gy.rating === kind ? 'none' : kind;
+      const key = `${cur?.artist || ''}|${cur?.title}|${cur?.url || ''}`;
+      const match = gy.match;
+      if (gy.key !== key || !match?.id) { edgeline.toast('Waiting for the current video'); syncAccount(); return null; }
+      if (match.searched && (gy.confirm?.rating !== want || gy.confirm?.id !== match.id || !(gy.confirm.until > Date.now()))) {
+        gy.confirm = { id: match.id, rating: want, until: Date.now() + 5000 };
+        edgeline.toast(`Search match ${match.id}. Tap again to confirm this rating.`);
+        return null;
+      }
+      gy.confirm = null;
       const before = gy.rating;
       gy.rating = want; mp.refresh();
-      return edgeline.call('youtube.rate', { rating: want }).catch((e) => { gy.rating = before; mp.refresh(); edgeline.toast(e.message || String(e)); });
+      return edgeline.call('youtube.rate', { rating: want, id: match.id, confirmed: match.searched }).catch((e) => { if (gy.key === key) gy.rating = before; mp.refresh(); edgeline.toast(e.message || String(e)); });
     }
     if (kind === 'like') return post('/api/v1/like').then(refreshExtras);
     if (kind === 'dislike') return post('/api/v1/dislike').then(refreshExtras);
@@ -191,11 +200,11 @@ function syncAccount() {
   // The queue and playlists widgets show no rating: no need to search for it.
   if (VIEW() === 'queue' || VIEW() === 'lists') return;
   if (!accountOn() || apiOn() || !cur || cur.demo || !cur.title) return;
-  const key = `${cur.artist || ''}|${cur.title}`;
+  const key = `${cur.artist || ''}|${cur.title}|${cur.url || ''}`;
   if (key === gy.key) return;
-  gy.key = key; gy.rating = null; gy.err = '';
+  gy.key = key; gy.match = null; gy.confirm = null; gy.rating = null; gy.err = '';
   edgeline.call('youtube.track', { title: cur.title, artist: cur.artist || '', url: cur.url || '' })
-    .then((r) => { if (gy.key === key) { gy.rating = (r && r.rating) || null; mp.refresh(); } })
+    .then((r) => { if (gy.key === key) { gy.match = r; gy.rating = (r && r.rating) || null; mp.refresh(); } })
     .catch((e) => { if (gy.key === key) { gy.err = e.message || String(e); mp.refresh(); } });
 }
 

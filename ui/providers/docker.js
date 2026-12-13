@@ -308,7 +308,7 @@ class DockerProvider extends EventEmitter {
       ports: (c.Ports || []).filter((p) => p.PublicPort).map((p) => ({ ip: p.IP || '', pub: p.PublicPort, priv: p.PrivatePort, type: p.Type })),
       networks: Object.keys((c.NetworkSettings && c.NetworkSettings.Networks) || {}),
       mounts: (c.Mounts || []).map((m) => ({ type: m.Type, name: m.Name || '', source: m.Source || '', dest: m.Destination })),
-      cpu: 0, mem: 0, memLimit: 0, memPct: 0, rxRate: 0, txRate: 0, readRate: 0, writeRate: 0, rx: 0, tx: 0, pids: 0,
+      cpuReady: false, cpu: 0, mem: 0, memLimit: 0, memPct: 0, rxRate: 0, txRate: 0, readRate: 0, writeRate: 0, rx: 0, tx: 0, pids: 0,
       restarts: 0, startedAt: 0, exitCode: 0, cpuLimit: 0, restartPolicy: '',
     };
     if (s && s.cpu_stats && s.cpu_stats.cpu_usage) {
@@ -316,6 +316,7 @@ class DockerProvider extends EventEmitter {
         ncpu: s.cpu_stats.online_cpus || (s.cpu_stats.cpu_usage.percpu_usage || []).length || 1,
         rx: sum(s.networks, 'rx_bytes'), tx: sum(s.networks, 'tx_bytes'), ...blkio(s.blkio_stats), at: now };
       const prev = this.prev.get(c.Id);
+      out.cpuReady = !!prev && cur.system > prev.system && cur.cpu >= prev.cpu;
       out.cpu = Math.round(cpuPercent(prev, cur) * 10) / 10;
       out.mem = memUsed(s.memory_stats);
       // A container without a limit reports the host's memory as its limit.

@@ -270,6 +270,7 @@ class SlackProvider extends EventEmitter {
           }));
         }
         await this.pollDms();
+        this.st.messagesAt = Date.now();
       }
       this.st.error = '';
       this.emitState();

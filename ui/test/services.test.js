@@ -386,13 +386,15 @@ t('youtube: Google sign-in on any loopback port, likes, playlists and sign-out',
   await yt.poll();
   assert.deepStrictEqual(yt.snapshot().playlists, [{ id: 'PL1', title: 'Road trip', sub: '12 songs', art: 'https://i.ytimg.com/p.jpg' }]);
   // The song from the player's address: no search needed.
-  assert.deepStrictEqual(await yt.act('youtube.track', { title: 'Never', artist: 'Rick', url: 'https://music.youtube.com/watch?v=dQw4w9WgXcQ' }), { rating: 'like' });
+  assert.deepStrictEqual(await yt.act('youtube.track', { title: 'Never', artist: 'Rick', url: 'https://music.youtube.com/watch?v=dQw4w9WgXcQ' }), { rating: 'like', id: 'dQw4w9WgXcQ', searched: false });
   assert.strictEqual(searches, 0);
   // No address: one search, then cached.
   await yt.act('youtube.track', { title: 'Golden', artist: 'Sora' });
   await yt.act('youtube.track', { title: 'Golden', artist: 'Sora' });
   assert.strictEqual(searches, 1);
-  assert.strictEqual(await yt.act('youtube.rate', { rating: 'dislike' }), 'dislike');
+  await assert.rejects(yt.act('youtube.rate', { rating: 'dislike', id: 'AAAAAAAAAAA' }), /Confirm/);
+  await assert.rejects(yt.act('youtube.rate', { rating: 'dislike', id: 'stale', confirmed: true }), /changed/);
+  assert.strictEqual(await yt.act('youtube.rate', { rating: 'dislike', id: 'AAAAAAAAAAA', confirmed: true }), 'dislike');
   const rate = calls.filter((c) => c.key.endsWith('/videos/rate')).pop();
   assert.strictEqual(rate.u.searchParams.get('id'), 'AAAAAAAAAAA');
   assert.strictEqual(rate.u.searchParams.get('rating'), 'dislike');

@@ -67,13 +67,21 @@
   function mutate(fn) {
     chain = chain.then(async () => {
       let raw = null;
-      try { raw = await E.storage.get(key); } catch { /* keep going */ }
+      try { raw = await E.storage.get(key); } catch (e) {
+        E.toast('Could not read notes. Changes were not saved.');
+        render();
+        return null;
+      }
       const fresh = M.normalise(raw);
       const result = fn(fresh);
+      try { await E.storage.set(key, fresh); } catch (e) {
+        E.toast('Could not save: ' + (e.message || e));
+        render();
+        return null;
+      }
       doc = fresh;
       lastJson = JSON.stringify(fresh);
       render();
-      try { await E.storage.set(key, fresh); } catch (e) { E.toast('Could not save: ' + (e.message || e)); }
       return result;
     });
     return chain;
@@ -516,7 +524,19 @@
         const was = doc.tasks.find((x) => x.id === id);
         if (was && !was.done) burst(t);
         row.classList.toggle('done');
-        setTimeout(() => mutate((d) => M.toggleTask(d, id)), was && !was.done ? 380 : 0);
+        const done = !was?.done;
+        setTimeout(() => mutate((d) => {
+          const task = d.tasks.find((x) => x.id === id);
+          if (!task || task.done === done) return null;
+          return M.toggleTask(d, id);
+        }).then((task) => {
+          if (!task?.done) return;
+          const stamp = task.doneAt;
+          toast('Task completed', () => mutate((d) => {
+            const current = d.tasks.find((x) => x.id === id);
+            if (current?.done && current.doneAt === stamp) M.toggleTask(d, id);
+          }));
+        }), done ? 380 : 0);
         break;
       }
       case 'edit-task': openTask(row.dataset.task); break;

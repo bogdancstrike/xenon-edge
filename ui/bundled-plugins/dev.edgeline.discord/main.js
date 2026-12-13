@@ -425,6 +425,11 @@ function inboxList(st) {
 }
 
 function chatSection(st) {
+  const previous = app.querySelector('[data-sec="chat"] [data-stick]');
+  const stick = !previous || previous.scrollHeight - previous.scrollTop - previous.clientHeight < 16
+    || ui.lastTextChannel !== st.text?.channel?.id;
+  const offset = previous?.scrollTop || 0;
+  ui.lastTextChannel = st.text?.channel?.id;
   const t = st.text || {};
   const items = (st.notifications && st.notifications.items) || [];
   const msgs = t.messages || [];
@@ -454,7 +459,7 @@ function chatSection(st) {
       <div class="compose">${icon('lock')}Reading only: Discord does not let other apps send messages.</div>`;
   });
   const sc = app.querySelector('[data-sec="chat"] [data-stick]');
-  if (sc) sc.scrollTop = sc.scrollHeight;
+  if (sc) sc.scrollTop = stick ? sc.scrollHeight : offset;
 }
 
 function miniSection(st) {
@@ -751,8 +756,16 @@ function onAct(act, a, el) {
       break;
     case 'join': {
       if (st.voice && st.voice.channel && st.voice.channel.id === a.id) { if (sizeClass().size === 'm') { ui.tab = 'call'; render(); } return; }
+      if (st.voice?.channel && (ui.joinTarget !== a.id || ui.joinFrom !== st.voice.channel.id || !(ui.joinUntil > Date.now()))) {
+        ui.joinTarget = a.id;
+        ui.joinFrom = st.voice.channel.id;
+        ui.joinUntil = Date.now() + 3500;
+        toast('Tap again to leave this call and switch channels.');
+        return;
+      }
+      ui.joinUntil = 0;
       el.classList.add('busy');
-      call('discord.join', { channelId: a.id }).then(() => { if (sizeClass().size === 'm') { ui.tab = 'call'; render(); } }).catch(() => {});
+      call('discord.join', { channelId: a.id }).then(() => { if (sizeClass().size === 'm') { ui.tab = 'call'; render(); } }).finally(() => el.classList.remove('busy')).catch(() => {});
       break;
     }
     case 'text': {
@@ -893,9 +906,10 @@ edgeline.ready(async () => {
   edgeline.subscribe('discord', (d) => {
     const before = live;
     live = d;
+    if (!d?.authenticated || !d.voice?.channel || d.voice.channel.id !== before?.voice?.channel?.id) ui.lastSpk = null;
     if (!isDemo()) popups(d);
     // Speaking-only changes skip the full pass.
-    if (before && d && before.authenticated === d.authenticated && JSON.stringify({ ...before, speaking: 0, at: 0, voice: { ...before.voice, members: before.voice.members.map((m) => ({ ...m, speaking: 0 })) } })
+    if (before?.voice?.members && d?.voice?.members && before.authenticated === d.authenticated && JSON.stringify({ ...before, speaking: 0, at: 0, voice: { ...before.voice, members: before.voice.members.map((m) => ({ ...m, speaking: 0 })) } })
       === JSON.stringify({ ...d, speaking: 0, at: 0, voice: { ...d.voice, members: d.voice.members.map((m) => ({ ...m, speaking: 0 })) } })) {
       applySpeaking(d);
       if (VIEW() === 'speaker') render();

@@ -244,7 +244,7 @@ function mentionsView(s, sz) {
   const rows = shown.length ? shown.map((m) => `<button class="sm-row ${today(m.ts) ? 'new' : ''}" data-open="mention" data-i="${m.i}">${avatar(m.who)}
       <span class="sk-rt"><b>${esc(m.who)} <small>${esc(m.where)}</small><i>${ago(m.ts)}</i></b>${txt ? `<span>${esc(m.text)}</span>` : ''}</span></button>`).join('')
     : `<div class="sk-none">${only.length || hours ? 'No mentions match this widget\'s settings.' : 'No mentions lately. Enjoy the quiet.'}</div>`;
-  return `<div class="sm"><div class="sm-head"><span class="sm-at">@</span><b>Mentions</b><em>${shown.length}</em>${chips}</div>
+  return `<div class="sm"><div class="sm-head"><span class="sm-at">@</span><b>Mentions${s.team ? ` · ${esc(s.team)}` : ''}${s.messagesAt ? ` · ${Math.max(0, Math.floor((Date.now() - s.messagesAt) / 60000))}m ago` : ''}</b><em>${shown.length}</em>${chips}</div>
     <div class="sk-rows">${rows}</div></div>`;
 }
 
@@ -289,11 +289,11 @@ function focusView(s, sz) {
   const pres = `<div class="sf-pres"><button class="${away ? '' : 'on'}" data-a="${away ? 'presence' : ''}"><i class="sk-pres on"></i>Active</button>
     <button class="${away ? 'on' : ''}" data-a="${away ? '' : 'presence'}"><i class="sk-pres away"></i>Away</button></div>`;
   if (sz.k === 'xs') {
-    return `<div class="sf-strip">${big}<span class="sf-state"><b>${on ? 'Paused' : 'Alerts on'}</b><small>${on ? `${until(d.until)} left` : (away ? 'You are away' : 'You are active')}</small></span>
+    return `<div class="sf-strip">${big}<span class="sf-state"><b>${on ? 'Slack paused' : 'Slack alerts on'}</b><small>${on ? `${until(d.until)} left` : (away ? 'You are away' : 'You are active')}</small></span>
       <button class="sk-pill" data-a="presence" aria-label="Active or away">${away ? '🌙' : '🟢'}</button></div>`;
   }
   return `<div class="sf ${sz.wide ? 'row' : 'col'}">${big}<div class="sf-side">
-    <div class="sf-lbl">${on ? 'Paused · change to' : 'Pause notifications for'}</div>${durs}${pres}</div></div>`;
+    <div class="sf-lbl">${on ? 'Slack paused · change to' : 'Pause Slack alerts for'}</div>${durs}${pres}</div></div>`;
 }
 
 async function snooze(minutes) {

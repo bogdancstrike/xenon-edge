@@ -177,8 +177,18 @@ class YouTubeProvider extends EventEmitter {
   }
 
   async loadLists() {
-    const j = await this.api('GET', '/playlists', { part: 'snippet,contentDetails', mine: 'true', maxResults: 30 });
-    this.st.playlists = ((j && j.items) || []).map((p) => ({
+    const lists = [];
+    let pageToken;
+    const visited = new Set();
+    do {
+      const params = { part: 'snippet,contentDetails', mine: 'true', maxResults: 50 };
+      if (pageToken) params.pageToken = pageToken;
+      const j = await this.api('GET', '/playlists', params);
+      lists.push(...(j.items || []));
+      visited.add(pageToken);
+      pageToken = j.nextPageToken;
+    } while (pageToken && !visited.has(pageToken) && visited.size < 10);
+    this.st.playlists = lists.map((p) => ({
       id: p.id, title: p.snippet.title, sub: `${(p.contentDetails && p.contentDetails.itemCount) || 0} songs`, art: img(p.snippet.thumbnails),
     }));
   }
@@ -222,7 +232,7 @@ class YouTubeProvider extends EventEmitter {
     this.polling = true;
     try {
       if (!this.st.user) await this.loadMe();
-      if (this.now() - this.listsAt > 10 * 60 * 1000) { this.listsAt = this.now(); await this.loadLists(); }
+      if (this.now() - this.listsAt > 10 * 60 * 1000) { await this.loadLists(); this.listsAt = this.now(); }
       this.st.error = '';
     } catch (e) {
       this.st.error = String(e.message || e);
@@ -246,17 +256,21 @@ class YouTubeProvider extends EventEmitter {
         const track = { title: String(p.title || '').slice(0, 200), artist: String(p.artist || '').slice(0, 200), url: String(p.url || '').slice(0, 500) };
         const id = await this.videoFor(track);
         const rating = id ? await this.rating(id) : null;
-        this.st.track = { title: track.title, id, rating };
+        const searched = !videoIdFrom(track.url);
+        this.st.track = { title: track.title, id, rating, searched };
         this.emitState();
-        return { rating };
+        return { rating, id, searched };
       }
       case 'youtube.rate': {
         const t = this.st.track;
         if (!t || !t.id) throw new Error('could not find this song on YouTube');
-        const rating = ['like', 'dislike', 'none'].includes(p.rating) ? p.rating : 'like';
+        if (p.id !== t.id) throw Error('The playing track changed. Try again.');
+        if (t.searched && !p.confirmed) throw Error('Confirm the search match first.');
+        if (!['like', 'dislike', 'none'].includes(p.rating)) throw Error('Unknown rating');
+        const rating = p.rating;
         await this.api('POST', '/videos/rate', { id: t.id, rating });
         this.ratings.set(t.id, rating);
-        this.st.track = { ...t, rating };
+        if (this.st.track === t) this.st.track = { ...t, rating };
         this.emitState();
         return rating;
       }
