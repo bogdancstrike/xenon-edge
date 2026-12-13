@@ -1,7 +1,9 @@
 /* EdgeLine: animated page backgrounds (see backgrounds.js).
    SPDX-License-Identifier: GPL-3.0-or-later
-   Layers only move (transform, opacity), so the compositor animates them
-   without repainting the panel. Sizes are in % so a thumbnail looks the same. */
+   Layers only move (transform, opacity), so nothing is repainted. On a page
+   the animations are held and stepped by backgrounds.js (the slow clock):
+   running free they compose the whole panel 60 times a second.
+   Sizes are in % so a thumbnail looks the same. */
 
 .pbg { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; border-radius: inherit;
   background: #05070d; contain: strict; }

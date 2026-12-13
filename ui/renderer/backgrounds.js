@@ -3,10 +3,12 @@
 //
 // A page's background is a layer behind its tiles, inside the board, so it
 // scales with the panel and shows in the editor's preview too. Most are pure
-// CSS (soft gradients and patterns whose layers only move, so the compositor
-// animates them without repainting). The particle ones draw on a small canvas
-// at most 30 times a second. Everything stops while the panel is hidden, with
-// Reduce motion, in Low power mode, and (by default) on battery.
+// CSS (soft gradients and patterns whose layers only move). Their animations
+// are held and moved on by a slow clock (see "slow clock" below): left to the
+// browser, a glow that takes 40 seconds to cross the panel still had the whole
+// panel put together again 60 times a second. The particle ones draw on a
+// small canvas at most 30 times a second. Everything stops while the panel is
+// hidden, with Reduce motion, in Low power mode, and (by default) on battery.
 //
 // page.bg = { id, speed: 0.5 | 1 | 2, dim: 0..60 }   (id '' or missing: none)
 (function (root) {
@@ -128,6 +130,80 @@
   // pause as the backgrounds: (paused) => void; returns an unsubscribe.
   const pauseSubs = new Set();
   W.onBackgroundsPaused = (f) => { pauseSubs.add(f); return () => pauseSubs.delete(f); };
+
+  // ----------------------------------------------------------- slow clock
+  // A CSS background moves slowly, and a running CSS animation makes the
+  // browser compose the whole panel again on every screen refresh whether or
+  // not anything visibly moved. Measured on a 2560x720 panel with the Black
+  // glow background (two faint glows): about 20 % of a CPU core, against 3 %
+  // for the same page standing still. So each endless animation under the
+  // background is held, and its clock is moved on by hand: about 240 steps for
+  // one pass, never fewer than 4 nor more than 30 a second. A step is then
+  // about one pixel of travel, which looks the same and costs a fraction.
+  const STEPS_PER_PASS = 240, MIN_HZ = 4, MAX_HZ = 30;
+  const stepMs = (durationMs) => {
+    const secs = Number(durationMs) > 0 ? Number(durationMs) / 1000 : 1;
+    return 1000 / Math.min(MAX_HZ, Math.max(MIN_HZ, STEPS_PER_PASS / secs));
+  };
+  W.bgStepMs = stepMs;
+  // Holds the endless animations under el and steps them; returns a handle
+  // (start, stop, dispose, tick). clock is { now, set, clear } for the tests.
+  function slowClock(el, clock) {
+    const c = clock || {
+      now: () => performance.now(),
+      set: (f, ms) => setInterval(f, ms),
+      clear: (id) => clearInterval(id),
+    };
+    let held = [], timer = 0, every = 0, on = false, last = 0, looked = -Infinity, seen = false;
+    // Animations appear once the element is styled, and are made anew when a
+    // page comes back from display:none: look again every two seconds.
+    const adopt = (now) => {
+      looked = now;
+      const live = typeof el.getAnimations === 'function' ? el.getAnimations({ subtree: true }) : [];
+      held = held.filter((h) => live.includes(h.a));
+      for (const a of live) {
+        if (held.some((h) => h.a === a)) continue;
+        const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+        if (!t || t.iterations !== Infinity) continue;   // a one-off transition runs by itself
+        a.pause();
+        held.push({ a, every: stepMs(t.duration), owed: 0 });
+      }
+      const fastest = held.reduce((m, h) => Math.min(m, h.every), 2000);
+      if (on && fastest !== every) { every = fastest; if (timer) c.clear(timer); timer = c.set(handle.tick, every); }
+    };
+    const handle = {
+      tick() {
+        if (!on) return;
+        // A thumbnail or page the editor has redrawn away: stop for good.
+        if (el.isConnected) seen = true;
+        else if (seen) { handle.dispose(); return; }
+        const now = c.now();
+        const dt = Math.min(1000, Math.max(0, now - last));   // a long stall does not make it jump
+        last = now;
+        if (now - looked >= 2000) adopt(now);
+        for (const h of held) {
+          h.owed += dt;
+          if (h.owed + 1 < h.every) continue;
+          h.a.currentTime = (Number(h.a.currentTime) || 0) + h.owed;
+          h.owed = 0;
+        }
+      },
+      start() {
+        if (on) return;
+        on = true; last = c.now(); every = 0;
+        adopt(last);
+        if (!timer) { every = held.reduce((m, h) => Math.min(m, h.every), 2000); timer = c.set(handle.tick, every); }
+      },
+      stop() { on = false; if (timer) c.clear(timer); timer = 0; },
+      dispose() { handle.stop(); held = []; running.delete(handle); },
+      get held() { return held.length; },
+      get every() { return every; },
+    };
+    running.add(handle);
+    if (!paused) handle.start();
+    return handle;
+  }
+  W.bgSlowClock = slowClock;
 
   // ----------------------------------------------------------- canvas drawers
   // Each gets (ctx, w, h, rand) once to set up and returns draw(dtSeconds).
@@ -364,7 +440,7 @@
     const wall = board.querySelector(':scope > .pwall');
     if (wall) wall.after(el); else board.prepend(el);
     const def = W.BACKGROUNDS.find((x) => x.id === bg.id);
-    if (def.kind === 'canvas') el._bg = canvasBg(el, def.id, bg.speed, false);
+    el._bg = def.kind === 'canvas' ? canvasBg(el, def.id, bg.speed, false) : slowClock(el);
   };
 
   // ----------------------------------------------------------- wallpaper
@@ -438,6 +514,12 @@
     walls.add(handle);
     running.add(handle);
     if (!paused && !opts.still) handle.start(); else handle.stop();
+    // The picture's slow drift is stepped like a drawn background's motion.
+    if (wall.drift && !opts.still) {
+      const drift = slowClock(el);
+      const dispose = handle.dispose;
+      handle.dispose = () => { drift.dispose(); dispose(); };
+    }
     return el;
   };
   W.mountWallpaper = function mountWallpaper(board, page) {
