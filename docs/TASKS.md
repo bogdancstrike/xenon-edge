@@ -17,11 +17,17 @@ UX 9, measurement accuracy and transparency 10, accessibility 8, automated testi
 | `install.sh` installs the app | done | Ran on this desk (0.8.0~alpha.1 over itself), app reopened, log-out note printed. The first installed build could not start: `app-lifecycle.js` was missing from the package list. Fixed, and `ui/test/packaging.test.js` now fails when a module the app requires is not packaged. |
 | Audit of da381da: what is still open after the 12 follow-up commits | done | 100 items checked against HEAD: 46 done, 32 partial, 22 open. The open and partial ones are the rows below, by impact. |
 | Power widget: choose what it shows | done | Sources: CPU package, one GPU, all GPUs, CPU + one GPU, whole PC (estimate), wall meter, battery. Each tile says Measured, Added up or Estimate. Breakdown view shows every part; assumed parts are hatched and named. A CPU whose counter is root-only is guessed from load and marked as a guess. 11 new checks in `ui/test/widgets-power.test.js`. |
+| Dock drawn twice its size and cut off when it comes back from hiding (owner's screenshot, 2026-12-13) | done (needs one log out) | A GNOME fault, reproduced with no Xenon-Edge extension: the dock's cached picture is made at the Edge's scale (1.25, rounded up to 2) while it is parked on the Edge's side. The companion (interface 5) has the dock draw again when its scale changes. `tools/shell-test/run.sh --scenario dock-picture`: old extension 41 % of the dock's pixels wrong, new 0 %. Commit a7e18da. |
+| Power tile's full-screen view stuck on "Collecting readings…" | done | It opened on the CPU package, which this desk cannot read. Now opens on the tile's own source, lists only readings that exist, and names a missing one with the reason. Commit 766a74e. |
+| Editor: a click on a widget in the list opens its settings, it does not add it | done | Adding stays a drag or Add widget here. A widget not on the page gets a draft that can be set up first. Checked in a sandboxed app. Commit 656b48e. |
+| CPU and GPU use of Xenon-Edge must be minimal (owner, 2026-12-13) | doing | Measured on the installed app, 20 s: 36.5 % of one core (GPU process 19 %, four renderers 16 %). Finding what repaints. |
+| Tap a tile to open it full screen with filters and an exit button, for nearly all widgets, each one tested (owner, 2026-12-13) | pending | Today only sensor tiles do (`panel-detail.js`). Starts when a worker is free. |
+| Ready-made pages: rework them into useful combinations, remove weak ones, add new ones; the System page stays as it is (owner, 2026-12-13) | pending | |
+| Pets (owner): 3D, animations, special moves, interactions, smarter; Bog and Mia first | doing | Worker running. |
+| Accessibility settings and keyboard focus kept during live updates | doing | Worker running (audit 4.3 and 4.7). |
 | Measurement class and freshness on other tiles (Energy cost, Sensor list, gauges) | pending | `K.measure` returns quality; only the Power tile shows it so far. Add stale state. |
 | Energy cost counted by the agent, not the panel window | pending | Today it only counts while the dashboard is drawn. Needs an agent-side history store (also serves Cooling health, data usage). |
 | CPU package power readable without root | pending (owner decision) | The kernel keeps `energy_uj` to root (side-channel hardening). A udev rule could open it to the user; not done without the owner saying so. |
-| Keyboard focus kept on every page during live updates | pending | `patch()` covers Home and Profiles; Settings, Picture, Touch, Plugins, Docs and Pet still rebuild. |
-| Accessibility: large touch targets, minimum text size, high-contrast skin, focus rings, reduced motion everywhere | pending | No prefs for these yet. Target 8/10. |
 | Editor: full-screen mode, collapsible page strip, resizable inspector, zoom, saved/unsaved state | pending | |
 | System health: "N of M checks available" with one row per check | pending | Unknown state exists; the per-check table does not. |
 | Sensor pickers: CPU temperature sensor, network interface or all, all-disks total | pending | |
@@ -36,7 +42,6 @@ UX 9, measurement accuracy and transparency 10, accessibility 8, automated testi
 | New features: Sensor explorer, Diagnostics center, agent-side history, automation engine, custom widget builder, integrations (Home Assistant, MQTT, OBS, UPS) | pending | In that order. |
 | Architecture: split the 2,000-line files, fewer shared globals, agent emits the measurement model | pending | `ui/test/helpers/widget-rig.js` is the shared test rig from now on (17 tests still carry their own copy). |
 | Release: CI builds the .deb and AppImage; README widget counts generated from the registry | pending | README says 320+, 328 and 317 in three places. |
-| Pets: 3D, animations, special moves, interactions, smarter; the Bog and Mia duo first | pending | Today: 2D SVG with CSS 3D, ten moves each, one duo scene. `docs/PET.md` lists 19 unbuilt ideas. |
 | README kept current with every change | doing | Updated for the two fixes above. |
 
 ## Where things stand
