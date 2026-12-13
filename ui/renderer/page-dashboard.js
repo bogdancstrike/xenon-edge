@@ -21,7 +21,7 @@ const EW = window.EdgeWidgets;
 
 const ed = {
   root: null, frame: null, overlay: null, frameReady: false,
-  doc: null, rev: 0, loading: false,
+  doc: null, session: 0, rev: 0, loading: false,
   sel: '', undo: [], redo: [], tab: 'widgets', lastSel: '',
   q: '', cat: 'all',
   drag: null, ghost: null,
@@ -59,17 +59,17 @@ function edFlash(msg, isError) {
 // ------------------------------------------------------------- persistence
 
 async function edLoad() {
-  if (ed.loading) return;
+  if (ed.loading || !state.connected) return;
+  const session = ed.session;
   ed.loading = true;
   try {
     const d = await api.call('pages.get');
-    ed.rev = d.rev; delete d.rev;
-    ed.doc = d;
-    edBump();
+    if (session !== ed.session) return;
+    edAccept(d);
     render();
     edMigrateLegacy(0);
   } catch { /* agent not up yet: the next render tries again */ }
-  ed.loading = false;
+  if (session === ed.session) ed.loading = false;
 }
 
 // Saves tiles from older templates as the plugins that replaced them, once
@@ -82,61 +82,76 @@ function edMigrateLegacy(attempt) {
   if (legacy && attempt < 5) setTimeout(() => edMigrateLegacy(attempt + 1), 2000);
 }
 
-// Applies mutate to a copy of the document and saves it. Optimistic: the
-// editor shows the result at once; a refusal puts the old one back.
-async function edCommit(mutate, opts = {}) {
-  if (!ed.doc) return false;
-  const before = edClone(ed.doc);
+// Serialize submissions. Capture the user's change at click time, then apply
+// it to the latest revision. No retry may silently overwrite another writer.
+let edWrites = Promise.resolve();
+function edCommit(mutate, opts = {}) {
+  if (!ed.doc) return Promise.resolve(false);
   const next = edClone(ed.doc);
-  if (mutate(next) === false) return false;
-  ed.doc = next;
-  if (!opts.noUndo) {
-    ed.undo.push(before);
-    if (ed.undo.length > 60) ed.undo.shift();
-    ed.redo = [];
-  }
-  ed.error = '';
-  edBump();
-  render();
-  const send = async (doc, baseRev) => {
-    const r = await api.call('pages.set', { doc, baseRev });
-    ed.rev = r.rev; delete r.rev;
-    ed.doc = r;
-  };
-  try {
-    await send(next, ed.rev);
-  } catch (err) {
-    if (/conflict/.test(err.message)) {
-      // Someone else (the panel ticking a to-do) saved first: redo this
-      // change on top of theirs.
-      try {
-        const cur = await api.call('pages.get');
-        const rev = cur.rev; delete cur.rev;
-        if (mutate(cur) !== false) await send(cur, rev);
-      } catch (e2) { ed.doc = before; ed.error = e2.message; }
-    } else {
-      ed.doc = before;
-      if (!opts.noUndo) ed.undo.pop();
-      ed.error = err.message;
+  if (mutate(next) === false) return Promise.resolve(false);
+  const change = PageHistory.delta(ed.doc, next);
+  if (!change) return Promise.resolve(true);
+  return edSubmit(change, opts);
+}
+
+function edSubmit(change, opts) {
+  const session = ed.session;
+  const submit = async () => {
+    if (session !== ed.session || !ed.doc) return false;
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const before = ed.doc;
+        const doc = PageHistory.apply(before, change, opts.undo);
+        let saved;
+        try {
+          saved = await api.call('pages.set', { doc, baseRev: ed.rev });
+        } catch (err) {
+          if (attempt || !/conflict/.test(err.message)) throw err;
+          const fresh = await api.call('pages.get');
+          if (session !== ed.session) return false;
+          edAccept(fresh);
+          continue;
+        }
+        if (session !== ed.session) return false;
+        const { rev, ...after } = saved;
+        const actual = PageHistory.delta(before, after);
+        edAccept(saved);
+        if (opts.history) {
+          opts.history.pop();
+          opts.target.push(change);
+        } else if (!opts.noUndo && actual) {
+          ed.undo.push(actual);
+          if (ed.undo.length > 60) ed.undo.shift();
+          ed.redo = [];
+        }
+        ed.error = '';
+        edBump();
+        render();
+        return true;
+      }
+    } catch (err) {
+      edFlash(`Not saved. ${err.message}`, true);
     }
-  }
-  if (ed.error && window.UI) UI.toast(`Not saved: ${ed.error}. Your page is as it was.`, { kind: 'error' });
-  edBump();
-  render();
-  return !ed.error;
+    return false;
+  };
+  edWrites = edWrites.then(submit, submit);
+  return edWrites;
 }
 
 function edUndo() {
-  if (!ed.undo.length) return;
-  const prev = ed.undo.pop();
-  ed.redo.push(edClone(ed.doc));
-  edCommit((doc) => edReplace(doc, prev), { noUndo: true });
+  if (ed.undo.length) return edSubmit(ed.undo.at(-1), { undo: true, history: ed.undo, target: ed.redo });
 }
 function edRedo() {
-  if (!ed.redo.length) return;
-  const next = ed.redo.pop();
-  ed.undo.push(edClone(ed.doc));
-  edCommit((doc) => edReplace(doc, next), { noUndo: true });
+  if (ed.redo.length) return edSubmit(ed.redo.at(-1), { history: ed.redo, target: ed.undo });
+}
+
+function edAccept(snapshot) {
+  if (snapshot.rev < ed.rev) return;
+  const { rev, ...doc } = snapshot;
+  ed.rev = rev;
+  ed.doc = doc;
+  if (ed.sel && !edTile()) ed.sel = '';
+  edBump();
 }
 
 // Inside edCommit's mutate: replace the document's contents in place.
@@ -1362,14 +1377,14 @@ function edField(def, p, tile) {
   switch (p.type) {
     case 'bool':
       return el('div', { class: 'ed-row' }, label,
-        el('button', { class: `toggle${props[p.key] ? ' on' : ''}`, onclick: () => set(!props[p.key]) }, el('div', { class: 'knob' })));
+        el('button', { class: `toggle${props[p.key] ? ' on' : ''}`, 'aria-label': p.label, role: 'switch', 'aria-checked': String(!!props[p.key]), onclick: () => set(!props[p.key]) }, el('div', { class: 'knob' })));
     case 'select':
       return el('label', { class: 'ed-row' }, label,
         el('select', { class: 'input', onchange: (e) => set(e.target.value) },
           ...p.options.map(([v, l]) => el('option', { value: v, selected: String(props[p.key]) === String(v) || null }, l))));
     case 'number':
       return el('label', { class: 'ed-row' }, label,
-        el('input', { class: 'input num', type: 'number', min: p.min, max: p.max, value: props[p.key],
+        el('input', { class: 'input num', type: 'number', min: p.min, max: p.max, step: p.step ?? 'any', value: props[p.key],
           onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) set(Math.max(p.min ?? v, Math.min(p.max ?? v, v))); } }));
     case 'gpu': {
       const gpus = (state.sensors && state.sensors.gpus) || [];
@@ -2067,12 +2082,7 @@ api.onDashboardStatus((v) => { ed.open = !!(v && v.open); edBump(); render(); })
 // another window) arrive as pages events.
 api.onEvent((msg) => {
   if (msg.event === 'pages' && msg.data) {
-    const d = { ...msg.data };
-    if (d.rev < ed.rev) return;
-    ed.rev = d.rev; delete d.rev;
-    ed.doc = d;
-    if (ed.sel && !(edPage() && edPage().tiles.some((t) => t.id === ed.sel))) ed.sel = '';
-    edBump();
+    edAccept(msg.data);
     if (state.tab === 'dashboard') render();
   } else if (msg.event === 'ddc') {
     state.ddcRaw = msg.data;

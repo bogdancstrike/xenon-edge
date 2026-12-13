@@ -354,7 +354,10 @@ function wireShell() {
 
 async function refreshAll() {
   try {
+    const session = ed.session;
     const all = await api.call('state.all');
+    if (session !== ed.session) return;
+    if (all.pages) { edAccept(all.pages); edMigrateLegacy(0); }
     const recovery = all.system && all.system.pageRecovery;
     if (recovery && recovery !== state.system.pageRecovery) {
       if (confirm(`Dashboard recovery\n\n${recovery}\n\nOpen the settings folder to inspect the saved revisions?`))
@@ -401,7 +404,14 @@ function wireAgent() {
       state.agentLostAt = 0;
       refreshAll();
     } else {
-      if (was && !state.agentLostAt) state.agentLostAt = Date.now();
+      if (was) {
+        if (!state.agentLostAt) state.agentLostAt = Date.now();
+        // Revisions and sensor subscriptions belong to a socket session.
+        Object.assign(ed, { session: ed.session + 1, rev: 0, doc: null, undo: [], redo: [],
+          streaming: false, loading: false, drag: null, sentSensors: null });
+        Object.assign(homeUi, { streaming: false, displayAsked: false, display: null });
+        edBump();
+      }
       emit(); render();
     }
   });

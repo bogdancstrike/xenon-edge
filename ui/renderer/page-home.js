@@ -272,7 +272,7 @@ PAGES.home = (host) => {
   const edge = !!state.app.edgePresent;
   const panel = state.app.panel;
   const open = typeof ed !== 'undefined' && ed.open;
-  fill(host,
+  patch(host,
     el('div', { class: 'home' },
       el('div', { class: 'card home-hero' },
         el('div', {},
