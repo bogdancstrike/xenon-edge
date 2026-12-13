@@ -24,7 +24,7 @@
   let pageId = '';
 
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const page = () => (pagesDoc.pages || []).find((p) => p.id === pagesDoc.active);
+  const page = () => activePage();
   const nameOf = (t) => { const d = W.registry[t.plugin]; return (t.props && t.props._title) || (d && d.name) || t.plugin; };
   const tileAt = (x, y) => {
     const hit = document.elementFromPoint(x, y);
@@ -35,18 +35,28 @@
   // A read-modify-write on the newest document, like a tile's own settings,
   // so an edit made in the Xenon-Edge window a moment ago is kept.
   async function editPage(fn) {
+    const owner = pageId;
+    const orientation = panelOrientation();
     const apply = async () => {
       const doc = await window.edgeline.call('pages.get');
-      const p = doc.pages.find((x) => x.id === doc.active);
-      if (!p || fn(p) === false) return null;
+      const p = doc.pages.find((x) => x.id === owner);
+      if (!p || doc.active !== owner || orientation !== panelOrientation())
+        throw new Error('The active page or orientation changed. Try again.');
+      const view = W.viewFor(p, orientation);
+      if (fn(view) === false || (view !== p && !W.writePortrait(p, view)))
+        throw new Error('The layout changed. Try arranging again.');
       const rev = doc.rev;
       delete doc.rev;
-      await window.edgeline.call('pages.set', { doc, baseRev: rev });
-      return doc;
+      return window.edgeline.call('pages.set', { doc, baseRev: rev });
     };
-    let doc = null;
-    try { doc = await apply(); } catch { try { doc = await apply(); } catch { doc = null; } }
-    if (doc) pagesDoc = doc;
+    let doc;
+    try {
+      try { doc = await apply(); } catch (err) {
+        if (!/conflict/i.test(err.message)) throw err;
+        doc = await apply();
+      }
+      if (doc?.pages && pagesDoc.active === owner && doc.rev >= pagesDoc.rev) pagesDoc = doc;
+    } catch (err) { panelError(err); }
     redraw();
     return !!doc;
   }
@@ -202,6 +212,8 @@
     editPage((p) => {
       const t = p.tiles.find((o) => o.id === d.id);
       if (!t || t.x !== d.t0.x || t.y !== d.t0.y) return false;   // changed meanwhile
+      const fresh = W.arrangeSpot(p, t, cand.x, cand.y);
+      if (!fresh.ok || fresh.swap !== swap || fresh.cand.x !== cand.x || fresh.cand.y !== cand.y) return false;
       if (swap) {
         const o = p.tiles.find((x) => x.id === swap);
         if (!o) return false;

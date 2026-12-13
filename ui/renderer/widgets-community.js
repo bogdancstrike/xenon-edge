@@ -163,10 +163,20 @@
       g = canvas.getContext ? canvas.getContext('2d') : null;
       redraw();
     }
-    function save() {
+    const dirty = new Set();
+    function flush() {
       clearTimeout(saveTimer);
+      if (!dirty.size) return;
+      const patch = {};
+      for (const i of dirty) patch[PAGES[i]] = packPage(st.pages[i]);
+      dirty.clear();
+      ctx.act('props', patch);
+    }
+    function save() {
       if (ctx.still || ctx.preview || !ctx.act) return;
-      saveTimer = setTimeout(() => ctx.act('props', { [PAGES[st.page]]: packPage(st.pages[st.page]) }), 900);
+      dirty.add(st.page);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flush, 900);
     }
     function point(x, y) {
       const r = pad.getBoundingClientRect();
@@ -244,7 +254,7 @@
     if (root.ResizeObserver && !ctx.still) { ro = new root.ResizeObserver(fit); ro.observe(pad); }
     if (root.requestAnimationFrame) root.requestAnimationFrame(fit); else fit();
     return {
-      stop() { if (ro) ro.disconnect(); clearTimeout(saveTimer); if (live) { live = null; W.kit.sliding = Math.max(0, (W.kit.sliding || 1) - 1); } },
+      stop() { if (ro) ro.disconnect(); flush(); if (live) { live = null; W.kit.sliding = Math.max(0, (W.kit.sliding || 1) - 1); } },
     };
   // The drawing itself (d1..d3) is saved into the tile but must not rebuild it.
   }, (t) => { const { d1, d2, d3, ...rest } = t.props || {}; return JSON.stringify([rest, t.w, t.h]); });

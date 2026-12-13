@@ -479,7 +479,14 @@
       el.style.zIndex = String(i + 1);
       el.style.setProperty('--i', String(Math.min(i, 24)));
       const def = W.registry[t.plugin];
-      const c = { ...ctx, page };
+      // Persistent widgets receive this context directly. Capture both IDs
+      // now because delayed saves can run after another page becomes active.
+      const c = { ...ctx, page, act: (kind, payload) => ctx.act(kind, payload, t, page.id) };
+      if (el._owner !== page.id || el._ownerPlugin !== t.plugin) {
+        if (el._unmount) el._unmount();
+        el._owner = page.id;
+        el._ownerPlugin = t.plugin;
+      }
       // One tile failing must not take the page down with it.
       try {
         if (def && def.persistent) {

@@ -150,20 +150,42 @@ function icon(key) {
 
 // --------------------------------------------------------------- actions
 
-function setTileProps(tile, patch) {
-  // A read-modify-write on the newest document, so a tick on the panel never
-  // undoes an edit made in the control window a moment ago.
-  const apply = async () => {
+function panelError(error) {
+  let box = document.getElementById('panelError');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'panelError';
+    box.setAttribute('role', 'alert');
+    document.body.append(box);
+  }
+  box.textContent = error.message || String(error);
+  clearTimeout(box.timer);
+  box.timer = setTimeout(() => box.remove(), 6000);
+}
+
+let pendingTileSave = Promise.resolve();
+function setTileProps(tile, patch, owner) {
+  async function apply() {
     const doc = await api.call('pages.get');
-    const page = doc.pages.find((p) => p.id === doc.active);
-    const t = page && page.tiles.find((x) => x.id === tile.id);
-    if (!t) return;
-    t.props = { ...(t.props || {}), ...patch };
+    const page = doc.pages.find((p) => p.id === owner);
+    const t = page?.tiles.find((x) => x.id === tile?.id && x.plugin === tile.plugin);
+    if (!t) throw new Error('Cannot save changes. The widget moved or was removed.');
+    t.props = { ...t.props, ...patch };
     const rev = doc.rev;
     delete doc.rev;
     await api.call('pages.set', { doc, baseRev: rev });
-  };
-  apply().catch(() => apply().catch(() => {}));
+    return { ok: true };
+  }
+  pendingTileSave = pendingTileSave.then(async () => {
+    try { return await apply(); } catch (err) {
+      if (!/conflict/i.test(err.message)) throw err;
+      return apply();
+    }
+  }).catch((err) => {
+    panelError(err);
+    return { ok: false, error: err.message };
+  });
+  return pendingTileSave;
 }
 
 // Input lock (M2): in Theme mode the panel can ignore the desktop mouse, so a
@@ -208,9 +230,9 @@ function showPageDots() {
   dotsTimer = setTimeout(() => box.classList.remove('show'), 1600);
 }
 
-function act(kind, payload, tile) {
+function act(kind, payload, tile, owner = pagesDoc.active) {
   if (PREVIEW) return Promise.resolve({ ok: true, preview: true });
-  const call = (m, p) => api.call(m, p).catch(() => {});
+  const call = (m, p) => api.call(m, p).catch(panelError);
   switch (kind) {
     case 'media': call('media.control', typeof payload === 'object' ? payload : { action: payload }); break;
     case 'notifications-clear': call('notifications.clear'); break;
@@ -228,7 +250,7 @@ function act(kind, payload, tile) {
       call('ddc.set', { code: 0x10, value: next });
       break;
     }
-    case 'props': setTileProps(tile, payload); break;
+    case 'props': return setTileProps(tile, payload, owner);
     case 'system': return systemAction(payload);
     case 'notify-dismiss': call('notifications.dismiss', { id: payload }); break;
     case 'companion-enable': call('companion.enable'); break;

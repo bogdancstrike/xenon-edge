@@ -1957,3 +1957,9 @@ body.reduce-motion #mute-indicator { animation: none; }
 #mute-flash b { font-weight: 900; letter-spacing: .08em; }
 #mute-flash.show { display: flex; animation: miFlash 1.4s ease forwards; }
 @keyframes miFlash { 0% { opacity: 0; } 12% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+
+#panelError {
+  position: fixed; z-index: 99999; bottom: 4%; left: 50%; transform: translateX(-50%);
+  max-width: 90%; padding: 14px 22px; background: #441c1c; color: white; border-radius: 12px;
+  font: 600 18px/1.35 system-ui; overflow-wrap: anywhere; pointer-events: none;
+}

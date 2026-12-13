@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.xe-press { transition: scale .09s ease-out, filter .09s ease-out !important; scale: .96; filter: brightness(1.18) saturate(1.05); }
+.xe-done { animation: xe-done .42s ease-out; }
+@keyframes xe-done {
+ 0% { box-shadow: 0 0 0 0 var(--xe-ring, color-mix(in srgb, var(--edgeline-accent, var(--acc, #ff5b1e)) 75%, transparent)); }
+ 100% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .xe-press { scale: 1; } .xe-done { animation-duration: .2s; } }
+body.reduce-motion .xe-press { scale: 1; }
+body.reduce-motion .xe-done { animation: none; }
