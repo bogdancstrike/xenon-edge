@@ -157,8 +157,8 @@ void SystemExtras::poll(QJsonObject& out, const QString& netInterface, quint64 r
     out.insert(QStringLiteral("swapUsedGiB"), s.usedGiB);
     out.insert(QStringLiteral("swapTotalGiB"), s.totalGiB);
 
-    out.insert(QStringLiteral("netRxTotalGiB"), double(rxBytes) / (1024.0 * 1024.0 * 1024.0));
-    out.insert(QStringLiteral("netTxTotalGiB"), double(txBytes) / (1024.0 * 1024.0 * 1024.0));
+    out.insert(QStringLiteral("netRxTotalGiB"), netInterface.isEmpty() ? -1 : double(rxBytes) / (1024.0 * 1024.0 * 1024.0));
+    out.insert(QStringLiteral("netTxTotalGiB"), netInterface.isEmpty() ? -1 : double(txBytes) / (1024.0 * 1024.0 * 1024.0));
     if (m_tick % 10 == 1 || !out.contains(QStringLiteral("netAddresses"))) {
         QJsonArray addrs;
         const QNetworkInterface ni = QNetworkInterface::interfaceFromName(netInterface);

@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QRegularExpression>
 #include <QSet>
 #include <QSysInfo>
@@ -15,7 +16,6 @@
 #include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
-#include <QDateTime>
 
 #include "core/NvmlGpu.h"
 #include "core/Spawn.h"
@@ -39,6 +39,7 @@ const QRegularExpression& whitespace()
 // Find the k10temp (or any) "Tctl"/first CPU temp input under hwmon.
 QString findCpuTempInput()
 {
+    QString fallback;
     const QDir base(QStringLiteral("/sys/class/hwmon"));
     for (const QString& d : base.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QString dir = base.filePath(d);
@@ -58,11 +59,13 @@ QString findCpuTempInput()
             if (!QFile::exists(input))
                 continue;
             if (label.contains(QStringLiteral("Tctl")) || label.contains(QStringLiteral("Tdie"))
-                || label.contains(QStringLiteral("Package")) || i == 1)
+                || label.contains(QStringLiteral("Package")))
                 return input;
+            if (i == 1 && fallback.isEmpty())
+                fallback = input;
         }
     }
-    return {};
+    return fallback;
 }
 
 } // namespace
@@ -117,10 +120,10 @@ double SensorSource::readCpuLoad()
     const unsigned long long total = std::accumulate(std::begin(vals), std::end(vals), 0ULL);
 
     double load = -1;
-    if (m_haveStat) {
+    if (m_haveStat && total >= m_lastTotal && idle >= m_lastIdle) {
         const unsigned long long dt = total - m_lastTotal;
         const unsigned long long di = idle - m_lastIdle;
-        if (dt > 0)
+        if (dt > 0 && di <= dt)
             load = 100.0 * (double(dt - di) / double(dt));
     }
     m_lastIdle = idle;
@@ -378,6 +381,8 @@ QList<NetInterface> SensorSource::enumerateInterfaces()
 
 void SensorSource::readNetwork(SensorSnapshot& s)
 {
+    s.netRxMBs = s.netTxMBs = -1;
+    s.netInterface.clear();
     const QList<NetInterface> all = enumerateInterfaces();
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     const double dt = m_netLastMs > 0 ? double(now - m_netLastMs) / 1000.0 : 0;
@@ -395,7 +400,7 @@ void SensorSource::readNetwork(SensorSnapshot& s)
     // Otherwise the busiest physical interface whose link is up. Ranking by
     // lifetime bytes alone picked a wired port that had been busy earlier and
     // was since unplugged, and then read zero forever.
-    if (!pick) {
+    if (!pick && m_netSelection.isEmpty()) {
         quint64 best = 0;
         bool bestUp = false;
         for (const NetInterface& n : all) {
@@ -409,8 +414,13 @@ void SensorSource::readNetwork(SensorSnapshot& s)
             }
         }
     }
-    if (!pick)
+    if (!pick || pick->name != m_netName)
+        s.extra.remove(QStringLiteral("netAddresses"));
+    if (!pick) {
+        m_netName.clear();
+        m_netRx = m_netTx = 0;
         return;
+    }
 
     // A different interface, or the first sample, has no delta to report.
     if (dt > 0 && pick->name == m_netName && pick->rxBytes >= m_netRx && pick->txBytes >= m_netTx) {
@@ -425,6 +435,9 @@ void SensorSource::readNetwork(SensorSnapshot& s)
 
 void SensorSource::readDisk(SensorSnapshot& s)
 {
+    s.diskDevice.clear();
+    s.diskReadMBs = s.diskWriteMBs = -1;
+    s.extra.insert(QStringLiteral("disks"), QJsonArray{});
     QFile f(QStringLiteral("/proc/diskstats"));
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
         return;
@@ -433,8 +446,9 @@ void SensorSource::readDisk(SensorSnapshot& s)
     const double dt = m_diskLastMs > 0 ? double(now - m_diskLastMs) / 1000.0 : 0;
     m_diskLastMs = now;
 
-    QString bestName;
-    quint64 bestRead = 0, bestWrite = 0, bestTotal = 0;
+    QJsonArray disks;
+    decltype(m_diskCounters) next;
+    double best = -1;
     for (const QString& line : QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'))) {
         const QStringList f2 = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
         if (f2.size() < 10)
@@ -445,24 +459,23 @@ void SensorSource::readDisk(SensorSnapshot& s)
         // Fields 6 and 10 are sectors read and written, 512 bytes each.
         const quint64 rd = f2.at(5).toULongLong();
         const quint64 wr = f2.at(9).toULongLong();
-        if (rd + wr > bestTotal) {
-            bestTotal = rd + wr;
-            bestName = name;
-            bestRead = rd;
-            bestWrite = wr;
+        next.insert(name, qMakePair(rd, wr));
+        const auto prev = m_diskCounters.constFind(name);
+        const bool valid = dt > 0 && prev != m_diskCounters.cend()
+            && rd >= prev->first && wr >= prev->second;
+        const double read = valid ? double(rd - prev->first) / dt / 2048.0 : -1;
+        const double write = valid ? double(wr - prev->second) / dt / 2048.0 : -1;
+        disks.append(QJsonObject{ { QStringLiteral("name"), name },
+                                  { QStringLiteral("read"), read }, { QStringLiteral("write"), write } });
+        if (s.diskDevice.isEmpty() || read + write > best) {
+            best = read + write;
+            s.diskDevice = name;
+            s.diskReadMBs = read;
+            s.diskWriteMBs = write;
         }
     }
-    if (bestName.isEmpty())
-        return;
-
-    if (dt > 0 && bestName == m_diskName && bestRead >= m_diskRead && bestWrite >= m_diskWrite) {
-        s.diskReadMBs = double(bestRead - m_diskRead) * 512.0 / dt / (1024.0 * 1024.0);
-        s.diskWriteMBs = double(bestWrite - m_diskWrite) * 512.0 / dt / (1024.0 * 1024.0);
-    }
-    s.diskDevice = bestName;
-    m_diskName = bestName;
-    m_diskRead = bestRead;
-    m_diskWrite = bestWrite;
+    m_diskCounters.swap(next);
+    s.extra.insert(QStringLiteral("disks"), disks);
 }
 
 void SensorSource::readUptime(SensorSnapshot& s)
@@ -498,6 +511,9 @@ void SensorSource::readFan(SensorSnapshot& s)
     // eight headers with most of them empty, and the one that is spinning is
     // the one worth showing.
     const QDir base(QStringLiteral("/sys/class/hwmon"));
+    s.fanRpm = -1;
+    s.fanChip.clear();
+    QJsonArray fans;
     double best = -1;
     QString chip;
     for (const QString& d : base.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -512,12 +528,17 @@ void SensorSource::readFan(SensorSnapshot& s)
                 continue;
             bool ok = false;
             const double rpm = QString::fromUtf8(ff.readAll()).trimmed().toDouble(&ok);
-            if (ok && rpm > best) {
+            if (!ok || rpm < 0)
+                continue;
+            const QString id = name + QStringLiteral("/fan%1").arg(i);
+            fans.append(QJsonObject{ { QStringLiteral("id"), id }, { QStringLiteral("rpm"), rpm } });
+            if (rpm > best) {
                 best = rpm;
-                chip = name;
+                chip = id;
             }
         }
     }
+    s.extra.insert(QStringLiteral("fans"), fans);
     if (best >= 0) {
         s.fanRpm = best;
         s.fanChip = chip;
@@ -526,38 +547,45 @@ void SensorSource::readFan(SensorSnapshot& s)
 
 void SensorSource::readPackagePower(SensorSnapshot& s)
 {
-    // powercap counts cumulative microjoules, so power is its derivative.
-    if (!m_energyResolved) {
-        m_energyResolved = true;
+    s.packageWatts = -1;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // Other powercap zones include DRAM, cores and platform counters.
+    // Publish only the first readable, explicitly named package.
+    if (m_energyPath.isEmpty() && (!m_energyScanMs || now - m_energyScanMs >= 30000)) {
+        m_energyScanMs = now;
+        static const QRegularExpression package(QStringLiteral("^package-[0-9]+$"));
         const QDir base(QStringLiteral("/sys/class/powercap"));
         for (const QString& d : base.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-            const QString p = base.filePath(d) + QStringLiteral("/energy_uj");
-            // Readable is the operative word. These counters have been root
-            // only on mainstream kernels since the power side channel papers,
-            // and a file we cannot open is not an error worth reporting once a
-            // second. It simply means this machine has no source.
-            if (QFileInfo(p).isReadable()) {
-                m_energyPath = p;
+            const QString dir = base.filePath(d);
+            QFile name(dir + QStringLiteral("/name"));
+            if (!name.open(QIODevice::ReadOnly))
+                continue;
+            const QString domain = QString::fromUtf8(name.readAll()).trimmed();
+            QFile counter(dir + QStringLiteral("/energy_uj"));
+            if (package.match(domain).hasMatch() && counter.open(QIODevice::ReadOnly)) {
+                m_energyPath = counter.fileName();
+                m_energyDomain = domain;
                 break;
             }
         }
     }
+    s.extra.insert(QStringLiteral("packageDomain"), m_energyDomain);
     if (m_energyPath.isEmpty())
         return;
 
     QFile f(m_energyPath);
-    if (!f.open(QIODevice::ReadOnly))
-        return;
     bool ok = false;
-    const quint64 uj = QString::fromUtf8(f.readAll()).trimmed().toULongLong(&ok);
-    if (!ok)
+    const quint64 uj = f.open(QIODevice::ReadOnly)
+        ? QString::fromUtf8(f.readAll()).trimmed().toULongLong(&ok) : 0;
+    if (!ok) {
+        m_energyPath.clear();
+        m_energyDomain.clear();
+        m_energyLastMs = 0;
         return;
-
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    const double dt = m_energyLastMs > 0 ? double(now - m_energyLastMs) / 1000.0 : 0;
-    // The counter wraps at its own maximum. A decrease is a wrap, not a
-    // machine that consumed negative power for a second.
-    if (dt > 0 && uj >= m_energyUj)
+    }
+    // Skip resets, wraps and sleep gaps. No previous wattage survives a gap.
+    const double dt = double(now - m_energyLastMs) / 1000.0;
+    if (m_energyLastMs && dt > 0 && dt <= 15 && uj >= m_energyUj)
         s.packageWatts = double(uj - m_energyUj) / 1e6 / dt;
     m_energyUj = uj;
     m_energyLastMs = now;
@@ -638,6 +666,9 @@ void SensorSource::poll()
 {
     m_snap.cpuLoadPct = readCpuLoad();
     m_snap.cpuTempC = readCpuTemp();
+    m_snap.ramPct = m_snap.ramUsedGiB = m_snap.ramTotalGiB = -1;
+    m_snap.diskUsedPct = -1;
+    m_snap.uptimeSec = -1;
     readMemory(m_snap);
     readNetwork(m_snap);
     readDisk(m_snap);
@@ -661,6 +692,7 @@ void SensorSource::poll()
     m_snap.notifyError = m_notify.error();
     kickUnitsQuery(); // likewise
     m_extras.poll(m_snap.extra, m_netName, m_netRx, m_netTx);
+    m_snap.extra.insert(QStringLiteral("sampledAtMs"), double(QDateTime::currentMSecsSinceEpoch()));
     emit updated(m_snap);
 }
 

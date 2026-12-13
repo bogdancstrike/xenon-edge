@@ -209,9 +209,7 @@ private:
     quint64 m_netTx = 0;
     SystemExtras m_extras;
     qint64 m_netLastMs = 0;
-    QString m_diskName;
-    quint64 m_diskRead = 0;
-    quint64 m_diskWrite = 0;
+    QHash<QString, QPair<quint64, quint64>> m_diskCounters;
     qint64 m_diskLastMs = 0;
 
     // Topology does not change while the process runs, so /proc/cpuinfo is
@@ -222,7 +220,8 @@ private:
     quint64 m_energyUj = 0;
     qint64 m_energyLastMs = 0;
     QString m_energyPath;
-    bool m_energyResolved = false;
+    QString m_energyDomain;
+    qint64 m_energyScanMs = 0;
 
     SensorSnapshot m_snap;
 
