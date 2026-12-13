@@ -27,11 +27,15 @@ const ed = {
   drag: null, ghost: null,
   open: false, error: '', note: '',
   gallery: false, confirmDelete: false,
+  // A widget picked in the list that is not on the page yet: its settings can
+  // be read and set before it is added. { id: ED_DRAFT, plugin, props }
+  draft: null,
   v: 1, drawn: 0, sentSensors: null, apps: null,
   parts: {},
 };
 
 const edClone = (o) => JSON.parse(JSON.stringify(o));
+const ED_DRAFT = '~draft';
 const edBump = () => { ed.v += 1; };
 // The page as stored (always landscape).
 function edStored() {
@@ -183,6 +187,11 @@ function edMutPage(fn) {
 }
 
 function edMutTile(id, fn) {
+  // The draft is not on any page: it changes here, and nothing is saved.
+  if (id === ED_DRAFT) {
+    if (ed.draft) { fn(ed.draft, edPage()); edRebuild('inspector'); }
+    return Promise.resolve(true);
+  }
   return edMutPage((p) => {
     const t = p.tiles.find((x) => x.id === id);
     if (!t) return false;
@@ -282,9 +291,11 @@ function edNewId(page, plugin) {
 
 // Adds a widget: at (x, y) when given and free, else the first free spot at
 // its default size, else its smallest.
-function edAddWidget(plugin, at) {
+function edAddWidget(plugin, at, props) {
   const page = edPage();
   if (!page) return;
+  // Settings chosen in the list before adding go with the new tile.
+  if (!props && ed.draft && ed.draft.plugin === plugin) props = ed.draft.props;
   const lim = edSizeLimits(plugin);
   const sizes = [lim.def, lim.min];
   let spot = null;
@@ -302,8 +313,28 @@ function edAddWidget(plugin, at) {
   let newId = '';
   edMutPage((p) => {
     newId = edNewId(p, plugin);
-    p.tiles.push({ id: newId, plugin, x: spot.x, y: spot.y, w: size[0], h: size[1], props: {} });
-  }).then((ok) => { if (ok) { ed.sel = newId; edBump(); render(); } });
+    p.tiles.push({ id: newId, plugin, x: spot.x, y: spot.y, w: size[0], h: size[1], props: edClone(props || {}) });
+  }).then((ok) => { if (ok) { ed.sel = newId; ed.draft = null; edBump(); render(); } });
+}
+
+// A click on a widget in the list opens its settings; it does not add it
+// (that is a drag onto the panel, or Add widget from the panel's menu).
+// One already on this page is selected, and another click moves to the next
+// one; one that is not gets a draft whose settings can be set first.
+function edOpenWidget(plugin) {
+  const page = edPage();
+  const mine = ((page && page.tiles) || []).filter((t) => t.plugin === plugin);
+  if (mine.length) {
+    const i = mine.findIndex((t) => t.id === ed.sel);
+    ed.sel = mine[(i + 1) % mine.length].id;
+    ed.draft = null;
+  } else {
+    ed.sel = '';
+    if (!ed.draft || ed.draft.plugin !== plugin) ed.draft = { id: ED_DRAFT, plugin, props: {} };
+  }
+  ed.tab = 'inspect';
+  edBump();
+  render();
 }
 
 function edDeleteTile(id) {
@@ -1318,13 +1349,16 @@ function edPalette() {
     }, icon(c.icon, 'margin-right:6px;font-size:11px'), `${c.label} (${count(c.id)})`))),
     el('div', { class: 'ed-pal-list' },
       ...(list.length ? list.map((d) => el('div', {
-        class: 'ed-widget', draggable: 'true', title: 'Drag onto the panel, or click to add',
+        class: 'ed-widget', draggable: 'true', title: 'Click for its settings. Drag onto the panel to add it.',
         ondragstart: (e) => { ed.paletteDrag = d.id; e.dataTransfer.setData('text/plain', d.id); e.dataTransfer.effectAllowed = 'copy'; },
         ondragend: () => { ed.paletteDrag = ''; edClearGhost(); },
-        onclick: () => edAddWidget(d.id),
+        onclick: () => edOpenWidget(d.id),
+        onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edOpenWidget(d.id); } },
+        tabindex: '0', role: 'button',
         oncontextmenu: (e) => {
           e.preventDefault();
           contextMenu(e.clientX, e.clientY, [
+            { label: 'Widget settings', icon: 'fa-solid fa-sliders', onclick: () => edOpenWidget(d.id) },
             { label: 'Preview', icon: 'fa-regular fa-eye', onclick: () => edPreviewWidget(d.id) },
             { label: 'Add to page', icon: 'fa-solid fa-plus', onclick: () => edAddWidget(d.id) },
           ], { heading: d.name });
@@ -1591,8 +1625,42 @@ function edCanvasNumbers(t) {
     el('span', { class: 'ed-dim' }, 'px on the panel'));
 }
 
+// The settings of a widget that is not on the page yet.
+function edDraftInspector() {
+  const dr = ed.draft;
+  const def = EW.registry[dr.plugin];
+  if (!def) { ed.draft = null; return null; }
+  const lim = edSizeLimits(dr.plugin);
+  return el('div', { class: 'card ed-inspector ed-draft' },
+    el('div', { class: 'ed-ins-head' },
+      edWidgetIcon(def),
+      el('div', {},
+        el('div', { class: 'ed-w-name' }, def.name),
+        el('div', { class: 'ed-w-desc' }, def.desc)),
+      el('div', { class: 'ed-spacer' }),
+      el('button', { class: 'btn btn-small', onclick: () => edPreviewWidget(dr.plugin, { props: dr.props }) }, icon('fa-regular fa-eye', 'margin-right:6px'), 'Preview'),
+      el('button', { class: 'btn btn-small btn-accent', onclick: () => edAddWidget(dr.plugin) }, icon('fa-solid fa-plus', 'margin-right:6px'), 'Add to page'),
+      el('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close', onclick: () => { ed.draft = null; edRebuild('inspector'); } }, icon('fa-solid fa-xmark'))),
+    el('div', { class: 'ed-http' },
+      icon('fa-solid fa-circle-info'),
+      el('div', { class: 'ed-http-text' },
+        el('b', {}, 'Not on this page yet'),
+        el('span', {}, 'Set it up here, then drag it from the list onto the panel or press Add to page. It goes on with these settings.'))),
+    el('div', { class: 'ed-ins-cols' },
+      el('div', { class: 'ed-ins-col' },
+        el('div', { class: 'ed-sec' }, 'Size'),
+        el('div', { class: 'ed-row' }, el('span', {}, `${lim.def[0]} × ${lim.def[1]} cells to start with; from ${lim.min[0]} × ${lim.min[1]} to ${lim.max[0]} × ${lim.max[1]}`)),
+        def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
+        ...(def.props.length ? edFields(def, dr) : [el('div', { class: 'ed-dim' }, 'This widget has no settings of its own. Its looks can be changed once it is on the page.')]))));
+}
+
 function edInspector() {
   const t = edTile();
+  if (t) ed.draft = null;
+  if (!t && ed.draft) {
+    const draft = edDraftInspector();
+    if (draft) return draft;
+  }
   if (!t) {
     const page = edPage();
     const tiles = (page && page.tiles) || [];
@@ -1609,7 +1677,8 @@ function edInspector() {
       el('div', { class: 'ed-hint' },
         el('p', {}, 'Click a tile on the panel above to change its settings and looks.'),
         el('ul', {},
-          el('li', {}, 'Drag a widget from the list onto the panel, or click it to add it to the first free space.'),
+          el('li', {}, 'Drag a widget from the list onto the panel to add it, or right-click the panel and choose Add widget here.'),
+          el('li', {}, 'Click a widget in the list to see and set its settings, on the page or before adding it.'),
           el('li', {}, 'Drag a tile to move it; drag its edge or corner to resize. Tiles snap to the grid and never overlap.'),
           el('li', {}, 'Choose Canvas in the page settings to place and size tiles freely, layer them, and line them up with smart guides.'),
           el('li', {}, 'Keys: arrows move, Shift+arrows resize, Delete removes, Ctrl+D duplicates, [ and ] change layer, Ctrl+Z undoes.'))));

@@ -57,6 +57,13 @@
     'This session still runs the previous Xenon-Edge Companion, whose pointer stop could keep a hiding dock from opening. It is switched off until GNOME loads the new one: log out and back in once.': 'Sesiunea aceasta rulează încă vechiul Xenon-Edge Companion, a cărui oprire a cursorului putea împiedica deschiderea unui dock ascuns. Este oprită până când GNOME îl încarcă pe cel nou: deconectează-te și reconectează-te o dată.',
     'Turn on companion': 'Pornește companionul',
     'In dashboard mode the mouse cannot press anything on the panel; touch still works. Pages can override this in the editor.': 'În modul panou mouse-ul nu poate apăsa nimic pe panou; atingerea merge în continuare. Paginile pot schimba asta în editor.',
+    // ---- the editor: a click on a widget in the list opens its settings
+    'Click for its settings. Drag onto the panel to add it.': 'Clic pentru setările lui. Trage-l pe panou ca să îl adaugi.',
+    'Not on this page yet': 'Încă nu este pe această pagină',
+    'Set it up here, then drag it from the list onto the panel or press Add to page. It goes on with these settings.': 'Configurează-l aici, apoi trage-l din listă pe panou sau apasă Adaugă pe pagină. Va fi pus cu aceste setări.',
+    'This widget has no settings of its own. Its looks can be changed once it is on the page.': 'Acest widget nu are setări proprii. Aspectul lui poate fi schimbat după ce este pe pagină.',
+    'Drag a widget from the list onto the panel to add it, or right-click the panel and choose Add widget here.': 'Trage un widget din listă pe panou ca să îl adaugi, sau dă clic dreapta pe panou și alege Adaugă widget aici.',
+    'Click a widget in the list to see and set its settings, on the page or before adding it.': 'Dă clic pe un widget din listă ca să îi vezi și să îi schimbi setările, pe pagină sau înainte de a-l adăuga.',
     // ---- the detail view: a reading this computer does not give
     'No reading from this source': 'Nicio citire de la această sursă',
     'This computer does not report it.': 'Calculatorul acesta nu o raportează.',
@@ -843,6 +850,7 @@
 
   // Text with numbers or names in it.
   const P = [
+    [/^(\d+) × (\d+) cells to start with; from (\d+) × (\d+) to (\d+) × (\d+)$/, '$1 × $2 celule la început; de la $3 × $4 până la $5 × $6'],
 
     [/^(.+) of (.+) GB used$/, '$1 din $2 GB folosiți'], [/^swap (.+)$/, 'swap $1'], [/^write (.+)$/, 'scriere $1'], [/^(\d+)% of (.+) used$/, '$1% din $2 folosit'],
     [/^LOAD (\d+)%$/, 'ÎNCĂRCARE $1%'], [/^(\d+) threads · (.+)$/, '$1 fire · $2'], [/^(\d+) running · (\d+) procs$/, '$1 rulează · $2 procese'], [/^(\d+) MIN$/, '$1 MIN'],

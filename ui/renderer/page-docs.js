@@ -113,7 +113,7 @@ const DOCS = [
       ['p', 'Counters, scoreboards, habits, water and goals keep their numbers with the page, so they survive a restart. Web widgets need no account: Xenon-Edge fetches only the named sources (Open-Meteo, Frankfurter, CoinGecko, GitHub, Hacker News, Wikipedia, icanhazdadjoke, NASA) and caches each answer for minutes to hours; the only thing sent is what you typed into the widget, such as a city or a repository name.'],
       ['ol', [
         'Find a widget in the list (search, or pick a group; the number in brackets is how many it holds).',
-        'Drag it onto the preview where you want it, or click it to drop it in the first free space.',
+        'Drag it onto the preview where you want it, or right-click the preview and choose Add widget here. A click on a widget in the list opens its settings instead: one already on the page is selected (click again for the next one), and one that is not can be set up first and then added with those settings.',
         'Drag the tile to move it; drag an edge or corner handle to resize it.',
         'With the tile selected, change its Widget settings and its Personalization (background, opacity, accent and text colour, corner radius, border) on the right.',
         'Personalization › Picture: a photo, GIF or short clip from your media library behind any tile, with darkness and blur. Clips play muted, loop, and keep playing as the tile updates.',
