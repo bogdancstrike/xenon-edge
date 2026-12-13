@@ -269,12 +269,13 @@
     const gpuAll = (s.gpus || []).reduce((a, g) => a + (g.powerW > 0 ? g.powerW : 0), 0) || (s.gpuPowerW > 0 ? s.gpuPowerW : 0);
     const gpuW = p.gpu === false ? 0 : gpuAll;
     const measured = K.valid(s.packageWatts);
-    const load = K.valid(s.cpuLoadPct) ? clamp(s.cpuLoadPct / 100, 0, 1) : null;
     const tdp = Math.max(15, Number(p.cpuW) || 120);
-    const cpuW = measured ? s.packageWatts : tdp * (0.18 + 0.82 * load);
+    // The same guess the Power tile makes: one model, in the kit.
+    const guess = measured ? null : K.cpuFromLoad(s, tdp);
+    const cpuW = measured ? s.packageWatts : guess;
     const base = Math.max(0, Number(p.baseW) || 0);
     const key = `${ENERGY_KEY}:${tdp}:${base}:${p.gpu !== false}`;
-    const available = measured || load !== null;
+    const available = measured || guess !== null;
     const incomplete = p.gpu !== false && ((s.gpus || []).length
       ? s.gpus.some((g) => !K.valid(g.powerW)) : !K.valid(s.gpuPowerW));
     return { key, cpuW, gpuW, base, total: available ? cpuW + gpuW + base : null, measured, incomplete };

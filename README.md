@@ -117,6 +117,19 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
   - *Living scenes you can touch:* rain on glass that follows your real weather (drizzle, downpours, snow that settles and melts, thunder, fog) and clears where you wipe it; an aquarium whose fish come to eat where you tap and dart away from a finger; a lava lamp whose wax you drag and warm.
   - *Gaming:* live FPS with 1% and 0.1% lows from MangoHud and a debrief when the game closes, a play log, a break reminder, your Steam, Heroic and Lutris library as covers (tap to play), continue playing, patch notes for your games, free games and deals, a release radar, Dota 2 matches, the Helldivers 2 war, the Lichess daily puzzle, and games to play on the panel: five letters, minesweeper, stacker, blackjack, a life counter and a D&D initiative tracker.
   - *Space & science:* a live ISS map and passes, people in space, planets tonight, a sky dome, the lunar month, dark sky, day length, meteor showers, eclipses, aurora and space weather, the solar cycle, the Sun now, asteroid flybys, Mars, exoplanets, element of the day, constants, light travel time and the Voyagers.
+- **Power you can read correctly.** The Power tile shows the draw of what you pick, and says what kind of number it is:
+
+  | Source | What it is | Label |
+  |---|---|---|
+  | CPU package | The CPU's own energy counter (powercap) | Measured |
+  | One GPU | The card's own power sensor; pin a card on a multi-GPU machine | Measured |
+  | All GPUs | Every card's sensor added up | Added up |
+  | CPU + one GPU | The two sensors added up | Added up |
+  | Whole PC (estimate) | CPU + all GPUs + the watts you set for everything without a sensor (board, memory, drives, fans, USB; 60 W unless you change it), divided by your power supply's efficiency (90 % unless you change it) | Estimate |
+  | Whole PC at the wall | A smart plug or energy meter you point it at (any address that returns watts) | Measured |
+  | Battery | The charge or discharge rate UPower reports on a laptop | Measured |
+
+  Only a wall meter measures the whole PC. The estimate is there for desks without one, and it shows its working: on a tile three rows tall or more (or with *Layout › Breakdown by part*) every part gets its own row, and the watts you typed in are hatched and marked as set by you. On most desktops Linux lets only root read the CPU's counter; the estimate then guesses the CPU from its load and its rated power, and marks that row as a guess. A source that cannot be read says so instead of showing another one's number.
 - **What the iCUE community asks for, built in.** A Doodle pad that keeps three pages, Energy cost in kWh and money, Cooling health that tells you when to dust the machine, a Fan noise coach that says why the fans spin, Device batteries for your wireless gear, a Teleprompter, an Art gallery of public-domain masterpieces and a Speed test that says what your connection is good for.
 - **Pages that follow your work.** Rules like *Steam in front → Gaming page* or *VS Code → Coding page* move the panel for you, and back when you leave; pick a page by hand and the rule steps aside.
 - **Voice notes on a tap.** Tap the microphone, say it, tap again; play, seek and delete your notes on the panel. It records only while you are recording and keeps everything on your PC.

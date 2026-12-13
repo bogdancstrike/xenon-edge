@@ -281,24 +281,50 @@
     },
   });
 
+  // What kind of number a power reading is, in words: never by colour alone.
+  const POWER_QUALITY = { measured: 'MEASURED', calculated: 'ADDED UP', estimated: 'ESTIMATE' };
+  const POWER_SOURCES = [
+    ['auto', 'CPU package, falling back to GPU'], ['cpu', 'CPU package'], ['gpu', 'One GPU'], ['gpus', 'All GPUs'],
+    ['subtotal', 'CPU + one GPU'], ['system', 'Whole PC (estimate)'], ['wall', 'Whole PC at the wall (external meter)'],
+    ['battery', 'Battery (charging or discharging)']];
+  // A history that belongs to one tile: sources that depend on the tile's own
+  // settings (the estimate, a meter address) cannot share the common one.
+  function tilePowerHistory(tile, identity, stamp, v) {
+    const st = K.state(`power:${tile.id}`, {});
+    if (st.id !== identity) Object.assign(st, { id: identity, at: null, values: [] });
+    if (st.at !== stamp) {
+      st.at = stamp;
+      st.values.push(K.valid(v) ? v : -1);
+      if (st.values.length > 90) st.values.shift();
+    }
+    return st.values;
+  }
+  const watts = (v) => (v >= 100 ? String(Math.round(v)) : v >= 10 ? v.toFixed(0) : v.toFixed(1));
+
   W.define({
-    id: 'power', name: 'Power', category: 'system', icon: 'fa-solid fa-bolt',
-    desc: 'One CPU package or GPU, their subtotal, or an external wall meter. Only the meter measures AC input.',
+    id: 'power', name: 'Power', category: 'system', icon: 'fa-solid fa-bolt', system: ['power'],
+    desc: 'Power draw of what you choose: the CPU, one GPU or all of them, CPU and GPU added up, an estimate of the whole PC, a wall meter, or the battery. Each says whether it is measured, added up or estimated.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
     props: [
-      { key: 'source', label: 'Power source', type: 'select', default: 'auto', options: [
-        ['auto', 'CPU package, falling back to GPU'], ['cpu', 'CPU package'], ['gpu', 'GPU'],
-        ['subtotal', 'CPU + GPU subtotal'], ['wall', 'External wall meter (watts)']] },
-      GPU_PROP,
-      { key: 'url', label: 'Wall meter address (JSON or text in W)', type: 'text', default: '' },
-      { key: 'path', label: 'Meter JSON path', type: 'text', default: '', placeholder: 'state' },
-      { key: 'headers', label: 'Meter request headers', type: 'textarea', default: '' },
+      { key: 'source', label: 'Show the power of', type: 'select', default: 'auto', options: POWER_SOURCES },
+      { ...GPU_PROP, when: { key: 'source', is: ['auto', 'gpu', 'subtotal'] } },
+      { key: 'view', label: 'Layout', type: 'select', default: 'auto', options: [
+        ['auto', 'Automatic'], ['number', 'Number and history'], ['breakdown', 'Breakdown by part']] },
+      { key: 'rest', label: 'Everything without a sensor: board, memory, drives, fans, USB (W)', type: 'number',
+        default: K.POWER_DEFAULTS.rest, min: 0, max: 2000, step: 5, when: { key: 'source', is: 'system' } },
+      { key: 'efficiency', label: 'Power supply efficiency (%)', type: 'number',
+        default: K.POWER_DEFAULTS.efficiency, min: 50, max: 100, step: 1, when: { key: 'source', is: 'system' } },
+      { key: 'cpuRated', label: 'CPU rated power, used only while its own meter cannot be read (W)', type: 'number',
+        default: K.POWER_DEFAULTS.cpuRated, min: 15, max: 600, step: 5, when: { key: 'source', is: 'system' } },
+      { key: 'url', label: 'Wall meter address (JSON or text in W)', type: 'text', default: '', when: { key: 'source', is: 'wall' } },
+      { key: 'path', label: 'Meter JSON path', type: 'text', default: '', placeholder: 'state', when: { key: 'source', is: 'wall' } },
+      { key: 'headers', label: 'Meter request headers', type: 'textarea', default: '', when: { key: 'source', is: 'wall' } },
     ],
     render(c, { s, props: p, extra, tile }) {
       c.classList.add('w-power');
-      const reading = K.power(s, p.source, p.gpu);
-      let v = reading.value, source = reading.source, past = history(reading.history);
-      if (p.source === 'wall') {
+      const mode = POWER_SOURCES.some(([id]) => id === p.source) ? p.source : 'auto';
+      let v, source, past, quality, parts = [], hint = '';
+      if (mode === 'wall') {
         if (!p.url) return none(c, 'Set up wall meter', 'Enter a meter address returning watts');
         const args = { url: p.url, path: p.path, headers: p.headers, regex: '', _ttlSec: 10 };
         const f = extra?.feed?.('probe_value', args);
@@ -307,22 +333,67 @@
         if (!K.valid(f.value)) return none(c, 'Expected watts', 'Check the meter path and units');
         if (!f.at || Date.now() - f.at > 30000) return none(c, 'Wall meter stale');
         source = 'Wall meter';
+        quality = 'measured';
         v = f.value;
-        const st = K.state(`wall:${tile.id}`, {});
-        const id = JSON.stringify([p.url, p.path]);
-        if (st.id !== id) Object.assign(st, { id, at: 0, values: [] });
-        if (st.at !== f.at) {
-          st.at = f.at;
-          st.values.push(v);
-          if (st.values.length > 90) st.values.shift();
+        past = tilePowerHistory(tile, `wall:${JSON.stringify([p.url, p.path])}`, f.at, v);
+      } else if (mode === 'battery') {
+        const pw = extra?.system?.power;
+        if (pw === undefined) return K.skeleton(c, 2);
+        const b = pw?.battery;
+        if (!b?.present) return none(c, 'No battery', 'This computer runs on mains power. Pick another source.');
+        const charging = b.state === 'charging';
+        v = K.valid(b.rateW) ? b.rateW : -1;
+        if (!K.valid(v)) return none(c, 'No battery reading', 'The battery does not report its rate');
+        source = b.state === 'full' ? 'Battery, full' : charging ? 'Battery, charging' : 'Battery, discharging';
+        quality = 'measured';
+        hint = K.valid(b.percent) ? `${Math.round(b.percent)}%` : '';
+        past = tilePowerHistory(tile, 'battery', s.sampledAtMs || Math.floor(Date.now() / 1000), v);
+      } else {
+        const reading = K.power(s, mode, p.gpu, { rest: p.rest, efficiency: p.efficiency, cpuRated: p.cpuRated });
+        ({ value: v, source, quality, parts } = reading);
+        if (mode === 'system') {
+          past = tilePowerHistory(tile, reading.identity, s.sampledAtMs || Math.floor(Date.now() / 1000), v);
+          hint = reading.missing.length ? `no ${reading.missing.join(' or ')} reading`
+            : reading.guessed.length ? 'CPU guessed from load' : '';
+        } else {
+          past = history(reading.history);
         }
-        past = st.values;
+        if (!K.valid(v)) {
+          return mode === 'system'
+            ? none(c, 'No power reading', 'An estimate needs the CPU or a GPU to be readable')
+            : mode === 'gpus' ? none(c, 'No GPU power reading', 'No graphics card reports its power')
+              : none(c, 'No power reading', 'Check CPU package or selected GPU availability');
+        }
       }
-      if (!K.valid(v)) return none(c, 'no power reading', 'Check CPU package or selected GPU availability');
-      const left = add(h('div', 'left'), h('div', 'kicker', 'POWER'));
-      const label = h('div', 'sub', source.replace(/^GPU (NVIDIA |AMD )?(GeForce )?/, 'GPU '));
+      const kicker = add(h('div', 'kicker'), h('span', null, 'POWER'));
+      const tag = h('span', `q q-${quality}`, POWER_QUALITY[quality] || '');
+      tag.title = quality === 'estimated'
+        ? 'Includes the watts and efficiency you set for the parts that have no sensor'
+        : quality === 'calculated' ? 'Several sensors added together' : 'Read from one sensor';
+      add(kicker, tag);
+      const left = add(h('div', 'left'), kicker);
+      const label = h('div', 'sub', [source.replace(/^GPU (NVIDIA |AMD )?(GeForce )?/, 'GPU '), hint].filter(Boolean).join(' · '));
       label.title = source;
-      add(left, add(h('div', 'big'), h('span', null, Math.round(v)), h('span', 'unit', ' W')), label);
+      add(left, add(h('div', 'big'), h('span', null, watts(v)), h('span', 'unit', ' W')), label);
+      // The breakdown shows the working: every part, with the assumed ones
+      // marked as yours. It needs room for its rows.
+      const rows = parts.filter((x) => K.valid(x.value));
+      const wants = p.view === 'breakdown' || (p.view !== 'number' && rows.length > 1 && (tile?.h || 2) >= 3);
+      if (wants && rows.length > 1) {
+        c.classList.add('breakdown');
+        const total = rows.reduce((a, x) => a + x.value, 0) || 1;
+        const list = h('div', 'parts');
+        for (const x of rows) {
+          const fill = h('i');
+          fill.style.width = `${Math.max(1, (100 * x.value) / total).toFixed(1)}%`;
+          const name = h('span', 'name', x.label.replace(/^CPU\b.*$/, 'CPU'));
+          name.title = x.label;
+          add(list, add(h('div', `part ${x.quality === 'measured' ? 'measured' : 'assumed'} ${x.quality}`), name, add(h('span', 'bar'), fill),
+            h('span', 'w', `${watts(x.value)} W`), h('span', 'how', { assumed: 'set by you', estimated: 'guessed' }[x.quality] || 'measured')));
+        }
+        add(c, left, list);
+        return;
+      }
       add(c, left, add(h('div', 'chart'), spark(past.slice(-90), 'power', 50, true)));
     },
   });

@@ -361,6 +361,26 @@ body.preview { cursor: default; }
 .w-power .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--mono); font-size: clamp(12px, .58em, 18px); color: var(--text2); }
 .w-power .chart { flex: 1; min-width: 0; }
 .w-power .none { align-self: center; }
+.w-power .kicker { display: flex; align-items: center; gap: .6em; }
+/* What kind of number it is, in words; the outline only repeats it. */
+.w-power .q { flex: none; padding: .1em .5em; border: 1px solid color-mix(in srgb, var(--text) 38%, transparent); border-radius: 999px; font-family: var(--mono);
+  font-size: clamp(10px, .8em, 12px); letter-spacing: .08em; line-height: 1.4; color: var(--text2); white-space: nowrap; }
+.w-power .q-estimated { border-style: dashed; color: var(--text); }
+.w-power .q:empty { display: none; }
+.w-power.breakdown { gap: clamp(10px, 2.4cqw, 24px); }
+.w-power.breakdown .left { max-width: 46%; }
+.w-power .parts { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: .2em;
+  font-family: var(--mono); font-size: clamp(12px, min(7.5cqh, 3.2cqw), 18px); }
+.w-power .part { display: grid; grid-template-columns: minmax(3.2em, 32%) 1fr auto; align-items: center; column-gap: .7em; }
+.w-power .part .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text2); }
+.w-power .part .bar { height: .5em; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.w-power .part .bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.w-power .part .w { text-align: right; white-space: nowrap; }
+.w-power .part .how { display: none; }
+/* An assumed part is hatched and named as yours, not just dimmer. */
+.w-power .part.assumed .bar i { background: repeating-linear-gradient(135deg, var(--text2) 0 3px, transparent 3px 6px); }
+.w-power .part.assumed .name::after { content: ' · set'; color: var(--kicker); }
+.w-power .part.estimated .name::after { content: ' · guess'; }
 
 .w-procs .table { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto auto; align-content: space-evenly; column-gap: 1em; row-gap: .15em;
   font-family: var(--mono); font-size: clamp(12px, min(7cqh, 3.4cqw), 20px); }

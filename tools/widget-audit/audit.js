@@ -7,12 +7,13 @@
 // tile, no script error in the frame. Every widget is drawn at its default
 // size and at its smallest. Sheets are saved as PNGs for a look by eye.
 //
-//   node tools/widget-audit/audit.js [--out DIR] [--only substr[,substr…]] [--sizes def,min,max] [--each setting]
+//   node tools/widget-audit/audit.js [--out DIR] [--only substr[,substr…]] [--sizes def,min,max] [--each setting] [--port N]
 //
 // --each draws a widget once per option of that select setting (e.g. --each face
 // draws every clock face), named widget[setting=value] in the report.
 //
-// Needs the app running with --remote-debugging-port=9334 (see
+// Needs the app running with --remote-debugging-port=9334, or the port given
+// with --port or EDGELINE_DEBUG_PORT (see
 // docs/screenshots/README.md). Draws with sample readings (props.demo), so no
 // account data shows. Only adds a temporary overlay to the control window and
 // removes it afterwards; no page, setting or plugin data is changed.
@@ -28,7 +29,7 @@ const OUT = path.resolve(opt('--out', path.join(os.tmpdir(), 'xenon-edge-widget-
 const ONLY = opt('--only', '');
 const EACH = opt('--each', '');
 const SIZES = opt('--sizes', 'def,min').split(',');
-const PORT = 9334;
+const PORT = Number(opt('--port', process.env.EDGELINE_DEBUG_PORT || 9334));
 
 let ws, seq = 0;
 const pending = new Map();

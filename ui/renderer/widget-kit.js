@@ -404,7 +404,41 @@
   // Anything a generic gauge, graph or stat tile can show. max is the full
   // scale; null means auto (the graph scales to its history).
   const valid = (v) => Number.isFinite(v) && v >= 0;
-  function power(s, mode = 'auto', card = 'auto') {
+  // What the estimate of the whole PC assumes when the owner has not said:
+  // watts for everything without a sensor (board, memory, drives, fans, USB)
+  // and how much of the wall's power the supply passes on.
+  const POWER_DEFAULTS = Object.freeze({ rest: 60, efficiency: 90, cpuRated: 120 });
+  // The CPU's draw guessed from how busy it is, for machines whose package
+  // counter cannot be read (the kernel keeps it to root on most desktops):
+  // a rated power scaled by load, with a floor for an idle chip. A guess, and
+  // every caller labels it as one. null when even the load is unknown.
+  function cpuFromLoad(s, rated) {
+    if (!valid(s.cpuLoadPct)) return null;
+    const load = Math.min(1, Math.max(0, s.cpuLoadPct / 100));
+    return within(rated, 15, 600, POWER_DEFAULTS.cpuRated) * (0.18 + 0.82 * load);
+  }
+  // An unset field (null, '') is not zero: it means "use the default".
+  const within = (v, lo, hi, def) => {
+    const n = v === null || v === undefined || v === '' ? NaN : Number(v);
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def;
+  };
+  const gpuLabel = (name) => `GPU ${String(name || '').replace(/^(NVIDIA |AMD |Intel )?(GeForce |Radeon )?/, '')}`.trim();
+
+  // One power reading, by source:
+  //   auto      the CPU package, or the GPU when the package cannot be read
+  //   cpu, gpu  one component (gpu: the card shown, or the one pinned)
+  //   gpus      every graphics card added up
+  //   subtotal  the CPU package plus one card
+  //   system    an ESTIMATE of the whole PC at the wall: the components that
+  //             can be read, plus opts.rest watts for everything that cannot,
+  //             divided by the supply's efficiency (opts.efficiency, percent).
+  //             A CPU whose package cannot be read is guessed from its load
+  //             and opts.cpuRated, and marked as a guess.
+  // quality says what kind of number it is: measured (one sensor), calculated
+  // (sensors added up), estimated (includes assumptions) or unavailable.
+  // parts lists what went into it, each with its own quality ("assumed" for
+  // the owner's settings), so a tile can show its working.
+  function power(s, mode = 'auto', card = 'auto', opts = {}) {
     const pinned = card && card !== 'auto';
     const gpu = (s.gpus || []).find((g) => g.id === (pinned ? card : s.gpuIdsShown?.[0]));
     const gpuW = pinned ? gpu?.powerW : s.gpuPowerW;
@@ -412,12 +446,47 @@
     const id = gpu?.id || (pinned ? card : s.gpuIdsShown?.[0] || gpuName);
     const cpu = s.packageWatts;
     const domain = s.packageDomain || 'package';
+    if (mode === 'gpus' || mode === 'system') {
+      const listed = (s.gpus || []).filter((g) => valid(g.powerW))
+        .map((g) => ({ id: g.id, label: gpuLabel(g.name || g.id), value: g.powerW, quality: 'measured' }));
+      const cards = listed.length ? listed
+        : valid(s.gpuPowerW) ? [{ id: s.gpuIdsShown?.[0] || 'gpu', label: gpuLabel(s.gpuName), value: s.gpuPowerW, quality: 'measured' }] : [];
+      const gpuSum = cards.reduce((a, g) => a + g.value, 0);
+      const ids = cards.map((g) => g.id).join('+');
+      if (mode === 'gpus') {
+        return { value: cards.length ? gpuSum : -1, key: 'gpusPower', identity: `gpus:${ids}`, history: 'm:gpusPower', parts: cards,
+          source: cards.length === 1 ? cards[0].label : `${cards.length} GPUs`,
+          quality: !cards.length ? 'unavailable' : cards.length > 1 ? 'calculated' : 'measured' };
+      }
+      const guess = valid(cpu) ? null : cpuFromLoad(s, opts.cpuRated);
+      const cpuPart = valid(cpu) ? { id: 'cpu', label: `CPU ${domain}`, value: cpu, quality: 'measured' }
+        : guess !== null ? { id: 'cpu', label: 'CPU, from its load', value: guess, quality: 'estimated' } : null;
+      const parts = cpuPart ? [cpuPart, ...cards] : [...cards];
+      const missing = [cpuPart ? '' : 'CPU', cards.length ? '' : 'GPU'].filter(Boolean);
+      const rest = within(opts.rest, 0, 2000, POWER_DEFAULTS.rest);
+      const eff = within(opts.efficiency, 50, 100, POWER_DEFAULTS.efficiency) / 100;
+      const rated = within(opts.cpuRated, 15, 600, POWER_DEFAULTS.cpuRated);
+      const identity = `system:${valid(cpu) ? domain : guess !== null ? `load${rated}` : ''}/${ids}/${rest}/${eff}`;
+      // With no component readable the number would be the owner's settings
+      // and nothing else: that is not an estimate of anything.
+      if (!parts.length) return { value: -1, key: 'systemPower', identity, history: 'm:systemPower', parts: [], missing, source: 'Whole PC, estimated', quality: 'unavailable' };
+      const dc = parts.reduce((a, x) => a + x.value, 0) + rest;
+      const wall = dc / eff;
+      parts.push({ id: 'rest', label: 'Everything else', value: rest, quality: 'assumed' });
+      if (wall - dc >= 0.5) parts.push({ id: 'loss', label: `Supply loss at ${Math.round(eff * 100)}%`, value: wall - dc, quality: 'assumed' });
+      return { value: wall, key: 'systemPower', identity, history: 'm:systemPower', parts, missing, guessed: guess !== null ? ['CPU'] : [],
+        source: 'Whole PC, estimated', quality: 'estimated' };
+    }
     const both = mode === 'subtotal';
     const useCpu = mode === 'cpu' || (mode === 'auto' && valid(cpu));
     const value = both ? (valid(cpu) && valid(gpuW) ? cpu + gpuW : -1) : useCpu ? cpu : gpuW;
     const source = both ? 'CPU + GPU subtotal' : useCpu ? `CPU ${domain}` : `GPU ${gpuName || 'board'}`;
     const key = both ? 'subtotal' : useCpu ? 'cpuPower' : 'gpuPower';
-    return { value: valid(value) ? value : -1, source, key,
+    const parts = !valid(value) ? [] : both
+      ? [{ id: 'cpu', label: `CPU ${domain}`, value: cpu, quality: 'measured' }, { id, label: gpuLabel(gpuName), value: gpuW, quality: 'measured' }]
+      : [{ id: useCpu ? 'cpu' : id, label: source, value, quality: 'measured' }];
+    return { value: valid(value) ? value : -1, source, key, parts,
+      quality: !valid(value) ? 'unavailable' : both ? 'calculated' : 'measured',
       identity: both ? `${domain}/${id}` : useCpu ? domain : `gpu:${id}`,
       history: pinned && !useCpu ? `${key}:${card}` : `m:${key}` };
   }
@@ -440,6 +509,8 @@
     diskWrite: { label: 'Disk write', short: 'WRITE', unit: 'MiB/s', max: null, get: (s) => s.diskWriteMBs },
     cpuPower: { label: 'CPU package power', short: 'CPU W', unit: 'W', max: null, get: (s) => s.packageWatts },
     subtotal: { label: 'CPU + GPU subtotal', short: 'CPU+GPU', unit: 'W', max: null, get: (s) => power(s, 'subtotal').value },
+    gpusPower: { label: 'All GPUs power', short: 'GPUS W', unit: 'W', max: null, get: (s) => power(s, 'gpus').value },
+    systemPower: { label: 'Whole PC power (estimate)', short: 'PC EST', unit: 'W', max: null, get: (s) => power(s, 'system').value },
     power: { label: 'Component power (CPU or GPU)', short: 'CPU/GPU', unit: 'W', max: null,
       get: (s) => power(s).value },
     load1: { label: 'Load average (1 min)', short: 'LOAD', unit: '', max: null, get: (s) => s.load1 },
@@ -448,7 +519,7 @@
   function measure(id, s) {
     const m = METRICS[id];
     const v = m.get(s);
-    const mode = { power: 'auto', cpuPower: 'cpu', gpuPower: 'gpu', subtotal: 'subtotal' }[id];
+    const mode = { power: 'auto', cpuPower: 'cpu', gpuPower: 'gpu', subtotal: 'subtotal', gpusPower: 'gpus', systemPower: 'system' }[id];
     const reading = mode && power(s, mode);
     const source = reading ? reading.source : /^(gpu|vram)/.test(id) ? s.gpuName
       : /^net/.test(id) ? s.netInterface : /^disk[RW]/.test(id) ? s.diskDevice
@@ -456,7 +527,7 @@
     return { value: valid(v) ? v : null, unit: m.unit, source: source || m.label,
       identity: reading?.identity || (/^(gpu|vram)/.test(id) && s.gpuIdsShown?.[0]) || source || id,
       at: s.sampledAtMs || null, available: valid(v),
-      quality: !valid(v) ? 'unavailable' : id === 'subtotal' ? 'calculated' : 'measured' };
+      quality: !valid(v) ? 'unavailable' : reading ? reading.quality : 'measured' };
   }
 
   function health(s) {
@@ -567,7 +638,7 @@
     h, add, pad, fixed, button, svg, spark, ring, bar, none, head, slider, toggle, confirmButton, icon,
     skeleton, failed, staleChip, withFeed, plainReason, fitText,
     whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
-    history, sample, METRICS, power, measure, health, valid, metricOptions, metricValueText, state,
+    history, sample, METRICS, power, POWER_DEFAULTS, cpuFromLoad, measure, health, valid, metricOptions, metricValueText, state,
     historyLong, longInfo: () => ({ since: longSince, every: LONG_EVERY }),
   };
 })(typeof window !== 'undefined' ? window : globalThis);
