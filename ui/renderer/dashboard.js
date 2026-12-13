@@ -451,6 +451,7 @@ if (PREVIEW) {
     if (msg.event === 'sensors') {
       sensors = msg.data;
       W.kit.sample(sensors);
+      W.sampleEnergy?.(sensors, pagesDoc);
       PF.push({ sensors });
       render();
     } else if (msg.event === 'pages') {

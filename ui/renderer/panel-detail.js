@@ -16,10 +16,10 @@
   const board = document.getElementById('board');
   // Which readings a tile is about (the first is shown first).
   const BY_WIDGET = {
-    cpu: ['cpu', 'cpuTemp', 'load1', 'power'], 'cpu-cores': ['cpu', 'cpuTemp'], 'cpu-temp': ['cpuTemp', 'cpu'], temps: ['cpuTemp', 'gpuTemp'],
+    cpu: ['cpu', 'cpuTemp', 'load1', 'cpuPower'], 'cpu-cores': ['cpu', 'cpuTemp'], 'cpu-temp': ['cpuTemp', 'cpu'], temps: ['cpuTemp', 'gpuTemp'],
     gpu: ['gpu', 'gpuTemp', 'vram', 'gpuPower'], 'gpu-detail': ['gpu', 'gpuTemp', 'vram', 'gpuPower'], 'gpu-temp': ['gpuTemp', 'gpu'], vram: ['vram', 'gpu'],
     memory: ['ram', 'swap'], load: ['load1', 'cpu'], 'disk-io': ['diskRead', 'diskWrite'], 'disk-graph': ['diskRead', 'diskWrite'], storage: ['disk'],
-    network: ['netRx', 'netTx'], 'net-graph': ['netRx', 'netTx'], power: ['power', 'gpuPower'], fans: ['fan', 'cpuTemp'],
+    network: ['netRx', 'netTx'], 'net-graph': ['netRx', 'netTx'], power: ['cpuPower', 'gpuPower', 'subtotal'], fans: ['fan', 'cpuTemp'],
     sparklines: ['cpu', 'gpu', 'ram', 'netRx'], 'multi-stat': ['cpu', 'gpu', 'ram', 'cpuTemp'], 'metric-bars': ['cpu', 'gpu', 'ram', 'vram'], health: ['cpuTemp', 'gpuTemp', 'cpu', 'gpu'],
   };
   const RANGES = [['2m', '2 min'], ['1h', 'Hour'], ['24h', 'Day']];

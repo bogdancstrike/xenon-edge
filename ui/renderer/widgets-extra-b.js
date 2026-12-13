@@ -740,7 +740,7 @@
   // Data usage: the agent reports bytes since boot on the main interface;
   // this keeps a running total in the tile's settings across reboots and
   // starts again each day, week or month (or when you reset it).
-  const GiB = (v) => (v >= 1024 ? `${(v / 1024).toFixed(2)} TB` : v >= 1 ? `${v.toFixed(v >= 100 ? 0 : 2)} GB` : `${Math.round(v * 1024)} MB`);
+  const GiB = (v) => (v >= 1024 ? `${(v / 1024).toFixed(2)} TiB` : v >= 1 ? `${v.toFixed(v >= 100 ? 0 : 2)} GiB` : `${Math.round(v * 1024)} MiB`);
   function periodKey(period, resetDay, now) {
     const d = new Date(now);
     if (period === 'day') return `d${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -774,10 +774,11 @@
     let save = false;
     // A counter that went down: a reboot (or another interface). Bank what
     // was counted up to the last save and count on from zero.
-    if (cur.rx < m.last.rx - 0.0005 || cur.tx < m.last.tx - 0.0005) {
+    const changed = cur.iface !== m.last.iface;
+    if (changed || cur.rx < m.last.rx - 0.0005 || cur.tx < m.last.tx - 0.0005) {
       m.acc.rx += Math.max(0, m.last.rx - m.base.rx);
       m.acc.tx += Math.max(0, m.last.tx - m.base.tx);
-      m.base = { rx: 0, tx: 0 };
+      m.base = changed ? { ...cur } : { rx: 0, tx: 0 };
       save = true;
     }
     if (!save && now - (savedAt || 0) > 10 * 60000 && (cur.rx - m.last.rx > 0.001 || cur.tx - m.last.tx > 0.001)) save = true;
@@ -793,7 +794,7 @@
     props: [
       { key: 'period', label: 'Count', type: 'select', default: 'month', options: [['day', 'Each day'], ['week', 'Each week'], ['month', 'Each month'], ['manual', 'Until I reset it']] },
       { key: 'resetDay', label: 'Month starts on day', type: 'number', default: 1, min: 1, max: 28 },
-      { key: 'cap', label: 'Cap in GB (0 = none)', type: 'number', default: 0, min: 0, max: 100000 },
+      { key: 'cap', label: 'Cap in GiB (0 = none)', type: 'number', default: 0, min: 0, max: 100000 },
     ],
     render(c, { s, props: p, act, tile, preview }) {
       c.classList.add('w-xb', 'w-data-usage');
@@ -803,7 +804,7 @@
       add(c, hd);
       if (!(s && s.netRxTotalGiB >= 0 && s.netTxTotalGiB >= 0)) return none(c, 'waiting for the counters', 'the agent reports traffic on the main interface');
       const now = Date.now();
-      const cur = { rx: s.netRxTotalGiB, tx: s.netTxTotalGiB };
+      const cur = { rx: s.netRxTotalGiB, tx: s.netTxTotalGiB, iface: s.netInterface };
       const key = periodKey(p.period, p.resetDay, now);
       // Ours is the newest once written (the saved settings catch up a moment later).
       const save = saver(preview, act);

@@ -247,26 +247,26 @@
       c.classList.add('w-ds', 'w-powerdash');
       const pw = sys(extra, 'power');
       add(c, head('POWER'));
-      if (!ready(c, pw, 'Power')) return;
-      const b = pw.battery || {};
+      if (!pw?.available && !K.valid(K.power(s).value)) { ready(c, pw, 'Power'); return; }
+      const b = pw?.battery || {};
       const top = h('div', 'ds-power-top');
       if (b.present) {
         const charging = b.state === 'charging' || b.state === 'full';
         add(top, K.ring(b.percent / 100, pct(b.percent), charging ? (b.state === 'full' ? 'full' : 'charging') : 'battery'));
         add(top, add(h('div', 'ds-power-facts'),
           h('div', 'ds-name', charging ? (b.timeToFull > 0 ? `Full in ${minutes(b.timeToFull)}` : 'On AC power') : (b.timeToEmpty > 0 ? `${minutes(b.timeToEmpty)} left` : 'On battery')),
-          b.rateW > 0 ? h('div', 'ds-sub', `${b.rateW.toFixed(1)} W ${charging ? 'in' : 'out'}`) : null,
+          b.rateW > 0 ? h('div', 'ds-sub', `${b.rateW.toFixed(1)} W battery ${charging ? 'in' : 'out'}`) : null,
           b.health > 0 ? h('div', 'ds-sub', `health ${Math.round(b.health)}%`) : null));
       } else {
-        const w = s.packageWatts >= 0 ? s.packageWatts : -1;
+        const parts = ['cpu', 'gpu'].map((mode) => K.power(s, mode)).filter((r) => K.valid(r.value));
         add(top, add(h('div', 'ds-plug'), icon('fa-solid fa-plug')));
-        add(top, add(h('div', 'ds-power-facts'), h('div', 'ds-name', 'On AC power'),
-          h('div', 'ds-sub', w >= 0 ? `CPU package ${Math.round(w)} W${s.gpuPowerW >= 0 ? ` · GPU ${Math.round(s.gpuPowerW)} W` : ''}` : 'desktop, no battery')));
+        add(top, add(h('div', 'ds-power-facts'), h('div', 'ds-name', 'Component power'),
+          h('div', 'ds-sub', parts.map((r) => `${r.source} ${Math.round(r.value)} W`).join(' · ') || 'no component readings')));
       }
       add(c, top);
-      if (p.profile && pw.profile && pw.profile.available) add(c, profileButtons(pw.profile, act, tile));
+      if (p.profile && pw?.profile && pw.profile.available) add(c, profileButtons(pw.profile, act, tile));
       const bt = sys(extra, 'bluetooth');
-      const devs = [...(pw.devices || []).filter((d) => d.percent >= 0).map((d) => ({ name: d.model || d.kind, pc: d.percent })),
+      const devs = [...(pw?.devices || []).filter((d) => d.percent >= 0).map((d) => ({ name: d.model || d.kind, pc: d.percent })),
         ...((bt && bt.devices) || []).filter((d) => d.connected && d.battery >= 0).map((d) => ({ name: d.name, pc: d.battery }))];
       if (devs.length) {
         const l = list('compact');
@@ -842,25 +842,22 @@
     props: [{ key: 'reasons', label: 'Reasons', type: 'bool', default: true }],
     render(c, { s, props: p, extra }) {
       c.classList.add('w-ds', 'w-syshealth');
-      const issues = [];
       const n = sys(extra, 'network'), sv = sys(extra, 'services'), pw = sys(extra, 'power');
+      const { issues, missing, checked } = K.health({ ...s, failedUnits: sv?.available ? sv.failed : s.failedUnits });
+      if (!n?.available) missing.push('network');
+      if (!pw?.available) missing.push('power');
       if (n && n.available) {
         if (n.state !== 'connected') issues.push(['bad', 'No network connection']);
         else if (n.internet && n.internet !== 'full') issues.push(['warn', n.internet === 'portal' ? 'Wi-Fi sign-in page' : 'No internet']);
       }
-      if (sv && sv.available && sv.failed) issues.push(['warn', `${sv.failed} failed service${sv.failed > 1 ? 's' : ''}`]);
-      if (pw && pw.battery && pw.battery.present && pw.battery.state !== 'charging' && pw.battery.percent <= 15) issues.push(['bad', `Battery ${Math.round(pw.battery.percent)}%`]);
-      const level = (v, warnAt, badAt, text) => {
-        if (v >= badAt) issues.push(['bad', text]); else if (v >= warnAt) issues.push(['warn', text]);
-      };
-      level(s.cpuTempC, 80, 90, `CPU ${Math.round(s.cpuTempC)} °C`);
-      level(s.gpuTempC, 80, 88, `GPU ${Math.round(s.gpuTempC)} °C`);
-      level(s.diskUsedPct, 88, 95, `Disk ${Math.round(s.diskUsedPct)}% full`);
-      level(s.ramPct, 90, 95, `Memory ${Math.round(s.ramPct)}%`);
-      const tone = issues.some((x) => x[0] === 'bad') ? 'bad' : issues.length ? 'warn' : 'good';
+      if (pw?.battery?.present && pw.battery.state !== 'charging' && K.valid(pw.battery.percent) && pw.battery.percent <= 15)
+        issues.push(['bad', `Battery ${Math.round(pw.battery.percent)}%`]);
+      const tone = issues.some((x) => x[0] === 'bad') ? 'bad' : issues.length ? 'warn' : missing.length ? 'unknown' : 'good';
+      const title = { good: 'All good', warn: 'Needs a look', bad: 'Trouble',
+        unknown: checked || n?.available || pw?.available ? 'Partial data' : 'No readings' }[tone];
       add(c, add(h('div', 'ds-health-top'), h('span', `ds-orb ${tone}`),
-        add(h('div', 'grow'), h('div', 'ds-name', tone === 'good' ? 'All good' : tone === 'warn' ? 'Needs a look' : 'Trouble'),
-          h('div', 'ds-sub', tone === 'good' ? 'network, services, temperatures, disk and memory are fine' : `${issues.length} thing${issues.length > 1 ? 's' : ''} to check`))));
+        add(h('div', 'grow'), h('div', 'ds-name', title),
+          h('div', 'ds-sub', missing.length ? `Missing ${missing.join(', ')}` : `${issues.length} issues`))));
       if (p.reasons && issues.length) {
         const l = list('compact');
         for (const [t, msg] of issues.slice(0, 5)) add(l, row('', h('span', `ds-dot ${t}`), h('span', 'ds-name', msg)));

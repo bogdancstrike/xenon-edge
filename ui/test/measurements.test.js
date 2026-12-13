@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+'use strict';
+const assert = require('node:assert/strict');
+require('../renderer/widget-kit');
+const K = globalThis.EdgeWidgets.kit;
+const gpu = { gpuPowerW: 65, gpuName: 'A', gpuIdsShown: ['a'], gpus: [{ id: 'a', powerW: 65 }, { id: 'b', powerW: 25 }] };
+const both = { ...gpu, packageWatts: 40, packageDomain: 'package-0' };
+assert.equal(K.power(gpu).source, 'GPU A');
+assert.equal(K.power(gpu, 'cpu').value, -1);
+assert.equal(K.power(gpu, 'subtotal').value, -1);
+assert.equal(K.power(both).source, 'CPU package-0');
+assert.equal(K.power(both, 'gpu', 'b').value, 25);
+assert.equal(K.power(both, 'gpu', 'missing').value, -1);
+assert.equal(K.power(both, 'subtotal').value, 105);
+assert.equal(K.power({ packageWatts: 0 }).value, 0);
+assert.equal(K.measure('power', { gpuPowerW: null }).available, false);
+assert.equal(K.health({}).checked, 0);
+assert.equal(K.health({ ramPct: 97 }).issues[0][0], 'bad');
+assert.equal(K.gib(1024), '1.0 TiB');
+assert.deepEqual(K.netRate(1), ['8.4', 'Mb/s']);
+K.sample(gpu);
+K.sample(both);
+assert.deepEqual(K.history('m:power'), [40]);
+assert.deepEqual(K.history('gpuPower:b'), [25, 25]);
+K.sample({ ...both, gpuIdsShown: ['b'], gpuPowerW: 25 });
+assert.deepEqual(K.history('m:gpuPower'), [25]);
+console.log('Measurement source, coverage and history checks passed');

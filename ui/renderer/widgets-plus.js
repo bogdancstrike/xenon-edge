@@ -468,21 +468,14 @@
     props: [],
     render(c, { s }) {
       c.classList.add('w-health');
-      const issues = [];
-      const check = (id, what) => {
-        const m = METRICS[id];
-        const v = m.get(s);
-        if (!(v >= 0) || !m.max) return;
-        const f = v / m.max;
-        if (f >= m.hot) issues.push(['hot', `${what} ${valueText(m, v)}${m.unit === '%' ? '%' : '°'}`]);
-        else if (f >= m.warn) issues.push(['warn', `${what} ${valueText(m, v)}${m.unit === '%' ? '%' : '°'}`]);
-      };
-      check('cpuTemp', 'CPU at'); check('gpuTemp', 'GPU at'); check('ram', 'memory at'); check('disk', 'disk at'); check('vram', 'VRAM at');
-      if (s.failedUnits > 0) issues.push(['hot', `${s.failedUnits} failed service${s.failedUnits > 1 ? 's' : ''}`]);
-      const level = issues.some((i) => i[0] === 'hot') ? 'hot' : issues.length ? 'warn' : 'ok';
+      const { issues, missing, checked } = K.health(s);
+      const level = issues.some((i) => i[0] === 'bad') ? 'hot' : issues.length ? 'warn' : missing.length ? 'unknown' : 'ok';
+      const title = { ok: 'All good', warn: 'Keep an eye', hot: 'Needs attention', unknown: checked ? 'Partial data' : 'No readings' }[level];
+      const detail = issues.map((i) => i[1]);
+      if (missing.length) detail.push(`Missing ${missing.join(', ')}`);
       add(c, add(h('div', 'light-row'), h('div', `light ${level}`),
-        add(h('div', 'txt'), h('div', 'state', level === 'ok' ? 'All good' : level === 'warn' ? 'Keep an eye' : 'Needs attention'),
-          h('div', 'dim', issues.length ? issues.map((i) => i[1]).join(' · ') : 'temperatures, memory, disk and services are fine'))));
+        add(h('div', 'txt'), h('div', 'state', title),
+          h('div', 'dim', detail.join(' · ') || 'temperatures, memory, disk and services are fine'))));
     },
   });
 
@@ -493,7 +486,7 @@
     props: [{ key: 'span', label: 'Time span', type: 'select', default: '60', options: [['30', '30 s'], ['60', '1 min'], ['120', '2 min']] }],
     render(c, { s, props: p }) {
       c.classList.add('w-sparks');
-      for (const id of ['cpu', 'gpu', 'ram', 'netRx', 'power']) {
+      for (const id of ['cpu', 'gpu', 'ram', 'netRx', K.power(s).key]) {
         const m = METRICS[id];
         const v = m.get(s);
         add(c, add(h('div', 'srow'), h('span', 'kicker', m.short),

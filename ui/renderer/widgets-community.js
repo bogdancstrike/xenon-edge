@@ -254,39 +254,62 @@
   // agent can read it, otherwise the CPU's rated power scaled by its load,
   // plus a fixed base for the rest of the machine. Added up every second
   // into today's and this month's kWh, kept on this computer.
-  const ENERGY_KEY = 'xe-energy-v1';
+  const ENERGY_KEY = 'xe-energy-v2';
   function energyNow(s, p) {
     const gpuAll = (s.gpus || []).reduce((a, g) => a + (g.powerW > 0 ? g.powerW : 0), 0) || (s.gpuPowerW > 0 ? s.gpuPowerW : 0);
     const gpuW = p.gpu === false ? 0 : gpuAll;
-    const measured = s.packageWatts >= 0;
-    const load = s.cpuLoadPct >= 0 ? s.cpuLoadPct / 100 : 0.1;
+    const measured = K.valid(s.packageWatts);
+    const load = K.valid(s.cpuLoadPct) ? clamp(s.cpuLoadPct / 100, 0, 1) : null;
     const tdp = Math.max(15, Number(p.cpuW) || 120);
     const cpuW = measured ? s.packageWatts : tdp * (0.18 + 0.82 * load);
     const base = Math.max(0, Number(p.baseW) || 0);
-    return { cpuW, gpuW, base, total: cpuW + gpuW + base, measured };
+    const key = `${ENERGY_KEY}:${tdp}:${base}:${p.gpu !== false}`;
+    const available = measured || load !== null;
+    const incomplete = p.gpu !== false && ((s.gpus || []).length
+      ? s.gpus.some((g) => !K.valid(g.powerW)) : !K.valid(s.gpuPowerW));
+    return { key, cpuW, gpuW, base, total: available ? cpuW + gpuW + base : null, measured, incomplete };
   }
   function energyTick(e, now = Date.now()) {
-    const d = store.get(ENERGY_KEY, {});
+    const key = e.key || ENERGY_KEY;
+    const d = store.get(key, {});
     const today = dayKey(new Date(now)), month = monthKey(new Date(now));
-    if (d.day !== today) { d.day = today; d.dayWh = 0; }
-    if (d.month !== month) { d.month = month; d.monthWh = 0; }
+    if (d.day !== today) { d.day = today; d.dayWh = 0; d.daySeconds = 0; }
+    if (d.month !== month) { d.month = month; d.monthWh = 0; d.monthSeconds = 0; }
     const dt = d.at ? (now - d.at) / 1000 : 0;
     // Gaps (the panel was closed, the machine slept) are not counted; and
     // two tiles in one second count once.
-    if (dt < 0.5 && d.at) return d;
-    if (dt <= 15) {
+    if (!K.valid(e.total)) {
+      d.at = 0;
+      store.set(key, d);
+      return d;
+    }
+    if (dt >= 0 && dt < 0.5 && d.at) return d;
+    if (dt > 0 && dt <= 15) {
+      d.daySeconds = (d.daySeconds || 0) + dt;
+      d.monthSeconds = (d.monthSeconds || 0) + dt;
       const wh = (e.total * dt) / 3600;
       d.dayWh = (d.dayWh || 0) + wh;
       d.monthWh = (d.monthWh || 0) + wh;
     }
     d.at = now;
-    store.set(ENERGY_KEY, d);
+    store.set(key, d);
     return d;
   }
 
+  // One update per sensor event, including while another page is visible.
+  W.sampleEnergy = (s, doc) => {
+    const seen = new Set();
+    for (const page of doc.pages || []) for (const t of page.tiles || []) {
+      if (t.plugin !== 'energy-cost') continue;
+      const e = energyNow(s, W.propsOf(W.registry[t.plugin], t.props || {}));
+      if (!seen.has(e.key)) energyTick(e, s.sampledAtMs || Date.now());
+      seen.add(e.key);
+    }
+  };
+
   W.define({
     id: 'energy-cost', name: 'Energy cost', category: 'system', icon: 'fa-solid fa-plug-circle-bolt',
-    desc: 'What the computer draws now, and the energy and cost today and this month at your tariff, with the month’s projection.',
+    desc: 'Estimated cost while the panel runs. Adds one CPU package or a load estimate, reporting GPUs and a fixed allowance.',
     size: { min: [3, 2], def: [5, 2], max: [10, 6] },
     props: [
       { key: 'tariff', label: 'Price per kWh', type: 'number', default: 0.25, min: 0, max: 100, step: 0.01 },
@@ -298,7 +321,8 @@
     render(c, { s, props: p, tile, preview }) {
       c.classList.add('w-energy');
       const e = energyNow(s, p);
-      const d = preview ? store.get(ENERGY_KEY, {}) : energyTick(e);
+      if (!K.valid(e.total)) return none(c, 'No energy estimate', 'Waiting for CPU load or package power');
+      const d = store.get(e.key, {});
       const cur = String(p.currency || '').slice(0, 4);
       const tariff = Number(p.tariff) || 0;
       const money = (kwh) => `${cur}${(kwh * tariff).toFixed(kwh * tariff < 10 ? 2 : 0)}`;
@@ -307,8 +331,8 @@
       const now = new Date();
       const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
       const elapsedDays = Math.max(0.25, now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440);
-      add(c, head('ENERGY', `${cur}${tariff.toFixed(2)} / kWh${e.measured ? '' : ' · CPU estimated'}`));
-      const big = add(h('div', 'en-now'), add(h('span', 'en-w'), h('span', 'n', Math.round(e.total)), h('span', 'u', 'W')), h('span', 'en-sub', 'drawing now'));
+      add(c, head('ESTIMATE', `${((d.daySeconds || 0) / 3600).toFixed(1)} h today${e.incomplete ? ' · GPU partial' : ''}`));
+      const big = add(h('div', 'en-now'), add(h('span', 'en-w'), h('span', 'n', Math.round(e.total)), h('span', 'u', 'W')), h('span', 'en-sub', e.measured ? 'incl. allowance' : 'CPU model'));
       const cells = add(h('div', 'en-cells'),
         add(h('div', 'en-cell'), h('span', 'k', 'TODAY'), h('span', 'v', money(dayKwh)), h('span', 'x', `${fix(dayKwh, 2)} kWh`)),
         add(h('div', 'en-cell'), h('span', 'k', 'THIS MONTH'), h('span', 'v', money(monthKwh)), h('span', 'x', `${fix(monthKwh, 1)} kWh`)),
@@ -429,21 +453,21 @@
   }
 
   W.define({
-    id: 'fan-noise', name: 'Fan noise coach', category: 'system', icon: 'fa-solid fa-wind',
-    desc: 'How loud the fans are (quiet, moderate, loud), ranked by how hard each one spins, and what is making them spin.',
+    id: 'fan-noise', name: 'Fan speed comparison', category: 'system', icon: 'fa-solid fa-wind',
+    desc: 'Relative fan speed alongside current temperatures and loads. No sound measurement.',
     size: { min: [3, 2], def: [4, 3], max: [10, 6] },
     props: [{ key: 'maxRpm', label: 'Board fan top speed (rpm)', type: 'number', default: 2000, min: 500, max: 10000 }],
     render(c, { s, props: p, tile }) {
       c.classList.add('w-fan-noise');
       const fans = fanList(s, p);
-      add(c, head('FAN NOISE', fans.length ? `${fans.length} fan${fans.length === 1 ? '' : 's'}` : ''));
+      add(c, head('FAN SPEED', fans.length ? `${fans.length} fan${fans.length === 1 ? '' : 's'}` : ''));
       if (!fans.length) return none(c, 'No fan readings', 'board fans need a sensors driver; graphics cards report theirs');
       const top = fans[0];
-      const lvl = top.pct >= 0.65 ? ['Loud', 'hot', 'fa-volume-high'] : top.pct >= 0.35 ? ['Moderate', 'warn', 'fa-volume-low'] : ['Quiet', 'ok', 'fa-volume-off'];
+      const lvl = top.pct >= 0.65 ? ['High', 'hot', 'fa-fan'] : top.pct >= 0.35 ? ['Moderate', 'warn', 'fa-fan'] : ['Low', 'ok', 'fa-fan'];
       const cause = noiseCause(s, top);
-      const sub = top.pct === 0 ? 'the fans are stopped: coolers rest at low load'
-        : cause ? `${top.name} at ${Math.round(top.pct * 100)}% because ${cause}`
-          : `${top.name} at ${Math.round(top.pct * 100)}%, nothing is busy`;
+      const sub = top.pct === 0 ? 'reported fans stopped'
+        : cause ? `${top.name} at ${Math.round(top.pct * 100)}% · ${cause}`
+          : `${top.name} at ${Math.round(top.pct * 100)}%`;
       add(c, add(h('div', `fn-level ${lvl[1]}`), add(h('span', 'fn-ic'), ico(lvl[2])), add(h('span', 'fn-txt'), h('span', 'fn-l', lvl[0]), h('span', 'fn-why', sub))));
       if ((tile && tile.h || 3) >= 3) {
         const list = h('div', 'fn-list');
@@ -465,7 +489,7 @@
             const f = clamp(v / max, 0, 1);
             add(dl, add(h('div', 'fn-drv'), h('span', 'k', n), bar(f, f >= 0.8 ? 'hot' : f >= 0.6 ? 'warn' : ''), h('span', 'v', `${Math.round(v)}${u}`)));
           }
-          add(c, add(h('div', 'fn-dhead'), 'WHAT DRIVES THEM'), dl);
+          add(c, add(h('div', 'fn-dhead'), 'LOAD AND TEMPERATURE'), dl);
         }
       }
     },
@@ -662,7 +686,7 @@
     return [
       ['Video calls', 'fa-video', grade(v.up >= 4 && v.ping <= 80 && v.jitter <= 30, v.up >= 1.5 && v.ping <= 150), v.jitter >= 0 ? `jitter ${v.jitter} ms` : ''],
       ['4K streaming', 'fa-tv', grade(v.down >= 25, v.down >= 10), `${mbps(v.down)} Mbps down`],
-      ['Online games', 'fa-gamepad', grade(v.ping <= 40 && v.jitter <= 10 && v.loss === 0, v.ping <= 80 && v.loss < 0.03), `${v.ping} ms ping`],
+      ['Online games', 'fa-gamepad', grade(v.ping <= 40 && v.jitter <= 10 && v.loss === 0, v.ping <= 80 && v.loss < 0.03), `${v.ping} ms latency`],
       ['Big uploads', 'fa-cloud-arrow-up', grade(v.up >= 50, v.up >= 10), `${mbps(v.up)} Mbps up`],
     ];
   }
@@ -670,7 +694,7 @@
   const mbps = (v) => (v < 0 ? '—' : v >= 100 ? String(Math.round(v)) : v.toFixed(1));
   W.define({
     id: 'speed-test', name: 'Speed test', category: 'web', icon: 'fa-solid fa-gauge-high',
-    desc: 'Download and upload speed, ping, jitter and packet loss, measured against Cloudflare on a tap or on a schedule, with the trend of the last tests.',
+    desc: 'Download and upload speed, TCP round trip (HTTP fallback), jitter and failed requests, measured against Cloudflare on a tap or on a schedule, with the trend of the last tests.',
     size: { min: [3, 2], def: [5, 2], max: [12, 6] },
     props: [{ key: 'every', label: 'Test on its own', type: 'select', default: '0', options: [['0', 'Only when tapped'], ['1', 'Every hour'], ['6', 'Every 6 hours'], ['24', 'Once a day']] }],
     render(c, { props: p, extra, tile, preview }) {
@@ -713,9 +737,9 @@
         add(h('div', 'sp-big down'), h('span', 'k', 'DOWN'), add(h('span', 'v'), h('span', 'n', mbps(v.down)), h('span', 'u', 'Mbps'))),
         add(h('div', 'sp-big up'), h('span', 'k', 'UP'), add(h('span', 'v'), h('span', 'n', mbps(v.up)), h('span', 'u', 'Mbps'))),
         add(h('div', 'sp-chips'),
-          h('span', `sp-chip ${band(v.ping, 30, 80)}`, `ping ${v.ping >= 0 ? v.ping : '—'} ms`),
+          h('span', `sp-chip ${band(v.ping, 30, 80)}`, `latency ${v.ping >= 0 ? v.ping : '—'} ms`),
           h('span', `sp-chip ${band(v.jitter, 10, 30)}`, `jitter ${v.jitter >= 0 ? v.jitter : '—'} ms`),
-          h('span', `sp-chip ${v.loss < 0 ? '' : v.loss === 0 ? 'ok' : v.loss < 0.03 ? 'warn' : 'hot'}`, `loss ${v.loss >= 0 ? Math.round(v.loss * 100) : '—'}%`))));
+          h('span', `sp-chip ${v.loss < 0 ? '' : v.loss === 0 ? 'ok' : v.loss < 0.03 ? 'warn' : 'hot'}`, `failed ${v.loss >= 0 ? Math.round(v.loss * 100) : '—'}%`))));
       if ((tile && tile.h || 2) >= 3 && r) {
         const uses = speedUses(v);
         add(c, add(h('div', 'sp-uses'), ...uses.map(([name, icon, ok, why]) => add(h('div', `sp-use ${ok}`), add(h('span', 'sp-uic'), ico(icon)),

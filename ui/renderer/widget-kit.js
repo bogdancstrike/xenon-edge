@@ -100,10 +100,19 @@
     const n = Math.max(hist.length, 2);
     const max = Math.max(floor || 1, ...hist.filter((v) => v >= 0));
     const s = svg('svg', { class: `spark${cls ? ` ${cls}` : ''}`, viewBox: `0 0 ${n - 1} 100`, preserveAspectRatio: 'none' });
-    const pts = hist.map((v, i) => `${i},${(100 - (Math.max(0, v) / max) * 96 - 2).toFixed(2)}`).join(' ');
-    if (fillArea && hist.length > 1)
-      s.append(svg('polygon', { points: `0,100 ${pts} ${hist.length - 1},100`, class: 'area' }));
-    s.append(svg('polyline', { points: pts, 'vector-effect': 'non-scaling-stroke' }));
+    // A missing sample breaks the line. It is not a measurement of zero.
+    let points = [];
+    for (let i = 0; i <= hist.length; i++) {
+      if (valid(hist[i])) {
+        points.push(`${i},${(98 - hist[i] / max * 96).toFixed(2)}`);
+      } else if (points.length) {
+        const pts = points.join(' ');
+        if (fillArea && points.length > 1)
+          s.append(svg('polygon', { points: `${i - points.length},100 ${pts} ${i - 1},100`, class: 'area' }));
+        s.append(svg('polyline', { points: pts, 'vector-effect': 'non-scaling-stroke' }));
+        points = [];
+      }
+    }
     return s;
   }
 
@@ -323,10 +332,10 @@
 
   const whole = (v) => (v >= 0 ? String(Math.round(v)) : '—');
   function gib(v) {
-    if (!(v >= 0)) return '—';
-    if (v >= 1024) return `${(v / 1024).toFixed(1)} TB`;
-    if (v >= 100) return `${Math.round(v)} GB`;
-    return `${v.toFixed(1)} GB`;
+    if (!valid(v)) return '—';
+    if (v >= 1024) return `${(v / 1024).toFixed(1)} TiB`;
+    if (v >= 100) return `${Math.round(v)} GiB`;
+    return `${v.toFixed(1)} GiB`;
   }
   // A byte rate from the agent (MiB/s) in bits, the way network gear is quoted.
   function netRate(mbs) {
@@ -338,10 +347,10 @@
     return [Math.round(mbit * 1000).toString(), 'kb/s'];
   }
   function diskRate(mbs) {
-    if (!(mbs >= 0)) return ['—', 'MB/s'];
-    if (mbs >= 1000) return [(mbs / 1024).toFixed(1), 'GB/s'];
-    if (mbs >= 10) return [Math.round(mbs).toString(), 'MB/s'];
-    return [mbs.toFixed(1), 'MB/s'];
+    if (!(mbs >= 0)) return ['—', 'MiB/s'];
+    if (mbs >= 1024) return [(mbs / 1024).toFixed(1), 'GiB/s'];
+    if (mbs >= 10) return [Math.round(mbs).toString(), 'MiB/s'];
+    return [mbs.toFixed(1), 'MiB/s'];
   }
   function uptimeText(sec) {
     if (!(sec >= 0)) return '—';
@@ -388,12 +397,31 @@
   function pushHist(key, v) {
     if (!hist.has(key)) hist.set(key, []);
     const a = hist.get(key);
-    a.push(v >= 0 ? v : -1);
+    a.push(valid(v) ? v : -1);
     while (a.length > HIST_KEEP) a.shift();
   }
 
   // Anything a generic gauge, graph or stat tile can show. max is the full
   // scale; null means auto (the graph scales to its history).
+  const valid = (v) => Number.isFinite(v) && v >= 0;
+  function power(s, mode = 'auto', card = 'auto') {
+    const pinned = card && card !== 'auto';
+    const gpu = (s.gpus || []).find((g) => g.id === (pinned ? card : s.gpuIdsShown?.[0]));
+    const gpuW = pinned ? gpu?.powerW : s.gpuPowerW;
+    const gpuName = gpu?.name || (pinned ? card : s.gpuName);
+    const id = gpu?.id || (pinned ? card : s.gpuIdsShown?.[0] || gpuName);
+    const cpu = s.packageWatts;
+    const domain = s.packageDomain || 'package';
+    const both = mode === 'subtotal';
+    const useCpu = mode === 'cpu' || (mode === 'auto' && valid(cpu));
+    const value = both ? (valid(cpu) && valid(gpuW) ? cpu + gpuW : -1) : useCpu ? cpu : gpuW;
+    const source = both ? 'CPU + GPU subtotal' : useCpu ? `CPU ${domain}` : `GPU ${gpuName || 'board'}`;
+    const key = both ? 'subtotal' : useCpu ? 'cpuPower' : 'gpuPower';
+    return { value: valid(value) ? value : -1, source, key,
+      identity: both ? `${domain}/${id}` : useCpu ? domain : `gpu:${id}`,
+      history: pinned && !useCpu ? `${key}:${card}` : `m:${key}` };
+  }
+
   const METRICS = {
     cpu: { label: 'CPU load', short: 'CPU', unit: '%', max: 100, warn: 0.75, hot: 0.92, get: (s) => s.cpuLoadPct },
     cpuTemp: { label: 'CPU temperature', short: 'CPU TEMP', unit: '°C', max: 100, warn: 0.75, hot: 0.88, get: (s) => s.cpuTempC },
@@ -408,17 +436,46 @@
     disk: { label: 'Root disk used', short: 'DISK', unit: '%', max: 100, warn: 0.85, hot: 0.95, get: (s) => s.diskUsedPct },
     netRx: { label: 'Download', short: 'DOWN', unit: 'Mb/s', max: null, get: (s) => (s.netRxMBs >= 0 ? s.netRxMBs * 8.388608 : -1) },
     netTx: { label: 'Upload', short: 'UP', unit: 'Mb/s', max: null, get: (s) => (s.netTxMBs >= 0 ? s.netTxMBs * 8.388608 : -1) },
-    diskRead: { label: 'Disk read', short: 'READ', unit: 'MB/s', max: null, get: (s) => s.diskReadMBs },
-    diskWrite: { label: 'Disk write', short: 'WRITE', unit: 'MB/s', max: null, get: (s) => s.diskWriteMBs },
-    power: { label: 'Power draw', short: 'POWER', unit: 'W', max: null,
-      get: (s) => (s.packageWatts >= 0 ? s.packageWatts : s.gpuPowerW) },
+    diskRead: { label: 'Disk read', short: 'READ', unit: 'MiB/s', max: null, get: (s) => s.diskReadMBs },
+    diskWrite: { label: 'Disk write', short: 'WRITE', unit: 'MiB/s', max: null, get: (s) => s.diskWriteMBs },
+    cpuPower: { label: 'CPU package power', short: 'CPU W', unit: 'W', max: null, get: (s) => s.packageWatts },
+    subtotal: { label: 'CPU + GPU subtotal', short: 'CPU+GPU', unit: 'W', max: null, get: (s) => power(s, 'subtotal').value },
+    power: { label: 'Component power (CPU or GPU)', short: 'CPU/GPU', unit: 'W', max: null,
+      get: (s) => power(s).value },
     load1: { label: 'Load average (1 min)', short: 'LOAD', unit: '', max: null, get: (s) => s.load1 },
     fan: { label: 'Fan speed', short: 'FAN', unit: 'rpm', max: null, get: (s) => s.fanRpm },
   };
+  function measure(id, s) {
+    const m = METRICS[id];
+    const v = m.get(s);
+    const mode = { power: 'auto', cpuPower: 'cpu', gpuPower: 'gpu', subtotal: 'subtotal' }[id];
+    const reading = mode && power(s, mode);
+    const source = reading ? reading.source : /^(gpu|vram)/.test(id) ? s.gpuName
+      : /^net/.test(id) ? s.netInterface : /^disk[RW]/.test(id) ? s.diskDevice
+        : id === 'fan' ? s.fanChip : id === 'disk' ? '/' : '';
+    return { value: valid(v) ? v : null, unit: m.unit, source: source || m.label,
+      identity: reading?.identity || (/^(gpu|vram)/.test(id) && s.gpuIdsShown?.[0]) || source || id,
+      at: s.sampledAtMs || null, available: valid(v),
+      quality: !valid(v) ? 'unavailable' : id === 'subtotal' ? 'calculated' : 'measured' };
+  }
+
+  function health(s) {
+    const issues = [], missing = [];
+    for (const id of ['cpuTemp', 'gpuTemp', 'ram', 'disk', 'vram']) {
+      const m = METRICS[id], v = m.get(s);
+      if (!valid(v)) missing.push(m.short);
+      else if (v >= m.warn * m.max)
+        issues.push([v >= m.hot * m.max ? 'bad' : 'warn', `${m.short} ${Math.round(v)}${m.unit}`]);
+    }
+    if (!valid(s.failedUnits)) missing.push('services');
+    else if (s.failedUnits) issues.push(['bad', `${s.failedUnits} failed service${s.failedUnits === 1 ? '' : 's'}`]);
+    return { issues, missing, checked: 6 - missing.length };
+  }
+
   const metricOptions = () => Object.entries(METRICS).map(([id, m]) => [id, m.label]);
   function metricValueText(m, v) {
-    if (!(v >= 0)) return '—';
-    if (m.unit === 'Mb/s' || m.unit === 'MB/s') return v >= 100 ? String(Math.round(v)) : v.toFixed(1);
+    if (!valid(v)) return '—';
+    if (m.unit === 'Mb/s' || m.unit === 'MiB/s') return v >= 100 ? String(Math.round(v)) : v.toFixed(1);
     if (m.unit === '') return v.toFixed(2);
     return String(Math.round(v));
   }
@@ -430,8 +487,28 @@
   let lastLong = 0;
   let longSince = 0;
   function historyLong(key) { return histLong.get(key) || []; }
+  const identities = new Map();
+  let lastSample = 0;
   function sample(s) {
-    const now = Date.now();
+    const now = s.sampledAtMs || Date.now();
+    if (s.sampledAtMs && now === lastSample) return;
+    const gap = now - lastSample > 5000 || now < lastSample;
+    for (const id of Object.keys(METRICS)) {
+      const key = `m:${id}`;
+      const { identity } = measure(id, s);
+      if (identity !== identities.get(key)) {
+        hist.delete(key);
+        histLong.delete(key);
+        identities.set(key, identity);
+      }
+    }
+    if (gap && lastSample) {
+      for (const key of hist.keys()) pushHist(key, -1);
+      const n = Math.min(LONG_KEEP, Math.max(0, Math.floor((now - lastLong) / LONG_EVERY) - 1));
+      for (const a of histLong.values()) a.push(...Array(n).fill(-1));
+      if (now < lastSample) lastLong = 0;
+    }
+    lastSample = now;
     if (now - lastLong >= LONG_EVERY) {
       lastLong = now;
       if (!longSince) longSince = now;
@@ -439,12 +516,18 @@
         const v = m.get(s);
         if (!histLong.has(`m:${id}`)) histLong.set(`m:${id}`, []);
         const a = histLong.get(`m:${id}`);
-        a.push(v >= 0 ? v : -1);
+        a.push(valid(v) ? v : -1);
         if (a.length > LONG_KEEP) a.splice(0, a.length - LONG_KEEP);
       }
     }
     for (const [id, m] of Object.entries(METRICS)) pushHist(`m:${id}`, m.get(s));
-    for (const g of s.gpus || []) pushHist(`gpu:${g.id}`, g.utilPct);
+    for (const g of s.gpus || []) {
+      pushHist(`gpu:${g.id}`, g.utilPct);
+      pushHist(`gpuPower:${g.id}`, g.powerW);
+      pushHist(`subtotal:${g.id}`, power(s, 'subtotal', g.id).value);
+    }
+    for (const disk of s.disks || []) pushHist(`diskRead:${disk.name}`, disk.read);
+    for (const fan of s.fans || []) pushHist(`fan:${fan.id}`, fan.rpm);
   }
 
   // Per-tile runtime state (a running stopwatch), never persisted.
@@ -484,7 +567,7 @@
     h, add, pad, fixed, button, svg, spark, ring, bar, none, head, slider, toggle, confirmButton, icon,
     skeleton, failed, staleChip, withFeed, plainReason, fitText,
     whole, gib, netRate, diskRate, uptimeText, agoText, zoned, clockText,
-    history, sample, METRICS, metricOptions, metricValueText, state,
+    history, sample, METRICS, power, measure, health, valid, metricOptions, metricValueText, state,
     historyLong, longInfo: () => ({ since: longSince, every: LONG_EVERY }),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

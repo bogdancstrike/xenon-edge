@@ -290,7 +290,7 @@
   const OPT_NONE = [['', '— none —']];
   const SETS = {
     all: ['cpu', 'cpuTemp', 'gpu', 'gpuTemp', 'ram', 'vram', 'disk', 'netRx', 'netTx', 'power'],
-    cpu: ['cpu', 'cpuTemp', 'load1', 'power', 'fan'],
+    cpu: ['cpu', 'cpuTemp', 'load1', 'cpuPower', 'fan'],
     gpu: ['gpu', 'gpuTemp', 'vram', 'gpuPower'],
     memory: ['ram', 'swap', 'disk', 'diskRead', 'diskWrite'],
     network: ['netRx', 'netTx'],

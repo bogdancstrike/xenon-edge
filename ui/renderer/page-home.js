@@ -200,30 +200,27 @@ function homeDesktopActions(big) {
 
 function homeGlance() {
   const s = state.sensors || {};
-  const n = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d) : '—');
-  const rate = (mbs) => {
-    if (typeof mbs !== 'number') return '—';
-    const kbit = mbs * 8 * 1024;
-    return kbit < 1000 ? `${Math.round(kbit)} Kb/s` : `${(kbit / 1024).toFixed(kbit < 10240 ? 1 : 0)} Mb/s`;
-  };
-  const up = s.uptimeSec ? `${Math.floor(s.uptimeSec / 86400) ? `${Math.floor(s.uptimeSec / 86400)} d ` : ''}${Math.floor((s.uptimeSec % 86400) / 3600)} h ${Math.floor((s.uptimeSec % 3600) / 60)} min` : '—';
+  const K = EdgeWidgets.kit;
+  const n = (v, d = 0) => K.valid(v) ? v.toFixed(d) : '—';
+  const rate = (mbs) => K.valid(mbs) ? K.netRate(mbs).join(' ') : '—';
+  const power = K.power(s);
+  const up = K.valid(s.uptimeSec) ? `${Math.floor(s.uptimeSec / 86400) ? `${Math.floor(s.uptimeSec / 86400)} d ` : ''}${Math.floor((s.uptimeSec % 86400) / 3600)} h ${Math.floor((s.uptimeSec % 3600) / 60)} min` : '—';
   const cell = (label, value, unit, sub, pct) => el('div', { class: 'home-g' },
     el('div', { class: 'home-g-label' }, label),
     el('div', { class: 'home-g-value' }, value, unit ? el('span', {}, unit) : null),
     el('div', { class: 'home-g-sub' }, sub || ''),
-    pct != null ? el('div', { class: 'home-g-bar' }, el('i', { style: `width:${Math.max(0, Math.min(100, pct))}%` })) : null);
+    K.valid(pct) ? el('div', { class: 'home-g-bar' }, el('i', { style: `width:${Math.max(0, Math.min(100, pct))}%` })) : null);
   return el('div', { class: 'card xk-card home-glance' },
     el('div', { class: 'home-glance-head' },
       el('div', { class: 'card-kicker' }, `THIS MACHINE${s.hostName ? ` · ${s.hostName.toUpperCase()}` : ''}`),
       el('div', { class: 'home-dim' }, `up ${up}`)),
     el('div', { class: 'home-glance-grid' },
-      cell('CPU', n(s.cpuLoadPct), '%', s.cpuTempC != null ? `${n(s.cpuTempC)} °C · ${s.cpuCores || '?'} cores` : '', s.cpuLoadPct),
+      cell('CPU', n(s.cpuLoadPct), '%', K.valid(s.cpuTempC) ? `${n(s.cpuTempC)} °C · ${s.cpuCores > 0 ? s.cpuCores : '?'} cores` : '', s.cpuLoadPct),
       cell('GPU', s.gpuOk ? n(s.gpuUtilPct) : '—', s.gpuOk ? '%' : '', s.gpuOk ? `${n(s.gpuTempC)} °C · ${s.gpuName || ''}` : 'no readings', s.gpuOk ? s.gpuUtilPct : null),
-      cell('Memory', n(s.ramPct), '%', s.ramTotalGiB ? `${n(s.ramUsedGiB, 1)} of ${n(s.ramTotalGiB)} GB` : '', s.ramPct),
-      cell('Disk', n(s.diskUsedPct), '%', s.diskDevice ? `${s.diskDevice} · ${n(s.diskReadMBs, 1)} / ${n(s.diskWriteMBs, 1)} MB/s` : '', s.diskUsedPct),
+      cell('Memory', n(s.ramPct), '%', s.ramTotalGiB > 0 ? `${n(s.ramUsedGiB, 1)} of ${n(s.ramTotalGiB)} GiB` : '', s.ramPct),
+      cell('Disk', n(s.diskUsedPct), '%', s.diskDevice ? `${s.diskDevice} · ${n(s.diskReadMBs, 1)} / ${n(s.diskWriteMBs, 1)} MiB/s` : '', s.diskUsedPct),
       cell('Network', rate(s.netRxMBs), '', `↑ ${rate(s.netTxMBs)} · ${s.netInterface || ''}`),
-      cell('Power', s.packageWatts != null || s.gpuPowerW != null ? n((s.packageWatts || 0) + (s.gpuPowerW || 0)) : '—', 'W',
-        [s.packageWatts != null ? `CPU ${n(s.packageWatts)} W` : '', s.gpuPowerW != null ? `GPU ${n(s.gpuPowerW)} W` : ''].filter(Boolean).join(' · '))));
+      cell('Power', n(power.value), power.value >= 0 ? 'W' : '', power.value >= 0 ? power.source : 'no component readings')));
 }
 
 function homeProfiles() {

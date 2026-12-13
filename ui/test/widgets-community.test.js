@@ -203,6 +203,8 @@ const text = (c) => c.textContent;
 
   await check('energy: measured or estimated watts, and kWh adding up', () => {
     const p = { tariff: 0.3, baseW: 70, cpuW: 120, gpu: true };
+    assert.equal(C.energyNow({}, p).total, null);
+    assert.notEqual(C.energyNow(SENS, p).key, C.energyNow(SENS, { ...p, baseW: 40 }).key);
     const est = C.energyNow({ ...SENS, cpuLoadPct: 50 }, p);
     assert.ok(!est.measured && near(est.cpuW, 120 * (0.18 + 0.82 * 0.5)));
     assert.ok(near(est.total, est.cpuW + 28 + 70));
@@ -250,8 +252,8 @@ const text = (c) => c.textContent;
     same(fans.map((f) => f.name), ['RTX 3080', 'Board (nct6799)']);
     assert.ok(/GPU is at 96% load/.test(C.noiseCause(s, fans[0])));
     const loud = text(paint('fan-noise', {}, { s }));
-    assert.ok(/Loud/.test(loud) && /because the GPU is at 96% load/.test(loud), loud);
-    assert.ok(/Quiet/.test(text(paint('fan-noise', {}))) && /stopped/.test(text(paint('fan-noise', {}))));
+    assert.ok(/High/.test(loud) && /the GPU is at 96% load/.test(loud), loud);
+    assert.ok(/Low/.test(text(paint('fan-noise', {}))) && /stopped/.test(text(paint('fan-noise', {}))));
     assert.ok(/No fan readings/.test(text(paint('fan-noise', {}, { s: { ...SENS, gpus: [] } }))));
   });
 
@@ -277,7 +279,7 @@ const text = (c) => c.textContent;
     assert.ok(calls.length === 1 && calls[0][0] === 'speedtest' && calls[0][1].run > 0, 'a tap runs it');
     const res = { ok: true, ping: 8.2, jitter: 1.5, loss: 0, down: 562, up: 548, at: Date.now(), server: 'Cloudflare' };
     const done = paint('speed-test', {}, { extra: { feed: () => res } });
-    assert.ok(/562/.test(text(done)) && /548/.test(text(done)) && /ping 8.2 ms/.test(text(done)), text(done));
+    assert.ok(/562/.test(text(done)) && /548/.test(text(done)) && /latency 8.2 ms/.test(text(done)), text(done));
     assert.ok(done.querySelectorAll('sp-chip').every((e) => / ok$/.test(e.className)), 'all good bands');
     // Kept for the next start.
     assert.ok(/562/.test(text(paint('speed-test', {}, { extra: { feed: () => null } }))));

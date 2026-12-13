@@ -57,7 +57,7 @@ n++;
   W.registry.cpu = W.registry.cpu || { id: 'cpu', props: [] };
   W.registry.gauge = W.registry.gauge || { id: 'gauge', props: [] };
   W.registry.clock = W.registry.clock || { id: 'clock', props: [] };
-  assert.deepStrictEqual([...D.metricsFor({ plugin: 'cpu', props: {} })], ['cpu', 'cpuTemp', 'load1', 'power']);
+  assert.deepStrictEqual([...D.metricsFor({ plugin: 'cpu', props: {} })], ['cpu', 'cpuTemp', 'load1', 'cpuPower']);
   assert.deepStrictEqual([...D.metricsFor({ plugin: 'gauge', props: { metric: 'gpuTemp' } })], ['gpuTemp']);
   assert.strictEqual(D.metricsFor({ plugin: 'clock', props: {} }), null);
   assert.strictEqual(D.metricsFor({ plugin: 'nope', props: {} }), null);
