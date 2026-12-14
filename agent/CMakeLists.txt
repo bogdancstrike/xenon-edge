@@ -143,6 +143,11 @@ target_link_libraries(edgeline_core
 add_executable(edgeline-agent
     src/agent/main.cpp
     src/agent/Api.cpp
+    src/agent/ApiDisplayMethods.cpp
+    src/agent/ApiProfiles.cpp
+    src/agent/ApiSensorMethods.cpp
+    src/agent/ApiSnapshots.cpp
+    src/agent/ApiTouchMethods.cpp
     src/agent/DBusService.cpp
     src/agent/AutoBrightness.cpp
     src/agent/EnergyRecorder.cpp
@@ -329,6 +334,9 @@ add_executable(edgeline_energy_tests tests/test_energy.cpp)
 target_link_libraries(edgeline_energy_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_energy_tests PRIVATE tests)
 add_test(NAME energy COMMAND edgeline_energy_tests)
+
+# The API stays divided by job: no catch-all file, no method registered twice.
+add_test(NAME api-parts COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_api_parts.py)
 
 add_executable(edgeline_extras_tests tests/test_system_extras.cpp)
 target_link_libraries(edgeline_extras_tests PRIVATE edgeline_core)

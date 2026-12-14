@@ -48,6 +48,11 @@ public:
 
 private:
     void registerMethods();
+    // registerMethods() in parts, one file each (Api*Methods.cpp, ApiProfiles.cpp).
+    void registerDisplayMethods();
+    void registerTouchMethods();
+    void registerProfileMethods();
+    void registerSensorMethods();
 
     // Snapshots, shared by the *.state methods and by the events that follow.
     [[nodiscard]] QJsonObject ddcSnapshot() const;
