@@ -191,7 +191,7 @@
       const timeText = `${hh}:${pad(t.m)}`;
       const ampm = p.h24 ? '' : (t.h < 12 ? 'AM' : 'PM');
       const d = dims(tile);
-      const dateText = t.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+      const dateText = K.dateText(t.d, { weekday: 'long', day: 'numeric', month: 'long' });
       // A side panel when the face alone would leave a third of a wide tile empty.
       const analog = ANALOG.has(face) || face === 'rings';
       const faceW = analog ? d.IH : d.IH * (face === 'stacked' ? 1.1 : 3.2);
@@ -267,8 +267,8 @@
         const dayFrac = (t.h * 3600 + t.m * 60 + t.s) / 86400;
         const fs = clamp(Math.min(d.IH * 0.2, (d.IW - mainW) * 0.09), 14, 90);
         sd.style.fontSize = `${Math.round(fs)}px`;
-        add(sd, h('div', 'cf-wd', t.d.toLocaleDateString(undefined, { weekday: 'long' })));
-        if (d.IH >= 90) add(sd, h('div', 'cf-dt', t.d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })));
+        add(sd, h('div', 'cf-wd', K.dateText(t.d, { weekday: 'long' })));
+        if (d.IH >= 90) add(sd, h('div', 'cf-dt', K.dateText(t.d, { day: 'numeric', month: 'long', year: 'numeric' })));
         add(sd, h('div', 'cf-zone', `${p.label || zoneName(p.tz)} · ${offsetText(p.tz)}`));
         if (d.IH >= 120) {
           add(sd, meter('cf-day', { width: `${(dayFrac * 100).toFixed(2)}%` }));
@@ -319,6 +319,7 @@
 
   W.define({
     id: 'sensor-list', name: 'Sensor list', category: 'system', icon: 'fa-solid fa-list-ol',
+    readings: true,
     desc: 'Many readings at once, one per row with a bar or a line, sized to the tile; two columns on wide tiles. Pick a set or your own eight.',
     size: { min: [2, 2], def: [4, 3], max: [16, 6] },
     props: [
@@ -347,10 +348,14 @@
       list.style.setProperty('--cols', String(cols));
       list.style.fontSize = `${clamp(Math.min(rowH * 0.46, (d.IW / cols) * 0.06), 16, 44).toFixed(1)}px`;
       for (const id of shown) {
-        const m = METRICS[id];
-        const v = m.get(s || {});
+        const r = K.reading(id, s || {});
+        const m = r.m, v = r.v;
         const row = h('div', `sx-row ${level(m, v)}`);
-        add(row, h('span', 'sx-name', m.short), h('span', 'sx-val', `${metricValueText(m, v)}`), h('span', 'sx-unit', m.unit));
+        // A sum or an estimate says so beside its name; a reading that is
+        // not there says so instead of a unit.
+        add(row, add(h('span', 'sx-name'), h('span', null, m.short), K.qualityTag(r.quality, { short: true, label: m.short })),
+          h('span', v >= 0 ? 'sx-val' : 'sx-val m-word', v >= 0 ? r.text : r.word), h('span', 'sx-unit', v >= 0 ? m.unit : ''));
+        if (r.why) row.title = r.why;
         if (p.style === 'bar') {
           add(row, meter('sx-bar', { width: `${v >= 0 ? clamp((v / scaleOf(id, m)) * 100, 0, 100) : 0}%` }, 'span'));
         } else if (p.style === 'line') {
@@ -364,6 +369,7 @@
 
   W.define({
     id: 'sensor-pair', name: 'Sensor pair', category: 'system', icon: 'fa-solid fa-table-columns',
+    readings: true,
     desc: 'Two readings side by side, large, with the last minute faint behind each: CPU and its temperature, download and upload, GPU and its power…',
     size: { min: [2, 1], def: [4, 2], max: [16, 6] },
     props: [
@@ -379,20 +385,20 @@
       const cellW = tall ? d.IW : d.IW / 2;
       const cellH = tall ? d.IH / 2 : d.IH;
       for (const id of [p.a, p.b]) {
-        const m = METRICS[id] || METRICS.cpu;
-        const key = METRICS[id] ? id : 'cpu';
-        const v = m.get(s || {});
-        const txt = metricValueText(m, v);
+        const r = K.reading(id, s || {});
+        const m = r.m, key = r.id, v = r.v;
+        const txt = r.text;
         const fs = clamp(Math.min(cellH * 0.6, cellW / ((txt.length + m.unit.length * 0.55) * 0.62 + 0.4)), 14, 460);
         const cell = h('div', `sp-cell ${level(m, v)}`);
         if (p.graph) {
           const past = history(`m:${key}`).slice(-60);
           if (past.length > 2) add(cell, add(h('div', 'sp-back'), K.spark(past, 'cpu', m.max || 1, true)));
         }
-        const k = h('div', 'sp-k', m.short);
+        const k = add(h('div', 'sp-k'), h('span', null, m.short), K.qualityTag(r.quality, { short: true, label: m.short }));
         add(cell, k);
         k.style.fontSize = `${Math.round(clamp(fs * 0.18, 12, 34))}px`;
-        const n = add(h('div', 'sp-n'), h('span', null, txt), h('span', 'sp-u', m.unit));
+        const n = add(h('div', 'sp-n'), h('span', null, txt), h('span', v >= 0 ? 'sp-u' : 'sp-u m-word', v >= 0 ? m.unit : r.word));
+        if (r.why) cell.title = r.why;
         n.style.fontSize = `${Math.round(fs)}px`;
         add(cell, n);
         add(box, cell);
@@ -403,6 +409,7 @@
 
   W.define({
     id: 'sensor-chart', name: 'Sensor chart', category: 'system', icon: 'fa-solid fa-chart-area',
+    readings: true,
     desc: 'One reading large with its unit, the lowest and highest since the page opened, and an area chart of the last two minutes.',
     size: { min: [3, 2], def: [5, 2], max: [16, 6] },
     props: [
@@ -412,9 +419,9 @@
     ],
     render(c, { tile, s, props: p }) {
       c.classList.add('w-schart');
-      const id = METRICS[p.metric] ? p.metric : 'cpuTemp';
-      const m = METRICS[id];
-      const v = m.get(s || {});
+      const r = K.reading(METRICS[p.metric] ? p.metric : 'cpuTemp', s || {});
+      const id = r.id, m = r.m, v = r.v;
+      if (r.state === 'absent') { add(c, K.readingHead((p.label || m.short).toUpperCase(), r)); return K.noReading(c, r); }
       // Lowest and highest since this tile was first drawn.
       const st = state(`sx:${tile.id}:${id}`, () => ({ lo: Infinity, hi: -Infinity, since: Date.now() }));
       if (v >= 0) { st.lo = Math.min(st.lo, v); st.hi = Math.max(st.hi, v); }
@@ -422,13 +429,13 @@
       const wide = d.ratio >= 2.2;
       const vals = history(`m:${id}`).slice(-Number(p.span || 120)).filter((x) => x >= 0);
       const max = m.max || Math.max(1, ...vals) * 1.2;
-      add(c, head((p.label || m.short).toUpperCase(), `${p.span >= 120 ? '2 MIN' : p.span >= 60 ? '1 MIN' : '30 S'}`));
+      add(c, K.readingHead((p.label || m.short).toUpperCase(), r, `${p.span >= 120 ? '2 MIN' : p.span >= 60 ? '1 MIN' : '30 S'}`));
       const body = h('div', `sc-body${wide ? ' wide' : ''}`);
       const numW = wide ? d.IW * 0.36 : d.IW;
       const numH = wide ? d.IH - 26 : Math.min((d.IH - 26) * 0.5, 160);
-      const txt = metricValueText(m, v);
+      const txt = r.text;
       const fs = clamp(Math.min(numH * 0.62, numW / ((txt.length + m.unit.length * 0.5) * 0.6 + 0.3)), 14, 420);
-      const big = add(h('div', 'sc-n'), h('span', null, txt), h('span', 'sc-u', m.unit));
+      const big = add(h('div', 'sc-n'), h('span', null, txt), h('span', v >= 0 ? 'sc-u' : 'sc-u m-word', v >= 0 ? m.unit : r.word));
       big.style.fontSize = `${Math.round(fs)}px`;
       const num = add(h('div', `sc-num ${level(m, v)}`), big);
       const mm = (x) => (Number.isFinite(x) ? metricValueText(m, x) : '—');
@@ -485,7 +492,7 @@
       list.style.fontSize = `${clamp(rows ? cellH * 0.42 : Math.min(cellW * 0.19, cellH * 0.1), 15, 40).toFixed(1)}px`;
       days.forEach((x, i) => {
         const [label, glyph] = WX[x.code] || ['—', '·'];
-        const dn = i === 0 ? 'Today' : new Date(`${x.date}T12:00`).toLocaleDateString(undefined, { weekday: 'short' });
+        const dn = i === 0 ? 'Today' : K.dateText(new Date(`${x.date}T12:00`), { weekday: 'short' });
         const cell = h('div', `ww-day${i === 0 ? ' today' : ''}`);
         cell.title = `${label}, ${Math.round(x.max)}° / ${Math.round(x.min)}°`;
         const a = ((x.min - lo) / span) * 100;

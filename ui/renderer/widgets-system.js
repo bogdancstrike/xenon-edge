@@ -23,6 +23,7 @@
 
   W.define({
     id: 'cpu', name: 'CPU', category: 'system', icon: 'fa-solid fa-microchip',
+    readings: true,
     desc: 'Total load with a history line, temperature and topology.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
     props: [{ key: 'graph', label: 'History line', type: 'bool', default: true }],
@@ -38,6 +39,7 @@
 
   W.define({
     id: 'cpu-cores', name: 'CPU threads', category: 'system', icon: 'fa-solid fa-table-cells',
+    readings: true,
     desc: 'Load per logical CPU, sampled about once a second.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [{ key: 'style', label: 'Style', type: 'select', default: 'bars', options: [['bars', 'Bars'], ['heat', 'Heat map']] }],
@@ -62,16 +64,16 @@
 
   function gaugeWidget(id, name, icon, metric, desc) {
     W.define({
-      id, name, category: 'system', icon, desc,
+      id, readings: true, name, category: 'system', icon, desc,
       size: { min: [2, 2], def: [3, 3], max: [8, 6] },
       props: [],
       render(c, { s }) {
         c.classList.add('w-gauge');
-        const m = METRICS[metric];
-        const v = m.get(s);
+        const r = K.reading(metric, s);
+        const m = r.m;
         add(c, head(m.short, metric === 'gpuTemp' ? shortGpu(s.gpuName) : ''));
-        if (!(v >= 0)) return none(c, 'no reading', 'no sensor reports this on this machine');
-        add(c, ring(v / m.max, `${Math.round(v)}${m.unit}`, null, { warnAt: m.warn, hotAt: m.hot }));
+        if (r.state === 'absent' || r.state === 'waiting') return K.noReading(c, r);
+        add(c, ring(r.v >= 0 ? r.v / m.max : -1, r.v >= 0 ? `${Math.round(r.v)}${m.unit}` : '—', r.word || null, { warnAt: m.warn, hotAt: m.hot }));
       },
     });
   }
@@ -79,6 +81,7 @@
 
   W.define({
     id: 'gpu', name: 'GPU', category: 'system', icon: 'fa-solid fa-display',
+    readings: true,
     desc: 'GPU load with history; one card or two side by side.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
     props: [GPU_PROP, { key: 'graph', label: 'History line', type: 'bool', default: true }],
@@ -105,6 +108,7 @@
 
   W.define({
     id: 'gpu-detail', name: 'GPU details', category: 'system', icon: 'fa-solid fa-gauge-high',
+    readings: true,
     desc: 'Temperature, clocks, memory, power and fan of one card.',
     size: { min: [3, 2], def: [4, 3], max: [8, 6] },
     props: [GPU_PROP],
@@ -150,6 +154,7 @@
 
   W.define({
     id: 'memory', name: 'Memory', category: 'system', icon: 'fa-solid fa-memory',
+    readings: true,
     desc: 'RAM in use, with swap underneath.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
     props: [
@@ -177,6 +182,7 @@
 
   W.define({
     id: 'load', name: 'Load average', category: 'system', icon: 'fa-solid fa-weight-hanging',
+    readings: true,
     desc: '1, 5 and 15 minute load against the thread count, and process counts.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
     props: [],
@@ -200,29 +206,65 @@
     },
   });
 
+  // Choices that depend on this computer (its disks, its fans) are read from
+  // the newest sensor snapshot each time the settings form is drawn.
+  const ALL_DISKS = '*';
+  const DISK_PROP = { key: 'device', label: 'Disk', type: 'select', default: '',
+    get options() {
+      const s = K.latest() || {};
+      return [['', 'Busiest disk (automatic)'], [ALL_DISKS, 'All disks added up'], ...(s.disks || []).map((d) => [d.name, d.name])];
+    } };
+  const FAN_PROP = { key: 'sensor', label: 'Fan', type: 'select', default: '',
+    get options() {
+      const s = K.latest() || {};
+      return [['', 'Fastest fan (automatic)'], ...(s.fans || []).map((f) => [f.id, K.valid(f.rpm) ? `${f.id} · ${Math.round(f.rpm)} rpm now` : f.id])];
+    } };
+
   W.define({
     id: 'disk-io', name: 'Disk I/O', category: 'system', icon: 'fa-solid fa-hard-drive',
-    desc: 'Read and write throughput of the busiest disk.',
+    readings: true,
+    desc: 'Read and write throughput of one disk you pick, of all disks added up, or of whichever is busiest right now.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
-    props: [{ key: 'graph', label: 'History line', type: 'bool', default: false },
-      { key: 'device', label: 'Disk name (blank for busiest)', type: 'text', default: '', placeholder: 'nvme0n1' }],
+    props: [{ key: 'graph', label: 'History line', type: 'bool', default: false }, DISK_PROP],
     render(c, { s, props: p }) {
       c.classList.add('w-stat');
       const device = (p.device || '').trim();
-      const disk = (s.disks || []).find((d) => d.name === device);
-      add(c, head('DISK', device || s.diskDevice || ''));
-      if (device && !disk) return none(c, 'disk unavailable', device);
-      const [r, ru] = diskRate(disk ? disk.read : s.diskReadMBs);
-      const [w, wu] = diskRate(disk ? disk.write : s.diskWriteMBs);
+      const disks = s.disks || [];
+      let read, write, label, past, quality = 'measured';
+      if (device === ALL_DISKS) {
+        // Every whole disk added up: a sum, and the tile says so.
+        const got = disks.filter((d) => K.valid(d.read) && K.valid(d.write));
+        read = got.length ? got.reduce((a, d) => a + d.read, 0) : -1;
+        write = got.length ? got.reduce((a, d) => a + d.write, 0) : -1;
+        label = disks.length === 1 ? disks[0].name : `${disks.length} disks`;
+        past = 'diskRead:*';
+        if (got.length > 1) quality = 'calculated';
+      } else if (device) {
+        const disk = disks.find((d) => d.name === device);
+        // The disk that was picked is gone: say so, never another disk's numbers.
+        if (!disk) { add(c, head('DISK', device)); return none(c, 'Disk not connected', `${device} is not there now. Pick another in this tile's settings.`); }
+        ({ read, write } = disk);
+        label = device;
+        past = `diskRead:${device}`;
+      } else {
+        // Automatic follows the busiest disk, and names the one it shows.
+        read = s.diskReadMBs; write = s.diskWriteMBs;
+        label = s.diskDevice ? `${s.diskDevice} · busiest` : '';
+        past = 'm:diskRead';
+      }
+      add(c, K.readingHead('DISK', { quality }, label));
+      const [r, ru] = diskRate(read);
+      const [w, wu] = diskRate(write);
       add(c, add(h('div', 'big'), h('span', null, r), h('span', 'unit', ` ${ru} read`)));
       add(c, h('div', 'sub', `write ${w} ${wu}`));
-      if (p.graph) add(c, add(h('div', 'chart'), spark(history(device ? `diskRead:${device}` : 'm:diskRead').slice(-60), 'gpu', 5, true)));
+      if (p.graph) add(c, add(h('div', 'chart'), spark(history(past).slice(-60), 'gpu', 5, true)));
       else if (s.diskUsedPct >= 0) add(c, h('div', 'sub dim', `${Math.round(s.diskUsedPct)}% of / used`));
     },
   });
 
   W.define({
     id: 'storage', name: 'Storage', category: 'system', icon: 'fa-solid fa-database',
+    readings: true,
     desc: 'How full each mounted drive is.',
     size: { min: [3, 2], def: [4, 3], max: [16, 6] },
     props: [{ key: 'hide', label: 'Hide mount points (comma separated)', type: 'text', default: '' }],
@@ -245,6 +287,7 @@
 
   W.define({
     id: 'network', name: 'Network', category: 'system', icon: 'fa-solid fa-network-wired',
+    readings: true,
     desc: 'Download and upload rates with history.',
     size: { min: [2, 2], def: [3, 2], max: [16, 6] },
     props: [{ key: 'graph', label: 'History line', type: 'bool', default: true }],
@@ -261,6 +304,7 @@
 
   W.define({
     id: 'network-info', name: 'Network info', category: 'system', icon: 'fa-solid fa-circle-info',
+    readings: true,
     desc: 'Interface, addresses, MAC and traffic since boot.',
     size: { min: [3, 2], def: [4, 2], max: [8, 6] },
     props: [{ key: 'private', label: 'Hide addresses and MAC', type: 'bool', default: false }, { key: 'ipv6', label: 'Show IPv6', type: 'bool', default: false }],
@@ -281,8 +325,6 @@
     },
   });
 
-  // What kind of number a power reading is, in words: never by colour alone.
-  const POWER_QUALITY = { measured: 'MEASURED', calculated: 'ADDED UP', estimated: 'ESTIMATE' };
   const POWER_SOURCES = [
     ['auto', 'CPU package, falling back to GPU'], ['cpu', 'CPU package'], ['gpu', 'One GPU'], ['gpus', 'All GPUs'],
     ['subtotal', 'CPU + one GPU'], ['system', 'Whole PC (estimate)'], ['wall', 'Whole PC at the wall (external meter)'],
@@ -303,6 +345,7 @@
 
   W.define({
     id: 'power', name: 'Power', category: 'system', icon: 'fa-solid fa-bolt', system: ['power'],
+    readings: true,
     desc: 'Power draw of what you choose: the CPU, one GPU or all of them, CPU and GPU added up, an estimate of the whole PC, a wall meter, or the battery. Each says whether it is measured, added up or estimated.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
     props: [
@@ -324,6 +367,9 @@
       c.classList.add('w-power');
       const mode = POWER_SOURCES.some(([id]) => id === p.source) ? p.source : 'auto';
       let v, source, past, quality, parts = [], hint = '';
+      // A wall meter and the battery are not part of the sensor stream: the
+      // tile judges their age itself.
+      if (mode === 'wall' || mode === 'battery') c.dataset.live = 'own';
       if (mode === 'wall') {
         if (!p.url) return none(c, 'Set up wall meter', 'Enter a meter address returning watts');
         const args = { url: p.url, path: p.path, headers: p.headers, regex: '', _ttlSec: 10 };
@@ -366,11 +412,8 @@
         }
       }
       const kicker = add(h('div', 'kicker'), h('span', null, 'POWER'));
-      const tag = h('span', `q q-${quality}`, POWER_QUALITY[quality] || '');
-      tag.title = quality === 'estimated'
-        ? 'Includes the watts and efficiency you set for the parts that have no sensor'
-        : quality === 'calculated' ? 'Several sensors added together' : 'Read from one sensor';
-      add(kicker, tag);
+      add(kicker, K.qualityTag(quality, { always: true, title: quality === 'estimated'
+        ? 'Includes the watts and efficiency you set for the parts that have no sensor' : '' }));
       const left = add(h('div', 'left'), kicker);
       const label = h('div', 'sub', [source.replace(/^GPU (NVIDIA |AMD )?(GeForce )?/, 'GPU '), hint].filter(Boolean).join(' · '));
       label.title = source;
@@ -400,19 +443,24 @@
 
   W.define({
     id: 'fans', name: 'Fans', category: 'system', icon: 'fa-solid fa-fan',
-    desc: 'Fastest reported fan or a selected hwmon fan, and GPU fan.',
+    readings: true,
+    desc: 'The speed of one fan you pick, or of whichever is fastest right now, and the graphics card\'s fan.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
-    props: [{ key: 'graph', label: 'Show history', type: 'bool', default: true },
-      { key: 'sensor', label: 'Fan ID (blank for fastest)', type: 'text', default: '', placeholder: 'nct6798/fan2' }],
+    props: [{ key: 'graph', label: 'Show history', type: 'bool', default: true }, FAN_PROP],
     render(c, { s, props: p }) {
       c.classList.add('w-stat');
       const sensor = (p.sensor || '').trim();
       if (sensor) {
         const matches = (s.fans || []).filter((f) => f.id === sensor);
-        if (matches.length !== 1) return none(c, matches.length ? 'ambiguous fan ID' : 'fan unavailable', sensor);
+        // The fan that was picked is gone: say so, never another fan's speed.
+        if (matches.length !== 1) {
+          add(c, head('FANS', sensor));
+          return none(c, matches.length ? 'Two fans share this name' : 'Fan not found', `${sensor} is not reported now. Pick another in this tile's settings.`);
+        }
         s = { ...s, fanRpm: matches[0].rpm, fanChip: sensor };
       }
-      add(c, head('FANS', s.fanChip || ''));
+      // Automatic follows the fastest fan, and names the one it shows.
+      add(c, head('FANS', sensor || (s.fanChip ? `${s.fanChip} · fastest` : '')));
       const gpuFan = (s.gpus || []).find((g) => g.fanPct >= 0);
       if (!(s.fanRpm >= 0) && !gpuFan) return none(c, 'no fan sensor', 'the board does not report fan speed to Linux');
       // The board's fan is the big number when there is one; a GPU-only
@@ -438,6 +486,7 @@
 
   W.define({
     id: 'processes', name: 'Top processes', category: 'system', icon: 'fa-solid fa-list-ol',
+    readings: true,
     desc: 'The busiest processes by CPU, with memory.',
     size: { min: [3, 2], def: [4, 3], max: [8, 6] },
     needs: { processes: true },
@@ -463,6 +512,7 @@
 
   W.define({
     id: 'system-info', name: 'System info', category: 'system', icon: 'fa-solid fa-server',
+    readings: true,
     desc: 'Host, uptime, CPU, memory and GPUs at a glance.',
     size: { min: [3, 2], def: [4, 3], max: [8, 6] },
     props: [{ key: 'private', label: 'Hide hostname', type: 'bool', default: false }],
@@ -482,6 +532,7 @@
 
   W.define({
     id: 'failed-units', name: 'Service health', category: 'system', icon: 'fa-solid fa-heart-pulse',
+    readings: true,
     desc: 'systemd units in a failed state, or all clear.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
     props: [],
@@ -501,6 +552,7 @@
 
   W.define({
     id: 'battery', name: 'Battery', category: 'system', icon: 'fa-solid fa-battery-three-quarters',
+    readings: true,
     desc: 'Charge and state, on machines with a battery.',
     size: { min: [2, 2], def: [2, 2], max: [6, 6] },
     props: [],
@@ -514,58 +566,72 @@
 
   // Generic tiles: any metric, chosen in settings.
   const METRIC_PROP = { key: 'metric', label: 'Shows', type: 'select', default: 'cpu', options: K.metricOptions() };
-  const metricLabel = (p, m, s) => {
-    const source = K.measure(METRICS[p.metric] ? p.metric : 'cpu', s).source;
-    return (p.label || (source === m.label ? m.short : m.unit === 'W' ? source : `${m.short} · ${source}`)).toUpperCase();
+  // r is the reading (K.reading): its source names the tile unless a label is set.
+  const metricLabel = (p, r) => {
+    const m = r.m;
+    return (p.label || (r.source === m.label ? m.short : m.unit === 'W' ? r.source : `${m.short} · ${r.source}`)).toUpperCase();
   };
   const LABEL_PROP = { key: 'label', label: 'Label (empty = automatic)', type: 'text', default: '' };
 
   W.define({
     id: 'gauge', name: 'Gauge', category: 'system', icon: 'fa-solid fa-circle-notch',
+    readings: true,
     desc: 'Any reading as a ring gauge with warning colours.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
     props: [METRIC_PROP, LABEL_PROP, { key: 'max', label: 'Full scale (auto when 0)', type: 'number', default: 0, min: 0, max: 100000 }],
     render(c, { s, props: p }) {
       c.classList.add('w-gauge');
-      const m = METRICS[p.metric] || METRICS.cpu;
-      const v = m.get(s);
-      add(c, head(metricLabel(p, m, s), p.max > 0 ? `0–${p.max} ${m.unit}` : ''));
-      if (!(v >= 0)) return none(c, 'no reading');
-      const max = p.max > 0 ? p.max : m.max || Math.max(1, ...history(`m:${p.metric}`).filter((x) => x >= 0)) * 1.2;
-      add(c, ring(v / max, K.metricValueText(m, v), m.unit, { warnAt: m.warn, hotAt: m.hot }));
+      const r = K.reading(p.metric, s);
+      const m = r.m;
+      add(c, K.readingHead(metricLabel(p, r), r, p.max > 0 ? `0–${p.max} ${m.unit}` : ''));
+      // A reading this computer does not give says so, and why; one that
+      // dropped out of the last sample keeps the dial, empty.
+      if (r.state === 'absent' || r.state === 'waiting') return K.noReading(c, r);
+      const max = p.max > 0 ? p.max : m.max || Math.max(1, ...history(`m:${r.id}`).filter((x) => x >= 0)) * 1.2;
+      add(c, ring(r.v >= 0 ? r.v / max : -1, r.text, r.v >= 0 ? m.unit : r.word, { warnAt: m.warn, hotAt: m.hot }));
     },
   });
 
   W.define({
     id: 'graph', name: 'Graph', category: 'system', icon: 'fa-solid fa-chart-line',
+    readings: true,
     desc: 'Any reading over the last minutes, large.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [METRIC_PROP, LABEL_PROP,
       { key: 'span', label: 'Time span', type: 'select', default: '60', options: [['30', '30 s'], ['60', '1 min'], ['120', '2 min']] }],
     render(c, { s, props: p }) {
       c.classList.add('w-graph');
-      const m = METRICS[p.metric] || METRICS.cpu;
-      const v = m.get(s);
-      add(c, add(h('div', 'head'), h('span', 'kicker', metricLabel(p, m, s)),
-        h('span', 'now', `${K.metricValueText(m, v)} ${m.unit}`)));
-      add(c, add(h('div', 'chart'), spark(history(`m:${p.metric}`).slice(-Number(p.span || 60)), 'cpu', m.max || 1, true)));
+      const r = K.reading(p.metric, s);
+      const m = r.m;
+      const hd = K.readingHead(metricLabel(p, r), r);
+      add(c, hd);
+      if (r.state === 'absent') return K.noReading(c, r);
+      add(hd, h('span', r.v >= 0 ? 'now' : 'now m-word', r.v >= 0 ? `${r.text} ${m.unit}` : r.word));
+      add(c, add(h('div', 'chart'), spark(history(`m:${r.id}`).slice(-Number(p.span || 60)), 'cpu', m.max || 1, true)));
     },
   });
 
   W.define({
     id: 'stat', name: 'Big number', category: 'system', icon: 'fa-solid fa-hashtag',
+    readings: true,
     desc: 'Any reading as one large figure.',
     size: { min: [2, 1], def: [3, 2], max: [8, 6] },
     props: [METRIC_PROP, LABEL_PROP, { key: 'graph', label: 'History line behind the number', type: 'bool', default: true }],
-    render(c, { s, props: p }) {
+    render(c, { s, props: p, tile }) {
       c.classList.add('w-bignum');
-      const m = METRICS[p.metric] || METRICS.cpu;
-      const v = m.get(s);
+      const r = K.reading(p.metric, s);
+      const m = r.m;
+      const label = metricLabel(p, r);
+      const kicker = add(h('div', 'kicker'), h('span', null, label), K.qualityTag(r.quality, { label }));
+      // With room for it, a reading this computer does not give says why.
+      if (r.state === 'absent' && (tile?.h || 2) >= 2) { add(c, kicker); return K.noReading(c, r); }
       // The last minute, faint, under the figure: the tile is never bare.
-      const past = p.graph ? history(`m:${p.metric}`).slice(-60) : [];
+      const past = p.graph ? history(`m:${r.id}`).slice(-60) : [];
       if (past.length > 2) add(c, add(h('div', 'bn-back'), spark(past, 'cpu', m.max || 1, true)));
-      add(c, h('div', 'kicker', metricLabel(p, m, s)));
-      add(c, add(h('div', 'n'), h('span', null, K.metricValueText(m, v)), h('span', 'unit', m.unit)));
+      add(c, kicker);
+      const unit = h('span', r.v >= 0 ? 'unit' : 'unit m-word', r.v >= 0 ? m.unit : r.word);
+      if (r.why) unit.title = r.why;
+      add(c, add(h('div', 'n'), h('span', null, r.text), unit));
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

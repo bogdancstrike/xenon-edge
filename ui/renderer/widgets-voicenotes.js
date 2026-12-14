@@ -30,8 +30,8 @@
     const diff = Math.round((day(t) - day(d)) / 86400000);
     if (diff === 0) return `Today ${hm}`;
     if (diff === 1) return `Yesterday ${hm}`;
-    if (diff < 7) return `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${hm}`;
-    return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${hm}`;
+    if (diff < 7) return `${K.dateText(d, { weekday: 'short' })} ${hm}`;
+    return `${K.dateText(d, { day: 'numeric', month: 'short' })} ${hm}`;
   }
   function demo() {
     const t = Date.now();

@@ -60,7 +60,17 @@
 .w-energy .en-seg.rest, .w-energy .en-lg.rest i { background: color-mix(in srgb, var(--text) 30%, transparent); }
 .w-energy .en-legend { flex: none; display: flex; gap: 1.4em; font-family: var(--mono); font-size: clamp(12px, min(5cqh, 1.6cqw), 16px); color: var(--text2); }
 .w-energy .en-lg { display: inline-flex; align-items: center; gap: .45em; white-space: nowrap; }
-.w-energy .en-lg i { width: .7em; height: .7em; border-radius: 3px; }
+.w-energy .en-lg i { width: .7em; height: .7em; border-radius: 3px; flex: none; }
+/* A part that is not measured is hatched and says what it is, as on the Power tile. */
+.w-energy .en-seg.q-assumed, .w-energy .en-lg.q-assumed i, .w-energy .en-seg.q-modelled, .w-energy .en-lg.q-modelled i {
+  background: repeating-linear-gradient(135deg, var(--text2) 0 3px, transparent 3px 6px); }
+.w-energy .en-seg.cpu.q-modelled, .w-energy .en-lg.cpu.q-modelled i { background: repeating-linear-gradient(135deg, var(--accent) 0 3px, transparent 3px 6px); }
+.w-energy .en-kind { color: var(--kicker); }
+.w-energy .en-led { flex: none; display: flex; flex-wrap: wrap; gap: .15em 1.4em; font-size: clamp(12px, min(5cqh, 1.6cqw), 16px); color: var(--text2); line-height: 1.3; }
+.w-energy .en-now { max-width: 42%; min-width: 0; }
+.w-energy .en-sub { white-space: normal; line-height: 1.25; }
+.w-energy .en-legend { flex-wrap: wrap; row-gap: .2em; }
+.w-energy .head .kicker { display: flex; align-items: center; gap: .6em; }
 @container (max-width: 520px) {
   .w-energy .en-top { gap: 14px; }
   .w-energy .en-cells { grid-template-columns: minmax(0, 1fr); gap: 5px; align-content: center; }
@@ -214,6 +224,18 @@ body.reduce-motion .w-dev-batt .db-dev.hot { animation: none; }
 @container (max-width: 560px) {
   .w-speed .sp-main { grid-template-columns: auto auto; }
   .w-speed .sp-chips { grid-column: 1 / -1; justify-content: flex-start; }
+}
+/* The units and chips say what they are (Mbit/s, "failed requests"), so they
+   are longer: beside the two numbers only in a short, wide tile, where the
+   numbers are held by the height; in any other the chips get a row below. */
+@container (max-width: 700px) or (max-aspect-ratio: 34/10) {
+  .w-speed .sp-main { grid-template-columns: auto auto; justify-content: start; row-gap: .4em; }
+  .w-speed .sp-chips { grid-column: 1 / -1; justify-content: flex-start; }
+}
+/* Three rows high with the list of uses: smaller numbers, so the list and
+   the button stay inside the tile. */
+@container (max-height: 340px) {
+  .w-speed:has(.sp-uses) .sp-big .n { font-size: clamp(24px, min(22cqh, 11cqw), 200px); }
 }
 @container (max-height: 160px) {
   .w-speed .sp-foot .sp-err { display: none; }

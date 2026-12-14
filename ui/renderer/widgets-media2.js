@@ -57,8 +57,8 @@
     const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
     if (days <= 0) return 'Today';
     if (days === 1) return 'Yesterday';
-    if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+    if (days < 7) return K.dateText(d, { weekday: 'long' });
+    return K.dateText(d, { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
   }
   // Appends a child and returns it (the kit's add returns the parent).
   const put = (parent, el) => { parent.append(el); return el; };
@@ -978,7 +978,7 @@
   }
   W.define({
     id: 'track-waveform', name: 'Stylized waveform', category: 'media', icon: 'fa-solid fa-wave-square',
-    desc: 'A seek bar with a decorative pattern generated from the track name. Tap anywhere on it to jump there.',
+    desc: 'A seek bar drawn as a waveform. The pattern is decoration made from the track\'s name, not from its sound. Tap anywhere on it to jump there.',
     size: { min: [3, 1], def: [8, 2], max: [16, 4] },
     live: 500,
     props: [{ key: 'title', label: 'Show the track', type: 'bool', default: true }],
@@ -987,7 +987,7 @@
       c.classList.add('w-track-waveform');
       const d = dims(tile);
       const { np, pl, sample } = nowOf(ctx);
-      if (!np) { if (d.TH > 120) top(c, 'WAVEFORM'); return none(c, 'Nothing playing', d.TH > 120 ? 'Play something to see its shape.' : ''); }
+      if (!np) { if (d.TH > 120) top(c, 'DECORATIVE WAVEFORM'); return none(c, 'Nothing playing', d.TH > 120 ? 'The pattern is drawn from the track\'s name, not from its sound.' : ''); }
       const st = state(`m2-wf:${tile.id}`, {});
       const pos = positionMs(st, np);
       const len = (Number(np.lengthUs) || 0) / 1000;

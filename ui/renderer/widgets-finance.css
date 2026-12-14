@@ -402,6 +402,19 @@
   font-size: clamp(18px, min(17cqh, 6.5cqw), 58px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .w-fin-savings-goal .fn-sg-of { font-size: .42em; color: var(--kicker); letter-spacing: 0; }
+/* The ring is as tall as the tile; in a tile taller than it is wide that made
+   it wider than the card and pushed the figures out of it. It never takes
+   more than half the width beside the figures, and in a tall tile it sits
+   above them. */
+.w-fin-savings-goal .fn-sg-ring { max-width: 50%; }
+@container (orientation: portrait) {
+  .w-fin-savings-goal .fn-sg { flex-direction: column; justify-content: center; }
+  .w-fin-savings-goal .fn-sg-ring { height: auto; width: min(70%, 46cqh); max-width: none; }
+  .w-fin-savings-goal .fn-sg-info { flex: none; width: 100%; align-items: center; text-align: center; }
+  .w-fin-savings-goal .fn-sg-saved { max-width: 100%; white-space: normal; font-size: clamp(18px, min(9cqh, 11cqw), 58px); }
+  .w-fin-savings-goal .fn-sg-of { white-space: nowrap; }
+  .w-fin-savings-goal .fn-sg-line { max-width: 100%; }
+}
 .w-fin-savings-goal .fn-sg-line { font-size: clamp(12px, .62em, 19px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-fin-savings-goal .fn-sg-line.ok { color: var(--ok); }
 .w-fin-savings-goal .fn-sg-line.hot { color: var(--hot); }

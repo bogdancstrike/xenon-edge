@@ -28,11 +28,11 @@
   const num = (v) => (String(v).trim() === '' ? NaN : Number(v));
   function fmt(v, decimals) {
     if (typeof v !== 'number') return String(v);
-    if (decimals !== 'auto') return v.toLocaleString(undefined, { minimumFractionDigits: Number(decimals), maximumFractionDigits: Number(decimals) });
+    if (decimals !== 'auto') return K.numberText(v, { minimumFractionDigits: Number(decimals), maximumFractionDigits: Number(decimals) });
     const a = Math.abs(v);
     if (a >= 1e9) return `${(v / 1e9).toFixed(a >= 1e10 ? 0 : 1)}B`;
     if (a >= 1e6) return `${(v / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M`;
-    if (a >= 1e4) return Math.round(v).toLocaleString();
+    if (a >= 1e4) return K.numberText(Math.round(v));
     return String(Math.round(v * (a >= 100 ? 10 : a >= 1 ? 100 : 1000)) / (a >= 100 ? 10 : a >= 1 ? 100 : 1000));
   }
   function tone(v, p) {

@@ -278,16 +278,18 @@
   // =================================================================== system
 
   function tempRing(c, s, metricId, label) {
-    const m = METRICS[metricId];
-    const v = m.get(s);
+    const r = K.reading(metricId, s);
+    const m = r.m, v = r.v;
     add(c, head(label, v >= 0 ? (metricId === 'cpuTemp' ? (s.cpuLoadPct >= 0 ? `LOAD ${Math.round(s.cpuLoadPct)}%` : '') : (s.gpuUtilPct >= 0 ? `LOAD ${Math.round(s.gpuUtilPct)}%` : '')) : ''));
-    if (!(v >= 0)) return none(c, 'no reading', 'no temperature sensor found');
-    add(c, ring(v / 100, `${Math.round(v)}°`, 'CELSIUS', { warnAt: m.warn, hotAt: m.hot }));
+    // No sensor: say so and why. Dropped out of one sample: the ring, empty.
+    if (r.state === 'absent' || r.state === 'waiting') return K.noReading(c, r);
+    add(c, ring(v >= 0 ? v / 100 : -1, v >= 0 ? `${Math.round(v)}°` : '—', v >= 0 ? 'CELSIUS' : r.word, { warnAt: m.warn, hotAt: m.hot }));
     add(c, add(h('div', 'mini-chart'), spark(history(`m:${metricId}`).slice(-60), metricId === 'gpuTemp' ? 'gpu' : '', 40)));
     return c;
   }
   W.define({
     id: 'cpu-temp', name: 'CPU temperature', category: 'system', icon: 'fa-solid fa-temperature-half',
+    readings: true,
     desc: 'The processor’s temperature as a ring, coloured as it heats up, with the last minute.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
     props: [],
@@ -295,6 +297,7 @@
   });
   W.define({
     id: 'gpu-temp', name: 'GPU temperature', category: 'system', icon: 'fa-solid fa-temperature-three-quarters',
+    readings: true,
     desc: 'The graphics card’s temperature as a ring, coloured as it heats up, with the last minute.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
     props: [],
@@ -303,6 +306,7 @@
 
   W.define({
     id: 'vram', name: 'GPU memory', category: 'system', icon: 'fa-solid fa-sd-card',
+    readings: true,
     desc: 'Video memory in use: a ring and the used / total gigabytes.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
     props: [],
@@ -310,14 +314,17 @@
       c.classList.add('w-temp');
       const used = s.gpuMemUsedGiB, total = s.gpuMemTotalGiB;
       add(c, head('VRAM', s.gpuName ? String(s.gpuName).replace(/^NVIDIA |GeForce |Radeon /g, '').slice(0, 18).toUpperCase() : ''));
-      if (!(total > 0)) return none(c, 'no reading', 'the GPU driver does not report memory');
-      add(c, ring(used / total, `${Math.round((100 * used) / total)}%`, `${used.toFixed(1)} / ${total.toFixed(0)} GB`, { warnAt: 0.85, hotAt: 0.95 }));
+      if (!(total > 0)) return K.noReading(c, K.reading('vram', s));
+      add(c, ring(used / total, `${Math.round((100 * used) / total)}%`, `${used.toFixed(1)} / ${total.toFixed(0)} ${K.UNITS.size.G}`, { warnAt: 0.85, hotAt: 0.95 }));
     },
   });
 
   function dualGraph(c, s, a, b, title) {
-    const ma = METRICS[a], mb = METRICS[b];
-    const va = ma.get(s), vb = mb.get(s);
+    const ra = K.reading(a, s), rb = K.reading(b, s);
+    const ma = ra.m, mb = rb.m;
+    const va = ra.v, vb = rb.v;
+    // Neither can be read on this computer: the reason, not an empty chart.
+    if (ra.state === 'absent' && rb.state === 'absent') { add(c, head(title)); return K.noReading(c, ra); }
     add(c, add(h('div', 'head'), h('span', 'kicker', title),
       add(h('span', 'pair'), h('span', 'a', `${ma.short} ${valueText(ma, va)}`), h('span', 'b', `${mb.short} ${valueText(mb, vb)}`), h('span', 'dim', ` ${ma.unit}`))));
     const ha = history(`m:${a}`).slice(-90), hb = history(`m:${b}`).slice(-90);
@@ -328,6 +335,7 @@
   }
   W.define({
     id: 'net-graph', name: 'Network graph', category: 'system', icon: 'fa-solid fa-arrow-down-up-across-line',
+    readings: true,
     desc: 'Download and upload on one chart, for the last minute and a half.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [],
@@ -335,6 +343,7 @@
   });
   W.define({
     id: 'disk-graph', name: 'Disk graph', category: 'system', icon: 'fa-solid fa-hard-drive',
+    readings: true,
     desc: 'Disk reads and writes on one chart, for the last minute and a half.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [],
@@ -343,6 +352,7 @@
 
   W.define({
     id: 'temps', name: 'Temperatures', category: 'system', icon: 'fa-solid fa-fire',
+    readings: true,
     desc: 'Every temperature the machine reports (CPU, each GPU) as bars.',
     size: { min: [3, 2], def: [4, 3], max: [10, 6] },
     props: [{ key: 'max', label: 'Full scale (°C)', type: 'number', default: 100, min: 50, max: 120 }],
@@ -365,6 +375,7 @@
   const BAR_METRICS = ['cpu', 'gpu', 'ram', 'vram', 'disk', 'cpuTemp', 'gpuTemp'];
   W.define({
     id: 'metric-bars', name: 'Readings as bars', category: 'system', icon: 'fa-solid fa-chart-bar',
+    readings: true,
     desc: 'Several readings at once as horizontal bars; pick which.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: BAR_METRICS.map((id) => ({ key: `show_${id}`, label: METRICS[id].label, type: 'bool', default: ['cpu', 'gpu', 'ram', 'disk'].includes(id) })),
@@ -372,32 +383,45 @@
       c.classList.add('w-rows');
       add(c, head('SYSTEM'));
       for (const id of BAR_METRICS.filter((x) => p[`show_${x}`])) {
-        const m = METRICS[id];
-        const v = m.get(s);
+        const r = K.reading(id, s);
+        const m = r.m, v = r.v;
         const f = v >= 0 ? v / (m.max || 100) : 0;
-        add(c, add(h('div', 'mrow'), h('span', 'kicker', m.short), bar(f, tone(f, m)), h('span', 'v', v >= 0 ? `${valueText(m, v)}${m.unit === '%' ? '%' : '°'}` : '—')));
+        const val = h('span', v >= 0 ? 'v' : 'v m-word', v >= 0 ? `${valueText(m, v)}${m.unit === '%' ? '%' : '°'}` : r.word);
+        if (r.why) val.title = r.why;
+        add(c, add(h('div', 'mrow'), h('span', 'kicker', m.short), bar(f, tone(f, m)), val));
       }
     },
   });
 
   W.define({
     id: 'multi-stat', name: 'Four numbers', category: 'system', icon: 'fa-solid fa-table-columns',
+    readings: true,
     desc: 'Four readings of your choice side by side, as large figures.',
     size: { min: [4, 1], def: [8, 2], max: [16, 4] },
     props: [metricSelect('m1', 'First', 'cpu'), metricSelect('m2', 'Second', 'gpu'), metricSelect('m3', 'Third', 'ram'), metricSelect('m4', 'Fourth', 'netRx')],
     render(c, { s, props: p }) {
       c.classList.add('w-multi');
       for (const k of ['m1', 'm2', 'm3', 'm4']) {
-        const m = METRICS[p[k]] || METRICS.cpu;
-        const v = m.get(s);
+        const r = K.reading(p[k], s);
+        const m = r.m, v = r.v;
         const f = m.max && v >= 0 ? v / m.max : 0;
-        add(c, add(h('div', `cell ${tone(f, m)}`), h('div', 'kicker', m.short), add(h('div', 'n'), h('span', null, valueText(m, v)), h('span', 'unit', m.unit))));
+        // The kind of number, short, when it is a sum or an estimate; a
+        // reading this computer does not give says so under its dash.
+        // A long unit (Mbit/s, MiB/s) goes up beside the name: next to a wide
+        // figure it would be cut off.
+        const long = m.unit.length > 3;
+        const cell = add(h('div', `cell ${tone(f, m)}`),
+          add(h('div', 'kicker'), h('span', null, m.short), long ? h('span', 'm-unit', m.unit) : null, K.qualityTag(r.quality, { short: true, label: m.short })),
+          add(h('div', 'n'), h('span', null, r.text), v >= 0 ? (long ? null : h('span', 'unit', m.unit)) : h('span', 'unit m-word', r.word)));
+        if (r.why) cell.title = r.why;
+        add(c, cell);
       }
     },
   });
 
   W.define({
     id: 'uptime', name: 'Uptime', category: 'system', icon: 'fa-solid fa-hourglass-start',
+    readings: true,
     desc: 'How long the machine has been running, and when it started.',
     size: { min: [2, 1], def: [3, 2], max: [8, 4] },
     props: [],
@@ -407,21 +431,23 @@
       if (!(s.uptimeSec >= 0)) return none(c, 'no reading');
       add(c, add(h('div', 'n'), h('span', null, uptimeText(s.uptimeSec))));
       const boot = new Date(Date.now() - s.uptimeSec * 1000);
-      add(c, h('div', 'dim small', `since ${boot.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${pad(boot.getHours())}:${pad(boot.getMinutes())}`));
+      add(c, h('div', 'dim small', `since ${K.dateText(boot, { weekday: 'short', day: 'numeric', month: 'short' })} ${pad(boot.getHours())}:${pad(boot.getMinutes())}`));
     },
   });
 
   W.define({
     id: 'speedometer', name: 'Speedometer', category: 'system', icon: 'fa-solid fa-gauge-simple-high',
+    readings: true,
     desc: 'Any reading on a half-dial with a needle and a red zone.',
     size: { min: [2, 2], def: [4, 3], max: [10, 6] },
     props: [metricSelect('metric', 'Reading', 'cpu'), { key: 'label', label: 'Label (empty = automatic)', type: 'text', default: '' },
       { key: 'max', label: 'Full scale (auto when 0)', type: 'number', default: 0, min: 0, max: 100000 }],
     render(c, { s, props: p }) {
       c.classList.add('w-speedo');
-      const m = METRICS[p.metric] || METRICS.cpu;
-      const v = m.get(s);
-      const max = p.max > 0 ? p.max : m.max || Math.max(1, ...history(`m:${p.metric}`).filter((x) => x >= 0)) * 1.2;
+      const r = K.reading(p.metric, s);
+      const m = r.m, v = r.v;
+      if (r.state === 'absent' || r.state === 'waiting') { add(c, K.readingHead((p.label || m.short).toUpperCase(), r)); return K.noReading(c, r); }
+      const max = p.max > 0 ? p.max : m.max || Math.max(1, ...history(`m:${r.id}`).filter((x) => x >= 0)) * 1.2;
       const f = Math.max(0, Math.min(1, v >= 0 ? v / max : 0));
       const d = svg('svg', { viewBox: '-55 -52 110 62', class: 'dial' });
       const arc = (a0, a1, cls) => {
@@ -439,59 +465,67 @@
       const na = Math.PI * (1 - f);
       d.append(svg('line', { x1: 0, y1: 0, x2: (Math.cos(na) * 36).toFixed(2), y2: (-Math.sin(na) * 36).toFixed(2), class: 'needle' }));
       d.append(svg('circle', { r: 4, class: 'hub' }));
-      add(c, head((p.label || m.short).toUpperCase(), `${valueText(m, v)} ${m.unit}`));
+      add(c, K.readingHead((p.label || m.short).toUpperCase(), r, v >= 0 ? `${r.text} ${m.unit}` : r.word));
       add(c, add(h('div', 'dialbox'), d));
     },
   });
 
   W.define({
     id: 'thermometer', name: 'Thermometer', category: 'system', icon: 'fa-solid fa-temperature-full',
+    readings: true,
     desc: 'A temperature as a classic thermometer with a mercury column.',
     size: { min: [1, 2], def: [2, 4], max: [4, 6] },
     props: [metricSelect('metric', 'Reading', 'cpuTemp', ['cpuTemp', 'gpuTemp'])],
     render(c, { s, props: p }) {
       c.classList.add('w-thermo');
-      const m = METRICS[p.metric] || METRICS.cpuTemp;
-      const v = m.get(s);
+      const r = K.reading(METRICS[p.metric] ? p.metric : 'cpuTemp', s);
+      const m = r.m, v = r.v;
       const f = v >= 0 ? Math.min(1, v / 100) : 0;
       add(c, h('div', 'kicker', m.short.replace(' TEMP', '')));
       const tube = add(h('div', `tube ${tone(f, m)}`), (() => { const x = h('div', 'mercury'); x.style.height = `${(f * 100).toFixed(1)}%`; return x; })());
       add(c, add(h('div', 'thermo'), tube, h('div', `bulb ${tone(f, m)}`)));
-      add(c, h('div', 'v', v >= 0 ? `${Math.round(v)}°` : '—'));
+      // No sensor: the words, with the reason on a tile wide enough for it.
+      const val = h('div', v >= 0 ? 'v' : 'v m-word', v >= 0 ? `${Math.round(v)}°` : r.word);
+      if (r.why) val.title = r.why;
+      add(c, val);
     },
   });
 
   W.define({
     id: 'health', name: 'Health light', category: 'system', icon: 'fa-solid fa-traffic-light',
-    desc: 'One light for the whole machine: green when all is well, amber or red with the reason.',
+    readings: true,
+    desc: 'One light for six checks: CPU and GPU temperature, memory, root disk, GPU memory and failed services. Green only when all six have a reading and are normal; it says how many it could check, and a tall tile lists each one.',
     size: { min: [2, 1], def: [4, 2], max: [10, 6] },
     props: [],
-    render(c, { s }) {
+    render(c, { s, tile }) {
       c.classList.add('w-health');
-      const { issues, missing, checked } = K.health(s);
-      const level = issues.some((i) => i[0] === 'bad') ? 'hot' : issues.length ? 'warn' : missing.length ? 'unknown' : 'ok';
-      const title = { ok: 'All good', warn: 'Keep an eye', hot: 'Needs attention', unknown: checked ? 'Partial data' : 'No readings' }[level];
-      const detail = issues.map((i) => i[1]);
-      if (missing.length) detail.push(`Missing ${missing.join(', ')}`);
+      const H = K.health(s);
+      const level = { normal: 'ok', warning: 'warn', critical: 'hot', unknown: 'unknown' }[H.level];
+      // A check without a reading never counts as passed: the verdict says
+      // how many of the checks it rests on.
+      const rows = (tile?.h || 2) >= 3;
       add(c, add(h('div', 'light-row'), h('div', `light ${level}`),
-        add(h('div', 'txt'), h('div', 'state', title),
-          h('div', 'dim', detail.join(' · ') || 'temperatures, memory, disk and services are fine'))));
+        add(h('div', 'txt'), add(h('div', 'state'), h('span', null, H.title), h('span', 'hc-cover', ` · ${H.coverage}`)),
+          h('div', 'dim', H.detail(rows)))));
+      if (rows) add(c, K.healthRows(H, (tile?.w || 4) >= 8 ? 2 : 1));
     },
   });
 
   W.define({
     id: 'sparklines', name: 'Sparklines', category: 'system', icon: 'fa-solid fa-wave-square',
+    readings: true,
     desc: 'Small live charts for CPU, GPU, memory, network and power in one tile.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [{ key: 'span', label: 'Time span', type: 'select', default: '60', options: [['30', '30 s'], ['60', '1 min'], ['120', '2 min']] }],
     render(c, { s, props: p }) {
       c.classList.add('w-sparks');
       for (const id of ['cpu', 'gpu', 'ram', 'netRx', K.power(s).key]) {
-        const m = METRICS[id];
-        const v = m.get(s);
+        const r = K.reading(id, s);
+        const m = r.m, v = r.v;
+        const val = h('span', v >= 0 ? 'v' : 'v m-word', v >= 0 ? `${r.text}${m.unit === '%' ? '%' : ` ${m.unit}`}` : r.word);
+        if (r.why) val.title = r.why;
         add(c, add(h('div', 'srow'), h('span', 'kicker', m.short),
-          add(h('div', 'sp'), spark(history(`m:${id}`).slice(-Number(p.span)), id === 'gpu' ? 'gpu' : id === 'power' ? 'power' : '', m.max || 1)),
-          h('span', 'v', `${valueText(m, v)}${m.unit === '%' ? '%' : ` ${m.unit}`}`)));
+          add(h('div', 'sp'), spark(history(`m:${id}`).slice(-Number(p.span)), id === 'gpu' ? 'gpu' : id === 'power' ? 'power' : '', m.max || 1)), val));
       }
     },
   });
@@ -522,7 +556,7 @@
 
   W.define({
     id: 'visualizer', name: 'Decorative bars', category: 'media', icon: 'fa-solid fa-chart-simple',
-    desc: 'Simulated bars follow playback state. Choose Audio visualizer for a live audio spectrum.',
+    desc: 'Decoration: bars that move while something plays and rest when it is paused. They do not follow the sound; Audio visualizer does.',
     size: { min: [2, 1], def: [6, 2], max: [16, 6] },
     props: [{ key: 'bars', label: 'Bars', type: 'range', default: 24, min: 8, max: 64 }, { key: 'title', label: 'Show the track', type: 'bool', default: true }],
     render(c, { s, props: p }) {
@@ -530,8 +564,9 @@
       const np = s.nowPlaying || {};
       const playing = np.valid && np.status === 'Playing';
       c.classList.toggle('playing', playing);
-      if (p.title) add(c, head(playing ? 'NOW PLAYING' : 'PAUSED', np.valid ? (np.title || '').slice(0, 40) : ''));
+      if (p.title) add(c, head(playing ? 'PLAYING · DECORATIVE' : 'PAUSED · DECORATIVE', np.valid ? (np.title || '').slice(0, 40) : ''));
       const row = h('div', 'vbars');
+      row.title = 'Decoration: these bars do not follow the sound';
       for (let i = 0; i < p.bars; i++) {
         const b = h('i');
         b.style.animationDelay = `${-((i * 137) % 900) / 1000}s`;

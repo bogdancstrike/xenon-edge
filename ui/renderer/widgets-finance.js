@@ -44,8 +44,8 @@
   // ------------------------------------------------------------ formatting
   const NF = new Map();
   function nf(opts) {
-    const k = JSON.stringify(opts);
-    if (!NF.has(k)) { try { NF.set(k, new Intl.NumberFormat(undefined, opts)); } catch { NF.set(k, null); } }
+    const k = `${K.locale() || ''}|${JSON.stringify(opts)}`;
+    if (!NF.has(k)) { try { NF.set(k, new Intl.NumberFormat(K.locale(), opts)); } catch { NF.set(k, null); } }
     return NF.get(k);
   }
   const minus = (s) => s.replace(/-/g, '−');
@@ -111,8 +111,8 @@
   }
   const DF = new Map();
   function fdate(d, opts) {
-    const k = JSON.stringify(opts);
-    if (!DF.has(k)) { try { DF.set(k, new Intl.DateTimeFormat(undefined, opts)); } catch { DF.set(k, null); } }
+    const k = `${K.locale() || ''}|${JSON.stringify(opts)}`;
+    if (!DF.has(k)) { try { DF.set(k, new Intl.DateTimeFormat(K.locale(), opts)); } catch { DF.set(k, null); } }
     const f = DF.get(k);
     return f ? f.format(d) : ymd(d);
   }

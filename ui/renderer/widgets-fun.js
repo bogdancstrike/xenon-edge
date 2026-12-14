@@ -427,7 +427,7 @@
       for (const it of items) {
         const days = Math.round((it.when - today) / 864e5);
         add(c, add(h('div', 'erow'), h('span', `days${days === 0 ? ' today' : ''}`, days === 0 ? 'today' : days === 1 ? '1 day' : `${days} days`),
-          h('span', 'name', it.name), h('span', 'dim', it.when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))));
+          h('span', 'name', it.name), h('span', 'dim', K.dateText(it.when, { day: 'numeric', month: 'short' }))));
       }
     },
   });
@@ -468,7 +468,7 @@
   // when the last refresh failed but older data is still shown.
   const withFeed = (c, extra, name, params, draw) => K.withFeed(c, extra, name, params, draw);
   const money = (v, cur) => {
-    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur.toUpperCase(), maximumFractionDigits: v < 1 ? 4 : v < 100 ? 2 : 0 }).format(v); } catch { return `${v} ${cur}`; }
+    try { return new Intl.NumberFormat(K.locale(), { style: 'currency', currency: cur.toUpperCase(), maximumFractionDigits: v < 1 ? 4 : v < 100 ? 2 : 0 }).format(v); } catch { return `${v} ${cur}`; }
   };
 
   W.define({
@@ -577,8 +577,11 @@
       withFeed(c, extra, 'github', { repo: p.repo }, (f) => {
         add(c, head(f.name.toUpperCase(), f.lang ? f.lang.toUpperCase() : ''));
         if (f.desc) add(c, h('div', 'dim desc', f.desc));
-        add(c, add(h('div', 'nums'), add(h('div', 'cell'), h('b', null, `★ ${f.stars}`), h('span', 'kicker', 'STARS')),
-          add(h('div', 'cell'), h('b', null, f.forks), h('span', 'kicker', 'FORKS')), add(h('div', 'cell'), h('b', null, f.issues), h('span', 'kicker', 'ISSUES')),
+        // 12,843 becomes 12.8k (the exact count is the title): four numbers share one row.
+        const count = (n) => { const v = Number(n) || 0; return v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${(v / 1e3).toFixed(v >= 1e5 ? 0 : 1)}k` : String(n); };
+        const cell = (text, label, exact) => { const el = add(h('div', 'cell'), h('b', null, text), h('span', 'kicker', label)); if (exact !== undefined) el.title = `${exact} ${label.toLowerCase()}`; return el; };
+        add(c, add(h('div', 'nums'), cell(`★ ${count(f.stars)}`, 'STARS', f.stars),
+          cell(count(f.forks), 'FORKS', f.forks), cell(count(f.issues), 'ISSUES', f.issues),
           add(h('div', 'cell'), h('b', null, K.agoText(Date.parse(f.pushed))), h('span', 'kicker', 'PUSHED'))));
       });
     },
@@ -662,7 +665,8 @@
       add(c, h('div', 'kicker', String(p.host || '').toUpperCase()));
       withFeed(c, extra, 'ping', { host: p.host }, (f) => {
         add(c, add(h('div', `n ${f.up ? (f.ms > 600 ? 'warn' : 'ok') : 'hot'}`), h('span', null, f.up ? f.ms : 'down'), f.up ? h('span', 'unit', 'ms') : null));
-        add(c, h('div', 'dim small', f.up ? `HTTP ${f.status}` : f.error));
+        // What is timed: one HTTPS request, not an ICMP ping.
+        add(c, h('div', 'dim small', f.up ? `HTTPS request · HTTP ${f.status}` : f.error));
         return c;
       });
     },

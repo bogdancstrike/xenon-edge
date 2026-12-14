@@ -379,7 +379,7 @@
           add(l, add(h('div', 'a2-row'),
             add(h('span', 'a2-cx-name'), h('span', 'a2-pr-v', `${m.vendor} `), h('span', null, m.name)),
             add(h('div', 'a2-cx-track'), fill), h('span', 'a2-num r a2-cx-val', tokens(m.ctx)),
-            showPages ? h('span', 'a2-num r dim a2-cx-pg', `≈${pagesOf(m.ctx).toLocaleString('en-US')}`) : null));
+            showPages ? h('span', 'a2-num r dim a2-cx-pg', `≈${K.numberText(pagesOf(m.ctx))}`) : null));
         }
         add(wrap, l);
         add(c, wrap);
@@ -404,7 +404,7 @@
     size: { min: [4, 2], def: [7, 3], max: [16, 6] },
     props: [
       { key: 'gpu', label: 'Card', type: 'gpu', default: 'auto' },
-      { key: 'vram', label: 'Memory in GB when the card reports none (0 = use the reading)', type: 'number', default: 0, min: 0, max: 512 },
+      { key: 'vram', label: 'Memory in GiB when the card reports none (0 = use the reading)', type: 'number', default: 0, min: 0, max: 512 },
       { key: 'sizes', label: 'Model sizes (billions of parameters)', type: 'text', default: '1.5, 3, 8, 14, 32, 70, 123' },
       { key: 'ctx', label: 'Context length', type: 'select', default: '8192', options: [['2048', '2k tokens'], ['8192', '8k tokens'], ['32768', '32k tokens'], ['131072', '128k tokens']] },
       { key: 'freeOnly', label: 'Count only the memory free right now', type: 'bool', default: false },
@@ -419,7 +419,7 @@
       if (!g && preview) { g = { name: 'RTX 4090', total: 24, used: 1.6 }; sample = true; }
       const sizes = String(p.sizes || '').split(/[\s,;]+/).map(Number).filter((x) => x > 0 && x < 2000).slice(0, 10);
       const ctxTok = Number(p.ctx) || 8192;
-      top(c, 'VRAM PLANNER', g ? `${shortGpu(g.name).toUpperCase()} · ${Math.round(g.total)} GB · ${tokens(ctxTok).toUpperCase()} CTX` : `${tokens(ctxTok).toUpperCase()} CTX`, sample);
+      top(c, 'VRAM PLANNER', g ? `${shortGpu(g.name).toUpperCase()} · ${Math.round(g.total)} GiB · ${tokens(ctxTok).toUpperCase()} CTX` : `${tokens(ctxTok).toUpperCase()} CTX`, sample);
       if (!sizes.length) return none(c, 'No model sizes', 'list sizes like “8, 14, 32” in the settings');
       const free = g ? (p.freeOnly ? g.total - g.used : g.total) : 0;
       const avail = d.IH - headPx(d);
@@ -447,16 +447,16 @@
       const panel = h('div', 'a2-vr-side');
       add(panel, add(h('div', 'a2-vr-big'), h('div', 'a2-stat-l', 'LARGEST THAT FITS'),
         h('div', 'a2-vr-bv', best ? sizeLabel(best.b) : '—'),
-        h('div', 'a2-vr-bs', best ? `at ${best.q} · ${best.need.toFixed(1)} of ${Math.round(free)} GB` : g ? 'none of these sizes' : 'no GPU memory reading')));
+        h('div', 'a2-vr-bs', best ? `at ${best.q} · ≈${best.need.toFixed(1)} of ${Math.round(free)} GiB` : g ? 'none of these sizes' : 'no GPU memory reading')));
       if (g) {
         const uf = h('div');
         uf.style.width = `${clamp((g.used / g.total) * 100, 0, 100).toFixed(1)}%`;
-        add(panel, add(h('div', 'a2-vr-use'), add(h('div', 'a2-vr-ul'), h('span', 'a2-stat-l', 'IN USE NOW'), h('span', 'a2-num', `${g.used.toFixed(1)} / ${Math.round(g.total)} GB`)), add(h('div', 'a2-vr-ub'), uf)));
+        add(panel, add(h('div', 'a2-vr-use'), add(h('div', 'a2-vr-ul'), h('span', 'a2-stat-l', 'IN USE NOW'), h('span', 'a2-num', `${g.used.toFixed(1)} / ${Math.round(g.total)} GiB`)), add(h('div', 'a2-vr-ub'), uf)));
       }
       add(panel, add(h('div', 'a2-vr-key'),
         add(h('span', 'ok'), h('i'), h('span', null, 'fits')), add(h('span', 'warn'), h('i'), h('span', null, 'tight')),
         add(h('span', 'hot'), h('i'), h('span', null, 'too big')), add(h('span', 'best'), h('i'), h('span', null, 'best quality'))));
-      add(panel, h('div', 'a2-vr-note', 'GB = weights + context cache + runtime. Estimates.'));
+      add(panel, h('div', 'a2-vr-note', 'GiB = weights + context cache + runtime. Estimates.'));
       add(c, add(h('div', 'a2-vr-split'), grid, panel));
     },
   });
@@ -503,7 +503,7 @@
           for (const [q, bpw] of [['Q4', 4.85], ['Q8', 8.5], ['16-bit', 16]]) {
             const need = needGiB(b, bpw, 4096);
             const tone = g ? (need <= g.total - g.used ? 'ok' : need <= g.total ? 'warn' : 'hot') : '';
-            add(mem, add(h('span', `a2-mc-q ${tone}`), h('span', 'a2-stat-l', q), h('span', 'a2-mc-qv', `${need.toFixed(need < 10 ? 1 : 0)} GB`)));
+            add(mem, add(h('span', `a2-mc-q ${tone}`), h('span', 'a2-stat-l', q), h('span', 'a2-mc-qv', `≈${need.toFixed(need < 10 ? 1 : 0)} GiB`)));
           }
           add(c, mem);
         }

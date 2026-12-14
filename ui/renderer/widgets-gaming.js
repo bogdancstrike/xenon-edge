@@ -90,8 +90,8 @@
   }
   const DF = new Map();
   function fdate(t, opts) {
-    const k = JSON.stringify(opts);
-    if (!DF.has(k)) { try { DF.set(k, new Intl.DateTimeFormat(undefined, opts)); } catch { DF.set(k, null); } }
+    const k = `${K.locale() || ''}|${JSON.stringify(opts)}`;
+    if (!DF.has(k)) { try { DF.set(k, new Intl.DateTimeFormat(K.locale(), opts)); } catch { DF.set(k, null); } }
     const f = DF.get(k);
     return f ? f.format(new Date(t)) : new Date(t).toISOString().slice(0, 10);
   }
@@ -245,7 +245,7 @@
       found: true, folder: '~/.local/share/MangoHud', count: 14,
       session: {
         game: 'Cyberpunk2077', live, start: now - dur * 1000 - (live ? 0 : 25 * 60e3), end: now - (live ? 0 : 25 * 60e3), last: now - (live ? 0 : 25 * 60e3), duration: dur,
-        fps: { now: 146, avg: 138.6, p1: 96.4, p01: 71.2, p97: 158, min: 52, max: 171 }, frametime: { avg: 7.2, max: 31.4 },
+        fps: { now: 146, avg: 138.6, p1: 96.4, p01: 71.2, p97: 158, min: 52, max: 171 }, frametime: { avg: 7.2, max: 31.4 }, rows: 57600,
         peaks: { cpuLoad: 71, gpuLoad: 99, cpuTemp: 83, gpuTemp: 76, vram: 9.6, gpuPower: 287, ram: 14.2 },
         avgs: { cpuLoad: 48, gpuLoad: 94, cpuTemp: 72, gpuTemp: 68, gpuPower: 251 },
         trace, minutes, sys: { cpu: 'AMD Ryzen 7 7800X3D 8-Core Processor', gpu: 'AMD Radeon RX 7900 XT', os: 'Fedora Linux 43', driver: 'Mesa 25.2.4' },
@@ -296,12 +296,19 @@
       cell('GPU', finite(s.gpuUtilPct) && s.gpuUtilPct >= 0 ? num(s.gpuUtilPct) : '—', '%', showPeak && finite(pk.gpuLoad) ? `peak ${num(pk.gpuLoad)}%` : ''),
       cell('GPU TEMP', finite(s.gpuTempC) && s.gpuTempC > 0 ? num(s.gpuTempC) : '—', '°C', showPeak && finite(pk.gpuTemp) ? `peak ${num(pk.gpuTemp)}°` : '', tempTone(s.gpuTempC)),
       cell('CPU TEMP', finite(s.cpuTempC) && s.cpuTempC > 0 ? num(s.cpuTempC) : '—', '°C', showPeak && finite(pk.cpuTemp) ? `peak ${num(pk.cpuTemp)}°` : '', tempTone(s.cpuTempC)),
-      cell('VRAM', vram !== null ? num(vram, 1) : '—', 'GB', showPeak && finite(pk.vram) ? `peak ${num(pk.vram, 1)}` : ''));
+      cell('VRAM', vram !== null ? num(vram, 1) : '—', K.UNITS.size.G, showPeak && finite(pk.vram) ? `peak ${num(pk.vram, 1)}` : ''));
+  }
+
+  // What the lows are, and how much they rest on: MangoHud writes one line
+  // per sample, and the low is a percentile of those lines, not of frames.
+  function lowsNote(ss) {
+    if (!ss || !finite(ss.rows) || ss.rows <= 0) return '';
+    return `Lows: the FPS that 99 % and 99.9 % of ${K.numberText(ss.rows)} log samples beat${ss.partial ? ' (part of the log)' : ''}`;
   }
 
   W.define({
     id: 'gm-fps', name: 'Game FPS', category: 'gaming', icon: 'fa-solid fa-gauge-high',
-    desc: 'Frames per second while you play, from MangoHud’s log: now, the 1 % low, a 60 s trace and temperatures, then a debrief when the game closes.',
+    desc: 'Frames per second while you play, from MangoHud’s log: now, a 60 s trace and temperatures, then a debrief when the game closes. The 1 % low is the FPS that 99 % of the log’s samples beat.',
     size: { min: [2, 2], def: [6, 3], max: [16, 6] },
     props: [FOLDER_PROP, TARGET_PROP],
     render(c, ctx) {
@@ -322,12 +329,12 @@
         const body = add(h('div', `gm-fps-body ${tiny ? 'gm-tiny' : tall ? 'gm-tall' : 'gm-wide'}`));
         const hero = add(h('div', 'gm-fps-hero'),
           add(h('div', `gm-fps-n ${fpsTone(heroV, target)}`), h('span', null, finite(heroV) ? num(heroV) : '—'), h('span', 'gm-unit', live ? 'FPS' : 'AVG FPS')),
-          h('div', 'gm-fps-sub', live ? `sample P1 ${num(fps.p1)} · avg ${num(fps.avg)}` : `${span(ss.duration)} played · sample P1 ${num(fps.p1)}`));
+          h('div', 'gm-fps-sub', live ? `1% low ${num(fps.p1)} · avg ${num(fps.avg)}` : `${span(ss.duration)} played · 1% low ${num(fps.p1)}`));
         add(body, hero);
         if (!tiny) {
           const stats = add(h('div', 'gm-fps-stats'),
-            stat('P1 FPS', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
-            stat('P0.1 FPS', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
+            stat('1% LOW', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
+            stat('0.1% LOW', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
             live ? stat('AVERAGE', num(fps.avg), '', fpsTone(fps.avg, target)) : stat('PEAK GPU', finite(ss.peaks && ss.peaks.gpuTemp) ? num(ss.peaks.gpuTemp) : '—', '°C', tempTone(ss.peaks && ss.peaks.gpuTemp)),
             stat(live ? 'PLAYING' : 'FRAME TIME', live ? span(ss.duration) : num(ss.frametime && ss.frametime.avg, 1), live ? '' : 'ms'));
           add(body, stats);
@@ -341,6 +348,9 @@
           if (tall && d.IH > 360 && live) add(body, sysStrip(s, ss.peaks, d));
         }
         add(c, body);
+        const how = lowsNote(ss);
+        c.title = how;
+        if (tall && how) add(c, h('div', 'gm-how', how));
       });
     },
   });
@@ -350,9 +360,9 @@
     if (!finite(fps.avg) || !finite(fps.p1) || fps.avg <= 0) return { tone: '', text: 'Not enough frames logged for a verdict.' };
     const r = fps.p1 / fps.avg;
     const pctOf = Math.round(r * 100);
-    if (r >= 0.75) return { tone: 'gm-ok', text: `Smooth: the sample P1 held ${pctOf}% of the average.` };
-    if (r >= 0.55) return { tone: 'gm-warn', text: `Some stutter: the sample P1 fell to ${pctOf}% of the average.` };
-    return { tone: 'gm-hot', text: `Heavy stutter: the sample P1 fell to ${pctOf}% of the average.` };
+    if (r >= 0.75) return { tone: 'gm-ok', text: `Smooth: the 1% low held ${pctOf}% of the average.` };
+    if (r >= 0.55) return { tone: 'gm-warn', text: `Some stutter: the 1% low fell to ${pctOf}% of the average.` };
+    return { tone: 'gm-hot', text: `Heavy stutter: the 1% low fell to ${pctOf}% of the average.` };
   }
 
   W.define({
@@ -376,8 +386,8 @@
         add(c, add(h('div', `gm-verdict ${v.tone}`), h('i', `gm-vdot ${v.tone}`), h('span', null, v.text)));
         const big = add(h('div', `gm-db-stats${small ? ' gm-big' : ''}`),
           stat('AVG FPS', num(fps.avg), '', fpsTone(fps.avg, target)),
-          stat('P1 FPS', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
-          small ? null : stat('P0.1 FPS', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
+          stat('1% LOW', num(fps.p1), '', fpsTone(fps.p1, target * 0.8)),
+          small ? null : stat('0.1% LOW', num(fps.p01), '', fpsTone(fps.p01, target * 0.7)),
           small ? null : stat('FRAME TIME', num(ss.frametime && ss.frametime.avg, 1), 'ms'),
           !small && d.IW > 900 ? stat('PLAYED', span(ss.duration), '') : null);
         add(c, big);
@@ -391,7 +401,7 @@
               chip('CPU', finite(pk.cpuTemp) ? `${num(pk.cpuTemp)}°C` : '—', tempTone(pk.cpuTemp)),
               chip('GPU', finite(pk.gpuTemp) ? `${num(pk.gpuTemp)}°C` : '—', tempTone(pk.gpuTemp)),
               chip('GPU LOAD', finite(pk.gpuLoad) ? `${num(pk.gpuLoad)}%` : '—'),
-              finite(pk.vram) ? chip('VRAM', `${num(pk.vram, 1)} GB`) : null,
+              finite(pk.vram) ? chip('VRAM', `${num(pk.vram, 1)} ${K.UNITS.size.G}`) : null,
               finite(pk.gpuPower) ? chip('POWER', `${num(pk.gpuPower)} W`) : null,
               d.IW > 1100 && ss.sys && ss.sys.gpu ? h('span', 'gm-chip-note', ss.sys.gpu) : null));
           }

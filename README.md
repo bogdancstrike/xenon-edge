@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 320+ widgets and 56 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 328 widgets and 56 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -98,14 +98,15 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 - **Tap a tile to open it full screen.** Tap any tile where it is not one of its own buttons and it grows to fill the panel: the same widget, at the largest size it supports and magnified to fit, with a rail beside it that holds Close and the widget's own settings as filters: its choices (a clock's face, a forecast's units, a list's order) as chips or a stepper, and its on/off settings (seconds, a history line, the numerals) as switches. Filters are for that look only; closing puts the tile back as you set it up. Tap beside the tile, the ×, or Escape to close.
   - A CPU, GPU, memory, temperature, network, disk, power or fan tile (or any gauge, graph or number) opens its **chart** first: the value now, the last 2 minutes, hour or day with the peak marked, lowest/average/highest, and a tab for each related reading. The chart has a button for the tile's full-screen view, and that view has one back to the chart.
   - A tile that uses every tap itself (a die that rolls, a launcher, a plugin's buttons) opens from **hold › the full-screen button** that every tile gets in arrange mode.
-  - Every one of the 371 widgets is opened this way, has each filter pressed and each switch turned, and is closed again by `tools/widget-audit/focus.js`, with the panel lying and standing.
+  - Every one of the 371 tiles (the 328 widgets and the 43 plugin tiles) is opened this way, has each filter pressed and each switch turned, and is closed again by `tools/widget-audit/focus.js`, with the panel lying and standing.
 
 <img src="docs/screenshots/panel-focus.png" alt="A tile opened full screen on the panel: the analog clock fills the strip, with Close and its switches in a rail on the right" width="100%">
 - **Status pill.** One island-style pill with the most important live thing, in your priority order: PC running hot, low battery (laptop, mouse, headset), a meeting about to start (tap to join), what is playing (tap to pause), a muted microphone, or else the time and load. Other live things wait beside it as bubbles; volume, mute, output, new track and device changes pop out of it and fade.
 - **Alerts on any tile.** Pick a reading and a line; the tile glows, pulses, or puts the whole panel on red alert, with a badge naming the value. Sustain times and hysteresis keep it calm and predictable.
 - **Your media behind any tile.** A photo, GIF or short clip from the media library behind any widget, darkened and blurred to taste; clips keep playing while the tile updates, and pause with the panel.
 - **Style strip.** Select a tile and Widget settings shows its whole family live, at the tile's own shape: every clock and clock face for a clock, every reading card for a gauge, every now-playing layout for a player. Tap one to swap it in place; your colours and the settings both widgets share come along, and Undo puts it back.
-- **328 widgets in 14 categories, plus 45 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
+- **328 widgets in 14 categories, plus 43 plugin tiles.** Every tile uses its room: text and lists grow with the tile, a list never shows a half-cut row, and nothing is ever smaller than 12 px.
+  - *What is counted:* a widget is one entry in the editor's widget list (a widget with several faces or styles counts once); the plugin tiles are the eight bundled plugins and the 35 separate views they declare. The numbers on this page (widgets, categories, plugin tiles, desktop-control widgets, pets, duos, skins, ready-made pages) are counted from the app's own registries by `ui/test/readme-counts.test.js`, which fails when one of them drifts.
   - *Calendars (ICS, webcal, GNOME/Evolution; no sign-in):* the next meeting as a countdown with a Join button for Meet, Zoom, Teams and Webex that pulses as it nears and flashes when it starts, an agenda grouped by day in each calendar's colour, today as a timeline of blocks, the week ahead, and free time with the next focus block. Recurring events, time zones and moved or cancelled meetings are handled; events never leave the machine.
   - *Time & date:* a Clock face widget with fifteen faces (neon, minimal, bold, outline, LCD segments, nixie tubes, dot matrix, terminal, split blocks, stacked, rings, day progress, three analog dials) and a day panel on wide tiles; digital, analog, flip, binary and word clocks, world clocks, calendar, countdown, stopwatch, timer, pomodoro, interval timer, alarm, moon phase, sunrise and sunset, progress of the day and year, week number, Unix time.
   - *System:* CPU, cores, GPU, VRAM, temperatures (rings, bars, a thermometer), memory, disks, network and disk graphs, power, fans, processes, services, a health light, a speedometer, sparklines, gauges, graphs and big numbers for any reading, and sensor cards: a Sensor list (many readings, one per row, in columns on wide tiles), a Sensor pair and a Sensor chart (the reading large, its lowest and highest, two minutes as an area chart).
@@ -135,7 +136,17 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
   | Battery | The charge or discharge rate UPower reports on a laptop | Measured |
 
   Only a wall meter measures the whole PC. The estimate is there for desks without one, and it shows its working: on a tile three rows tall or more (or with *Layout › Breakdown by part*) every part gets its own row, and the watts you typed in are hatched and marked as set by you. On most desktops Linux lets only root read the CPU's counter; the estimate then guesses the CPU from its load and its rated power, and marks that row as a guess. A source that cannot be read says so instead of showing another one's number.
-- **What the iCUE community asks for, built in.** A Doodle pad that keeps three pages, Energy cost in kWh and money, Cooling health that tells you when to dust the machine, a Fan noise coach that says why the fans spin, Device batteries for your wireless gear, a Teleprompter, an Art gallery of public-domain masterpieces and a Speed test that says what your connection is good for.
+- **Readings that say what they are.** The same rules on every sensor tile, not only on Power:
+  - *Kind:* a number added up from several sensors or estimated carries a small tag (ADDED UP, ESTIMATE; SUM and EST where room is short). A plain measurement carries none.
+  - *Stale:* when the agent stops sending, every sensor tile dims and shows "no reading for 12 s". The last number is never left up as if it were live. (One check every few seconds while readings arrive; nothing is redrawn unless the stream has stalled.)
+  - *Missing:* a reading this computer does not have says so with the reason, for example that Linux lets only root read the CPU's energy counter; it never shows 0 or another source's number.
+  - *Health:* the Health light and System health use one evaluation. They say how many checks have a reading ("4 of 6"), list each check with its value and state (Normal, Warning, Critical, Unavailable, Waiting) on a tall tile, and are green only when every check has a reading and is normal.
+  - *Energy cost* is an estimate and says so: each part of the figure is marked measured, modelled from the CPU's load, or assumed (the watts you set). Today's and this month's energy come from a ledger the agent keeps whenever it runs, panel on or off: the CPU and the graphics cards as measured, and the watts you set for the rest of the machine over that same time. The tile keeps measured and estimated apart and says what the figure covers ("over 6 h 20 min of today"); time the agent was not running is left out, not filled in. With an agent too old to have the ledger, the tile counts in the panel as before.
+  - *Units:* network speed in bits (kbit/s, Mbit/s, Gbit/s, steps of a thousand), disk rates and sizes in bytes (MiB/s, GiB, steps of 1024), the same number for the same traffic on every tile and on the Home page.
+  - *Choices:* Disk I/O follows the busiest disk, one you pick, or all added up; Fans follows the fastest fan or one you pick. The agent reports one network interface (chosen in Settings › Sources) and one CPU temperature, so those tiles have no picker yet.
+  - *Dates and times* follow the language chosen in the app.
+  - *Plain names:* the response-time tile times an HTTPS request (it is not an ICMP ping); the speed test's failure figure is failed test requests, not packet loss; Decorative bars and the Stylized waveform say they are decoration (only the Audio visualizer listens); model-fit and token figures are marked as estimates; the FPS tile says its lows are percentiles of MangoHud's log samples and how many there were.
+- **What the iCUE community asks for, built in.** A Doodle pad that keeps three pages, Energy cost in kWh and money, Cooling health that tells you when to dust the machine, a Fan speed comparison that says why the fans spin (no sound is measured), Device batteries for your wireless gear, a Teleprompter, an Art gallery of public-domain masterpieces and a Speed test that says what your connection is good for.
 - **Pages that follow your work.** Rules like *Steam in front → Gaming page* or *VS Code → Coding page* move the panel for you, and back when you leave; pick a page by hand and the rule steps aside.
 - **Voice notes on a tap.** Tap the microphone, say it, tap again; play, seek and delete your notes on the panel. It records only while you are recording and keeps everything on your PC.
 - **Never talk into a muted mic again.** While your microphone is muted the panel shows it on every page, above everything, as a red pill or a full-width banner; muting flashes a big MUTED, and a tap unmutes.
@@ -361,7 +372,7 @@ Mount the Edge upright, set **Settings › Displays › Orientation** in GNOME, 
 
 ### Desktop control
 
-The panel is also a touchscreen control panel for the Linux desktop. The agent talks to the desktop's own services over D-Bus (NetworkManager, UPower, power-profiles-daemon, BlueZ, systemd, UDisks2, logind, GNOME's settings) and to PipeWire, and the dashboard gets **26 desktop-control widgets** and **six ready-made pages** (the *System Control* profile):
+The panel is also a touchscreen control panel for the Linux desktop. The agent talks to the desktop's own services over D-Bus (NetworkManager, UPower, power-profiles-daemon, BlueZ, systemd, UDisks2, logind, GNOME's settings) and to PipeWire, and the dashboard gets **28 desktop-control widgets** and **six ready-made pages** (the *System Control* profile):
 
 - **Quick settings:** a GNOME-style Control center (Wi-Fi, Bluetooth, Do Not Disturb, Night Light, dark style, VPN, volume, power profile), plus each one as its own tile.
 - **Network:** the connection you are on (Wi-Fi name and signal, or cable and link speed), internet check, live traffic, nearby networks to join with a tap, VPN switches.
@@ -600,12 +611,12 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 317 widgets, 56 templates (5 canvas), 25 skins, 65 backgrounds | ✅ done |
+| Dashboard: grid and canvas editor, 328 widgets, 56 templates (5 canvas), 25 skins, 65 backgrounds | ✅ done |
 | Media library: photo, GIF, video and slideshow wallpapers | ✅ done |
 | iCUE parity (M7): tile pictures and glass, style strip, sensor and clock-face galleries, slideshow, video, web and YouTube tiles, four new widget categories | 🚧 in progress ([plan](docs/ICUE-RESEARCH.md)) |
 | Time Tracker: time per app category, Companion shell extension | ✅ done |
 | Docker Monitor plugin, Docker and Docker Host pages | ✅ done |
-| Desktop control: D-Bus integrations (network, power, Bluetooth, audio, services, storage, session, GNOME, printers), 23 widgets, System Control profile | ✅ done |
+| Desktop control: D-Bus integrations (network, power, Bluetooth, audio, services, storage, session, GNOME, printers), 28 desktop-control widgets, System Control profile | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
 | Discord, Codenotch, Launcher, Notes & Tasks plugins | ✅ done |

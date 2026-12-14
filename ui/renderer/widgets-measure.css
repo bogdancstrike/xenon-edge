@@ -1,0 +1,87 @@
+/* Xenon-Edge: how a reading says what it is.
+   SPDX-License-Identifier: GPL-3.0-or-later
+
+   Shared by every tile that shows a sensor reading (widget-kit.js):
+   - .m-q        what kind of number it is, in words, when it is not a plain
+                 measurement (the Power tile's MEASURED / ADDED UP / ESTIMATE)
+   - .m-stale    the agent stopped sending: the last numbers dimmed, with a
+                 chip that says for how long
+   - .m-word     a reading this computer does not give, in a row of readings
+   - .hc-*       the health tiles' list of checks */
+
+/* What kind of number: the same pill as on the Power tile. */
+.m-q { flex: none; padding: .1em .5em; border: 1px solid color-mix(in srgb, var(--text) 38%, transparent); border-radius: 999px;
+  font-family: var(--mono); font-size: clamp(10px, .8em, 12px); font-weight: 500; letter-spacing: .08em; line-height: 1.4;
+  color: var(--text2); white-space: nowrap; }
+.m-q.q-estimated { border-style: dashed; color: var(--text); }
+.m-q:empty { display: none; }
+.head > .m-q { margin-right: auto; }
+.kicker > .m-q { margin-left: .6em; letter-spacing: .06em; }
+/* A label with a tag: the label gives way (…), the tag stays whole. */
+.kicker:has(> .m-q), .sx-name:has(> .m-q), .sp-k:has(> .m-q) { display: flex; align-items: center; min-width: 0; }
+.kicker:has(> .m-q) > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sx-name > .m-q, .sp-k > .m-q { margin-left: .5em; font-size: clamp(10px, .55em, 12px); }
+/* A unit too long to sit beside a wide figure (Mbit/s) rides with the name. */
+.kicker > .m-unit { margin-left: .7em; letter-spacing: .04em; opacity: .85; }
+
+/* Stale: never a live-looking number. Everything but the chip is dimmed and
+   loses its colour, so a red gauge does not keep shouting an old value. */
+.card.m-stale > :not(.m-stale-chip) { opacity: .38; filter: saturate(.25); }
+.card.m-stale .head .meta { visibility: hidden; }
+.m-stale-chip { max-width: calc(100% - 1.2em); box-sizing: border-box; overflow: hidden; white-space: nowrap;
+  color: var(--text); font-size: clamp(12px, .5em, 14px); }
+.m-stale-chip .m-long { overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 230px) { .m-stale-chip .m-long { display: none; } }
+
+/* A reading that is missing, inside a row or cell of readings. */
+.m-word { font-family: var(--mono); font-size: clamp(11px, .42em, 15px); letter-spacing: .04em; color: var(--kicker); white-space: nowrap; }
+.w-multi .n:has(> .m-word) { white-space: normal; }
+.w-multi .n > .unit.m-word { display: inline-block; margin-left: .5em; font-size: clamp(11px, min(9cqh, 1.6cqw), 15px); color: var(--kicker); }
+.w-thermo .v.m-word { font-size: clamp(11px, min(7cqh, 13cqw), 20px); text-align: center; white-space: normal; line-height: 1.15; }
+.w-bignum .n > .unit.m-word { font-size: clamp(11px, .16em, 18px); }
+.w-graph .m-why { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: .3em; }
+.sx-row .sx-val.m-word { font-size: .52em; font-weight: 400; }
+.sp-cell .m-word { font-size: clamp(11px, .2em, 16px); }
+
+/* The health tiles' checks: one row each, with the state in words. */
+.hc-cover { font-family: var(--mono); font-size: clamp(12px, .5em, 34px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-list { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--hc-cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
+  column-gap: clamp(12px, 3cqw, 40px); row-gap: .1em; align-content: stretch;
+  font-size: clamp(12px, min(calc((100cqh - 120px) / var(--hc-rows, 6) * .46), 3.4cqw), 30px); }
+.hc-row { display: grid; grid-template-columns: .6em minmax(0, 1fr) auto auto; align-items: center; column-gap: .6em; min-height: 0; }
+.hc-row .hc-dot { width: .6em; height: .6em; border-radius: 50%; background: var(--ok, #4ADE80); }
+.hc-row.warning .hc-dot { background: var(--warn, #F5A524); }
+.hc-row.critical .hc-dot { background: var(--hot, #F87171); }
+.hc-row.unavailable .hc-dot, .hc-row.waiting .hc-dot { background: transparent; border: 1px solid var(--text2); box-sizing: border-box; }
+.hc-row .hc-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hc-row .hc-val { font-family: var(--mono); color: var(--text2); white-space: nowrap; }
+.hc-row .hc-state { font-family: var(--mono); font-size: .78em; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; min-width: 6.2em; text-align: right; color: var(--text2); }
+.hc-row.warning .hc-state { color: var(--warn, #F5A524); }
+.hc-row.critical .hc-state { color: var(--hot, #F87171); }
+.hc-row.unavailable .hc-name, .hc-row.waiting .hc-name { color: var(--text2); }
+@container (max-width: 380px) { .hc-row .hc-val { display: none; } }
+
+/* ---- Tiles that drew badly at some sizes ------------------------------
+   Their base styles are in dashboard.css; these few rules come after it. */
+
+/* Stopwatch and timer, wide and short: beside large digits a tile under
+   about five cells left its buttons a narrow strip each (tall slabs).
+   There they sit one above the other, as wide as the room. */
+@container (aspect-ratio > 2.3) and (max-width: 800px) {
+  .w-stopwatch > .btns, .w-timer > .btns { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); grid-auto-columns: auto; }
+}
+
+/* GitHub repository: each number takes the width it needs and the four are
+   spread over the row, so a long star count does not run into the forks. */
+.w-gh .nums { grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: 1em; }
+@container (max-width: 460px) { .w-gh .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Notifications: a notification that does not fit whole is not shown, rather
+   than cut through its text (it wraps into a column outside the list). */
+.w-notify .list:not(.calm) { flex-wrap: wrap; align-content: flex-start; }
+.w-notify .list:not(.calm) > .item { width: 100%; box-sizing: border-box; }
+.w-notify .list.tight .text { max-height: 1.35em; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Volume one row high: the output's name sits in the row, not above it. */
+.w-volume .ds-vol .lbl.ds-out { width: auto; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); font-weight: 400; }
+

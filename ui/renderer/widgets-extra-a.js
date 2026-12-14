@@ -1460,7 +1460,7 @@
       const when = p.at ? new Date(p.at) : null;
       if (p.since && when && !Number.isNaN(when.getTime()) && tile.h >= 2) {
         const same = new Date().toDateString() === when.toDateString();
-        add(c, h('div', 'xa-since', `since ${K.clockText(when.getHours(), when.getMinutes(), true)}${same ? '' : ` · ${when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}`));
+        add(c, h('div', 'xa-since', `since ${K.clockText(when.getHours(), when.getMinutes(), true)}${same ? '' : ` · ${K.dateText(when, { day: 'numeric', month: 'short' })}`}`));
       }
       if (p.pick && tile.h >= 3 && msgs.length > 1) {
         const row = h('div', 'xa-pick');

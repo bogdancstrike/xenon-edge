@@ -97,8 +97,8 @@
   const NF = new Map();
   function fmt(v, dp = 0) {
     if (!finite(v)) return '—';
-    const k = String(dp);
-    if (!NF.has(k)) { try { NF.set(k, new Intl.NumberFormat(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp })); } catch { NF.set(k, null); } }
+    const k = `${K.locale() || ''}|${dp}`;
+    if (!NF.has(k)) { try { NF.set(k, new Intl.NumberFormat(K.locale(), { minimumFractionDigits: dp, maximumFractionDigits: dp })); } catch { NF.set(k, null); } }
     const f = NF.get(k);
     return (f ? f.format(v) : v.toFixed(dp)).replace(/-/g, '−');
   }

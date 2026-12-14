@@ -99,7 +99,10 @@
   const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   // One stacked bar per day, today last and marked.
-  function weekBars(days, goalSec) {
+  // o.vals: 'full' (3h 51m), 'short' (3.9h) or 'none' above each bar;
+  // o.shortDays: two-letter days. The tile picks by the room a column has.
+  const durShort = (sec) => (sec >= 3600 ? `${(sec / 3600).toFixed(1)}h` : dur(sec));
+  function weekBars(days, goalSec, o = {}) {
     const max = Math.max(goalSec || 0, ...days.map((d) => d.total), 3600);
     const wrap = h('div', 'tt-week');
     if (goalSec) {
@@ -120,14 +123,19 @@
         add(stack, seg);
       }
       const day = new Date(`${d.date}T12:00:00`);
-      add(col, h('div', 'val', d.total ? dur(d.total) : ''), add(h('div', 'track'), stack),
-        add(h('div', 'day'), h('span', 'long', i === days.length - 1 ? 'Today' : WEEKDAY[day.getDay()]), h('span', 'short', WEEKDAY[day.getDay()].slice(0, 2))));
+      const two = WEEKDAY[day.getDay()].slice(0, 2);
+      const val = h('div', 'val', !d.total || o.vals === 'none' ? '' : o.vals === 'short' ? durShort(d.total) : dur(d.total));
+      if (d.total) val.title = dur(d.total);
+      add(col, val, add(h('div', 'track'), stack),
+        add(h('div', 'day'), h('span', 'long', o.shortDays ? two : i === days.length - 1 ? 'Today' : WEEKDAY[day.getDay()]), h('span', 'short', two)));
       add(wrap, col);
     });
     return wrap;
   }
 
-  function legend(cats, total, rows) {
+  // narrow: the short names and no share, for a list with little width (the
+  // style sheet does the same by itself under 250 px, whatever the font).
+  function legend(cats, total, rows, narrow) {
     const l = h('div', 'tt-legend');
     const order = CATS.filter((c) => cats[c.id] > 0).sort((a, b) => cats[b.id] - cats[a.id]);
     for (const cat of order.slice(0, rows)) {
@@ -137,7 +145,9 @@
       fill.style.background = cat.color;
       const dot = h('span', 'dot');
       dot.style.background = cat.color;
-      add(l, add(h('div', 'row'), dot, add(h('span', 'name'), h('span', 'long', cat.label), h('span', 'short', cat.short)), h('span', 'pct', `${Math.round(pct * 100)}%`),
+      const name = add(h('span', 'name'), h('span', 'long', narrow ? cat.short : cat.label), h('span', 'short', cat.short));
+      name.title = `${cat.label} ${Math.round(pct * 100)}%`;
+      add(l, add(h('div', 'row'), dot, name, narrow ? null : h('span', 'pct', `${Math.round(pct * 100)}%`),
         h('span', 'time', dur(cats[cat.id])), add(h('div', 'bar'), fill)));
     }
     if (!order.length) add(l, h('div', 'tt-empty', 'Nothing counted yet today'));
@@ -167,32 +177,49 @@
       return add(h('div', 'tt-now away'), h('i', 'fa-solid fa-mug-hot'), h('span', 'n', cur.locked ? 'Locked: not counting' : 'Away: not counting'));
     }
     if (!cur.key) return add(h('div', 'tt-now'), h('i', 'fa-regular fa-circle'), h('span', 'n', 'No app in focus'));
+    const idleMin = Number(activity.idleMinutes) || 0;
     const cat = CAT[categoryOf(cur, overrides)];
     const dot = h('span', 'pulse');
     dot.style.background = cat.color;
     const since = cur.sinceMs ? dur((Date.now() - cur.sinceMs) / 1000) : '';
-    return add(h('div', 'tt-now'), dot, h('span', 'n', cur.name || cur.key), h('span', 'c', cat.short), since ? h('span', 't', since) : null);
+    const line = add(h('div', 'tt-now'), dot, h('span', 'n', cur.name || cur.key), h('span', 'c', cat.short), since ? h('span', 't', since) : null);
+    line.title = idleBlind(activity) ? IDLE_BLIND : idleMin > 0 ? `Counting stops after ${idleMin} min without keyboard or mouse, and while the screen is locked` : '';
+    return line;
   }
 
-  // A note when the tracker can see only part of the desktop.
-  function sourceNote(c, activity, act) {
-    if (!activity || activity.source === 'companion') return;
-    if (activity.companionPending) {
-      add(c, add(h('div', 'tt-note'), h('i', 'fa-solid fa-right-from-bracket'),
-        h('span', '', 'Companion turned on: log out and in once, then every app is counted.')));
-      return;
-    }
-    const note = add(h('div', 'tt-note'), h('i', 'fa-solid fa-circle-info'),
-      h('span', '', activity.source === 'x11'
-        ? 'Only XWayland apps are seen. Turn on the Xenon-Edge Companion to count every app.'
-        : 'App focus is not visible. Turn on the Xenon-Edge Companion.'));
-    add(note, button('tt-fix', 'TURN ON', () => act('companion-enable')));
-    add(c, note);
+  // Whether time away from the keyboard can be told apart. The agent says
+  // idleAvailable: false when the desktop gives it no idle time; then only
+  // a locked screen stops the count, and the tile must not hide that.
+  const idleBlind = (activity) => !!activity && activity.idleAvailable === false;
+  const IDLE_BLIND = 'Time away is counted too: this desktop does not report idle time. Only a locked screen stops the count.';
+
+  // A note when the tracker can see only part of the desktop, or cannot
+  // tell time away. One note at a time (the tile has room for one): what it
+  // says is returned, and the other one goes into the heading as a pill.
+  // Returns { kind, el, chars, button } without adding it: the tile adds it
+  // only where it fits, and says the same in the heading where it does not.
+  function sourceNote(activity, act) {
+    const make = (kind, icon, text, fix) => {
+      const el = add(h('div', 'tt-note'), h('i', icon), h('span', '', text));
+      if (fix) add(el, button('tt-fix', 'TURN ON', () => act('companion-enable')));
+      return { kind, el, chars: text.length, button: !!fix };
+    };
+    if (!activity) return null;
+    if (activity.source === 'companion') return idleBlind(activity) ? make('idle', 'fa-solid fa-user-clock', IDLE_BLIND) : null;
+    if (activity.companionPending) return make('source', 'fa-solid fa-right-from-bracket', 'Companion turned on: log out and in once, then every app is counted.');
+    return make('source', 'fa-solid fa-circle-info', activity.source === 'x11'
+      ? 'Only XWayland apps are seen. Turn on the Xenon-Edge Companion to count every app.'
+      : 'App focus is not visible. Turn on the Xenon-Edge Companion.', true);
   }
 
   // The same note squeezed into the tile's heading.
-  function sourcePill(hd, activity, act, narrow) {
-    if (!hd || !activity || activity.source === 'companion') return;
+  function sourcePill(hd, activity, act, narrow, noted) {
+    if (hd && idleBlind(activity) && noted !== 'idle') {
+      const pill = add(h('span', 'tt-pill'), h('i', 'fa-solid fa-user-clock'), narrow ? null : h('span', '', 'NO IDLE CHECK'));
+      pill.title = IDLE_BLIND;
+      add(hd, pill);
+    }
+    if (!hd || !activity || activity.source === 'companion' || noted === 'source') return;
     if (activity.companionPending) {
       add(hd, add(h('span', 'tt-pill'), h('i', 'fa-solid fa-right-from-bracket'), narrow ? null : h('span', '', 'LOG IN AGAIN')));
       return;
@@ -215,11 +242,56 @@
       add(h('div', 'bar'), fill));
   }
 
+  // ----------------------------------------------------------------- layout
+  // The heights of the tile's parts, in em of the tile's font (the sizes in
+  // dashboard.css under .w-tt). The tile's font grows with the tile, so a
+  // count in pixels holds at one size only: these hold at every size. What is
+  // wanted is added up in em, and the font is the largest at which it fits.
+  const EM = { gap: 0.55, chart: 5, row: 1.47, rowGap: 0.45, sub: 0.9, now: 1.85, goal: 1.6, pill: 1.3 };
+  const HEAD_PX = 22;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const listEm = (n) => (n > 0 ? n * EM.row + (n - 1) * EM.rowGap : 0);
+  const sidesEm = (o) => [EM.chart + 0.8 + listEm(o.legend), 2 * EM.sub + 1.5 + EM.chart + listEm(o.apps)];
+  function bodyEm(view, o) {
+    return view === 'today' ? Math.max(EM.chart, listEm(o.legend))
+      : view === 'stack' ? EM.chart + EM.gap + listEm(o.legend)
+      : view === 'apps' ? listEm(o.apps)
+      : view === 'full' ? Math.max(...sidesEm(o))
+      : EM.chart + EM.gap + o.key;                // week, split: the bars and their key
+  }
+  const extraEm = (o) => (o.pill ? EM.pill : 0) + EM.gap + (o.goal ? EM.gap + EM.goal : 0) + (o.now ? EM.gap + EM.now : 0) + (o.note ? EM.gap + o.note : 0);
+  // One thing less, least useful first; false when nothing is left to drop.
+  function shrink(view, o) {
+    const [left, right] = view === 'full' ? sidesEm(o) : [1, 0];
+    if (view === 'full' && right >= left && o.apps > 2) o.apps -= 1;
+    else if (o.legend > 2) o.legend -= 1;
+    else if (o.apps > 2) o.apps -= 1;
+    else if (o.now) o.now = false;
+    else if (o.goal) o.goal = false;
+    else if (o.apps > 1) o.apps -= 1;
+    else if (o.legend > 1) o.legend -= 1;
+    else return false;
+    return true;
+  }
+  // A key of n entries on a line `em` wide: how tall it is.
+  function keyEm(n, em) {
+    const lines = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((em + 0.65) / 6.1))));
+    return lines * 0.9 + (lines - 1) * 0.25;
+  }
+  // The page's text size (Look › Text), which scales every tile's font.
+  function textScale() {
+    try {
+      const b = root.document && root.document.getElementById('board');
+      const k = b ? parseFloat(b.style.getPropertyValue('--text-k')) : 1;
+      return k > 0 ? k : 1;
+    } catch (_) { return 1; }
+  }
+
   // ----------------------------------------------------------------- widget
 
   W.define({
     id: 'time-tracker', name: 'Time Tracker', category: 'info', icon: 'fa-solid fa-hourglass-half', system: ['activity'],
-    desc: 'Where your day goes: time in development tools, browsers, games, chat and design apps, counted from the app in focus while you are at the machine. Today as a donut, the week as bars, top apps, a daily goal.',
+    desc: 'Where your day goes: time in development tools, browsers, games, chat and design apps, counted from the app in focus. Counting stops after a few minutes without keyboard or mouse and while the screen is locked; the tile says so when the desktop cannot tell it that. Today as a donut, the week as bars, top apps, a daily goal.',
     size: { min: [2, 2], def: [6, 4], max: [12, 6] },
     props: [
       { key: 'view', label: 'Show', type: 'select', default: 'auto',
@@ -260,44 +332,99 @@
         view = TW >= 700 && TH >= 600 ? 'full' : TW >= 640 ? 'split' : TW < 420 ? (TH >= 330 ? 'stack' : 'ring') : 'today';
       }
 
+      // The tile's box and the font it would have (dashboard.css: .card).
+      const m = Math.min(TW, TH);
+      const k = textScale();
+      const cardFs = clamp(0.09 * m, 14, 50) * k;
+      const pad = Math.min(22, 0.18 * m);
+      const IW = TW - 2 * pad, IH = TH - 2 * pad;
+      const goal = goalBar(today, p);
+      const nowEl = p.now ? nowLine(activity, overrides) : null;
+      const ncat = Math.max(1, CATS.filter((x) => today.cats[x.id] > 0).length);
+      const nkey = Math.max(1, CATS.filter((x) => (view === 'week' ? week : [today]).some((d) => d.cats[x.id] > 0)).length);
+      const napp = Math.max(1, today.apps.length);
+      const rowsWanted = Math.max(1, Number(p.rows) || 5);
+      const note = sourceNote(activity, act);
+      const pills = (noted) => (idleBlind(activity) && noted !== 'idle') || (!!activity && activity.source !== 'companion' && noted !== 'source');
+      // What fits, and at which font: everything wanted first, then with less.
+      const plan = (v, withNote) => {
+        const o = {
+          legend: v === 'today' ? Math.min(rowsWanted, 4, ncat) : v === 'stack' ? Math.min(rowsWanted, 5, ncat) : v === 'full' ? Math.min(rowsWanted, ncat) : 0,
+          apps: v === 'apps' || v === 'full' ? Math.min(rowsWanted, napp) : 0,
+          key: keyEm(nkey, IW / cardFs), goal: !!goal, now: !!nowEl, note: 0,
+          pill: pills(withNote ? note.kind : ''),
+        };
+        if (withNote) {
+          // The note's lines at this width: its text is 0.7 em, about half as wide as tall.
+          const perLine = Math.max(8, ((IW / cardFs) - 1.6 - (note.button ? 5.2 : 0)) / (0.7 * 0.5));
+          o.note = 0.7 * (Math.ceil(note.chars / perLine) * 1.3 + 0.9) + 0.1;
+        }
+        const headPx = o.pill ? 0 : HEAD_PX * k;
+        const font = () => (IH - headPx) / (bodyEm(v, o) + extraEm(o));
+        // A large tile may come down to six tenths of its font; a small one
+        // keeps its font (19 px is where the smallest text in here reaches 12)
+        // and shows less instead.
+        const floor = Math.min(cardFs, Math.max(cardFs * 0.6, 19 * k));
+        // A note is not worth losing the charts' own lines for.
+        if (withNote) return font() >= floor ? { o, fs: Math.min(cardFs, font()), headPx } : null;
+        while (font() < floor && shrink(v, o));
+        return { o, fs: Math.min(cardFs, font()), headPx };
+      };
+      // The ring beside its list needs width for both: a tile too narrow for
+      // that at its font stacks them (as does one about as tall as it is
+      // wide, where the list then has the whole width), or keeps the ring alone.
+      const SIDE = EM.chart + 1.1 + 7.6;
+      if (view === 'today') {
+        const narrow = IW / plan('today').fs < SIDE;
+        if (TH >= 330 && (narrow || IH >= IW * 0.85)) view = 'stack';
+        else if (narrow) view = 'ring';
+      }
+      if (view === 'ring') { c.classList.add('tt-tiny'); add(c, donut(today.cats, today.total, 'today')); return; }
+      const noted = note && TW >= 480 && plan(view, true);
+      const { o, fs, headPx } = noted || plan(view, false);
+      // Set outright: every height above was counted at this font.
+      c.style.fontSize = `${fs.toFixed(1)}px`;
+      const wEm = IW / fs;
+      const room = (IH - headPx) / fs - extraEm(o);            // what the charts and lists get, in em
+      const chartEm = room - (bodyEm(view, o) - EM.chart);    // the ring's or the bars' share of it
+
       const kicker = view === 'week' ? 'THIS WEEK' : view === 'apps' ? 'TOP APPS TODAY' : 'TIME TRACKER';
       const meta = view === 'week' ? `${dur(weekTotal)} · avg ${dur(weekTotal / active)}` : dur(today.total, true);
-      c.classList.toggle('tt-tiny', view === 'ring');
       c.classList.toggle('tt-stacked', view === 'stack');
-      const hd = view === 'ring' ? null : head(kicker, meta);
-      if (hd) add(c, hd);
+      const hd = head(kicker, meta);
+      add(c, hd);
       const goalSec = p.goalCategory === 'all' ? (Number(p.goalHours) || 0) * 3600 : 0;
+      // The ring never takes the width its list needs, nor more height than there is.
+      const ring = (maxEm) => { const d = donut(today.cats, today.total, 'today'); d.style.maxHeight = `${Math.max(3, maxEm).toFixed(2)}em`; d.style.minHeight = `${Math.min(4.5, Math.max(3, maxEm)).toFixed(2)}em`; return d; };
+      // Seven bars in `em` of width: full times above them, short ones, or none.
+      const bars = (em) => { const pitch = (em + 0.55) / 7; return weekBars(week, goalSec, { vals: pitch >= 2.5 ? 'full' : pitch >= 1.75 ? 'short' : 'none', shortDays: pitch < 2.5 }); };
 
-      if (view === 'ring') {
-        add(c, donut(today.cats, today.total, 'today'));
-      } else if (view === 'today') {
-        add(c, add(h('div', 'tt-today'), donut(today.cats, today.total, 'today'), legend(today.cats, today.total, Math.min(p.rows, 4))));
+      if (view === 'today') {
+        const side = Math.min(9.5, room, wEm - 1.1 - 7.6);
+        add(c, add(h('div', 'tt-today'), ring(side), legend(today.cats, today.total, o.legend, wEm - side - 1.1 < 11.5)));
       } else if (view === 'stack') {
-        add(c, add(h('div', 'tt-today'), donut(today.cats, today.total, 'today')), legend(today.cats, today.total, Math.min(p.rows, TH >= 520 ? 5 : 3)));
+        add(c, add(h('div', 'tt-today'), ring(Math.min(8.5, wEm, chartEm))), legend(today.cats, today.total, o.legend, wEm < 11.5));
       } else if (view === 'week') {
-        add(c, weekBars(week, goalSec));
+        add(c, bars(wEm));
         add(c, keyRow(week));
       } else if (view === 'apps') {
-        add(c, topApps(today.apps, Math.min(p.rows, Math.max(1, Math.floor((TH - 70) / 42)))));
+        add(c, topApps(today.apps, o.apps));
       } else if (view === 'split') {
-        add(c, add(h('div', 'tt-split'), add(h('div', 'tt-today'), donut(today.cats, today.total, 'today')), weekBars(week, goalSec)));
+        const side = Math.min(9.5, chartEm, wEm * 0.4);
+        add(c, add(h('div', 'tt-split'), add(h('div', 'tt-today'), ring(side)), bars(wEm - side - 1.2)));
         add(c, keyRow([today]));
       } else {
+        const leftEm = (wEm - 1.4) * 0.4, rightEm = (wEm - 1.4) * 0.6;
         add(c, add(h('div', 'tt-full'),
-          add(h('div', 'tt-today tt-col'), donut(today.cats, today.total, 'today'), legend(today.cats, today.total, Math.min(p.rows, Math.max(1, Math.floor((TH - 470) / 46))))),
+          add(h('div', 'tt-today tt-col'), ring(Math.min(8.5, leftEm, room - 0.8 - listEm(o.legend))), legend(today.cats, today.total, o.legend, leftEm < 11.5)),
           add(h('div', 'tt-right'), add(h('div', 'tt-sub'), h('span', '', 'THIS WEEK'), h('span', 'm', `${dur(weekTotal)} · avg ${dur(weekTotal / active)}/day`)),
-            weekBars(week, goalSec), add(h('div', 'tt-sub'), h('span', '', 'TOP APPS TODAY')), topApps(today.apps, Math.min(p.rows, Math.max(1, Math.floor((TH - 400) / 46)))))));
+            bars(rightEm), add(h('div', 'tt-sub'), h('span', '', 'TOP APPS TODAY')), topApps(today.apps, o.apps))));
       }
-      if (view === 'ring') return;
-      // The extras below take room from the charts: each is added only
-      // while the tile has height to spare, most useful first.
-      const need = { today: 190, stack: 300, week: 250, apps: 130, split: 250, full: 560 }[view] || 200;
-      let spare = TH - 56 - need;
-      const goal = goalBar(today, p);
-      if (goal && spare >= 46) { add(c, goal); spare -= 46; }
-      if (p.now && spare >= 44) { add(c, nowLine(activity, overrides)); spare -= 44; }
-      if (spare >= 66 && TW >= 480) sourceNote(c, activity, act);
-      else sourcePill(hd, activity, act, TW < 460);
+      // The extras the plan found room for, most useful first.
+      if (o.goal) add(c, goal);
+      if (o.now) add(c, nowEl);
+      if (noted) add(c, note.el);
+      sourcePill(hd, activity, act, TW < 460, noted ? note.kind : '');
     },
   });
 

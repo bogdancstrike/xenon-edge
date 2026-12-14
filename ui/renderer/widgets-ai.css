@@ -113,6 +113,8 @@
 .aid-fit { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 4.4em; align-items: center; gap: .6em; font-size: clamp(12px, .6em, 19px); flex: none; }
 .aid-fl { font-family: var(--mono); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aid-fl.wide { min-width: 0; }
+/* Room for an estimate with its sign and unit: ≈9.1 GiB. */
+.w-ai-llm .aid-fit { grid-template-columns: 3.2em minmax(0, 1fr) 5.6em; }
 .w-ai-tokens .aid-fit { grid-template-columns: minmax(5em, 9em) minmax(0, 1fr) 3.6em; }
 .aid-fv { font-family: var(--mono); text-align: right; white-space: nowrap; }
 .aid-fit.ok .aid-fv { color: var(--ok); } .aid-fit.warn .aid-fv { color: var(--warn); } .aid-fit.hot .aid-fv { color: var(--hot); }
@@ -171,3 +173,10 @@
 .aid-list:not(.two) { container-type: size; }
 .aid-list:not(.two) > .aid-row { font-size: clamp(12px, min(calc(100cqh / var(--n, 6) * .42), 3.6cqw), 40px); }
 .aid-list.wrap2:not(.two) > .aid-row { font-size: clamp(12px, min(calc(100cqh / var(--n, 6) * .3), 3.4cqw), 36px); }
+/* The headings say "estimate", so they are longer: the name gives way with an
+   ellipsis before it leaves the tile (a longer language, a narrow tile). */
+.w-ai-llm .aid-head .kicker, .w-ai-tokens .aid-head .kicker { flex: 0 1 auto; min-width: 0; }
+/* What stands beside it (the card's name, the ratio) gives way first; the
+   short heading of a two-cell tile does not shrink at all. */
+.w-ai-llm .aid-head .meta, .w-ai-tokens .aid-head .meta { flex-shrink: 1000; }
+.w-ai-llm .aid-head.aid-tight .kicker { flex: none; }

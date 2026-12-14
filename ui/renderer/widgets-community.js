@@ -262,30 +262,72 @@
   // ================================================================ energy
   // Watts from the GPU's own meter (NVML), the CPU package (RAPL) when the
   // agent can read it, otherwise the CPU's rated power scaled by its load,
-  // plus a fixed base for the rest of the machine. Added up every second
-  // into today's and this month's kWh, kept on this computer.
+  // plus a fixed base for the rest of the machine.
+  //
+  // Today's and this month's energy come from the agent's ledger
+  // (energy.history): the watt-hours it measured for the CPU package and the
+  // graphics cards, and for how long it was sampling. What has no meter is
+  // added here over that same time. An agent that does not know the call (an
+  // older one still running after an update) leaves the tile on what it did
+  // before: adding up every second in this page, kept on this computer.
+  //
+  // Each tile keeps its own history (xe-energy-v3:<tile id>). Before that
+  // there was one total per combination of settings (xe-energy-v2:…), shared
+  // by every tile set up the same way and started again from zero when a
+  // setting changed: the first tile on the pages takes that total over, once.
   const ENERGY_KEY = 'xe-energy-v2';
+  const ENERGY_TILE = 'xe-energy-v3';
+  const energyKeyOf = (tileId) => `${ENERGY_TILE}:${tileId}`;
+  const adopted = new Set();
+  function energyAdopt(tileId, legacyKey) {
+    const key = energyKeyOf(tileId);
+    if (adopted.has(key)) return key;
+    adopted.add(key);
+    if (!store.get(key, null)) {
+      const old = store.get(legacyKey, null);
+      if (old && !old.movedTo) {
+        store.set(key, { ...old });
+        store.set(legacyKey, { ...old, movedTo: tileId });
+      }
+    }
+    return key;
+  }
+  // What each part of the figure is: read from a sensor, worked out from the
+  // CPU's load, or the watts the owner typed in.
+  const PART_WORD = { measured: 'measured', modelled: 'modelled from load', assumed: 'assumed' };
   function energyNow(s, p) {
     const gpuAll = (s.gpus || []).reduce((a, g) => a + (g.powerW > 0 ? g.powerW : 0), 0) || (s.gpuPowerW > 0 ? s.gpuPowerW : 0);
     const gpuW = p.gpu === false ? 0 : gpuAll;
     const measured = K.valid(s.packageWatts);
     const tdp = Math.max(15, Number(p.cpuW) || 120);
     // The same guess the Power tile makes: one model, in the kit.
-    const guess = measured ? null : K.cpuFromLoad(s, tdp);
+    // Worked out even while the meter answers: its average is what the
+    // totals use for the time the meter did not (energyFromLedger).
+    const modelW = K.cpuFromLoad(s, tdp);
+    const guess = measured ? null : modelW;
     const cpuW = measured ? s.packageWatts : guess;
     const base = Math.max(0, Number(p.baseW) || 0);
     const key = `${ENERGY_KEY}:${tdp}:${base}:${p.gpu !== false}`;
     const available = measured || guess !== null;
     const incomplete = p.gpu !== false && ((s.gpus || []).length
       ? s.gpus.some((g) => !K.valid(g.powerW)) : !K.valid(s.gpuPowerW));
-    return { key, cpuW, gpuW, base, total: available ? cpuW + gpuW + base : null, measured, incomplete };
+    const parts = !available ? [] : [
+      { id: 'cpu', label: 'CPU', w: cpuW, quality: measured ? 'measured' : 'modelled' },
+      { id: 'gpu', label: 'GPU', w: gpuW, quality: 'measured', partial: incomplete },
+      { id: 'rest', label: 'Rest', w: base, quality: 'assumed' },
+    ].filter((x) => x.w > 0);
+    // One sensor is a measurement, several are a sum; anything modelled or
+    // typed in makes the whole figure an estimate.
+    const quality = !available ? 'unavailable' : parts.some((x) => x.quality !== 'measured') ? 'estimated'
+      : parts.length > 1 ? 'calculated' : 'measured';
+    return { key, cpuW, gpuW, base, modelW, total: available ? cpuW + gpuW + base : null, measured, incomplete, parts, quality };
   }
-  function energyTick(e, now = Date.now()) {
-    const key = e.key || ENERGY_KEY;
+  function energyTick(e, now = Date.now(), ownKey) {
+    const key = ownKey || e.key || ENERGY_KEY;
     const d = store.get(key, {});
     const today = dayKey(new Date(now)), month = monthKey(new Date(now));
-    if (d.day !== today) { d.day = today; d.dayWh = 0; d.daySeconds = 0; }
-    if (d.month !== month) { d.month = month; d.monthWh = 0; d.monthSeconds = 0; }
+    if (d.day !== today) { d.day = today; d.dayWh = 0; d.daySeconds = 0; d.dayModelWh = 0; d.dayModelSeconds = 0; }
+    if (d.month !== month) { d.month = month; d.monthWh = 0; d.monthSeconds = 0; d.monthModelWh = 0; d.monthModelSeconds = 0; }
     const dt = d.at ? (now - d.at) / 1000 : 0;
     // Gaps (the panel was closed, the machine slept) are not counted; and
     // two tiles in one second count once.
@@ -301,26 +343,120 @@
       const wh = (e.total * dt) / 3600;
       d.dayWh = (d.dayWh || 0) + wh;
       d.monthWh = (d.monthWh || 0) + wh;
+      // The CPU as worked out from its load, kept apart whether or not its
+      // meter answers: the average of it is what stands in for the time the
+      // agent's ledger has no CPU reading (a steady figure, not one that
+      // follows the load of the moment).
+      if (e.modelW > 0) {
+        d.dayModelSeconds = (d.dayModelSeconds || 0) + dt;
+        d.monthModelSeconds = (d.monthModelSeconds || 0) + dt;
+        d.dayModelWh = (d.dayModelWh || 0) + (e.modelW * dt) / 3600;
+        d.monthModelWh = (d.monthModelWh || 0) + (e.modelW * dt) / 3600;
+      }
     }
     d.at = now;
     store.set(key, d);
     return d;
   }
 
+  // ---- the agent's ledger -------------------------------------------------
+  // One answer for every Energy cost tile, asked for when a tile is first
+  // drawn and then at most once a minute. No answer (a preview, an agent
+  // that does not know the call) is not an error: the tile's own count shows.
+  const LEDGER_EVERY = 60000;
+  const LEDGER_KEEP = 5 * 60000;      // a late answer is still better than none, for this long
+  const ledger = { askedAt: 0, asking: false, settled: false, v: null, at: 0 };
+  function ledgerNow(now = Date.now()) {
+    const api = root.edgeline;
+    if (!api || typeof api.call !== 'function') return null;
+    if (!ledger.asking && (!ledger.askedAt || now - ledger.askedAt >= LEDGER_EVERY || now < ledger.askedAt - LEDGER_EVERY)) {
+      ledger.asking = true;
+      ledger.askedAt = now;
+      let asked;
+      try { asked = Promise.resolve(api.call('energy.history', { days: 31 })); } catch (err) { asked = Promise.reject(err); }
+      asked.then((v) => {
+        if (v && Array.isArray(v.days)) { ledger.v = v; ledger.at = Date.now(); } else if (Date.now() - ledger.at > LEDGER_KEEP) ledger.v = null;
+      }).catch(() => { if (Date.now() - ledger.at > LEDGER_KEEP) ledger.v = null; })
+        .then(() => { ledger.asking = false; ledger.settled = true; });
+    }
+    return ledger.v;
+  }
+  // "6 h 20 min", "45 min", "212 h": how long a figure covers (from ten hours on, whole hours).
+  function coverText(sec) {
+    const m = Math.floor(Math.max(0, Number(sec) || 0) / 60);
+    if (m < 1) return '<1 min';
+    if (m < 60) return `${m} min`;
+    const hh = Math.floor(m / 60);
+    return hh >= 10 || m % 60 === 0 ? `${hh} h` : `${hh} h ${m % 60} min`;
+  }
+  // Today and this month for one tile, from the ledger. Measured and
+  // estimated stay apart: the CPU and the cards as the agent measured them;
+  // the watts set for the rest of the machine over the time the agent was
+  // sampling (coveredSec); and the CPU worked out from its load for the time
+  // it had no reading (coveredSec less cpuSec), at the average this tile has
+  // seen for that. A card with no reading adds nothing.
+  function energyFromLedger(hist, p, local = {}, now = new Date(), modelNowW = null) {
+    const base = Math.max(0, Number(p.baseW) || 0);
+    const gpuOn = p.gpu !== false;
+    const today = dayKey(now), month = monthKey(now);
+    const avg = (wh, sec) => (sec >= 30 && wh > 0 ? (wh / sec) * 3600 : null);
+    const dayModelW = (local.day === today ? avg(local.dayModelWh, local.dayModelSeconds) : null);
+    const monthModelW = (local.month === month ? avg(local.monthModelWh, local.monthModelSeconds) : null);
+    const blank = () => ({ cpuWh: 0, gpuWh: 0, restWh: 0, cpuEstWh: 0, coveredSec: 0, cpuSec: 0, gpuSec: 0, cpuBlindSec: 0, cpuLostSec: 0, days: 0 });
+    const day = blank(), mon = blank();
+    for (const d of hist.days || []) {
+      const date = String(d.date || '');
+      if (date.slice(0, 7) !== month) continue;
+      const covered = Math.max(0, Number(d.coveredSec) || 0);
+      if (!(covered > 0)) continue;
+      const cpuSec = Math.min(covered, Math.max(0, Number(d.cpuSec) || 0));
+      const blind = covered - cpuSec;
+      const isToday = date === today;
+      const modelW = (isToday ? dayModelW : null) ?? monthModelW ?? dayModelW ?? (modelNowW > 0 ? modelNowW : null);
+      for (const t of isToday ? [day, mon] : [mon]) {
+        t.days += 1;
+        t.coveredSec += covered;
+        t.cpuSec += cpuSec;
+        t.gpuSec += Math.min(covered, Math.max(0, Number(d.gpuSec) || 0));
+        t.cpuWh += Math.max(0, Number(d.cpuWh) || 0);
+        if (gpuOn) t.gpuWh += Math.max(0, Number(d.gpuWh) || 0);
+        t.restWh += (base * covered) / 3600;
+        // Under a minute without a reading is the agent starting, not a missing meter.
+        if (blind >= 60) {
+          t.cpuBlindSec += blind;
+          if (modelW === null) t.cpuLostSec += blind; else t.cpuEstWh += (modelW * blind) / 3600;
+        }
+      }
+    }
+    for (const t of [day, mon]) {
+      t.measuredWh = t.cpuWh + t.gpuWh;
+      t.estimatedWh = t.restWh + t.cpuEstWh;
+      t.wh = t.measuredWh + t.estimatedWh;
+    }
+    // The month's pace counts from the first day on record, not from the 1st.
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const since = /^\d{4}-\d{2}-\d{2}$/.test(hist.since || '') ? new Date(`${hist.since}T00:00:00`).getTime() : monthStart;
+    const from = Math.max(monthStart, Math.min(since, now.getTime()));
+    const onRecordDays = Math.max(0.25, (now.getTime() - from) / 864e5);
+    const leftDays = Math.max(0, (new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime() - now.getTime()) / 864e5);
+    return { day, month: mon, since: hist.since || '', onRecordDays, projectedWh: mon.wh + (mon.wh / onRecordDays) * leftDays };
+  }
+
   // One update per sensor event, including while another page is visible.
   W.sampleEnergy = (s, doc) => {
     const seen = new Set();
     for (const page of doc.pages || []) for (const t of page.tiles || []) {
-      if (t.plugin !== 'energy-cost') continue;
+      if (t.plugin !== 'energy-cost' || !t.id || seen.has(t.id)) continue;
+      seen.add(t.id);
       const e = energyNow(s, W.propsOf(W.registry[t.plugin], t.props || {}));
-      if (!seen.has(e.key)) energyTick(e, s.sampledAtMs || Date.now());
-      seen.add(e.key);
+      energyTick(e, s.sampledAtMs || Date.now(), energyAdopt(t.id, e.key));
     }
   };
 
   W.define({
     id: 'energy-cost', name: 'Energy cost', category: 'system', icon: 'fa-solid fa-plug-circle-bolt',
-    desc: 'Estimated cost while the panel runs. Adds one CPU package or a load estimate, reporting GPUs and a fixed allowance.',
+    readings: true,
+    desc: 'An estimate of what the PC costs to run. The agent counts the measured energy of the CPU and the graphics cards whenever it runs; the tile adds the watts you set for everything else over the same time (and the CPU worked out from its load while its meter cannot be read), says which part is which and how much of the day the figure covers.',
     size: { min: [3, 2], def: [5, 2], max: [10, 6] },
     props: [
       { key: 'tariff', label: 'Price per kWh', type: 'number', default: 0.25, min: 0, max: 100, step: 0.01 },
@@ -333,27 +469,60 @@
       c.classList.add('w-energy');
       const e = energyNow(s, p);
       if (!K.valid(e.total)) return none(c, 'No energy estimate', 'Waiting for CPU load or package power');
-      const d = store.get(e.key, {});
+      const d = store.get(energyKeyOf((tile && tile.id) || 'preview'), {});
       const cur = String(p.currency || '').slice(0, 4);
       const tariff = Number(p.tariff) || 0;
       const money = (kwh) => `${cur}${(kwh * tariff).toFixed(kwh * tariff < 10 ? 2 : 0)}`;
-      const dayKwh = (d.day === dayKey() ? d.dayWh || 0 : 0) / 1000;
-      const monthKwh = (d.month === monthKey() ? d.monthWh || 0 : 0) / 1000;
       const now = new Date();
+      // The totals: from the agent's ledger when it answers, otherwise this
+      // tile's own count (which only runs while the panel is on).
+      const hist = preview ? null : ledgerNow(now.getTime());
+      const led = hist ? energyFromLedger(hist, p, d, now, e.modelW) : null;
+      // The first answer is on its way: no figure yet, rather than one that changes a second later.
+      const waiting = !led && !preview && ledger.asking && !ledger.settled;
       const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
       const elapsedDays = Math.max(0.25, now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440);
-      add(c, head('ESTIMATE', `${((d.daySeconds || 0) / 3600).toFixed(1)} h today${e.incomplete ? ' · GPU partial' : ''}`));
-      const big = add(h('div', 'en-now'), add(h('span', 'en-w'), h('span', 'n', Math.round(e.total)), h('span', 'u', 'W')), h('span', 'en-sub', e.measured ? 'incl. allowance' : 'CPU model'));
+      const dayKwh = (led ? led.day.wh : d.day === dayKey() ? d.dayWh || 0 : 0) / 1000;
+      const monthKwh = (led ? led.month.wh : d.month === monthKey() ? d.monthWh || 0 : 0) / 1000;
+      const endKwh = led ? led.projectedWh / 1000 : (monthKwh / elapsedDays) * dim;
+      // What kind of number it is, as on the Power tile, and how much of
+      // today it covers: a partly covered day is never shown as the day's total.
+      const covers = h('span', 'meta', waiting ? '' : led ? `over ${coverText(led.day.coveredSec)} of today` : `counted ${((d.daySeconds || 0) / 3600).toFixed(1)} h today`);
+      covers.title = led ? 'Counted by the agent whenever it runs. Time it was not running is left out, not filled in.' : 'Counted by this panel, only while it is on.';
+      add(c, add(h('div', 'head'), add(h('span', 'kicker'), h('span', null, 'ENERGY'), K.qualityTag(e.quality, { always: true, title: e.quality === 'estimated'
+        ? 'Includes the watts you set for the parts that have no sensor' : '' })), covers));
+      const kwh2 = (wh) => fix(wh / 1000, 2);
+      const apart = (t) => `${kwh2(t.measuredWh)} kWh measured + ${kwh2(t.estimatedWh)} kWh estimated`;
+      // The parts by kind: never "drawing now" for a figure that is partly assumed.
+      const kinds = ['measured', 'modelled', 'assumed'].map((q) => [q, e.parts.filter((x) => x.quality === q).map((x) => x.label)]).filter(([, names]) => names.length);
+      // A graphics card that gives no power reading is not in the figure: say so.
+      const gap = !e.incomplete ? '' : ` · ${K.t(e.gpuW > 0 ? 'not every card reports' : 'GPU not counted: no reading')}`;
+      const how = kinds.map(([q, names]) => `${names.map(K.t).join(' + ')} ${K.t(q)}`).join(' · ') + gap;
+      const sub = h('span', 'en-sub', how);
+      sub.title = 'Measured: read from a sensor. Modelled: worked out from the CPU\'s load and its rated power. Assumed: the watts set in this tile\'s settings.';
+      const big = add(h('div', 'en-now'), add(h('span', 'en-w'), h('span', 'n', Math.round(e.total)), h('span', 'u', 'W')), sub);
+      const cell = (cls, k, v, x, title) => { const el = add(h('div', cls), h('span', 'k', k), h('span', 'v', waiting ? '…' : v), h('span', 'x', waiting ? '' : x)); if (title) el.title = title; return el; };
       const cells = add(h('div', 'en-cells'),
-        add(h('div', 'en-cell'), h('span', 'k', 'TODAY'), h('span', 'v', money(dayKwh)), h('span', 'x', `${fix(dayKwh, 2)} kWh`)),
-        add(h('div', 'en-cell'), h('span', 'k', 'THIS MONTH'), h('span', 'v', money(monthKwh)), h('span', 'x', `${fix(monthKwh, 1)} kWh`)),
-        add(h('div', 'en-cell proj'), h('span', 'k', 'BY MONTH END'), h('span', 'v', money((monthKwh / elapsedDays) * dim)), h('span', 'x', 'at this pace')));
+        cell('en-cell', 'TODAY', money(dayKwh), `${fix(dayKwh, 2)} kWh`, led ? apart(led.day) : ''),
+        cell('en-cell', 'THIS MONTH', money(monthKwh), led ? `${fix(monthKwh, 1)} kWh in ${coverText(led.month.coveredSec)}` : `${fix(monthKwh, 1)} kWh`, led ? apart(led.month) : ''),
+        cell('en-cell proj', 'BY MONTH END', money(endKwh), 'at this pace'));
       add(c, add(h('div', 'en-top'), big, cells));
       if ((tile && tile.h || 2) >= 3) {
-        const parts = [['CPU', e.cpuW, 'cpu'], ['GPU', e.gpuW, 'gpu'], ['Rest', e.base, 'rest']].filter((x) => x[1] > 0);
+        // The split, each part with its kind in words; what is not measured is hatched.
         const split = h('div', 'en-split');
-        for (const [, w, cls] of parts) { const seg = h('span', `en-seg ${cls}`); seg.style.flexGrow = String(w); split.append(seg); }
-        add(c, split, add(h('div', 'en-legend'), ...parts.map(([n, w, cls]) => add(h('span', `en-lg ${cls}`), h('i'), `${n} ${Math.round(w)} W`))));
+        for (const x of e.parts) { const seg = h('span', `en-seg ${x.id} q-${x.quality}`); seg.style.flexGrow = String(x.w); split.append(seg); }
+        add(c, split, add(h('div', 'en-legend'), ...e.parts.map((x) => add(h('span', `en-lg ${x.id} q-${x.quality}`), h('i'),
+          h('span', null, `${K.t(x.label)} ${Math.round(x.w)} W`), h('span', 'en-kind', PART_WORD[x.quality] + (x.partial ? ', not every card' : ''))))));
+        // The totals taken apart the same way, and what they leave out
+        // (from four rows up: at three the lines above need the room).
+        if (led && (tile && tile.h || 2) >= 4) {
+          const t = led.day, m = led.month;
+          const lines = [`Today: ${apart(t)}`, `This month: ${apart(m)}, over ${coverText(m.coveredSec)} on ${m.days} ${m.days === 1 ? 'day' : 'days'}`];
+          if (m.cpuLostSec >= 60) lines.push(`CPU not counted for ${coverText(m.cpuLostSec)}: no reading`);
+          else if (m.cpuBlindSec >= 60) lines.push(`CPU worked out from its load for ${coverText(m.cpuBlindSec)}`);
+          if (p.gpu !== false && m.gpuSec > 0 && m.gpuSec + 60 < m.coveredSec) lines.push(`Graphics card measured for ${coverText(m.gpuSec)} of that`);
+          add(c, add(h('div', 'en-led'), ...lines.map((x) => h('span', null, x))));
+        }
       }
     },
   });
@@ -397,25 +566,29 @@
     const now = recent.length ? recent.reduce((a, x) => a + x.c / x.n, 0) / recent.length : -1;
     const delta = base >= 0 && now >= 0 ? now - base : null;
     const tone = delta == null || learning ? 'calm' : delta >= warn * 1.6 ? 'hot' : delta >= warn ? 'warn' : 'ok';
-    return { base, learning, delta, tone, keys };
+    // What each side of the comparison rests on: idle minutes sampled.
+    const baseN = d.base ? d.base.n : 0;
+    const recentN = recent.reduce((a, x) => a + x.n, 0);
+    return { base, learning, delta, tone, keys, baseN, recentN, recentDays: recent.length };
   }
 
   W.define({
     id: 'cooling-health', name: 'Cooling health', category: 'system', icon: 'fa-solid fa-fan',
-    desc: 'Whether the machine runs warmer than when it was clean: idle temperature against your own baseline, with a “time to clean” nudge.',
+    readings: true,
+    desc: 'Whether the machine runs warmer than when it was clean: the CPU\'s temperature while it idles, sampled once a minute while the panel is on, against your own baseline of 120 idle minutes. It says how many minutes each side rests on, and gives no verdict before the baseline is complete.',
     size: { min: [3, 2], def: [4, 3], max: [10, 6] },
     props: [{ key: 'watch', label: 'Warn from (°C warmer)', type: 'number', default: 4, min: 1, max: 20 }],
     render(c, { s, props: p, tile, preview }) {
       c.classList.add('w-cooling');
       const d = preview ? store.get(COOL_KEY, { days: {} }) : coolSample(s);
       const st = state(`cool:${tile && tile.id || 'x'}`, {});
-      const { base, learning, delta, tone, keys } = coolVerdict(d, Number(p.watch) || 4);
-      add(c, head('COOLING', base >= 0 ? `baseline ${fix(base)} °C at idle` : 'idle temperature'));
+      const { base, learning, delta, tone, keys, baseN, recentN, recentDays } = coolVerdict(d, Number(p.watch) || 4);
+      add(c, head('COOLING', base >= 0 ? `baseline ${fix(base)} °C · ${baseN} idle min` : 'idle temperature'));
       const label = learning ? 'Learning' : { ok: 'Clean', warn: 'Getting warmer', hot: 'Time to clean' }[tone] || 'Clean';
       const why = learning
-        ? `${Math.round(((d.base ? d.base.n : 0) / BASE_SAMPLES) * 100)}% of the baseline: it learns while the CPU idles`
+        ? `${baseN} of ${BASE_SAMPLES} idle minutes sampled: no verdict yet`
         : delta == null ? 'waiting for an idle minute today'
-          : `${delta >= 0 ? '+' : ''}${fix(delta)} °C over the last 7 days at idle${tone === 'ok' ? '' : '. A warm room raises it too.'}`;
+          : `${delta >= 0 ? '+' : ''}${fix(delta)} °C at idle: ${recentN} idle min over ${recentDays} ${recentDays === 1 ? 'day' : 'days'}, against ${baseN} when clean${tone === 'ok' ? '' : '. A warm room raises it too.'}`;
       add(c, add(h('div', `cl-state ${tone}`), add(h('span', 'cl-ic'), ico(tone === 'hot' ? 'fa-broom' : tone === 'warn' ? 'fa-temperature-arrow-up' : learning ? 'fa-hourglass-half' : 'fa-circle-check')),
         add(h('span', 'cl-txt'), h('span', 'cl-label', label), h('span', 'cl-why', why))));
       const th = (tile && tile.h) || 3;
@@ -446,7 +619,9 @@
   function fanList(s, p) {
     const out = [];
     const max = Math.max(500, Number(p.maxRpm) || 2000);
-    if (s.fanRpm >= 0) out.push({ name: s.fanChip ? `Board (${s.fanChip})` : 'Board fan', pct: clamp(s.fanRpm / max, 0, 1), text: `${Math.round(s.fanRpm)} rpm` });
+    // A board fan reports rpm only: its percent is against the top speed set
+    // in the tile, an estimate. A graphics card reports its own percent.
+    if (s.fanRpm >= 0) out.push({ name: s.fanChip ? `Board (${s.fanChip})` : 'Board fan', pct: clamp(s.fanRpm / max, 0, 1), text: `${Math.round(s.fanRpm)} rpm`, of: max });
     for (const g of s.gpus || []) {
       if (g.fanPct >= 0) out.push({ name: String(g.name || 'GPU').replace(/^(NVIDIA|AMD|Intel)\s+/, '').replace(/^(GeForce|Radeon)\s+/, ''), pct: clamp(g.fanPct / 100, 0, 1), text: `${Math.round(g.fanPct)}%`, gpu: g });
     }
@@ -465,20 +640,24 @@
 
   W.define({
     id: 'fan-noise', name: 'Fan speed comparison', category: 'system', icon: 'fa-solid fa-wind',
-    desc: 'Relative fan speed alongside current temperatures and loads. No sound measurement.',
+    readings: true,
+    desc: 'How fast the fans spin, as Low, Moderate or High, beside the temperatures and loads that drive them. A board fan\'s percent is an estimate against the top speed you set here; a graphics card reports its own. No sound is measured.',
     size: { min: [3, 2], def: [4, 3], max: [10, 6] },
     props: [{ key: 'maxRpm', label: 'Board fan top speed (rpm)', type: 'number', default: 2000, min: 500, max: 10000 }],
     render(c, { s, props: p, tile }) {
       c.classList.add('w-fan-noise');
       const fans = fanList(s, p);
-      add(c, head('FAN SPEED', fans.length ? `${fans.length} fan${fans.length === 1 ? '' : 's'}` : ''));
-      if (!fans.length) return none(c, 'No fan readings', 'board fans need a sensors driver; graphics cards report theirs');
       const top = fans[0];
+      // The level rests on a percent: reported by a graphics card, or worked
+      // out against the top speed set in this tile.
+      add(c, K.readingHead('FAN SPEED', { quality: top && top.of ? 'estimated' : 'measured' }, fans.length ? `${fans.length} fan${fans.length === 1 ? '' : 's'}` : ''));
+      if (!fans.length) return none(c, 'No fan readings', 'board fans need a sensors driver; graphics cards report theirs');
       const lvl = top.pct >= 0.65 ? ['High', 'hot', 'fa-fan'] : top.pct >= 0.35 ? ['Moderate', 'warn', 'fa-fan'] : ['Low', 'ok', 'fa-fan'];
       const cause = noiseCause(s, top);
+      const share = `${Math.round(top.pct * 100)}%${top.of ? ` of the ${top.of} rpm set as its top speed` : ''}`;
       const sub = top.pct === 0 ? 'reported fans stopped'
-        : cause ? `${top.name} at ${Math.round(top.pct * 100)}% · ${cause}`
-          : `${top.name} at ${Math.round(top.pct * 100)}%`;
+        : cause ? `${top.name} at ${share} · ${cause}`
+          : `${top.name} at ${share}`;
       add(c, add(h('div', `fn-level ${lvl[1]}`), add(h('span', 'fn-ic'), ico(lvl[2])), add(h('span', 'fn-txt'), h('span', 'fn-l', lvl[0]), h('span', 'fn-why', sub))));
       if ((tile && tile.h || 3) >= 3) {
         const list = h('div', 'fn-list');
@@ -696,16 +875,15 @@
     const grade = (pass, meh) => (pass ? 'ok' : meh ? 'warn' : 'hot');
     return [
       ['Video calls', 'fa-video', grade(v.up >= 4 && v.ping <= 80 && v.jitter <= 30, v.up >= 1.5 && v.ping <= 150), v.jitter >= 0 ? `jitter ${v.jitter} ms` : ''],
-      ['4K streaming', 'fa-tv', grade(v.down >= 25, v.down >= 10), `${mbps(v.down)} Mbps down`],
+      ['4K streaming', 'fa-tv', grade(v.down >= 25, v.down >= 10), `${K.mbitRate(v.down).join(' ')} down`],
       ['Online games', 'fa-gamepad', grade(v.ping <= 40 && v.jitter <= 10 && v.loss === 0, v.ping <= 80 && v.loss < 0.03), `${v.ping} ms latency`],
-      ['Big uploads', 'fa-cloud-arrow-up', grade(v.up >= 50, v.up >= 10), `${mbps(v.up)} Mbps up`],
+      ['Big uploads', 'fa-cloud-arrow-up', grade(v.up >= 50, v.up >= 10), `${K.mbitRate(v.up).join(' ')} up`],
     ];
   }
   const band = (v, good, ok) => (v < 0 ? '' : v <= good ? 'ok' : v <= ok ? 'warn' : 'hot');
-  const mbps = (v) => (v < 0 ? '—' : v >= 100 ? String(Math.round(v)) : v.toFixed(1));
   W.define({
     id: 'speed-test', name: 'Speed test', category: 'web', icon: 'fa-solid fa-gauge-high',
-    desc: 'Download and upload speed, TCP round trip (HTTP fallback), jitter and failed requests, measured against Cloudflare on a tap or on a schedule, with the trend of the last tests.',
+    desc: 'Download and upload speed, the connection\'s round trip time (the whole request\'s time when the server does not report it), jitter, and how many of ten test requests failed (not packet loss), measured against Cloudflare on a tap or on a schedule, with the trend of the last tests.',
     size: { min: [3, 2], def: [5, 2], max: [12, 6] },
     props: [{ key: 'every', label: 'Test on its own', type: 'select', default: '0', options: [['0', 'Only when tapped'], ['1', 'Every hour'], ['6', 'Every 6 hours'], ['24', 'Once a day']] }],
     render(c, { props: p, extra, tile, preview }) {
@@ -745,21 +923,30 @@
       }
       const v = r || { down: -1, up: -1, ping: -1, jitter: -1, loss: -1 };
       add(c, add(h('div', `sp-main${running ? ' dim' : ''}`),
-        add(h('div', 'sp-big down'), h('span', 'k', 'DOWN'), add(h('span', 'v'), h('span', 'n', mbps(v.down)), h('span', 'u', 'Mbps'))),
-        add(h('div', 'sp-big up'), h('span', 'k', 'UP'), add(h('span', 'v'), h('span', 'n', mbps(v.up)), h('span', 'u', 'Mbps'))),
+        add(h('div', 'sp-big down'), h('span', 'k', 'DOWN'), add(h('span', 'v'), h('span', 'n', K.mbitRate(v.down)[0]), h('span', 'u', K.mbitRate(v.down)[1]))),
+        add(h('div', 'sp-big up'), h('span', 'k', 'UP'), add(h('span', 'v'), h('span', 'n', K.mbitRate(v.up)[0]), h('span', 'u', K.mbitRate(v.up)[1]))),
         add(h('div', 'sp-chips'),
           h('span', `sp-chip ${band(v.ping, 30, 80)}`, `latency ${v.ping >= 0 ? v.ping : '—'} ms`),
           h('span', `sp-chip ${band(v.jitter, 10, 30)}`, `jitter ${v.jitter >= 0 ? v.jitter : '—'} ms`),
-          h('span', `sp-chip ${v.loss < 0 ? '' : v.loss === 0 ? 'ok' : v.loss < 0.03 ? 'warn' : 'hot'}`, `failed ${v.loss >= 0 ? Math.round(v.loss * 100) : '—'}%`))));
+          h('span', `sp-chip ${v.loss < 0 ? '' : v.loss === 0 ? 'ok' : v.loss < 0.03 ? 'warn' : 'hot'}`, `failed requests ${v.loss >= 0 ? Math.round(v.loss * 100) : '—'}%`))));
       if ((tile && tile.h || 2) >= 3 && r) {
-        const uses = speedUses(v);
+        // What the line is good for, in columns at least 220 px wide (the
+        // style sheet's). Three rows of the grid hold one row of them, so
+        // only the first few show there; the history joins from five rows
+        // up, or at four when the uses take a single row.
+        const rowsHigh = (tile && tile.h) || 2;
+        const innerW = (tile && tile.px ? tile.px.width : ((tile && tile.w) || 5) * 157.6 - 14) - 44;
+        const cols = Math.max(1, Math.floor((innerW + 12) / 232));
+        const every = speedUses(v);
+        const uses = rowsHigh === 3 ? every.slice(0, cols) : every;
+        const withTrend = rowsHigh >= 5 || (rowsHigh === 4 && uses.length <= cols);
         add(c, add(h('div', 'sp-uses'), ...uses.map(([name, icon, ok, why]) => add(h('div', `sp-use ${ok}`), add(h('span', 'sp-uic'), ico(icon)),
           add(h('span', 'sp-utx'), h('span', 'n', name), h('span', 'w', why)), add(h('span', 'sp-uok'), ico(ok === 'ok' ? 'fa-check' : ok === 'warn' ? 'fa-minus' : 'fa-xmark'))))));
-        if (saved.list.length > 1) add(c, add(h('div', 'sp-trend'), spark(saved.list.map((x) => x.down), 'net', 1, true)));
+        if (saved.list.length > 1 && withTrend) add(c, add(h('div', 'sp-trend'), spark(saved.list.map((x) => x.down), 'net', 1, true)));
       }
       add(c, add(h('div', 'sp-foot'), h('span', 'sp-err', st.error ? `Last try failed: ${st.error}` : ''), go));
     },
   });
 
-  W._community = { speedUses, parsePage, packPage, energyNow, energyTick, coolSample, coolVerdict, fanList, noiseCause, ENERGY_KEY, COOL_KEY, SPEED_KEY };
+  W._community = { speedUses, parsePage, packPage, energyNow, energyTick, energyAdopt, energyKeyOf, energyFromLedger, coverText, ledger, ledgerNow, coolSample, coolVerdict, fanList, noiseCause, ENERGY_KEY, COOL_KEY, SPEED_KEY };
 })(typeof window !== 'undefined' ? window : globalThis);

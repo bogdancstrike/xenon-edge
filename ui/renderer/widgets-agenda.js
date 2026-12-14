@@ -53,7 +53,7 @@
     if (d === 0) return 'Today';
     if (d === 1) return 'Tomorrow';
     if (d === -1) return 'Yesterday';
-    return new Date(t).toLocaleDateString('en-GB', d < 7 && d > 0 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
+    return K.dateText(new Date(t), d < 7 && d > 0 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
   }
   const range = (e, h24) => (e.all ? 'All day' : `${hhmm(e.s, h24)} – ${hhmm(e.e, h24)}`);
 
@@ -234,7 +234,7 @@
         l.style.setProperty('--n', String(Math.max(1, Math.ceil(shown.length / cols))));
         for (const r of shown) {
           if (r.day) {
-            add(l, add(h('div', 'cal-day-h'), h('span', null, dayLabel(r.day, now)), h('span', 'd', new Date(r.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))));
+            add(l, add(h('div', 'cal-day-h'), h('span', null, dayLabel(r.day, now)), h('span', 'd', K.dateText(new Date(r.day), { day: 'numeric', month: 'short' }))));
             continue;
           }
           const e = r.e;
@@ -285,7 +285,7 @@
         const t0 = d0 + h0 * HOUR; const t1 = d0 + h1 * HOUR;
         const pos = (t) => clamp((t - t0) / (t1 - t0), 0, 1) * 100;
         const busy = evs.reduce((a, e) => a + Math.max(0, Math.min(e.e, t1) - Math.max(e.s, t0)), 0);
-        top(c, new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase(),
+        top(c, K.dateText(new Date(now), { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase(),
           calWarn(f) || `${evs.length} event${evs.length === 1 ? '' : 's'} · ${span(busy)} booked`, smp, calWarn(f) ? 'warn' : '');
         if (p.allDay !== false && allDay.length) {
           const chips = put(c, h('div', 'cal-alld'));
@@ -365,7 +365,7 @@
           const evs = inRange.filter((e) => e.s < d + DAY && e.e > d && (p.allDay !== false || !e.all) && e.e > now);
           const booked = evs.filter((e) => !e.all).reduce((a, e) => a + Math.min(e.e, d + DAY) - Math.max(e.s, d), 0);
           const col = put(grid, h('div', `col${d === startOfDay(now) ? ' today' : ''}`));
-          add(col, add(h('div', 'ch'), h('span', 'wd', new Date(d).toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase()), h('span', 'dn', String(new Date(d).getDate()))));
+          add(col, add(h('div', 'ch'), h('span', 'wd', K.dateText(new Date(d), { weekday: 'short' }).toUpperCase()), h('span', 'dn', String(new Date(d).getDate()))));
           const fill = h('i');
           fill.style.width = `${clamp(booked / (8 * HOUR), 0, 1) * 100}%`;
           add(col, add(h('div', 'load'), fill));

@@ -209,7 +209,8 @@ const tgt = { closest: () => null };
     const now = new Date(2026, 11, 12, 15, 0).getTime();
     assert.strictEqual(V.when(new Date(2026, 11, 12, 9, 5).getTime(), now), 'Today 09:05');
     assert.strictEqual(V.when(new Date(2026, 11, 11, 23, 59).getTime(), now), 'Yesterday 23:59');
-    assert.ok(/^\d{1,2} \w{3} 10:00$/.test(V.when(new Date(2026, 10, 1, 10, 0).getTime(), now)));
+    // Day and month in the order of the app's language (1 Nov, or Nov 1 on a US system).
+    assert.ok(/^(\d{1,2} \w{3}|\w{3} \d{1,2}) 10:00$/.test(V.when(new Date(2026, 10, 1, 10, 0).getTime(), now)));
   });
 
   console.log(`widgets-voicenotes: ${n} checks passed`);

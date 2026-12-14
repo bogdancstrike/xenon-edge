@@ -211,7 +211,7 @@ const sizes = (d) => { const out = []; for (let w = d.size.min[0]; w <= d.size.m
 // Sensor pair and Sensor chart.
 {
   let c = draw('sensor-pair', { a: 'netRx', b: 'netTx' });
-  assert.ok(c.textContent.includes('DOWN') && c.textContent.includes('UP') && c.textContent.includes('Mb/s'));
+  assert.ok(c.textContent.includes('DOWN') && c.textContent.includes('UP') && c.textContent.includes('Mbit/s'));
   assert.ok(draw('sensor-pair', {}, { w: 2, hgt: 4 }).querySelectorAll('sp-box')[0].className.includes('tall'));
   c = draw('sensor-pair', { a: 'swap' });
   assert.ok(c.textContent.includes('—'), 'a missing reading shows a dash');
@@ -220,8 +220,9 @@ const sizes = (d) => { const out = []; for (let w = d.size.min[0]; w <= d.size.m
   draw('sensor-chart', { metric: 'cpuTemp' }, { tid: 'ch', s: { ...S, cpuTempC: 75 } });
   c = draw('sensor-chart', { metric: 'cpuTemp' }, { tid: 'ch', s: { ...S, cpuTempC: 66 } });
   assert.ok(/LOW\s*60/.test(c.textContent) && /HIGH\s*75/.test(c.textContent), c.textContent);
+  // A reading this computer does not give says so, with the reason.
   c = draw('sensor-chart', { metric: 'swap' }, { tid: 'ch2' });
-  assert.ok(/LOW\s*—/.test(c.textContent));
+  assert.ok(/No reading from this source/.test(c.textContent) && /no swap space/.test(c.textContent), c.textContent);
   let renders = 0;
   for (const id of ['sensor-pair', 'sensor-chart'])
     for (const [m] of W.kit.metricOptions())

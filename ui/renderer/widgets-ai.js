@@ -176,7 +176,7 @@
   });
 
   // ---------------------------------------------------------- local LLM math
-  // Rough memory for a model, in GiB (shown as GB, like the GPU widgets):
+  // Rough memory for a model, in GiB (shown with ≈, as the estimate it is):
   // weights at the chosen bits per weight, plus 10 % and 1 GiB for context
   // cache and runtime. An estimate, and labelled as one.
   const BITS = { 4: 4.5, 5: 5.5, 8: 8.5, 16: 16 };
@@ -209,7 +209,7 @@
       const gpu = pickGpu(s, 'auto');
       const hd = topHead(c, 'HUGGING FACE');
       withFeed(c, extra, 'ai_hf_models', { sort: p.sort, task: p.task, count: p.count }, (f) => {
-        hd.append(h('span', 'meta', `${{ trending: 'TRENDING', likes: 'LIKED', downloads: 'DOWNLOADED' }[p.sort] || 'TRENDING'}${gpu ? ` · ${Math.round(gpu.total)} GB @ ${p.bits}-BIT` : ''}`));
+        hd.append(h('span', 'meta', `${{ trending: 'TRENDING', likes: 'LIKED', downloads: 'DOWNLOADED' }[p.sort] || 'TRENDING'}${gpu ? ` · ${Math.round(gpu.total)} GiB @ ${p.bits}-BIT` : ''}`));
         const items = f.items || [];
         if (!items.length) return none(c, 'no models', 'try another task');
         const per = listRows(d, 1);
@@ -358,7 +358,7 @@
 
   W.define({
     id: 'ai-local-llm', name: 'Local LLM', category: 'ai', icon: 'fa-solid fa-microchip',
-    desc: 'Estimates model fit from VRAM. GPU activity can come from any application.',
+    desc: 'An estimate of which model sizes fit in the graphics card\'s free memory, beside its measured memory and load. The load can come from any application.',
     size: { min: [2, 2], def: [6, 2], max: [12, 6] },
     props: [
       { key: 'gpu', label: 'Card', type: 'gpu', default: 'auto' },
@@ -373,8 +373,10 @@
       const g = pickGpu(s, p.gpu);
       const sizes = String(p.sizes || '').split(/[\s,;]+/).map(Number).filter((x) => x > 0 && x < 2000).slice(0, 8);
       const bits = Number(p.bits) || 4;
-      const hd = topHead(c, 'LOCAL LLM', g ? `${shortGpu(g.name).toUpperCase().slice(0, 22)} · ${Math.round(g.total)} GiB` : `${bits}-BIT`);
+      // A two-cell tile has room for the short heading only (the long one stuck out of it).
+      const hd = topHead(c, d.IW < 330 ? 'LLM FIT ESTIMATE' : 'LOCAL LLM · FIT ESTIMATE', g ? `${shortGpu(g.name).toUpperCase().slice(0, 22)} · ${Math.round(g.total)} GiB` : `${bits}-BIT`);
       hd.classList.add('aid-head');
+      if (d.IW < 330) hd.classList.add('aid-tight');   // the short heading stays whole; the card's name gives way
       const livePx = clampF(11, 0.58 * d.fs, 18) * 1.3 + 1.7 * d.fs + clampF(5, 0.02 * d.TH, 10) + clampF(11, 0.56 * d.fs, 18) * 1.3 + 1.05 * d.fs + d.gap;
       const fits = (stacked) => {
         const box = h('div', 'aid-fits');
@@ -392,7 +394,9 @@
             want.style.width = `${Math.max(0, Math.min(100 - (g.used / g.total) * 100, (need / g.total) * 100)).toFixed(1)}%`;
             add(track, used, want);
           }
-          add(row, track, h('span', 'aid-fv', `${need.toFixed(need < 10 ? 1 : 0)} GB`));
+          const fv = h('span', 'aid-fv', `≈${need.toFixed(need < 10 ? 1 : 0)} GiB`);
+          fv.title = 'Estimate: weights at this quantization, plus 10 % and 1 GiB for context and runtime';
+          add(row, track, fv);
           add(box, row);
         }
         return box;
@@ -437,15 +441,15 @@
       return n > 0 ? { name: m[1].trim().slice(0, 30), tokens: n } : null;
     }).filter(Boolean);
   }
-  const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+  const plural = (n, w) => `${K.numberText(n)} ${w}${n === 1 ? '' : 's'}`;
   const tokenStats = (text, cpt) => {
     const t = String(text || '');
     return { chars: t.length, words: (t.match(/\S+/g) || []).length, lines: t ? t.split('\n').length : 0, tokens: Math.ceil(t.length / Math.max(1, cpt || 4)) };
   };
 
   W.define({
-    id: 'ai-tokens', name: 'Token counter', category: 'ai', icon: 'fa-solid fa-ruler-horizontal',
-    desc: 'Roughly how many tokens a text is (about 4 characters each) and how much of each model’s context it fills. Measures the clipboard on a tap.',
+    id: 'ai-tokens', name: 'Token estimate', category: 'ai', icon: 'fa-solid fa-ruler-horizontal',
+    desc: 'An estimate of how many tokens a text is, from its length (about 4 characters each), and how much of each model’s context it fills. Reads the clipboard on a tap.',
     size: { min: [3, 2], def: [5, 3], max: [10, 6] },
     props: [
       { key: 'text', label: 'Text to measure (or tap Clipboard on the tile)', type: 'textarea', default: '' },
@@ -459,7 +463,7 @@
       const st = state(`ai-tokens:${tile.id}`, { clip: null, msg: '' });
       const text = st.clip !== null ? st.clip : p.text;
       const t = tokenStats(text, p.cpt);
-      const hd = topHead(c, st.clip !== null ? 'TOKENS · CLIPBOARD' : 'TOKENS', `≈${p.cpt} CHARS/TOKEN`);
+      const hd = topHead(c, st.clip !== null ? 'TOKEN ESTIMATE · CLIPBOARD' : 'TOKEN ESTIMATE', `≈${p.cpt} CHARS/TOKEN`);
       hd.classList.add('aid-head');
       const btns = add(h('div', 'aid-btns'), button('pill accent', 'Clipboard', async () => {
         const v = await readClip();

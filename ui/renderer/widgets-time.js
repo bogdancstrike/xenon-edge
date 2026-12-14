@@ -29,8 +29,7 @@
       else if (!p.h24) add(row, h('div', 'secs', t.h < 12 ? 'AM' : 'PM'));
       add(c, row);
       const foot = h('div', 'foot');
-      if (p.date) add(foot, h('span', null, t.d.toLocaleDateString(undefined,
-        { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()));
+      if (p.date) add(foot, h('span', null, W.kit.dateText(t.d, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()));
       if (p.uptime && s.uptimeSec >= 0) add(foot, h('span', 'up', `UP ${uptimeText(s.uptimeSec)}`));
       add(c, foot);
     },
@@ -88,9 +87,9 @@
     render(c, { props: p }) {
       c.classList.add('w-date');
       const d = new Date();
-      add(c, h('div', 'kicker', d.toLocaleDateString(undefined, { weekday: 'long' }).toUpperCase()));
+      add(c, h('div', 'kicker', W.kit.dateText(d, { weekday: 'long' }).toUpperCase()));
       add(c, add(h('div', 'big'), h('span', 'day', d.getDate()),
-        h('span', 'mon', d.toLocaleDateString(undefined, { month: 'short' }).toUpperCase())));
+        h('span', 'mon', W.kit.dateText(d, { month: 'short' }).toUpperCase())));
       const meta = [];
       if (p.year) meta.push(String(d.getFullYear()));
       if (p.week) {
@@ -113,12 +112,12 @@
       const now = new Date();
       const first = new Date(now.getFullYear(), now.getMonth(), 1);
       const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      add(c, h('div', 'kicker', now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }).toUpperCase()));
+      add(c, h('div', 'kicker', W.kit.dateText(now, { month: 'long', year: 'numeric' }).toUpperCase()));
       const grid = h('div', 'grid');
       const names = [];
       for (let i = 0; i < 7; i++) {
         const d = new Date(2024, 0, (p.monday ? 1 : 7) + i);   // 2024-01-01 was a Monday
-        names.push(d.toLocaleDateString(undefined, { weekday: 'narrow' }));
+        names.push(W.kit.dateText(d, { weekday: 'narrow' }));
       }
       for (const n of names) add(grid, h('div', 'dow', n));
       const offset = (first.getDay() + (p.monday ? 6 : 0)) % 7;
@@ -185,7 +184,7 @@
       const ss = Math.floor((ms % 60000) / 1000);
       const unit = (v, u) => add(h('div', 'unit'), h('div', 'v', v), h('div', 'u', u));
       add(c, add(h('div', 'units'), unit(d, 'DAYS'), unit(pad(hh), 'HRS'), unit(pad(mm), 'MIN'), unit(pad(ss), 'SEC')));
-      add(c, h('div', 'meta', target.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })));
+      add(c, h('div', 'meta', W.kit.dateTimeText(target, { dateStyle: 'medium', timeStyle: 'short' })));
     },
   });
 

@@ -33,7 +33,7 @@
   const compact = (n) => {
     try { return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch { return String(n); }
   };
-  const shortDate = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const shortDate = (ms) => K.dateText(new Date(ms), { weekday: 'short', day: 'numeric', month: 'short' });
   // "in 3d 4h", "in 5h 12m", "in 12m" (or "… left").
   function span(ms) {
     const s = Math.max(0, Math.round(ms / 1000));
@@ -41,7 +41,7 @@
     return d > 0 ? `${d}d ${hh}h` : hh > 0 ? `${hh}h ${pad(mm)}m` : `${mm}m`;
   }
   const money = (v, cur) => {
-    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: String(cur || 'USD').toUpperCase(), maximumFractionDigits: 2 }).format(v); } catch { return `${v.toFixed(2)} ${cur}`; }
+    try { return new Intl.NumberFormat(K.locale(), { style: 'currency', currency: String(cur || 'USD').toUpperCase(), maximumFractionDigits: 2 }).format(v); } catch { return `${v.toFixed(2)} ${cur}`; }
   };
   // A line between the series' own low and high (K.spark starts at zero,
   // which flattens a rate that moves by a fraction of a percent).
@@ -661,6 +661,7 @@
 
   W.define({
     id: 'hour-heatmap', name: 'Last hour', category: 'system', icon: 'fa-solid fa-table-cells',
+    readings: true,
     desc: 'Up to four readings over the last 15, 30 or 60 minutes as heat strips, so you can see when the machine was busy or hot.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [
@@ -789,6 +790,7 @@
 
   W.define({
     id: 'data-usage', name: 'Data usage', category: 'system', icon: 'fa-solid fa-right-left',
+    readings: true,
     desc: 'Data downloaded and uploaded this day, week or month (kept across reboots), against an optional cap with a pace estimate.',
     size: { min: [2, 2], def: [4, 2], max: [10, 6] },
     props: [

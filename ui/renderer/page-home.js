@@ -33,8 +33,8 @@ function homeAgo(min) {
 function homeWhen(iso) {
   const d = iso ? new Date(iso) : null;
   if (!d || isNaN(d)) return '';
-  const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return d.toDateString() === new Date().toDateString() ? hm : `${d.toLocaleDateString([], { weekday: 'short' })} ${hm}`;
+  const hm = EdgeWidgets.kit.timeText(d, { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? hm : `${EdgeWidgets.kit.dateText(d, { weekday: 'short' })} ${hm}`;
 }
 
 function homeStatus({ icon: ic, title, value, detail, health, action }) {
@@ -203,7 +203,7 @@ function homeGlance() {
   const s = state.sensors || {};
   const K = EdgeWidgets.kit;
   const n = (v, d = 0) => K.valid(v) ? v.toFixed(d) : '—';
-  const rate = (mbs) => K.valid(mbs) ? K.netRate(mbs).join(' ') : '—';
+  const rate = (mbs) => K.valid(mbs) ? K.netRateText(mbs) : '—';
   const power = K.power(s);
   const up = K.valid(s.uptimeSec) ? `${Math.floor(s.uptimeSec / 86400) ? `${Math.floor(s.uptimeSec / 86400)} d ` : ''}${Math.floor((s.uptimeSec % 86400) / 3600)} h ${Math.floor((s.uptimeSec % 3600) / 60)} min` : '—';
   const cell = (label, value, unit, sub, pct) => el('div', { class: 'home-g' },
@@ -219,7 +219,7 @@ function homeGlance() {
       cell('CPU', n(s.cpuLoadPct), '%', K.valid(s.cpuTempC) ? `${n(s.cpuTempC)} °C · ${s.cpuCores > 0 ? s.cpuCores : '?'} cores` : '', s.cpuLoadPct),
       cell('GPU', s.gpuOk ? n(s.gpuUtilPct) : '—', s.gpuOk ? '%' : '', s.gpuOk ? `${n(s.gpuTempC)} °C · ${s.gpuName || ''}` : 'no readings', s.gpuOk ? s.gpuUtilPct : null),
       cell('Memory', n(s.ramPct), '%', s.ramTotalGiB > 0 ? `${n(s.ramUsedGiB, 1)} of ${n(s.ramTotalGiB)} GiB` : '', s.ramPct),
-      cell('Disk', n(s.diskUsedPct), '%', s.diskDevice ? `${s.diskDevice} · ${n(s.diskReadMBs, 1)} / ${n(s.diskWriteMBs, 1)} MiB/s` : '', s.diskUsedPct),
+      cell('Disk', n(s.diskUsedPct), '%', s.diskDevice ? `${s.diskDevice} · read ${K.diskRateText(s.diskReadMBs)} · write ${K.diskRateText(s.diskWriteMBs)}` : '', s.diskUsedPct),
       cell('Network', rate(s.netRxMBs), '', `↑ ${rate(s.netTxMBs)} · ${s.netInterface || ''}`),
       cell('Power', n(power.value), power.value >= 0 ? 'W' : '', power.value >= 0 ? power.source : 'no component readings')));
 }
@@ -276,8 +276,8 @@ PAGES.home = (host) => {
       el('div', { class: 'card home-hero' },
         el('div', {},
           el('div', { class: 'home-hello' }, homeGreeting(now)),
-          el('div', { class: 'home-time' }, now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })),
-          el('div', { class: 'home-date' }, now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))),
+          el('div', { class: 'home-time' }, EdgeWidgets.kit.timeText(now, { hour: '2-digit', minute: '2-digit', hour12: false })),
+          el('div', { class: 'home-date' }, EdgeWidgets.kit.dateText(now, { weekday: 'long', day: 'numeric', month: 'long' }))),
         el('div', { class: 'home-hero-right' },
           el('div', { class: 'home-hero-edge' },
             el('span', { class: `home-dot ${edge ? 'ok' : panel ? 'warn' : 'bad'}` }),

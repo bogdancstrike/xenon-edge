@@ -35,13 +35,7 @@
     if (st.error && Date.now() < st.errorUntil) add(c, h('div', 'ds-error', st.error));
   }
   const pct = (v) => (v >= 0 ? `${Math.round(v)}%` : '—');
-  function bytes(n) {
-    if (!(n >= 0)) return '—';
-    if (n >= 1024 ** 4) return `${(n / 1024 ** 4).toFixed(1)} TB`;
-    if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(n >= 100 * 1024 ** 3 ? 0 : 1)} GB`;
-    if (n >= 1024 ** 2) return `${Math.round(n / 1024 ** 2)} MB`;
-    return `${Math.round(n / 1024)} KB`;
-  }
+  const bytes = K.sizeText;
   function minutes(sec) {
     if (!(sec > 0)) return '';
     const hh = Math.floor(sec / 3600), mm = Math.round((sec % 3600) / 60);
@@ -142,6 +136,7 @@
 
   W.define({
     id: 'network-dashboard', name: 'Network dashboard', category: 'desktop', icon: 'fa-solid fa-network-wired', system: ['network'],
+    readings: true,
     desc: 'The connection you are on (Wi-Fi name and signal, or cable and link speed), IP, internet check, live traffic, adapters and VPN.',
     size: { min: [4, 2], def: [6, 4], max: [16, 6] },
     props: [{ key: 'devices', label: 'Adapters', type: 'bool', default: true }],
@@ -156,7 +151,7 @@
         online ? 'ONLINE' : n.internet === 'portal' ? 'SIGN-IN NEEDED' : n.state === 'connected' ? 'LIMITED' : 'OFFLINE'));
       const pr = n.primary || {};
       const wifi = pr.type === 'wifi';
-      const link = pr.speedMbps > 0 ? `${pr.speedMbps >= 1000 ? `${pr.speedMbps / 1000} Gb/s` : `${pr.speedMbps} Mb/s`} link` : '';
+      const link = pr.speedMbps > 0 ? `${K.linkSpeedText(pr.speedMbps)} link` : '';
       add(c, row('ds-current', icon(wifi ? 'fa-solid fa-wifi' : pr.type === 'ethernet' ? 'fa-solid fa-ethernet' : 'fa-solid fa-globe'),
         add(h('div', 'grow'), h('div', 'ds-name', wifi ? pr.ssid : (pr.name || 'No connection')),
           h('div', 'ds-sub', [pr.iface, pr.ip4, link, n.vpnActive ? 'VPN on' : ''].filter(Boolean).join(' · '))),
@@ -339,12 +334,12 @@
 
   // --------------------------------------------------------------- audio
 
-  function volumeRow(node, act, tile, { label, iconOn, iconOff, target, cls } = {}) {
+  function volumeRow(node, act, tile, { label, labelCls, iconOn, iconOff, target, cls } = {}) {
     const muted = !!node.muted;
     const params = target ? { target } : { id: node.id };
     const mute = add(button(`ds-ic${muted ? ' off' : ''}`, null, () => run(act, tile, 'audio.setMute', { ...params, muted: !muted })), icon(muted ? iconOff : iconOn));
     return row(`ds-vol${cls ? ` ${cls}` : ''}`, mute,
-      label ? h('span', 'ds-name lbl', label) : null,
+      label ? Object.assign(h('span', `ds-name lbl${labelCls ? ` ${labelCls}` : ''}`, label), { title: label }) : null,
       slider(node.volume >= 0 ? Math.min(1, node.volume / 100) : -1,
         (f) => run(act, tile, 'audio.setVolume', { ...params, percent: Math.round(f * 100) }), { cls: muted ? 'muted' : '' }),
       h('span', 'ds-pct', muted ? 'muted' : pct(node.volume)));
@@ -361,8 +356,11 @@
       if (!ready(c, a, 'Audio')) return;
       const out = a.output || {};
       if (!out.id) return none(c, 'No output', 'PipeWire has no default output');
-      if (p.device) add(c, head('VOLUME', out.name));
-      add(c, volumeRow(out, act, tile, { target: 'output', iconOn: 'fa-solid fa-volume-high', iconOff: 'fa-solid fa-volume-xmark' }));
+      // One row high holds the slider and nothing above it (the heading
+      // pushed the row 4 px out of the tile): the output's name goes in the row.
+      const low = (tile && tile.px ? tile.px.height : ((tile && tile.h) || 1) * 115) < 150;
+      if (p.device && !low) add(c, head('VOLUME', out.name));
+      add(c, volumeRow(out, act, tile, { target: 'output', iconOn: 'fa-solid fa-volume-high', iconOff: 'fa-solid fa-volume-xmark', label: p.device && low ? out.name : '', labelCls: 'ds-out' }));
       errorLine(c, tile);
     },
   });
@@ -837,32 +835,21 @@
 
   W.define({
     id: 'system-health', name: 'System health', category: 'desktop', icon: 'fa-solid fa-heart-pulse', system: ['network', 'services', 'power'],
-    desc: 'One light for the whole machine: green when all is well, amber or red with the reasons (internet, failed services, temperatures, disk, memory, battery).',
+    readings: true,
+    desc: 'One light for the whole machine: the Health light\'s six checks (temperatures, memory, root disk, GPU memory, failed services) plus the internet connection and, on a laptop, the battery. Green only when every check has a reading and is normal; it says how many it could check, and a tall tile lists each one.',
     size: { min: [2, 1], def: [4, 2], max: [10, 6] },
-    props: [{ key: 'reasons', label: 'Reasons', type: 'bool', default: true }],
-    render(c, { s, props: p, extra }) {
+    props: [{ key: 'reasons', label: 'List the checks (tall tile) or the problems', type: 'bool', default: true }],
+    render(c, { s, props: p, extra, tile }) {
       c.classList.add('w-ds', 'w-syshealth');
-      const n = sys(extra, 'network'), sv = sys(extra, 'services'), pw = sys(extra, 'power');
-      const { issues, missing, checked } = K.health({ ...s, failedUnits: sv?.available ? sv.failed : s.failedUnits });
-      if (!n?.available) missing.push('network');
-      if (!pw?.available) missing.push('power');
-      if (n && n.available) {
-        if (n.state !== 'connected') issues.push(['bad', 'No network connection']);
-        else if (n.internet && n.internet !== 'full') issues.push(['warn', n.internet === 'portal' ? 'Wi-Fi sign-in page' : 'No internet']);
-      }
-      if (pw?.battery?.present && pw.battery.state !== 'charging' && K.valid(pw.battery.percent) && pw.battery.percent <= 15)
-        issues.push(['bad', `Battery ${Math.round(pw.battery.percent)}%`]);
-      const tone = issues.some((x) => x[0] === 'bad') ? 'bad' : issues.length ? 'warn' : missing.length ? 'unknown' : 'good';
-      const title = { good: 'All good', warn: 'Needs a look', bad: 'Trouble',
-        unknown: checked || n?.available || pw?.available ? 'Partial data' : 'No readings' }[tone];
+      // The same evaluation as the Health light (K.health), with the desktop's
+      // own checks added. A check without a reading is never counted as passed.
+      const H = K.health(s, { network: sys(extra, 'network'), services: sys(extra, 'services'), power: sys(extra, 'power') }, { desktop: true });
+      const tone = { normal: 'good', warning: 'warn', critical: 'bad', unknown: 'unknown' }[H.level];
+      const rows = p.reasons && (tile?.h || 2) >= 3;
       add(c, add(h('div', 'ds-health-top'), h('span', `ds-orb ${tone}`),
-        add(h('div', 'grow'), h('div', 'ds-name', title),
-          h('div', 'ds-sub', missing.length ? `Missing ${missing.join(', ')}` : `${issues.length} issues`))));
-      if (p.reasons && issues.length) {
-        const l = list('compact');
-        for (const [t, msg] of issues.slice(0, 5)) add(l, row('', h('span', `ds-dot ${t}`), h('span', 'ds-name', msg)));
-        add(c, l);
-      }
+        add(h('div', 'grow'), add(h('div', 'ds-name'), h('span', null, H.title), h('span', 'hc-cover', ` · ${H.coverage}`)),
+          h('div', 'ds-sub', H.detail(rows)))));
+      if (rows) add(c, K.healthRows(H, (tile?.w || 4) >= 8 ? 2 : 1));
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

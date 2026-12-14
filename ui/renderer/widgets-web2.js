@@ -48,16 +48,16 @@
     if (s < 3600) return `${Math.floor(s / 60)}m ago`;
     if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
     const dd = Math.floor(s / 86400);
-    return dd < 30 ? `${dd}d ago` : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return dd < 30 ? `${dd}d ago` : K.dateText(new Date(t), { day: 'numeric', month: 'short' });
   }
-  const hm = (t) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const hm = (t) => K.timeText(new Date(t), { hour: 'numeric', minute: '2-digit' });
   function dayTime(t) {
     const d = new Date(t), now = new Date();
     const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
     if (days === 0) return hm(t);
     if (days === 1) return `Tomorrow ${hm(t)}`;
     if (days === -1) return `Yesterday ${hm(t)}`;
-    return `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${hm(t)}`;
+    return `${K.dateText(d, { weekday: 'short', day: 'numeric', month: 'short' })} ${hm(t)}`;
   }
   // The local date as YYYY-MM-DD.
   function localDate(t = Date.now()) {
@@ -308,13 +308,25 @@
         const twin = all.length > per && d.IW > 1000;
         const cols = twin ? 2 : 1;
         const colW = (d.IW - (twin ? d.gap * 3 : 0)) / cols;
-        const show = (w) => ({ wdl: w > 430, gd: w > 300, pl: w > 360, name: w > 250 });
-        const sh = show(colW);
         const rows = Math.min(per, Math.ceil(all.length / cols));
         const rowH = avail / (rows + 1);
+        // The columns are as wide as the text is large, so which of them show
+        // is counted in em of the table's font (26.9 em holds them all with a
+        // readable name; without W D L 22.5, and so on). A tall, narrow tile
+        // has a large font by its rows: there the font comes down, to 16 px
+        // at the least, before a column goes; then the next set of columns
+        // gets the largest font it fits at. The team names are never left
+        // with a letter each.
+        const tRow = clamp(rowH * 0.52, 12, 30);
+        const least = Math.min(tRow, 16);
+        let t = least, sh = { wdl: false, pl: false, gd: false, name: false };
+        for (const [em, set] of [[26.9, { wdl: true, pl: true, gd: true, name: true }], [22.5, { pl: true, gd: true, name: true }], [18.75, { gd: true, name: true }], [15.6, { name: true }]]) {
+          const f = Math.min(tRow, colW / em);
+          if (f >= least) { t = f; sh = { ...sh, ...set }; break; }
+        }
         const isMine = (e) => follow && [e.team, e.abbr].some((x) => String(x || '').toLowerCase() === follow);
         const wrap = put(c, h('div', `w2-tables${twin ? ' twin' : ''}`));
-        wrap.style.setProperty('--t', `${clamp(rowH * 0.52, 12, 30).toFixed(1)}px`);
+        wrap.style.setProperty('--t', `${t.toFixed(1)}px`);
         for (let k = 0; k < cols; k++) {
           let slice = all.slice(k * rows, (k + 1) * rows);
           // The followed team stays in view: it takes the last row when it would be cut.
@@ -601,7 +613,7 @@
         if (side) {
           const tx = put(body, h('div', 'w2-xk-side'));
           add(tx, h('div', 'w2-xk-title', f.title));
-          add(tx, h('div', 'w2-xk-date', [f.date ? new Date(`${f.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '', mode === 'random' ? `random pick of ${f.latest}` : 'the latest'].filter(Boolean).join(' · ')));
+          add(tx, h('div', 'w2-xk-date', [f.date ? K.dateText(new Date(`${f.date}T12:00:00`), { day: 'numeric', month: 'long', year: 'numeric' }) : '', mode === 'random' ? `random pick of ${f.latest}` : 'the latest'].filter(Boolean).join(' · ')));
           const alt = put(tx, h('div', 'w2-xk-text', f.alt));
           const sideW = d.IW - plateW - d.gap * 2;
           alt.style.fontSize = `${clamp(Math.sqrt((sideW * (avail - 110) * 0.55) / (0.5 * 1.35 * Math.max(30, String(f.alt).length))), 13, 28).toFixed(1)}px`;

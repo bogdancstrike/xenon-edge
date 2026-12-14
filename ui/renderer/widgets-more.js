@@ -64,7 +64,7 @@
     size: { min: [3, 2], def: [4, 6], max: [8, 6] },
     props: [{ key: 'clear', label: 'Clear button', type: 'bool', default: true }],
     system: ['desktop'],
-    render(c, { s, props: p, act, extra }) {
+    render(c, { s, props: p, act, extra, tile }) {
       c.classList.add('w-notify');
       const desk = extra && extra.system ? extra.system.desktop : null;
       const list = s.notifications || [];
@@ -79,7 +79,29 @@
         const ic = h('i', 'fa-regular fa-bell ic');
         add(wrap, ic, h('div', 'empty', 'All caught up'), h('div', 'empty-sub', desk && desk.dnd ? 'Do Not Disturb is on: banners are hidden' : 'New desktop notifications appear here'));
       }
-      for (const n of list.slice(0, 8)) {
+      // Only whole notifications show. Counted from the sizes in
+      // dashboard.css, with a little kept back for rounding: in a tall tile
+      // the style sheet hides what does not fit whole (widgets-measure.css);
+      // a wide one lays them out in columns, where only the rows that fit
+      // are drawn. Where one line of text each lets one more row in, they
+      // get one line: half a tile left empty for a second line is the worse trade.
+      let shown = 8;
+      if (list.length > 1) {
+        const px = tile && tile.px;
+        const TW = px ? px.width : ((tile && tile.w) || 4) * 157.6 - 14, TH = px ? px.height : ((tile && tile.h) || 6) * 115 - 14;
+        const m = Math.min(TW, TH), fs = Math.max(14, Math.min(50, 0.09 * m)), pad = Math.min(22, 0.18 * m);
+        const cl = (lo, k, hi) => Math.max(lo, Math.min(hi, k * fs));
+        const line = cl(12, 0.6, 18) * 1.35, gap = 0.45 * fs, cardGap = Math.max(4, Math.min(14, 0.03 * m));
+        const one = 1.1 * fs + 2 + cl(12, 0.5, 15) * 1.2 + 0.15 * fs + cl(13, 0.7, 21) * 1.25 + line;
+        const room = (TH - 2 * pad - 22 - cardGap - (p.clear ? cardGap + cl(12, 0.6, 18) * 2.2 + 2 : 0)) * 0.96;
+        const fit = (itemH) => Math.floor((room + gap) / (itemH + gap));
+        const columns = TW / TH >= 2.2 && TH >= 220;        // the same test as the style sheet's
+        const cols = columns ? Math.max(1, Math.floor((TW - 2 * pad + gap) / (Math.min(TW - 2 * pad, 320) + gap))) : 1;
+        const tight = Math.min(Math.ceil(list.length / cols), fit(one)) > fit(one + line);
+        if (tight) wrap.classList.add('tight');
+        if (columns) shown = cols * Math.max(1, fit(tight ? one : one + line));
+      }
+      for (const n of list.slice(0, shown)) {
         add(wrap, add(h('div', 'item'),
           add(h('div', 'top'), h('span', 'app', (n.app || '').toUpperCase()), h('span', 'when', agoText(n.whenMs))),
           h('div', 'title', n.summary), n.body ? h('div', 'text', n.body) : null));
@@ -287,7 +309,7 @@
         const days = (wx.daily || []).slice(1, 1 + p.days);
         for (const d of days) {
           const [dl, dg] = WMO[d.code] || ['—', '·'];
-          const col = add(h('div', 'wx-col'), h('span', 'dn', new Date(`${d.date}T12:00`).toLocaleDateString(undefined, { weekday: 'long' })),
+          const col = add(h('div', 'wx-col'), h('span', 'dn', K.dateText(new Date(`${d.date}T12:00`), { weekday: 'long' })),
             h('span', 'g', dg), h('span', 'hi', `${Math.round(d.max)}°`), h('span', 'lo', `${Math.round(d.min)}°`),
             h('span', 'dl', d.rain >= 0 ? `${dl} · ${Math.round(d.rain)}%` : dl));
           col.title = dl;
@@ -303,7 +325,7 @@
       if (days.length) {
         const row = h('div', 'days');
         for (const d of days)
-          add(row, add(h('div', 'day'), h('span', 'dn', new Date(`${d.date}T12:00`).toLocaleDateString(undefined, { weekday: 'short' })),
+          add(row, add(h('div', 'day'), h('span', 'dn', K.dateText(new Date(`${d.date}T12:00`), { weekday: 'short' })),
             h('span', 'g', (WMO[d.code] || ['', '·'])[1]), h('span', 'hl', `${Math.round(d.max)}° / ${Math.round(d.min)}°`)));
         add(c, row);
       }

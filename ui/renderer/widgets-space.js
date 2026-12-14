@@ -71,8 +71,8 @@
   }
   const DF = new Map();
   function fdate(d, opts) {
-    const k = JSON.stringify(opts);
-    if (!DF.has(k)) { try { DF.set(k, new Intl.DateTimeFormat(undefined, opts)); } catch { DF.set(k, null); } }
+    const k = `${K.locale() || ''}|${JSON.stringify(opts)}`;
+    if (!DF.has(k)) { try { DF.set(k, new Intl.DateTimeFormat(K.locale(), opts)); } catch { DF.set(k, null); } }
     const f = DF.get(k);
     return f ? f.format(d) : new Date(d).toISOString().slice(0, 16).replace('T', ' ');
   }
@@ -1430,7 +1430,7 @@
       const rs = cached(`moonrs|${loc.lat.toFixed(2)}|${loc.lon.toFixed(2)}|${Math.floor(now / 6e5)}`, () => riseSet('moon', loc.lat, loc.lon, now - 12 * 3600e3, now + 30 * 3600e3, 0.125, 10));
       const nextRise = rs.rise.find((t) => t > now), nextSet = rs.set.find((t) => t > now);
       const south = loc.lat < 0;
-      top(c, 'LUNAR MONTH', `${Math.round(ph.dist).toLocaleString('en-US')} km`);
+      top(c, 'LUNAR MONTH', `${K.numberText(Math.round(ph.dist))} km`);
       const body = add(h('div', `sp-lm-body${d.ratio > 2.2 ? ' sp-wide' : ''}${d.IH > 380 ? ' sp-big' : ''}`));
       const hero = add(h('div', 'sp-lm-hero'), add(h('div', 'sp-lm-disc'), moonDisc(ph.illum, ph.waxing, south)),
         add(h('div', 'sp-lm-info'), h('div', 'sp-lm-name', phaseName(ph.elong)),
@@ -1686,7 +1686,7 @@
       const days = Math.max(0, Math.round((dayStart(nx.at) - dayStart(now)) / 864e5));
       const vis = upHere(nx);
       const hero = add(h('div', 'sp-hero'), h('div', 'sp-hero-k', `NEXT · ${nx.kind.toUpperCase()} ${nx.body.toUpperCase()}`),
-        add(h('div', 'sp-hero-v'), h('span', null, days === 0 ? 'Today' : `${days.toLocaleString('en-US')}`), days ? h('span', 'sp-unit', days === 1 ? 'day' : 'days') : null),
+        add(h('div', 'sp-hero-v'), h('span', null, days === 0 ? 'Today' : `${K.numberText(days)}`), days ? h('span', 'sp-unit', days === 1 ? 'day' : 'days') : null),
         h('div', 'sp-hero-s', `${fdate(new Date(nx.at), { day: 'numeric', month: 'long', year: 'numeric' })} · ${hhmm(nx.at)}${nx.dur ? ` · ${nx.dur}` : ''}`));
       if (d.IH > 200 || wide) add(hero, h('div', 'sp-hero-s dim', vis === null ? nx.where : `${vis ? 'Visible from here' : 'Below your horizon'} · ${nx.where}`));
       add(body, hero);

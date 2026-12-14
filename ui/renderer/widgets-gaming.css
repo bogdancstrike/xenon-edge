@@ -148,6 +148,7 @@
 .w-gm-fps .gm-fps-body.gm-tiny .gm-fps-n { font-size: clamp(30px, min(34cqh, 21cqw), 150px); }
 .w-gm-fps .gm-fps-body.gm-tall .gm-fps-n { font-size: clamp(30px, min(20cqh, 13cqw), 150px); }
 .w-gm-fps .gm-fps-n .gm-unit { font-size: max(12px, .2em); letter-spacing: .14em; margin-left: .5em; }
+:is(.w-gm-fps, .w-gm-debrief) .gm-how { flex: none; font-size: clamp(12px, min(4cqh, 1.5cqw), 15px); color: var(--kicker); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-gm-fps .gm-fps-sub { font-family: var(--mono); font-size: clamp(12px, min(5.4cqh, 2.2cqw), 20px); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .3em; }
 .w-gm-fps .gm-fps-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8em; min-width: 0; }
 .w-gm-fps .gm-fps-chart { position: relative; min-height: 40px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--text) 4%, transparent); }
