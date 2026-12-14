@@ -194,7 +194,7 @@ test('wiring: the page, its three calls and their handlers are all there', () =>
   const page = read('renderer/page-diagnostics.js');
   assert.match(page, /PAGES\.diagnostics = /);
   assert.ok(!/setInterval|requestAnimationFrame/.test(page), 'the page does not poll');
-  const pre = read('preload.js'), main = read('main.js');
+  const pre = read('preload.js'), main = read('main/diagnostics-ipc.js');
   for (const [fn, channel] of [['diagnosticsRun', 'diagnostics-run'], ['diagnosticsCopy', 'diagnostics-copy'], ['diagnosticsSave', 'diagnostics-save']]) {
     assert.ok(page.includes(`api.${fn}(`), `${fn} is used`);
     assert.ok(pre.includes(`${fn}: () => ipcRenderer.invoke('${channel}')`), `${fn} is exposed`);

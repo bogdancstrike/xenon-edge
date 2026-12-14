@@ -58,13 +58,22 @@ const backup = require('../backup');
     assert.equal(fs.statSync(file).mode & 0o777, 0o600);
     const handlers = {};
     let changed = 0, broken = true;
-    const source = fs.readFileSync(require.resolve('../main'), 'utf8');
-    vm.runInNewContext(source.slice(source.indexOf("const backup = require('./backup')"), source.indexOf('// .edgeskin files:')), {
-      fs, path, require: (id) => id === './backup' ? backup : require(id), setTimeout: () => ({ unref() {} }),
-      mainWindow: {}, dialog: { showOpenDialog: async () => ({ filePaths: [file] }) },
-      app: { getPath: () => dir, getVersion: () => '1' }, fromControl: () => true,
-      ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, dashWindow: null, petWindow: null,
-      APP_PREFS_DEFAULTS: {}, PET_DEFAULTS: {}, petFile: (name) => path.join(dir, name), panelPrefsPath: () => path.join(dir, 'panel.json'),
+    // The backup part of the main process, started the way main.js starts it:
+    // a made-up Electron and the views of main.js it reads (ctx).
+    const source = fs.readFileSync(require.resolve('../main/backup-ipc'), 'utf8');
+    const part = { exports: null };
+    const electron = {
+      app: { getPath: () => dir, getVersion: () => '1' },
+      dialog: { showOpenDialog: async () => ({ filePaths: [file] }) },
+      ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
+    };
+    vm.runInNewContext(source, {
+      module: part, setTimeout: () => ({ unref() {} }),
+      require: (id) => (id === 'electron' ? electron : id === '../backup' ? backup : require(id.startsWith('../') ? path.join(__dirname, '..', id.slice(3)) : id)),
+    });
+    part.exports({
+      mainWindow: {}, dashWindow: null, petWindow: null, fromControl: () => true,
+      PET_DEFAULTS: {}, petFile: (name) => path.join(dir, name), panelPrefsPath: () => path.join(dir, 'panel.json'),
       setAppPrefs: () => { changed++; },
       rpc: async (method) => {
         if (broken && method === 'pages.get') throw Error('agent offline');
