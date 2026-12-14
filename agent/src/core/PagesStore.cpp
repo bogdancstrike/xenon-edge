@@ -4,12 +4,17 @@
 
 #include "core/Pages.h"
 
+#include <QDate>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
+
+#include <algorithm>
 #include <unistd.h>
 
 namespace xen::pages {
@@ -17,10 +22,17 @@ namespace xen::pages {
 namespace {
 QString recovery;
 bool blocked = false;
+QString directoryForTests;
+constexpr int kKeepDays = 14;
+
 QString configDir()
 {
+    if (!directoryForTests.isEmpty())
+        return directoryForTests;
     return QFileInfo(QSettings().fileName()).absolutePath();
 }
+
+QString historyDir() { return configDir() + QStringLiteral("/history"); }
 
 QJsonObject readJson(const QString& file)
 {
@@ -29,9 +41,99 @@ QJsonObject readJson(const QString& file)
         return {};
     return QJsonDocument::fromJson(f.readAll()).object();
 }
+
+// The first write of a day keeps the file as the day before left it. Named by
+// the day it was last changed, so "pages-2026-12-13.json" is how the pages
+// stood at the end of the 13th. Best effort: failing to keep a day's copy
+// must not stop a save, the last three saves are still kept.
+void keepDayCopy(const QString& current)
+{
+    const QDate changed = QFileInfo(current).lastModified().date();
+    if (!changed.isValid() || changed >= QDate::currentDate())
+        return;
+    const QString dst = historyDir() + QStringLiteral("/pages-%1.json").arg(changed.toString(Qt::ISODate));
+    if (QFileInfo::exists(dst))
+        return;
+    QDir().mkpath(historyDir());
+    if (!QFile::copy(current, dst))
+        return;
+    QFile::setPermissions(dst, QFile::ReadOwner | QFile::WriteOwner);
+    // ISO dates sort as text, so the oldest come first.
+    QStringList days = QDir(historyDir()).entryList({ QStringLiteral("pages-*.json") }, QDir::Files, QDir::Name);
+    while (days.size() > kKeepDays)
+        QFile::remove(historyDir() + QLatin1Char('/') + days.takeFirst());
+}
+
+Revision describe(const QString& name, const QString& kind)
+{
+    const QString file = configDir() + QLatin1Char('/') + name;
+    const QFileInfo info(file);
+    Revision r;
+    r.name = name;
+    r.kind = kind;
+    r.modified = info.lastModified();
+    r.bytes = info.size();
+    const QJsonObject doc = normalise(readJson(file));
+    QString err;
+    r.valid = validate(doc, &err);
+    if (r.valid) {
+        const QJsonArray list = doc.value(QStringLiteral("pages")).toArray();
+        r.pages = int(list.size());
+        for (int i = 0; i < list.size() && i < 6; ++i)
+            r.pageNames << list.at(i).toObject().value(QStringLiteral("name")).toString();
+    }
+    return r;
+}
+
 } // namespace
 
 QString path() { return configDir() + QStringLiteral("/pages.json"); }
+
+void setDirectoryForTests(const QString& dir)
+{
+    directoryForTests = dir;
+    recovery.clear();
+    blocked = false;
+}
+
+QList<Revision> revisions()
+{
+    QList<Revision> out;
+    const QDir dir(configDir());
+    for (int i = 1; i <= 3; ++i) {
+        const QString name = QStringLiteral("pages.json.%1").arg(i);
+        if (dir.exists(name))
+            out << describe(name, QStringLiteral("save"));
+    }
+    for (const QString& f : QDir(historyDir()).entryList({ QStringLiteral("pages-*.json") }, QDir::Files))
+        out << describe(QStringLiteral("history/") + f, QStringLiteral("day"));
+    for (const QString& f : dir.entryList({ QStringLiteral("pages.json.bad*") }, QDir::Files))
+        out << describe(f, QStringLiteral("damaged"));
+    std::stable_sort(out.begin(), out.end(), [](const Revision& a, const Revision& b) { return a.modified > b.modified; });
+    return out;
+}
+
+bool readRevision(const QString& name, QJsonObject* doc, QString* error)
+{
+    const auto fail = [&](const QString& msg) {
+        if (error) *error = msg;
+        return false;
+    };
+    // Only the names revisions() gives: never a path someone made up.
+    static const QRegularExpression ok(QStringLiteral(
+        "^(pages\\.json\\.[1-3]|history/pages-\\d{4}-\\d{2}-\\d{2}\\.json)$"));
+    if (!ok.match(name).hasMatch())
+        return fail(QStringLiteral("not a saved version of the pages: %1").arg(name));
+    const QString file = configDir() + QLatin1Char('/') + name;
+    if (!QFileInfo::exists(file))
+        return fail(QStringLiteral("that version is no longer on disk: %1").arg(name));
+    const QJsonObject stored = normalise(readJson(file));
+    QString err;
+    if (!validate(stored, &err))
+        return fail(QStringLiteral("%1 cannot be restored: %2").arg(name, err));
+    if (doc) *doc = stored;
+    return true;
+}
 
 QString recoveryMessage() { return recovery; }
 
@@ -85,6 +187,7 @@ bool save(const QJsonObject& doc, QString* errorOut)
     // Atomic replacements never modify the old inode. Link it cheaply on
     // local filesystems and fall back to a copy where links are unsupported.
     if (QFileInfo::exists(path())) {
+        keepDayCopy(path());
         const QString tmp = path() + ".previous";
         QFile::remove(tmp);
         if (::link(QFile::encodeName(path()).constData(), QFile::encodeName(tmp).constData()) != 0

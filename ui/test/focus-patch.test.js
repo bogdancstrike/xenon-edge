@@ -65,7 +65,7 @@ function boot({ rebuild = false } = {}) {
   vm.createContext(window);
   const run = (f) => vm.runInContext(fs.readFileSync(path.join(RENDERER, f), 'utf8'), window, { filename: f });
   for (const f of ['app.js', 'more-menu.js', 'pages.js', 'ui-kit.js', 'page-picture.js', 'auto-brightness.js', 'page-touch.js',
-    'settings-sources.js', 'settings-clipboard.js', 'settings-pagerules.js', 'page-settings.js', 'page-docs.js', 'page-plugins.js', 'rules-modal.js']) run(f);
+    'settings-sources.js', 'settings-clipboard.js', 'settings-pagerules.js', 'settings-pageversions.js', 'page-settings.js', 'page-docs.js', 'page-plugins.js', 'rules-modal.js']) run(f);
   // The behaviour before the fix: every redraw replaces the page's elements.
   if (rebuild) vm.runInContext('patch = function (node, ...children) { return fill(node, ...children); };', window);
   const ev = (code) => vm.runInContext(code, window);

@@ -315,6 +315,11 @@ target_link_libraries(edgeline_pages_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_pages_tests PRIVATE tests)
 add_test(NAME pages COMMAND edgeline_pages_tests)
 
+add_executable(edgeline_pages_store_tests tests/test_pages_store.cpp)
+target_link_libraries(edgeline_pages_store_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_pages_store_tests PRIVATE tests)
+add_test(NAME pages-store COMMAND edgeline_pages_store_tests)
+
 add_executable(edgeline_notifications_tests tests/test_notifications.cpp)
 target_link_libraries(edgeline_notifications_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_notifications_tests PRIVATE tests)

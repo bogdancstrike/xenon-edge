@@ -537,6 +537,21 @@
     'Found by matching the panel’s model string, because the bus number moves between reboots.': 'Găsit după modelul panoului, pentru că numărul magistralei se schimbă între reporniri.',
     'UPDATES': 'ACTUALIZĂRI', 'up to date': 'la zi', 'the newest stable release': 'cea mai nouă versiune stabilă', 'Check for updates': 'Caută actualizări',
     'Check automatically on launch': 'Verifică automat la pornire', 'One request to github.com a day. Nothing is downloaded or installed.': 'O cerere la github.com pe zi. Nu se descarcă și nu se instalează nimic.',
+    // ---- Settings › Earlier versions of your pages
+    'Earlier versions of your pages': 'Versiuni anterioare ale paginilor', 'Before the last change': 'Înainte de ultima modificare',
+    'Two changes back': 'Cu două modificări în urmă', 'Three changes back': 'Cu trei modificări în urmă', 'An earlier save': 'O salvare anterioară',
+    'End of a day': 'Sfârșitul unei zile', 'A damaged file, set aside': 'Un fișier deteriorat, pus deoparte',
+    'Restore…': 'Restaurează…', 'Restoring…': 'Se restaurează…', 'Cannot be restored': 'Nu poate fi restaurat', 'Look again': 'Caută din nou',
+    'Looking for earlier versions…': 'Se caută versiuni anterioare…',
+    'None yet. A copy is kept each time your pages change, and one for each day they changed.': 'Încă niciuna. Se păstrează o copie la fiecare modificare a paginilor și câte una pentru fiecare zi în care s-au schimbat.',
+    'The agent that is running is older than this window and does not keep a list yet. Restart Xenon-Edge to see earlier versions here.': 'Agentul care rulează este mai vechi decât această fereastră și nu ține încă o listă. Repornește Xenon-Edge ca să vezi aici versiunile anterioare.',
+    'Kept on this computer by the agent: the pages before each of the last three changes, and as they stood at the end of each of the last 14 days they changed. Restoring replaces every page and profile with that version; widget accounts and app settings are not touched.': 'Păstrate pe acest calculator de agent: paginile dinaintea fiecăreia dintre ultimele trei modificări și așa cum erau la sfârșitul fiecăreia dintre ultimele 14 zile în care s-au schimbat. Restaurarea înlocuiește toate paginile și profilurile cu acea versiune; conturile widgeturilor și setările aplicației nu sunt atinse.',
+    'The pages were saved again since this list was made. Nothing was restored; the list is up to date now.': 'Paginile au fost salvate din nou de când a fost făcută lista. Nu s-a restaurat nimic; lista este acum la zi.',
+    'The pages you have now are kept as "Before the last change", so you can come back to them the same way.': 'Paginile pe care le ai acum se păstrează ca „Înainte de ultima modificare”, așa că te poți întoarce la ele în același fel.',
+    '1 page.': '1 pagină.', 'This copy cannot be read as pages, so it cannot be restored.': 'Această copie nu poate fi citită ca pagini, deci nu poate fi restaurată.',
+    'Saved time not known.': 'Salvat la o oră necunoscută.', 'Last changed time not known.': 'Ultima modificare la o oră necunoscută.', 'Set aside time not known.': 'Pus deoparte la o oră necunoscută.',
+    'Bring back your pages as they were time not known?': 'Aduci înapoi paginile dintr-o versiune cu oră necunoscută?',
+    'Your pages are back as they were time not known.': 'Paginile au fost aduse înapoi dintr-o versiune cu oră necunoscută.',
     'Backup and files': 'Copii de rezervă și fișiere', 'Export settings…': 'Exportă setările…', 'Import settings…': 'Importă setările…', 'Open the settings folder': 'Deschide dosarul de setări',
     'The export holds these settings, the pet and every page and profile. Plugin data and sign-ins (Discord) are not in it.': 'Exportul conține aceste setări, animăluțul și fiecare pagină și profil. Datele pluginurilor și autentificările (Discord) nu sunt incluse.',
     'The theme’s own': 'Al temei', 'Ubuntu orange': 'Portocaliu Ubuntu', 'Red': 'Roșu', 'Pink': 'Roz', 'Violet': 'Violet', 'Blue': 'Albastru', 'Teal': 'Turcoaz',
@@ -1072,6 +1087,22 @@
 
   // Text with numbers or names in it.
   const P = [
+    // ---- Settings › Earlier versions of your pages. What a version holds and
+    // when it is from are separate sentences; the date inside is already in
+    // Romanian, the words around it are not.
+    [/^(\d+) kept$/, '$1 păstrate'], [/^Earlier days \((\d+)\)$/, 'Zile anterioare ($1)'], [/^End of (.+)$/, 'Sfârșitul zilei de $1'],
+    [/^1 page: (.+)\.$/, '1 pagină: $1.'], [/^(\d+) pages: (.+) and (\d+) more\.$/, '$1 pagini: $2 și încă $3.'], [/^(\d+) pages: (.+)\.$/, '$1 pagini: $2.'],
+    [/^(\d+) pages\.$/, '$1 pagini.'],
+    [/^Saved today at (.+)\.$/, 'Salvat azi la $1.'], [/^Saved (.+) at (\d.*)\.$/, 'Salvat $1 la $2.'],
+    [/^Last changed today at (.+)\.$/, 'Ultima modificare azi la $1.'], [/^Last changed (.+) at (\d.*)\.$/, 'Ultima modificare $1 la $2.'],
+    [/^Set aside today at (.+)\.$/, 'Pus deoparte azi la $1.'], [/^Set aside (.+) at (\d.*)\.$/, 'Pus deoparte $1 la $2.'],
+    [/^Could not be read as pages\. Kept as (.+) in the settings folder for you to look at; it cannot be restored from here\.$/,
+      'Nu a putut fi citit ca pagini. Păstrat ca $1 în dosarul de setări, ca să te poți uita la el; nu poate fi restaurat de aici.'],
+    [/^Bring back your pages as they were today at (.+)\?$/, 'Aduci înapoi paginile așa cum erau azi la $1?'],
+    [/^Bring back your pages as they were (.+) at (\d.*)\?$/, 'Aduci înapoi paginile așa cum erau $1 la $2?'],
+    [/^Your pages are back as they were today at (.+)\.$/, 'Paginile sunt din nou așa cum erau azi la $1.'],
+    [/^Your pages are back as they were (.+) at (\d.*)\.$/, 'Paginile sunt din nou așa cum erau $1 la $2.'],
+    [/^Not restored\. (.+)$/, 'Nu s-a restaurat. $1'], [/^Could not list earlier versions\. (.+)$/, 'Nu s-au putut lista versiunile anterioare. $1'],
     [/^(\d+) things do not work\.$/, '$1 lucruri nu merg.'], [/^Everything works\. (\d+) things are worth knowing\.$/, 'Totul merge. $1 lucruri merită știute.'],
     [/^Nothing wrong in what could be checked\. (\d+) things could not be checked\.$/, 'Nimic greșit în ce s-a putut verifica. $1 lucruri nu au putut fi verificate.'],
     [/^(\d+) not working$/, '$1 nu merg'], [/^(\d+) to know$/, '$1 de știut'], [/^(\d+) not known$/, '$1 necunoscute'],

@@ -621,5 +621,6 @@ PAGES.settings = (host) => {
       SettingsPageRules.card(),
       defaultAppsCard(),
       updatesCard(),
-      backupCard()));
+      backupCard(),
+      SettingsPageVersions.card()));
 };

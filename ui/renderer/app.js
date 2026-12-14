@@ -423,8 +423,9 @@ async function refreshAll() {
     if (all.pages) { edAccept(all.pages); edMigrateLegacy(0); }
     const recovery = all.system && all.system.pageRecovery;
     if (recovery && recovery !== state.system.pageRecovery) {
-      if (confirm(`Dashboard recovery\n\n${recovery}\n\nOpen the settings folder to inspect the saved revisions?`))
-        api.openConfigFolder();
+      // Settings lists every earlier version that is kept and restores one.
+      if (confirm(`Dashboard recovery\n\n${recovery}\n\nOpen Settings to see the earlier versions of your pages that are kept?`))
+        setTab('settings');
     }
     Object.assign(state, {
       system: all.system || {},
@@ -458,6 +459,18 @@ function syncRippleOverlay() {
   if (!want && typeof touchUi !== 'undefined') touchUi.points.clear();
 }
 
+// What belongs to one connection to the agent and must not outlive it:
+// page revisions, and every subscription. A restarted agent has forgotten who
+// was listening, so a flag left on here would mean never asking again.
+function forgetAgentSession() {
+  Object.assign(ed, { session: ed.session + 1, rev: 0, doc: null, undo: [], redo: [],
+    streaming: false, loading: false, drag: null, sentSensors: null });
+  Object.assign(homeUi, { streaming: false, displayAsked: false, display: null });
+  // The Touch page subscribes while it is open; drawn again after the
+  // reconnect, it subscribes again. Contacts held when the agent went are gone.
+  if (typeof touchUi !== 'undefined') { touchUi.subscribed = false; touchUi.points.clear(); }
+}
+
 function wireAgent() {
   api.onStatus((st) => {
     const was = state.connected;
@@ -469,10 +482,7 @@ function wireAgent() {
     } else {
       if (was) {
         if (!state.agentLostAt) state.agentLostAt = Date.now();
-        // Revisions and sensor subscriptions belong to a socket session.
-        Object.assign(ed, { session: ed.session + 1, rev: 0, doc: null, undo: [], redo: [],
-          streaming: false, loading: false, drag: null, sentSensors: null });
-        Object.assign(homeUi, { streaming: false, displayAsked: false, display: null });
+        forgetAgentSession();
         edBump();
       }
       emit(); render();

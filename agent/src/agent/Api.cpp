@@ -761,6 +761,44 @@ void Api::registerMethods()
         r = pagesSnapshot();
         return true;
     });
+    // Earlier copies of the pages: the last three saves, one per day for two
+    // weeks, and any file set aside as damaged. Listed newest first.
+    m_rpc->addMethod(QStringLiteral("pages.revisions"), [](const QJsonObject&, QJsonObject& r, QString&) {
+        QJsonArray list;
+        for (const pages::Revision& v : pages::revisions())
+            list.append(QJsonObject{ { QStringLiteral("name"), v.name },
+                                     { QStringLiteral("kind"), v.kind },
+                                     { QStringLiteral("modified"), v.modified.toString(Qt::ISODate) },
+                                     { QStringLiteral("bytes"), double(v.bytes) },
+                                     { QStringLiteral("valid"), v.valid },
+                                     { QStringLiteral("pages"), v.pages },
+                                     { QStringLiteral("pageNames"), QJsonArray::fromStringList(v.pageNames) } });
+        r.insert(QStringLiteral("revisions"), list);
+        return true;
+    });
+    // Bring one back. It goes through the same door as any other change, so
+    // the pages it replaces become pages.json.1 and the restore can be undone
+    // the same way.
+    m_rpc->addMethod(QStringLiteral("pages.restoreRevision"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
+        const QString name = p.value(QStringLiteral("name")).toString();
+        // The copies rotate with every save. A caller that says which one it
+        // was shown (by its time) is refused if that name now holds another.
+        const QString shown = p.value(QStringLiteral("ifModified")).toString();
+        if (!shown.isEmpty()) {
+            for (const pages::Revision& v : pages::revisions())
+                if (v.name == name && v.modified.toString(Qt::ISODate) != shown) {
+                    e = QStringLiteral("changed: %1 is no longer the version that was listed; list them again").arg(name);
+                    return false;
+                }
+        }
+        QJsonObject doc;
+        if (!pages::readRevision(name, &doc, &e))
+            return false;
+        if (!commitPages(doc, e))
+            return false;
+        r = pagesSnapshot();
+        return true;
+    });
     m_rpc->addMethod(QStringLiteral("pages.activate"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
         if (p.contains(QStringLiteral("step"))) {
             stepPage(p.value(QStringLiteral("step")).toInt() >= 0 ? 1 : -1);

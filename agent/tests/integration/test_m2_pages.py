@@ -99,6 +99,34 @@ try:
         check("preserved truncated input", f.read() == '{"pages":[')
     with open(path + ".bad") as f:
         check("preserved previous failure", f.read() == "previous damaged file")
+
+    # Earlier versions: listed, restored through the same door as any change,
+    # and refused when the name is not one of them or no longer what was shown.
+    listed = c.call("pages.revisions")["result"]["revisions"]
+    kinds = sorted({v["kind"] for v in listed})
+    check("revisions: saves and damaged files listed", kinds == ["damaged", "save"], kinds)
+    check("revisions: damaged files are not valid", all(not v["valid"] for v in listed if v["kind"] == "damaged"))
+    saves = [v for v in listed if v["kind"] == "save" and v["valid"]]
+    check("revisions: a valid save carries its page names", bool(saves) and saves[0]["pages"] >= 2 and "System" in saves[0]["pageNames"], saves[:1])
+    now = c.call("pages.get")["result"]
+    renamed = json.loads(json.dumps({k: v for k, v in now.items() if k != "rev"}))
+    renamed["pages"][0]["name"] = "Renamed"
+    check("revisions: a change to restore from", "result" in c.call("pages.set", {"doc": renamed}))
+    listed = c.call("pages.revisions")["result"]["revisions"]
+    one = next(v for v in listed if v["name"] == "pages.json.1")
+    r = c.call("pages.restoreRevision", {"name": "pages.json.1", "ifModified": "2020-01-01T00:00:00"})
+    check("restore: refused when it is not the version that was shown", "error" in r and "changed" in str(r["error"]), r)
+    check("restore: a refusal changes nothing", c.call("pages.get")["result"]["pages"][0]["name"] == "Renamed")
+    for bad in ("../pages.json", "pages.json", "pages.json.bad", "pages.json.9", "/etc/hostname", ""):
+        r = c.call("pages.restoreRevision", {"name": bad})
+        check(f"restore: {bad!r} refused", "error" in r, r)
+    c.events = []
+    r = c.call("pages.restoreRevision", {"name": "pages.json.1", "ifModified": one["modified"]})
+    check("restore: the earlier pages are back", r.get("result", {}).get("pages", [{}])[0].get("name") == "System", r.get("error"))
+    ev = [e for e in c.events if e.get("event") == "pages"] + c.collect(1.0, "pages")
+    check("restore: every window is told", bool(ev))
+    again = next(v for v in c.call("pages.revisions")["result"]["revisions"] if v["name"] == "pages.json.1")
+    check("restore: what it replaced is kept, so it can be undone", again["pageNames"][0] == "Renamed", again)
     c.close()
 finally:
     a.cleanup()
