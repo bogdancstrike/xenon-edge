@@ -1,0 +1,80 @@
+# Xenon-Edge release: a version tag builds both packages, starts each one,
+# and prepares a GitHub release with them and their checksums.
+#
+# The release is left as a draft. Nothing is offered to anyone until the
+# owner reads it and presses Publish, and the in-app update check only sees
+# published, stable releases.
+#
+#   git tag v0.8.0 && git push origin v0.8.0
+#
+# Run by hand (Actions > Release > Run workflow) it does everything except
+# create the release: a rehearsal.
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version (tag, package.json and changelog agree)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: tools/release_check.py
+
+  packages:
+    name: Packages
+    needs: version
+    uses: ./.github/workflows/packages.yml
+    with:
+      retention-days: 30
+
+  draft:
+    name: Draft the release
+    needs: [version, packages]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        working-directory: out
+        run: |
+          ls -l
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Notes from the changelog
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: tools/release_check.py --notes "$VERSION" > notes.md && cat notes.md
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=(--draft --verify-tag --title "Xenon-Edge $VERSION" --notes-file notes.md)
+          [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
+          gh release create "$TAG" "${flags[@]}" out/*

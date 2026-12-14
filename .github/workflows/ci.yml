@@ -1,6 +1,7 @@
 # Xenon-Edge CI: the agent (build, unit tests, M0 acceptance under Xvfb with a
-# fake ddcutil), the UI's node tests, the spec checker, and both packages:
-# each is built the way a release is, then started (packaging/smoke.sh).
+# fake ddcutil), the UI's node tests, the spec checker, and both packages
+# (packages.yml, shared with the release workflow): each is built the way a
+# release is, then started (packaging/smoke.sh).
 # SPDX-License-Identifier: GPL-3.0-or-later
 name: CI
 
@@ -72,67 +73,9 @@ jobs:
         working-directory: ui
         run: npm test
 
-  deb:
-    name: "Package: .deb (build, install, start, upgrade)"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-      - name: Build the package the way a user does
-        run: ./install.sh --build-only
-      - name: Install it
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q ./build/edgeline_*.deb xvfb xauth dbus-daemon curl
-      - name: Start it
-        run: packaging/smoke.sh /opt/edgeline/edgeline-ui /usr/bin/edgeline
-      - name: Upgrade in place (over itself, nothing may be removed)
-        run: |
-          sudo apt-get --no-remove install -y -q --reinstall ./build/edgeline_*.deb
-          edgeline --version
-      - uses: actions/upload-artifact@v4
-        with:
-          name: deb
-          path: build/edgeline_*.deb
-          retention-days: 7
-
-  appimage:
-    name: "Package: AppImage (build on 22.04, start)"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-      - name: Install the UI's dependencies
-        working-directory: ui
-        run: npm ci --no-audit --no-fund
-      - name: Build the AppImage (agent built and tested in an Ubuntu 22.04 container)
-        run: packaging/appimage/build.sh
-      - name: Start it
-        # Unpacked, a Chromium sandbox helper cannot be setuid, and this
-        # runner does not let an unprivileged process make a user namespace.
-        env:
-          SMOKE_FLAGS: "--no-sandbox --disable-gpu"
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q xvfb xauth dbus-daemon curl
-          packaging/smoke.sh dist/EdgeLine-*-x86_64.AppImage
-      - uses: actions/upload-artifact@v4
-        with:
-          name: appimage
-          path: |
-            dist/EdgeLine-*-x86_64.AppImage
-            dist/EdgeLine-*-x86_64.AppImage.zsync
-          retention-days: 7
+  packages:
+    name: Packages
+    uses: ./.github/workflows/packages.yml
 
   specs:
     name: Specs (OpenSpec checker)
@@ -142,3 +85,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Check the spec tree and the traceability matrix
         run: python3 tools/spec_check.py
+      - name: Version, lock file and changelog agree
+        # The same check a release tag runs, here so a mismatch is found
+        # on the push that makes it and not on release day.
+        run: tools/release_check.py
