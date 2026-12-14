@@ -112,6 +112,14 @@ const PRELUDE = String.raw`(() => {
       p.id = 'shot-' + id;
       return p;
     },
+    // A page that is not in the gallery, for showing one plugin or widget:
+    // tiles as [widget, x, y, w, h, props]; 'p:spotify' names a bundled plugin.
+    page(id, tiles, opts = {}) {
+      const p = EW.pageFromTemplate({ id, name: opts.name || id, skin: opts.skin || 'night', bg: opts.bg, look: opts.look,
+        tiles: tiles.map(([plugin, x, y, w, h, props]) => ({ plugin: plugin.replace(/^p:/, 'plugin:dev.edgeline.'), x, y, w, h, props: props || {} })) }, []);
+      p.id = 'shot-' + id;
+      return p;
+    },
     doc(id) { const p = ed.doc.pages.find((x) => x.id === id); if (!p) throw new Error('no page ' + id); return JSON.parse(JSON.stringify(p)); },
     // A grid page of widgets, 4 x 3 cells each by default (8 to a page).
     sheet(ids, opts = {}) {

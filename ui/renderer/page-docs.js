@@ -102,8 +102,9 @@ const DOCS = [
         ['Right-click a page', 'Edit, Show on panel, Rename, Duplicate, Add to profile…, Move left or right, Export skin and Delete. Add to profile lists every profile with a tick where the page already is: click one to add the page or take it out (a profile keeps at least one page), or make a new profile with just this page. The context-menu key or Shift+F10 opens the same menu from the keyboard.'],
         ['Deploy it', 'Show on panel (or double-click the thumbnail) makes it the panel’s page. On the panel, swipe sideways with two or three fingers to flip through the running profile’s pages (fingers moving left show the next one; the page follows your fingers and slides into place); dots at the bottom show where you are. See Panel gestures for the full list. The tray menu’s Page submenu, Home’s Next page, Page Up / Page Down here and `edgeline pages next|prev|set <id>` do the same.'],
         ['Input lock', 'Stops the desktop mouse from pressing anything on the panel while the dashboard is up, so a pointer that drifts onto the Edge cannot change a page or press a button. Touch keeps working. Turn it on for every page in Settings → Dashboard on the panel, or per page in the editor (Default / On / Off). The pointer can still move onto the panel; keeping it out entirely needs the GNOME companion, which is not built yet.'],
-        ['New page', 'The “New page” card opens the gallery: 54 ready-made pages, a blank grid or a blank canvas. The chips along the top filter by group (Everyday, Work, Music, Play, Machine, Calm, Canvas, each with its count); the search box finds a template by name, widget or plugin (try “spotify” or “slack”). Badges under a template name the plugins it uses. Canvas pages (marked Canvas) lay see-through tiles over a colour background. A template is copied, so change anything.'],
-        ['Pages with plugins', 'Music Lounge and DJ Booth (Spotify), YouTube Music, Listening Party (Spotify beside Discord voice), Slack HQ, Deep Work, World Office and Team Hub (Slack, Discord), AI Pair (Codenotch), Launchpad and Creator Studio (launch buttons), Kitchen and Planner (Notes & Tasks), Game Night (Discord, Spotify and the GPU). A plugin that needs an account shows its setup steps on the tile and in the editor until it is connected.'],
+        ['New page', 'The “New page” card opens the gallery: 56 ready-made pages, a blank grid or a blank canvas. The chips along the top filter by group (Everyday, Work, Music, Play, Machine, Desktop control, Calm, Canvas, each with its count); the search box finds a template by name, widget or plugin (try “spotify” or “slack”). Badges under a template name the plugins it uses. Canvas pages (marked Canvas) lay see-through tiles over a colour background. A template is copied, so change anything.'],
+        ['Pages with plugins', 'Music Lounge (Spotify), YouTube Music, Slack HQ, Coding & AI (Codenotch), Game Night and Discord Focus (Discord), Docker and Docker Host, and Kitchen, Productivity, Planner, Deep Work and Meeting (Notes & Tasks). A page that needs an account or a program says so at the start of its description. A plugin that needs an account shows its setup steps on the tile and in the editor until it is connected.'],
+        ['Pages to leave on, pages to show', 'A page that stays on screen all day (Command Center, System Monitor, the work pages) carries no tile that redraws many times a second, so it costs almost nothing. Aquarium, Studio, Zen and Poster move all the time and use more of the processor: they are pages to show, and Aquarium says so in its description.'],
         ['Rename, reorder, copy, delete', 'Name field under the preview; the arrows, copy and bin buttons next to Show on panel. Delete asks for a second click, and the last page cannot be deleted.'],
         ['Flip while editing', 'Page Up / Page Down.'],
       ]],
@@ -337,7 +338,7 @@ const DOCS = [
   {
     id: 'docker', icon: 'fa-brands fa-docker', title: 'Docker Monitor',
     blocks: [
-      ['p', 'The Docker Monitor plugin shows and runs your Docker host from the panel. Add it from the Plugins category of the palette, or start from the Docker Host page template (Docker Monitor with CPU, memory, GPU, RAM history and VRAM tiles) or Docker Ops (three Docker tiles with CPU, RAM and GPU graphs).'],
+      ['p', 'The Docker Monitor plugin shows and runs your Docker host from the panel. Add it from the Plugins category of the palette, or start from the Docker Host page template (one big Docker Monitor with CPU, memory, GPU, network and disk tiles) or Docker (four Docker tiles: overview, containers, Compose and health checks, with CPU, RAM and GPU).'],
       ['h', 'The five tabs'],
       ['dl', [
         ['Overview', 'Daemon version, containers by state (running, stopped, paused, unhealthy), images, a security score, host CPU and memory with Docker\'s share, Docker\'s disk use, the last hour of CPU, the busiest containers and recent events. Tap a number to jump to that list.'],
@@ -369,11 +370,12 @@ const DOCS = [
       ['p', 'The panel can run your Linux desktop: the agent reads and controls the desktop\'s own services (NetworkManager, UPower, power profiles, Bluetooth, systemd, disks, the session, GNOME\'s settings, PipeWire, CUPS). Add the tiles from the Desktop control category, or the whole System Control profile from the Profiles page.'],
       ['h', 'Ready-made pages'],
       ['dl', [
-        ['Quick Settings', 'A GNOME-style control center, the volume mixer, Do Not Disturb, lock, Night Light and the power buttons.'],
-        ['Network Hub', 'The connection, live traffic, Wi-Fi networks to join, VPN switches and Bluetooth devices.'],
+        ['Quick Settings', 'A GNOME-style control center, the volume mixer, the panel\'s brightness, Night Light and the power buttons.'],
+        ['Network Hub', 'The connection with its live traffic, a speed test, data used this month, Wi-Fi networks to join, VPN switches and Bluetooth devices.'],
         ['Audio Desk', 'Every app\'s volume, the output and microphone to use, a big mic mute and what is playing.'],
-        ['Sysadmin', 'systemd services to restart, one health light, disks and USB drives, the session and the printers.'],
+        ['Sysadmin', 'systemd services to restart, one health light, disks and USB drives, who is logged in, the network addresses and the printers.'],
         ['Power & Session', 'Battery or AC power, the power profile, lock to power-off, and the notification center.'],
+        ['Windows & Clipboard', 'Your open windows to bring forward or snap (needs the Xenon-Edge Companion extension), what you copied lately, one-tap desktop scenes, the volume and your wireless devices\' batteries.'],
       ]],
       ['h', 'Using them'],
       ['ul', [
@@ -644,7 +646,7 @@ const DOCS = [
     id: 'profiles', icon: 'fa-solid fa-layer-group', title: 'Profiles and per-app rules',
     blocks: [
       ['p', 'A profile is a named collection of pages. The panel steps through the running profile’s pages: next/previous page (swipes, Page Up/Down, the page buttons) and the Alt + ` hold menu all stay inside it. A page can belong to several profiles, and deleting a profile never deletes its pages.'],
-      ['p', 'Five starter profiles come ready: Everyday (the pages you already had), Gaming, Work, Streaming and Night. Five more wait under Ready-made profiles on the Profiles page: Music, Focus, Developer, Team and Home. Each card lists the pages it brings; Add copies them in (pages you already have with the same name are reused) and makes the profile. Profiles you deleted come back there too. A profile is added whole or not at all: if its pages would pass the 69-page limit (32 profiles at most), it says so and adds nothing.'],
+      ['p', 'Five starter profiles come ready: Everyday (the pages you already had), Gaming, Work, Streaming and Night. Twelve more wait under Ready-made profiles on the Profiles page: Music, Focus, Developer, Team, System Control, Machine, Finance, Movie Night, Arcade, Weather & Sky, Fitness and Home. Each card lists the pages it brings; Add copies them in (pages you already have with the same name are reused) and makes the profile. Profiles you deleted come back there too. A profile is added whole or not at all: if its pages would pass the 69-page limit (32 profiles at most), it says so and adds nothing.'],
       ['ol', [
         'Profiles page → New profile (or Duplicate one). Click the name to rename it; click the icon to choose an icon and colour.',
         'Pages and options → Add a page: one of your pages, or a new one from a template. Arrows reorder; × takes a page out of the profile.',

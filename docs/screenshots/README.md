@@ -68,8 +68,8 @@ the computer's and the user's names, a signed-in account and the home city with 
 | `skins-light.png` | Six of the light skins on the System page: Paper, Linen, Mint, Sky, Lavender, Peach |
 | `skins-dark.png` | Eight of the dark skins: Forest, Slate, Rose, Cyber, Mocha, Fjord, Grape, Terminal |
 | `page-looks.png` | Page looks: Neon cards with soft corners; Outline, sharp, tight and mono; Raised, airy and serif on Linen |
-| `panel-music-players.png` | Spotify and YouTube Music tiles (fake test players) with a Slack card in sample data |
-| `panel-spotify-slack.png` | A wide Spotify tile with the spinning vinyl cover and Up next, and a Slack tile (sample data) |
+| `panel-music-players.png` | The Music Lounge page: Spotify with its queue, the lyrics and the time (sample data) |
+| `panel-spotify-slack.png` | Spotify beside a Discord voice channel, with lyrics and a flip clock (sample data) |
 | `panel-slack-ytmusic-tall.png` | A big Slack tile and a tall, portrait-style YouTube Music tile |
 | `editor-account-setup.png` | Spotify account setup inside the widget's settings in the Dashboard editor |
 | `panel-portrait-templates.png` | The Edge turned upright: Command Center, Zen, Poster, Morning Brief and Glass Cockpit, each laid out for portrait automatically |

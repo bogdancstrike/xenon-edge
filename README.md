@@ -6,7 +6,7 @@
 
 **The Linux home for the Corsair XENEON EDGE, and for any screen you want to turn into a live touch dashboard.**
 
-Picture control, multi-touch, a drag-and-drop dashboard with 320+ widgets and 54 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
+Picture control, multi-touch, a drag-and-drop dashboard with 320+ widgets and 56 ready-made pages, a touch control panel for the Linux desktop (Wi-Fi, Bluetooth, audio mixer, power, services, session), plugins (Discord, Spotify, YouTube Music, Slack, Codenotch, Notes & Tasks, a launcher, iCUE widgets), page profiles, your own photos and videos as wallpapers, 34 pets and 10 pet duos that live on your dashboard, and support for ordinary monitors too.
 
 [![Stars](https://img.shields.io/github/stars/bogdancstrike/xenon-edge?style=flat&logo=github&color=f2591d)](https://github.com/bogdancstrike/xenon-edge/stargazers)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -35,7 +35,7 @@ Picture control, multi-touch, a drag-and-drop dashboard with 320+ widgets and 54
 
 <img src="docs/screenshots/panel-coding-ai.png" alt="The Coding & AI page on the XENEON EDGE: Codenotch usage rings and sessions, CPU, repository stats and a clock" width="100%">
 
-<sub><b>Coding &amp; AI</b>: Codenotch's AI usage and live agent sessions beside the machine. Two of the 54 ready-made pages, as they look on the panel.</sub>
+<sub><b>Coding &amp; AI</b>: Codenotch's AI usage and live agent sessions beside the machine. Two of the 56 ready-made pages, as they look on the panel.</sub>
 
 </div>
 
@@ -148,7 +148,7 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 - **Every widget has its own settings** in the inspector, for example history lines, units, sources and labels.
 - **Backgrounds:** 65 behind any page, 38 of them gently moving (aurora, rain, starfield, synthwave…), with speed and dim.
 - **Your own wallpaper:** a photo, GIF, video or a cross-fading slideshow from the built-in media library, with fit, dim, blur and a slow drift. Glass tiles turn on with it.
-- **Every widget is drawn and checked automatically.** `tools/widget-audit` draws all of them in the real app at their default and smallest size and flags errors, empty tiles, bad text and overflow.
+- **Every widget is drawn and checked automatically.** `tools/widget-audit` draws all of them in the real app at their default and smallest size and flags errors, empty tiles, bad text and overflow. `tools/widget-audit/pages.js` does the same for every ready-made page, tile by tile, and saves a picture of each page.
 
 <img src="docs/screenshots/editor-grid.png" alt="Dashboard editor: live panel preview, a selected tile with resize handles, skins, widget palette with category counts and the tile inspector" width="100%">
 
@@ -158,11 +158,11 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 
 <img src="docs/screenshots/page-looks.png" alt="Three page looks: neon, outline and raised cards" width="100%">
 
-| Template gallery: 54 pages ready to go, 7 of them canvas | Canvas: free placement with smart guides |
+| Template gallery: 56 pages ready to go, 5 of them canvas | Canvas: free placement with smart guides |
 | --- | --- |
 | <img src="docs/screenshots/editor-template-gallery.png" alt="Template gallery"> | <img src="docs/screenshots/editor-canvas.png" alt="Canvas layout"> |
 
-Templates mix widgets with the plugins: *Music Lounge* and *DJ Booth* (Spotify), *YouTube Music*, *Listening Party* (Spotify and Discord voice), *Slack HQ*, *Deep Work*, *Team Hub*, *World Office*, *AI Pair* (Codenotch), *Launchpad*, *Kitchen*, *Game Night*, *Creator Studio*, *PC Health*, *GPU Lab* and more. Filter the gallery by group or search it by name, widget or plugin.
+Each page has one job: *Command Center* to leave on all day, *Morning Brief*, *Meeting* for when a call is on, *Deep Work*, *Screen Time*, *Developer*, *Local AI*, *Toolbox*, *Movie Night*, *Radio & Podcasts*, *Game Library*, *Match Day*, *PC Health*, *Machine History*, *Windows & Clipboard*, *Night* and more. Some use the plugins and say so in their description: *Music Lounge* (Spotify), *YouTube Music*, *Slack HQ*, *Coding & AI* (Codenotch), *Game Night* and *Discord Focus* (Discord), *Docker* and *Docker Host*, *Kitchen* and *Planner* (Notes & Tasks). Pages meant to stay on screen all day carry no tile that redraws many times a second; the few that do (*Aquarium*, *Studio*, *Zen*, *Poster*) are pages to show. Filter the gallery by group or search it by name, widget or plugin.
 
 <img src="docs/screenshots/panel-arrange.png" alt="Arranging on the panel: hold a tile, drag it, hide it with minus, open it full screen with the button in its other corner, bring a hidden one back from the bar" width="100%">
 
@@ -268,8 +268,8 @@ Signing in to Spotify, Slack and Google happens in your browser (OAuth 2.0 with 
 | <img src="docs/screenshots/discord-xl-sample.png" alt="Discord plugin (sample data)"> | <img src="docs/screenshots/codenotch-full-sample.png" alt="Codenotch plugin (sample data)"> |
 | **Notes & Tasks** | **Typing on the panel** |
 | <img src="docs/screenshots/panel-notes-tasks.png" alt="Notes & Tasks plugin: tasks, sticky board, notes"> | <img src="docs/screenshots/panel-notes-keyboard.png" alt="Notes & Tasks touch keyboard"> |
-| **Spotify and YouTube Music** | **Slack and a wide Spotify (sample data)** |
-| <img src="docs/screenshots/panel-music-players.png" alt="Spotify and YouTube Music tiles with a Slack strip"> | <img src="docs/screenshots/panel-spotify-slack.png" alt="Wide Spotify tile with queue, Slack tile"> |
+| **Music Lounge: Spotify, lyrics, the time (sample data)** | **Spotify beside a Discord voice channel (sample data)** |
+| <img src="docs/screenshots/panel-music-players.png" alt="Music Lounge page: the Spotify player with its queue, the lyrics and the time"> | <img src="docs/screenshots/panel-spotify-slack.png" alt="Spotify tile beside a Discord voice channel tile, with lyrics and a flip clock"> |
 | **Sign in with Slack, Spotify or Google** | **Tall tiles** |
 | <img src="docs/screenshots/plugins-sign-in.png" alt="Account cards with Sign in with Slack, Spotify and Google buttons"> | <img src="docs/screenshots/panel-slack-ytmusic-tall.png" alt="Slack and a tall YouTube Music tile"> |
 | **Launcher on the panel** | **Plugin manager** |
@@ -361,7 +361,7 @@ Mount the Edge upright, set **Settings › Displays › Orientation** in GNOME, 
 
 ### Desktop control
 
-The panel is also a touchscreen control panel for the Linux desktop. The agent talks to the desktop's own services over D-Bus (NetworkManager, UPower, power-profiles-daemon, BlueZ, systemd, UDisks2, logind, GNOME's settings) and to PipeWire, and the dashboard gets **26 desktop-control widgets** and **five ready-made pages** (the *System Control* profile):
+The panel is also a touchscreen control panel for the Linux desktop. The agent talks to the desktop's own services over D-Bus (NetworkManager, UPower, power-profiles-daemon, BlueZ, systemd, UDisks2, logind, GNOME's settings) and to PipeWire, and the dashboard gets **26 desktop-control widgets** and **six ready-made pages** (the *System Control* profile):
 
 - **Quick settings:** a GNOME-style Control center (Wi-Fi, Bluetooth, Do Not Disturb, Night Light, dark style, VPN, volume, power profile), plus each one as its own tile.
 - **Network:** the connection you are on (Wi-Fi name and signal, or cable and link speed), internet check, live traffic, nearby networks to join with a tap, VPN switches.
@@ -426,7 +426,7 @@ Stop, restart and removing images need a second tap. The plugin talks to the loc
 
 <img src="docs/screenshots/docker-skins.png" alt="Docker Monitor in six skins: Black, Graphite, Abyss, Violet, Terminal and Light" width="100%">
 
-The *Docker Host* page template pairs it with CPU, RAM and GPU tiles; *Docker Ops* shows containers, Compose and diagnostics side by side with CPU, RAM and GPU graphs. (Screenshots use the plugin's sample data.)
+The *Docker Host* page template puts one big Docker Monitor beside CPU, memory, GPU, network and disk tiles; *Docker* shows the overview, containers, Compose and the health checks side by side with CPU, RAM and GPU. (Screenshots use the plugin's sample data.)
 
 ### Any monitor
 
@@ -579,11 +579,11 @@ Live status is in [`docs/TASKS.md`](docs/TASKS.md). The specs track what is buil
 | --- | --- |
 | Picture control, any monitor, auto brightness | ✅ done |
 | Touch: ownership, gestures, lock zone, calibration | ✅ done (a few hardware sign-offs left) |
-| Dashboard: grid and canvas editor, 317 widgets, 54 templates (7 canvas), 25 skins, 65 backgrounds | ✅ done |
+| Dashboard: grid and canvas editor, 317 widgets, 56 templates (5 canvas), 25 skins, 65 backgrounds | ✅ done |
 | Media library: photo, GIF, video and slideshow wallpapers | ✅ done |
 | iCUE parity (M7): tile pictures and glass, style strip, sensor and clock-face galleries, slideshow, video, web and YouTube tiles, four new widget categories | 🚧 in progress ([plan](docs/ICUE-RESEARCH.md)) |
 | Time Tracker: time per app category, Companion shell extension | ✅ done |
-| Docker Monitor plugin, Docker Host and Docker Ops pages | ✅ done |
+| Docker Monitor plugin, Docker and Docker Host pages | ✅ done |
 | Desktop control: D-Bus integrations (network, power, Bluetooth, audio, services, storage, session, GNOME, printers), 23 widgets, System Control profile | ✅ done |
 | Pages, profiles, Alt+` page menu | ✅ done |
 | Plugin platform, iCUE widget compatibility | ✅ done |
