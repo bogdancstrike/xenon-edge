@@ -8,6 +8,7 @@
 //   node tools/screenshots/shoot.js                 # every recipe
 //   node tools/screenshots/shoot.js panel-night editor-grid   # some
 //   node tools/screenshots/shoot.js --list
+//   EDGELINE_SHOT_OUT=/some/folder node tools/screenshots/shoot.js   # save elsewhere
 //
 // Nothing here changes your pages, profiles or settings: panel pages are drawn
 // in a temporary preview frame with sample readings, and any setting a recipe
@@ -19,7 +20,8 @@ const fs = require('fs');
 const path = require('path');
 const RECIPES = require('./recipes');
 
-const OUT = path.resolve(__dirname, '../../docs/screenshots');
+// EDGELINE_SHOT_OUT puts the pictures somewhere else (a sandbox that may not write here).
+const OUT = path.resolve(process.env.EDGELINE_SHOT_OUT || path.join(__dirname, '../../docs/screenshots'));
 const CDP = 'http://127.0.0.1:9334';
 const INSPECT = 'http://127.0.0.1:9335';
 

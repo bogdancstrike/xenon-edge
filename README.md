@@ -270,8 +270,8 @@ Signing in to Spotify, Slack and Google happens in your browser (OAuth 2.0 with 
 | <img src="docs/screenshots/panel-notes-tasks.png" alt="Notes & Tasks plugin: tasks, sticky board, notes"> | <img src="docs/screenshots/panel-notes-keyboard.png" alt="Notes & Tasks touch keyboard"> |
 | **Music Lounge: Spotify, lyrics, the time (sample data)** | **Spotify beside a Discord voice channel (sample data)** |
 | <img src="docs/screenshots/panel-music-players.png" alt="Music Lounge page: the Spotify player with its queue, the lyrics and the time"> | <img src="docs/screenshots/panel-spotify-slack.png" alt="Spotify tile beside a Discord voice channel tile, with lyrics and a flip clock"> |
-| **Sign in with Slack, Spotify or Google** | **Tall tiles** |
-| <img src="docs/screenshots/plugins-sign-in.png" alt="Account cards with Sign in with Slack, Spotify and Google buttons"> | <img src="docs/screenshots/panel-slack-ytmusic-tall.png" alt="Slack and a tall YouTube Music tile"> |
+| **Sign in with Slack, Spotify or Google** | **Slack HQ (sample data)** |
+| <img src="docs/screenshots/plugins-sign-in.png" alt="Account cards with Sign in with Slack, Spotify and Google buttons"> | <img src="docs/screenshots/panel-slack-ytmusic-tall.png" alt="Slack HQ page: Slack beside tasks, the time and the agenda"> |
 | **Launcher on the panel** | **Plugin manager** |
 | <img src="docs/screenshots/panel-launcher.png" alt="Launcher on the panel"> | <img src="docs/screenshots/control-plugins.png" alt="Plugins page"> |
 
