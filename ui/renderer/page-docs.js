@@ -752,6 +752,15 @@ const DOCS = [
   {
     id: 'trouble', icon: 'fa-solid fa-screwdriver-wrench', title: 'Troubleshooting',
     blocks: [
+      ['h', 'Start with the Diagnostics page'],
+      ['p', 'Diagnostics (in the sidebar) looks at everything in one go and says, for each thing, how it stands and what to do when it is not right: the app and its agent, the panel’s three links (USB control channel, display output, picture control), touch, the desktop around it (the companion extension, the pointer kept off the panel, the top bar icon) and which readings this machine has.'],
+      ['dl', [
+        ['Five states', 'Fine, Note (works, with something worth knowing), Problem (does not work), Off (turned off, or does not apply to this machine) and Not known (could not be looked at). Each has its own icon and word. Something that could not be checked is never counted as fine.'],
+        ['Needs a look', 'The problems and notes again at the top, problems first, each with what to do.'],
+        ['When it looks', 'When you open the page and when you press Check again. It does not keep checking while it is open.'],
+        ['Copy report / Save report…', 'The same list as text, to paste into an issue. Your home folder, user name, computer name and network card addresses are taken out, and the panel’s serial number is cut to its last four characters. Nothing is sent anywhere by the page itself.'],
+      ]],
+      ['h', 'By hand'],
       ['dl', [
         ['“no panel” / DDC not ready', 'Picture control uses DDC/CI over the video cable, through /dev/i2c-*. Your user must be in the i2c group: run  sudo usermod -aG i2c $USER  and log out and in. Check with  ddcutil detect.'],
         ['No HID access (Brightness greyed out)', 'Run edgeline list. It shows the hidraw node and whether you can open it. The package’s udev rule grants it to the logged-in user; unplug and replug the panel once after installing.'],

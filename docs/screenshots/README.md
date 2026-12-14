@@ -17,6 +17,7 @@ the computer's and the user's names, a signed-in account and the home city with 
 | `control-profiles.png`, `control-profiles-editing.png` | Profiles as collections of pages; editing pages of a profile, title-bar switcher |
 | `control-plugins.png`, `plugin-permissions-sheet.png` | Plugins page and a plugin's permissions |
 | `control-documentation.png` | Documentation page |
+| `diagnostics.png` | Diagnostics: what does not work first, each with what to do (taken in a test sandbox, where the panel cannot be opened) |
 | `control-small-window-scroll.png` | The window at its minimum size, scrolling |
 | `editor-*.png` | Dashboard editor: grid, widget palette, template gallery, canvas with snapping guides, page strip, plugin tiles |
 | `launcher-editor.png`, `panel-launcher.png` | Launcher plugin: editor and on the panel |

@@ -1345,4 +1345,30 @@ button.xk-item:hover { background: var(--sunken); }
 .backup-dialog label.backup-kind input { margin-top: 3px; flex: none; }
 .backup-dialog label.backup-kind span { display: grid; gap: 3px; }
 .backup-dialog label.backup-kind small { color: var(--text3); line-height: 1.4; }
+
+/* ---- Diagnostics: a verdict, what needs a look, then every check by group.
+   A state is its icon and its word; colour only repeats them. */
+.diag { display: grid; gap: 14px; max-width: 1180px; }
+.diag-groups { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); align-items: start; }
+.diag-summary { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+.diag-summary b { font-size: 16px; font-weight: 600; color: var(--text); }
+.diag-summary .diag-icon { font-size: 26px; }
+.diag-row { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.diag-icon { flex: none; width: 18px; margin-top: 2px; text-align: center; color: var(--text4); }
+.diag-body { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.diag-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.diag-line b { font-weight: 600; color: var(--text); }
+.diag-where { margin-left: 10px; font-size: 12px; color: var(--text3); }
+.diag-word { flex: none; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); }
+.diag-detail { color: var(--text2); line-height: 1.45; overflow-wrap: anywhere; }
+.diag-fix { margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--sunken); color: var(--text); line-height: 1.45; display: grid; gap: 2px; }
+.diag-fix b { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); font-weight: 600; }
+.diag-ok .diag-icon, .diag-is-ok > .diag-icon, .diag-is-ok > .set-card-head i { color: #2fa35c; }
+.diag-warn .diag-icon, .diag-is-warn > .diag-icon, .diag-is-warn > .set-card-head i { color: #c98a12; }
+.diag-problem .diag-icon, .diag-is-problem > .diag-icon, .diag-is-problem > .set-card-head i { color: #e0483c; }
+.diag-unknown .diag-icon, .diag-is-unknown > .diag-icon, .diag-is-unknown > .set-card-head i { color: var(--text3); }
+.diag-problem .diag-word { color: #e0483c; }
+.diag-warn .diag-word { color: #c98a12; }
+.diag-off .diag-line b, .diag-off .diag-detail { color: var(--text3); }
+.diag-attention { border-color: var(--border2); }
 .backup-dialog .input { min-height: 40px; }
