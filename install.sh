@@ -72,7 +72,9 @@ NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 [ "$NODE_MAJOR" -ge 18 ] || die "Node $NODE_MAJOR is too old: Electron needs Node 18 or newer (try nvm)."
 
 bold "==> interface dependencies (npm ci)"
-(cd "$ROOT/ui" && npm ci --no-audit --no-fund --loglevel=error)
+# Downloads the packages and Electron. The helper has Node trust the system's
+# certificates as well as its own, and names the cause when a download fails.
+bash "$ROOT/packaging/npm-deps.sh" "$ROOT/ui" || exit $?
 
 bold "==> building the package"
 bash "$ROOT/packaging/deb/build.sh"

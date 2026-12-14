@@ -8,6 +8,11 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# electron-builder downloads through Node; trust the system's certificates too
+# (see system-ca.sh).
+# shellcheck source=packaging/system-ca.sh
+. "$ROOT/packaging/system-ca.sh"
+edgeline_trust_system_cas
 # The package lands in build/ at the repo root (the staging tree beside it).
 OUT="$ROOT/build"
 PKG="$OUT/deb-root"

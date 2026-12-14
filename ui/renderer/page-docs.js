@@ -770,6 +770,7 @@ const DOCS = [
         ['Touch not working', 'Run edgeline touch. The digitizer is the “wch.cn TouchScreen” device (USB 27c0:0859); the package’s udev rule gives the logged-in user access to it and nothing else.'],
         ['Dashboard on the wrong screen', 'Xenon-Edge identifies the Edge by its EDID (“XENEON EDGE”) through the desktop’s display configuration. Run edgeline call display.edge to see what it found.'],
         ['Something is slow', 'edgeline perf --sample 10 reports the agent’s event-loop lag; anything over a few milliseconds is a bug worth reporting.'],
+        ['install.sh stops at “interface dependencies”', 'That step downloads the interface’s packages and Electron. The installer names the cause under npm’s message. “unable to get local issuer certificate” means something on the network re-signs HTTPS (a company proxy, VPN or antivirus software): Node keeps its own list of certificate authorities and does not know that one. The installer has Node trust the system’s certificates too; if the authority is not installed there either, add it (sudo cp your-authority.crt /usr/local/share/ca-certificates/ then sudo update-ca-certificates) or name the file for one run: NODE_EXTRA_CA_CERTS=/path/to/file.pem ./install.sh. Certificate checks are never turned off. Do not run the installer with sudo.'],
       ]],
       ['p', 'Found a bug or want a feature? Use “Open an issue” at the bottom of the sidebar.'],
     ],

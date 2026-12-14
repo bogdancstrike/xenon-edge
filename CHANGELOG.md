@@ -30,6 +30,7 @@ A pre-release. It is far larger than 0.7.0 and has been run on one desk: Ubuntu 
 - A damaged `pages.json` is kept and the last good revision restored, instead of being replaced by defaults.
 - Undo no longer takes back changes made elsewhere; the editor rebuilds its state after the agent restarts.
 - CPU power is read only from the package domain; disks and fans are sampled one by one instead of picking one silently.
+- The installer gets through a network that re-signs HTTPS when the system trusts that network's certificate authority (Node did not, and Electron's download failed with "unable to get local issuer certificate"), and names the cause when a download fails.
 - The AppImage builds and opens on Ubuntu; both packages are started in CI before anything is published, and an upgrade installs over the old version without removing it first.
 
 ### Changed

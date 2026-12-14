@@ -477,6 +477,25 @@ cd xenon-edge
 
 Already have the package? `sudo apt install ./build/edgeline_*.deb`
 
+<details>
+<summary><b>If the installer stops at "interface dependencies"</b></summary>
+
+That step downloads the interface's packages from registry.npmjs.org and Electron (about 100 MB) from github.com. When it fails, the installer names the cause under npm's own message. The one that surprises people:
+
+**`unable to get local issuer certificate`** or **`unable to verify the first certificate`**. Node checks HTTPS against its own built-in list of certificate authorities, not the system's. On a network that re-signs HTTPS (a company proxy, some VPN and antivirus software) `curl` and `apt` work and Node does not. The installer has Node trust the system's certificates as well, so if that authority is installed on your system it now just works. If it is not, install it and run the installer again:
+
+```sh
+sudo cp your-authority.crt /usr/local/share/ca-certificates/
+sudo update-ca-certificates
+./install.sh
+```
+
+or name the file for one run: `NODE_EXTRA_CA_CERTS=/path/to/your-authority.pem ./install.sh`. The installer never turns certificate checks off.
+
+Other causes it names: a connection that dropped (it tries once more by itself), a proxy that is not set (`https_proxy=http://host:port ./install.sh`), files left owned by root after a run with `sudo` (do not run the installer with `sudo`; it asks for the password itself), a full disk, and a wrong clock.
+
+</details>
+
 Then start **Xenon-Edge** from the app grid, or run `edgeline-ui`. The package installs udev rules that give your user (and only the active seat) access to the panel's control channel and its touch controller. If the panel does not answer straight away, replug it once.
 
 <details>
