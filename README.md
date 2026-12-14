@@ -550,6 +550,7 @@ flowchart LR
 - **Agent.** A small C++ service that owns the hardware: DDC/CI, the Edge's HID channel, the touch controller through evdev (with an exclusive grab only while the dashboard shows), sensors, and the stores for pages, profiles and rules. It speaks newline-delimited JSON RPC on `$XDG_RUNTIME_DIR/edgeline.sock`.
 - **Desktop integrations.** One provider per desktop service inside the agent (Qt D-Bus), exposed as `network.*`, `power.*`, `audio.*`… RPCs with `<domain>.changed` events. Widgets never touch D-Bus. The agent also exports `dev.edgeline.Ctl1` on the session bus ([docs/DBUS.md](docs/DBUS.md)).
 - **Interface.** Electron: the control window, a frameless dashboard window on the panel, a transparent pet window, and sandboxed plugin frames.
+- **What it costs to run.** With the System page, a busy plugin tile, two pets and the control window open, the installed app uses 12.5 to 17.6 % of one CPU core on the desk it was measured on (it was 36.5 %); with every window hidden, 2 %. Nothing on the panel animates at the screen's rate: backgrounds, readings and pets move in a few steps a second off shared clocks. The method, the split by part and the rules for new code are in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md); `tools/perf/` holds the two measuring tools. Load on the graphics card and power draw were not measured.
 - **Specs.** Every feature is specified in [`openspec/`](openspec/changes) with acceptance criteria. `tools/spec_check.py` validates them and writes the traceability matrix.
 
 ## Roadmap
