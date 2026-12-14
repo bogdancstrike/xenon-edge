@@ -495,10 +495,41 @@ function backupCard() {
     document.body.append(dialog);
     dialog.showModal();
   }
+  // "3 passwords or tokens, 5 web addresses and the data of 4 plugins", or ''.
+  const t = (text) => (window.I18N ? I18N.t(text) : text);
+  const tn = (count, one, many) => t(count === 1 ? one : many.replace('{n}', count));
+  const sensitiveList = (c) => {
+    const parts = [];
+    if (c && c.secrets) parts.push(tn(c.secrets, '1 password or token', '{n} passwords or tokens'));
+    if (c && c.addresses) parts.push(tn(c.addresses, '1 web address', '{n} web addresses'));
+    if (c && c.plugins) parts.push(tn(c.plugins, 'the data of 1 plugin', 'the data of {n} plugins'));
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ${t('and')} ${parts[parts.length - 1]}` : parts[0] || '';
+  };
   const exportFile = (options) => api.settingsExport(options).then((r) => {
-    if (r?.ok) say(`Saved ${r.counts.pages} pages to ${r.path}`);
+    if (!r?.ok) return;
+    const left = sensitiveList(r.left), holds = sensitiveList(r.holds);
+    say(`${tn(r.counts.pages, 'Saved 1 page to', 'Saved {n} pages to')} ${r.path}.`
+      + (left ? ` ${t('Left out:')} ${left}.` : holds ? ` ${t('The file holds')} ${holds}: ${t('keep it private.')}` : ''));
   }).catch((e) => say(`Not saved. ${e.message || e}`));
-  const doExport = () => exportFile({});
+  // What is in a backup depends on who will hold the file, so ask, and show
+  // what this one would carry before anything is written.
+  const doExport = () => api.settingsExportPreview().catch(() => null).then((c) => {
+    const holds = sensitiveList(c);
+    const kinds = [
+      ['all', 'Everything', 'To restore on this PC or move to another of yours. Widget settings are saved as they are, passwords included.'],
+      ['redact', 'Without secrets', 'For a place less private than this PC. Passwords, tokens, request headers and web addresses in widget settings are left empty, and what plugins store themselves is left out.'],
+      ['layout', 'Layout only', 'To show someone your pages: which tiles sit where, with no settings, names or plugin data at all.'],
+    ];
+    const radios = kinds.map(([value], i) => el('input', { type: 'radio', name: 'backup-kind', value, checked: i === 0 }));
+    const rows = kinds.map(([, label, note], i) => el('label', { class: 'backup-kind' }, radios[i],
+      el('span', {}, el('b', {}, label), el('small', {}, note))));
+    promptBackup('Export settings',
+      holds ? `${t('Your settings hold')} ${holds}.` : 'Nothing in your widget settings looks like a password, a token or a web address.',
+      'Choose where to save', rows, () => {
+        const kind = (radios.find((r) => r.checked) || radios[0]).value;
+        exportFile(kind === 'layout' ? { layout: true } : kind === 'redact' ? { redact: true } : {});
+      });
+  });
   const failed = (e) => say(`Not imported. ${e.message || e}`);
   function review(info) {
     if (!info) return;
@@ -526,11 +557,10 @@ function backupCard() {
   };
   return setCard('fa-solid fa-box-archive', 'Backup', 'JSON export and selective restore',
     el('div', { class: 'set-btns' },
-      el('button', { class: 'btn btn-small btn-accent', onclick: doExport }, icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export all settings…'),
+      el('button', { class: 'btn btn-small btn-accent', onclick: doExport }, icon('fa-solid fa-file-export', 'margin-right:7px'), 'Export settings…'),
       el('button', { class: 'btn btn-small', onclick: doImport }, icon('fa-solid fa-file-import', 'margin-right:7px'), 'Import settings…'),
       moreMenu(() => [
         { label: 'Open older encrypted backup…', icon: 'fa-solid fa-lock-open', onclick: openEncrypted },
-        { label: 'Share layout only…', icon: 'fa-solid fa-table-cells', onclick: () => exportFile({ layout: true }) },
         { label: 'Open the settings folder', icon: 'fa-solid fa-folder-open', onclick: () => api.openConfigFolder() },
         'sep',
         { label: 'Reset this page to defaults…', icon: 'fa-solid fa-rotate-left', danger: true, onclick: () => {
@@ -541,7 +571,7 @@ function backupCard() {
         } },
       ], { label: 'More backup actions' })),
     setUi.msg ? el('div', { class: 'set-msg' }, setUi.msg) : null,
-    el('div', { class: 'set-msg' }, 'Full backups are plain JSON and may contain widget passwords, headers, private URLs and plugin data. Keep them private. Reconnect accounts and approve permissions separately. Share layout only exports widget IDs and positions with blank settings and generic page names.'),
+    el('div', { class: 'set-msg' }, 'A backup is one JSON file, readable by anyone who has it. Export shows what yours would hold and offers three kinds: everything, everything but passwords and web addresses, or the bare layout. Sign-ins to accounts and plugin permissions are never in a backup.'),
     el('div', { class: 'mono', style: 'font-size:12px;line-height:1.6;color:var(--text4);word-break:break-all;padding:0 16px 14px' },
       el('div', {}, sys.configPath || '—'), el('div', {}, sys.profilesPath || '—')));
 }

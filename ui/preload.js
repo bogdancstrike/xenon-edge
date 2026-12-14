@@ -82,6 +82,7 @@ contextBridge.exposeInMainWorld('edgeline', {
   appPrefsSet: (patch) => ipcRenderer.invoke('app-prefs-set', patch),
   onAppPrefs: (cb) => ipcRenderer.on('app-prefs', (_e, v) => cb(v)),
   settingsExport: (options) => ipcRenderer.invoke('settings-export', options),
+  settingsExportPreview: () => ipcRenderer.invoke('settings-export-preview'),
   settingsInspect: (password) => ipcRenderer.invoke('settings-inspect', password),
   settingsImport: (id, sections) => ipcRenderer.invoke('settings-import', id, sections),
   skinExport: (doc, name) => ipcRenderer.invoke('skin-export', doc, name),

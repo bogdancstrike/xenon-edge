@@ -2171,9 +2171,18 @@ ipcMain.handle('settings-export', async (e, options = {}) => {
   const r = await dialog.showSaveDialog(mainWindow, { title: 'Export all Xenon-Edge settings', defaultPath: path.join(os.homedir(), `xenon-edge-backup-${new Date().toISOString().slice(0, 10)}.json`), filters: [{ name: 'Xenon-Edge backup', extensions: ['json'] }] });
   if (r.canceled || !r.filePath) return { ok: false };
   const full = await buildBackup();
-  const doc = options.layout ? backup.layout(full) : full;
+  // Three kinds of file: everything; everything but what should stay on this
+  // machine; or the bare layout, for showing to someone else.
+  const cut = options.redact && !options.layout ? backup.redact(full) : null;
+  const doc = options.layout ? backup.layout(full) : cut ? cut.doc : full;
   backup.write(r.filePath, backup.encode(doc));
-  return { ok: true, path: r.filePath, pages: !!doc.pages, counts: { pages: doc.pages ? doc.pages.pages.length : 0, profiles: doc.pages && doc.pages.profiles ? doc.pages.profiles.length : 0, plugins: Object.keys(doc.pluginData || {}).length, snapshots: Object.keys(doc.snapshots || {}).length } };
+  return { ok: true, path: r.filePath, left: cut ? cut.left : null, holds: options.layout ? null : backup.scan(doc), pages: !!doc.pages, counts: { pages: doc.pages ? doc.pages.pages.length : 0, profiles: doc.pages && doc.pages.profiles ? doc.pages.profiles.length : 0, plugins: Object.keys(doc.pluginData || {}).length, snapshots: Object.keys(doc.snapshots || {}).length } };
+});
+// What an export would put in the file, for the person to see before choosing.
+ipcMain.handle('settings-export-preview', async (e) => {
+  if (!fromControl(e)) return null;
+  const full = await buildBackup();
+  return { pages: full.pages ? full.pages.pages.length : 0, ...backup.scan(full) };
 });
 let pendingImport;
 ipcMain.handle('settings-inspect', async (e, password) => {

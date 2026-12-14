@@ -1339,4 +1339,10 @@ button.xk-item:hover { background: var(--sunken); }
 .backup-dialog form { display: grid; gap: 10px; overflow-wrap: anywhere; }
 .backup-dialog :is(h2, p) { margin: 0 0 8px; line-height: 1.45; }
 .backup-dialog label { min-height: 32px; display: flex; align-items: center; gap: 10px; }
+/* The three kinds of export: a name with what it means under it. */
+.backup-dialog label.backup-kind { align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border2); border-radius: 10px; cursor: pointer; }
+.backup-dialog label.backup-kind:has(input:checked) { border-color: var(--accent); }
+.backup-dialog label.backup-kind input { margin-top: 3px; flex: none; }
+.backup-dialog label.backup-kind span { display: grid; gap: 3px; }
+.backup-dialog label.backup-kind small { color: var(--text3); line-height: 1.4; }
 .backup-dialog .input { min-height: 40px; }

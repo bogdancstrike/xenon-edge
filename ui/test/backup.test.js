@@ -29,6 +29,28 @@ const backup = require('../backup');
     assert.deepEqual(await backup.decode(legacy, password), doc);
     await assert.rejects(backup.decode(legacy, 'incorrect'));
     assert.ok(!JSON.stringify(backup.layout(doc)).includes('private'));
+    // Without secrets: credentials by name, web addresses by shape, in pages
+    // and in the pages profiles carry; the rest of a tile's settings stays.
+    const tile = (props) => ({ id: 't', plugin: 'x', props, x: 0, y: 0, w: 2, h: 2 });
+    const rich = { kind: backup.kind, version: 2, app: { theme: 'auto' }, pluginData: { notes: { text: 'mine' }, discord: { token: 'tok-1' } },
+      pages: { version: 1, active: 'p', pages: [{ id: 'p', name: 'Home', grid: { cols: 16, rows: 6 }, tiles: [
+        tile({ ssid: 'wifi-name', password: 'wifi-pass', title: 'Guests' }),
+        tile({ url: 'https://calendar.example/private-abc/basic.ics', headers: 'Authorization: Bearer abc', days: 7 }),
+        tile({ feeds: 'News\nhttps://feeds.example/rss?key=k1', author: 'Ann', showAuthor: true, apiKey: 'k-2', hotkey: 'F5', token: '' }),
+      ] }], profiles: [{ id: 'work', pages: [{ id: 'w', name: 'Work', grid: { cols: 16, rows: 6 }, tiles: [tile({ webhook: 'hook-3', note: 'buy milk' })] }] }] } };
+    assert.deepEqual(backup.scan(rich), { secrets: 5, addresses: 2, plugins: 2 });
+    const before = JSON.stringify(rich);
+    const cut = backup.redact(rich);
+    assert.equal(JSON.stringify(rich), before, 'redacting works on a copy');
+    assert.deepEqual(cut.left, { secrets: 5, addresses: 2, plugins: 2 });
+    const cutText = backup.encode(cut.doc);
+    for (const gone of ['wifi-name', 'wifi-pass', 'calendar.example', 'Bearer abc', 'feeds.example', 'k-2', 'hook-3', 'tok-1', 'mine']) assert.ok(!cutText.includes(gone), gone + ' is still in the file');
+    for (const kept of ['Guests', 'Ann', 'F5', 'buy milk', '"days": 7', '"showAuthor": true', 'Home', 'Work']) assert.ok(cutText.includes(kept), kept + ' was lost');
+    assert.equal(cut.doc.pluginData, undefined);
+    assert.deepEqual(backup.scan(cut.doc), { secrets: 0, addresses: 0, plugins: 0 });
+    assert.equal(cut.doc.pages.pages[0].tiles.length, 3, 'tiles stay where they are');
+    // A redacted file restores like any other.
+    assert.deepEqual(await backup.decode(cutText), cut.doc);
     assert.ok(!backup.select(doc, ['app']).pages);
     assert.throws(() => backup.select(doc, []));
     const file = path.join(dir, 'example.json');
@@ -64,5 +86,5 @@ const backup = require('../backup');
     assert.equal(changed, 1);
     assert.deepEqual((await backup.decode(fs.readFileSync(res.safety, 'utf8'))).pages, pages);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  console.log('Plain JSON, legacy import, sharing, selective restore and fail-closed recovery checks passed');
+  console.log('Plain JSON, legacy import, sharing, export without secrets, selective restore and fail-closed recovery checks passed');
 })().catch((err) => { console.error(err); process.exitCode = 1; });

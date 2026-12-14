@@ -730,6 +730,17 @@
     'Tap a tile where it is not one of its own buttons and it opens full screen, with its choices as filters and a Close button. A sensor tile (CPU, GPU, memory, temperatures, network, disks, power, fans, or a gauge or graph) opens a chart of the last 2 minutes, hour or day first. A tile that uses every tap itself opens from hold › the full-screen button.': 'Atinge o casetă într-un loc care nu e unul dintre butoanele ei și se deschide pe tot ecranul, cu opțiunile ei ca filtre și un buton Închide. O casetă de senzor (CPU, GPU, memorie, temperaturi, rețea, discuri, putere, ventilatoare, sau un indicator ori grafic) deschide mai întâi un grafic al ultimelor 2 minute, al orei sau al zilei. O casetă care folosește ea însăși fiecare atingere se deschide ținând apăsat › butonul de ecran complet.',
     'As set up': 'Ca la configurare',
     'Show': 'Arată',
+    // ---- Settings > Backup: what kind of file to export
+    'Export settings': 'Exportă setările', 'Everything': 'Tot', 'Without secrets': 'Fără secrete', 'Layout only': 'Doar aranjarea',
+    'Choose where to save': 'Alege unde salvezi',
+    'To restore on this PC or move to another of yours. Widget settings are saved as they are, passwords included.': 'Pentru a restaura pe acest PC sau a muta pe altul al tău. Setările widgeturilor se salvează așa cum sunt, cu tot cu parole.',
+    'For a place less private than this PC. Passwords, tokens, request headers and web addresses in widget settings are left empty, and what plugins store themselves is left out.': 'Pentru un loc mai puțin privat decât acest PC. Parolele, tokenurile, antetele de cerere și adresele web din setările widgeturilor rămân goale, iar ce stochează pluginurile nu este inclus.',
+    'To show someone your pages: which tiles sit where, with no settings, names or plugin data at all.': 'Pentru a arăta cuiva paginile tale: ce casete stau unde, fără setări, nume sau date ale pluginurilor.',
+    'Nothing in your widget settings looks like a password, a token or a web address.': 'Nimic din setările widgeturilor nu arată a parolă, token sau adresă web.',
+    'Your settings hold': 'Setările tale conțin', 'Left out:': 'Lăsate deoparte:', 'The file holds': 'Fișierul conține', 'keep it private.': 'păstrează-l privat.',
+    'and': 'și', '1 password or token': '1 parolă sau token', '1 web address': '1 adresă web', 'the data of 1 plugin': 'datele unui plugin',
+    'Saved 1 page to': 'Am salvat 1 pagină în',
+    'A backup is one JSON file, readable by anyone who has it. Export shows what yours would hold and offers three kinds: everything, everything but passwords and web addresses, or the bare layout. Sign-ins to accounts and plugin permissions are never in a backup.': 'O copie de rezervă este un singur fișier JSON, pe care îl poate citi oricine îl are. Exportul arată ce ar conține al tău și oferă trei feluri: tot, tot în afară de parole și adrese web, sau doar aranjarea. Autentificările în conturi și permisiunile pluginurilor nu sunt niciodată într-o copie de rezervă.',
     'Show this tile full screen': 'Arată această casetă pe tot ecranul',
     'Show the tile full screen': 'Arată caseta pe tot ecranul',
     'Hide this tile on the panel': 'Ascunde această casetă pe panou',
@@ -887,6 +898,8 @@
 
   // Text with numbers or names in it.
   const P = [
+    [/^(\d+) passwords or tokens$/, '$1 parole sau tokenuri'], [/^(\d+) web addresses$/, '$1 adrese web'],
+    [/^the data of (\d+) plugins$/, 'datele a $1 pluginuri'], [/^Saved (\d+) pages to$/, 'Am salvat $1 pagini în'],
     [/^(\d+) × (\d+) cells to start with; from (\d+) × (\d+) to (\d+) × (\d+)$/, '$1 × $2 celule la început; de la $3 × $4 până la $5 × $6'],
 
     [/^(.+) of (.+) GB used$/, '$1 din $2 GB folosiți'], [/^swap (.+)$/, 'swap $1'], [/^write (.+)$/, 'scriere $1'], [/^(\d+)% of (.+) used$/, '$1% din $2 folosit'],
