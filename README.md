@@ -478,6 +478,20 @@ Already have the package? `sudo apt install ./build/edgeline_*.deb`
 Then start **Xenon-Edge** from the app grid, or run `edgeline-ui`. The package installs udev rules that give your user (and only the active seat) access to the panel's control channel and its touch controller. If the panel does not answer straight away, replug it once.
 
 <details>
+<summary><b>Other distributions: the AppImage</b></summary>
+
+```sh
+(cd ui && npm ci)
+packaging/appimage/build.sh        # needs docker; writes dist/EdgeLine-<version>-x86_64.AppImage
+```
+
+The agent inside is built on Ubuntu 22.04 (glibc 2.35) and carries its own Qt, so the file runs on distributions that do not ship the same libraries. An AppImage installs nothing, so the udev rule that lets your user reach the panel's control channel and touch controller is yours to put in place: unpack it (`./EdgeLine-*.AppImage --appimage-extract`), copy `squashfs-root/resources/udev/60-corsair-xeneon.rules` to `/etc/udev/rules.d/` and run `sudo udevadm control --reload && sudo udevadm trigger`.
+
+On Ubuntu use the `.deb`. Ubuntu 24.04 and later do not let a program without an AppArmor profile set up the namespaces Chromium's process sandbox needs, and an AppImage cannot carry the setuid helper that is the other way. The AppImage notices this at start, says so on its error output and starts without that sandbox; `EDGELINE_REQUIRE_SANDBOX=1` makes it refuse instead. The `.deb` keeps the sandbox everywhere.
+
+</details>
+
+<details>
 <summary><b>Build from source by hand</b></summary>
 
 ```sh
@@ -491,6 +505,9 @@ cmake --build agent/build
 
 # package
 ./packaging/deb/build.sh
+
+# does the built package start? (a throwaway home on a virtual screen; not on a desk where the app is in use)
+packaging/smoke.sh /opt/edgeline/edgeline-ui /usr/bin/edgeline
 ```
 
 The C++ tests use a `CHECK` macro rather than `assert`, so a Release build still verifies everything.

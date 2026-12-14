@@ -29,17 +29,45 @@ UPDATE="gh-releases-zsync|bogdancstrike|xenon-edge|latest|EdgeLine-*-x86_64.AppI
 IMAGE=ubuntu:22.04
 
 echo "==> EdgeLine $VERSION AppImage"
-rm -rf "$WORK"
+# A build that failed inside the container used to leave files owned by root
+# here, and every later build then stopped at this line.
+if [ -d "$WORK" ] && ! rm -rf "$WORK" 2>/dev/null; then
+  docker run --rm -v "$WORK:/work" "$IMAGE" chown -R "$(id -u):$(id -g)" /work
+  rm -rf "$WORK"
+fi
 mkdir -p "$WORK" "$OUT"
 
 echo "==> ui (electron-builder, for its AppRun and desktop entry)"
 ( cd "$ROOT/ui" && npx --no-install electron-builder --linux AppImage --publish never >/dev/null )
 cp "$ROOT/ui/dist/$NAME" "$WORK/electron.AppImage"
 ( cd "$WORK" && ./electron.AppImage --appimage-extract >/dev/null && mv squashfs-root AppDir )
+# electron-builder's AppDir unpacks with directories only its owner may enter
+# (0700). An AppImage is run by people other than whoever packed it, and
+# appimagetool refuses such a tree outright since late 2026.
+chmod -R a+rX "$WORK/AppDir"
+chmod a+rx "$WORK/AppDir/AppRun"
+
+# The stock AppRun starts Chromium as it is, and on Ubuntu 24.04 and later
+# Chromium aborts there before a window opens (sandbox-check.sh says why).
+# AppRun now asks first: the check is sourced right after BIN is set, which
+# is before AppRun arms its "start the app on exit" trap, and what it decides
+# goes in front of the app's own arguments.
+cp "$ROOT/packaging/appimage/sandbox-check.sh" "$WORK/AppDir/sandbox-check.sh"
+sed -i \
+  -e 's|^BIN="$APPDIR/edgeline-ui"$|&\n. "$APPDIR/sandbox-check.sh"|' \
+  -e 's|exec "$BIN" "${args\[@\]}"|exec "$BIN" "${SANDBOX_ARGS[@]}" "${args[@]}"|' \
+  -e 's|exec "$BIN"$|exec "$BIN" "${SANDBOX_ARGS[@]}"|' \
+  "$WORK/AppDir/AppRun"
+# electron-builder may word AppRun differently one day: stop here if any of
+# the three places was not found, not with an AppImage that cannot open.
+[ "$(grep -c 'SANDBOX_ARGS\[@\]' "$WORK/AppDir/AppRun")" = 2 ] && grep -q '^\. "$APPDIR/sandbox-check.sh"$' "$WORK/AppDir/AppRun" \
+  || { echo "AppRun is not shaped as expected: the sandbox check could not be wired in"; exit 1; }
 
 echo "==> agent on $IMAGE, with its libraries"
 docker run --rm -v "$ROOT:/src:ro" -v "$WORK:/work" -e VERSION="$VERSION" -e UPDATE="$UPDATE" -e NAME="$NAME" \
     -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" "$IMAGE" bash -euo pipefail -c '
+  # Whatever happens below, hand the work directory back to who started this.
+  trap "chown -R $HOST_UID:$HOST_GID /work" EXIT
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
   apt-get install -y -qq --no-install-recommends build-essential cmake pkg-config \
@@ -84,12 +112,14 @@ docker run --rm -v "$ROOT:/src:ro" -v "$WORK:/work" -e VERSION="$VERSION" -e UPD
   printf "[Paths]\nPrefix = .\nPlugins = plugins\n" > "$A/qt.conf"
   echo "  bundled $(ls "$A/lib" | wc -l) libraries ($(du -sh "$A/lib" | cut -f1)), max glibc $(objdump -T "$A/edgeline-agent" "$A"/lib/*.so* 2>/dev/null | grep -o "GLIBC_2\.[0-9]*" | sort -t. -k2 -n | tail -1)"
 
+  # What was added above was written by root in this container.
+  chmod -R a+rX /work/AppDir
+
   echo "==> pack with appimagetool (static runtime, update information)"
   curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
   chmod +x /tmp/appimagetool
   cd /work
   ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run -u "$UPDATE" AppDir "$NAME" >/tmp/tool.log 2>&1 || { cat /tmp/tool.log; exit 1; }
-  chown "$HOST_UID:$HOST_GID" -R /work
 '
 mv "$WORK/$NAME" "$WORK/$NAME.zsync" "$OUT/"
 echo "==> $OUT/$NAME"
