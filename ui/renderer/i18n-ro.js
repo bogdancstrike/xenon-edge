@@ -725,6 +725,15 @@
     'Hidden on the panel': 'Ascunsă pe panou', 'Show it': 'Arat-o',
     'It was hidden by holding it on the panel. It keeps its place and settings here; show it to put it back on the glass.': 'A fost ascunsă ținând apăsat pe ea pe panou. Își păstrează locul și setările aici; arat-o ca să revină pe ecran.',
     'Tap a tile for details': 'Atinge o casetă pentru detalii',
+    // ---- a tile, full screen (panel-focus.js)
+    'Tap a tile to open it': 'Atinge o casetă ca să o deschizi',
+    'Tap a tile where it is not one of its own buttons and it opens full screen, with its choices as filters and a Close button. A sensor tile (CPU, GPU, memory, temperatures, network, disks, power, fans, or a gauge or graph) opens a chart of the last 2 minutes, hour or day first. A tile that uses every tap itself opens from hold › the full-screen button.': 'Atinge o casetă într-un loc care nu e unul dintre butoanele ei și se deschide pe tot ecranul, cu opțiunile ei ca filtre și un buton Închide. O casetă de senzor (CPU, GPU, memorie, temperaturi, rețea, discuri, putere, ventilatoare, sau un indicator ori grafic) deschide mai întâi un grafic al ultimelor 2 minute, al orei sau al zilei. O casetă care folosește ea însăși fiecare atingere se deschide ținând apăsat › butonul de ecran complet.',
+    'As set up': 'Ca la configurare',
+    'Show': 'Arată',
+    'Show this tile full screen': 'Arată această casetă pe tot ecranul',
+    'Show the tile full screen': 'Arată caseta pe tot ecranul',
+    'Hide this tile on the panel': 'Ascunde această casetă pe panou',
+    'Drag a tile to move it · − hides it · the other button opens it full screen': 'Trage o casetă ca s-o muți · − o ascunde · celălalt buton o deschide pe tot ecranul',
     // ---- HTTP button, media tiles
     'Allowed': 'Permis', 'Not allowed yet': 'Încă nepermis', 'Send a test': 'Trimite un test',
     'Allow it in Xenon-Edge: Dashboard › Widget settings': 'Permite-l în Xenon-Edge: Panou › Setările casetei',

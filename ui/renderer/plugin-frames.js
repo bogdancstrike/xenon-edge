@@ -278,6 +278,8 @@
         return;
       }
       case 'toast': toast(rec, String(m.msg || ''), m.timeoutMs); return;
+      // A tap on plain ground inside the plugin: the tile opens full screen.
+      case 'tap': if (!rec.preview && root.EdgeFocus) root.EdgeFocus.tap(rec.tile); return;
       case 'log': rpc(rec, 'log', { level: m.level, msg: m.msg }).catch(() => {}); return;
       case 'violation': rpc(rec, 'violation', { msg: m.msg }).catch(() => {}); return;
       case 'beat': rec.beat = now; if (rec.busy) clearBusy(rec); return;

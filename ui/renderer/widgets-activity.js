@@ -255,7 +255,9 @@
       let view = p.view;
       if (Math.min(TW, TH) < 200) view = 'ring';
       else if (view === 'auto') {
-        view = TW >= 700 && TH >= 560 ? 'full' : TW >= 640 ? 'split' : TW < 420 ? (TH >= 330 ? 'stack' : 'ring') : 'today';
+        // Everything at once needs six rows of the grid: five (561 px) cut
+        // the app list off.
+        view = TW >= 700 && TH >= 600 ? 'full' : TW >= 640 ? 'split' : TW < 420 ? (TH >= 330 ? 'stack' : 'ring') : 'today';
       }
 
       const kicker = view === 'week' ? 'THIS WEEK' : view === 'apps' ? 'TOP APPS TODAY' : 'TIME TRACKER';

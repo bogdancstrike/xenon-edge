@@ -83,6 +83,28 @@
     }
   }
 
+  // A tap on plain ground (not a button, link, field or slider, nor anything
+  // that asks for clicks or looks clickable) is told to the dashboard, which
+  // opens the tile full screen. The page's own controls keep their taps.
+  var CONTROLS = 'button, a, input, select, textarea, label, summary, canvas, video, [role="button"], [role="slider"], [role="tab"], [role="switch"], [role="checkbox"], [role="link"], [role="menuitem"], [contenteditable], [data-own-tap], .btn, .tappable, .slider, .toggle';
+  var addListener = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, fn, opts) {
+    if (type === 'click' && this instanceof Element && this !== document.documentElement && this !== document.body) this._tapsClick = true;
+    return addListener.call(this, type, fn, opts);
+  };
+  var down = null;
+  addListener.call(document, 'pointerdown', function (e) { down = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  addListener.call(document, 'click', function (e) {
+    if (e.defaultPrevented || state.preview) return;
+    if (down && (Math.abs(e.clientX - down.x) > 14 || Math.abs(e.clientY - down.y) > 14 || Date.now() - down.t > 600)) return;
+    var t = e.target;
+    if (!t || !t.closest || t.closest(CONTROLS)) return;
+    for (var n = t; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (n._tapsClick || typeof n.onclick === 'function' || getComputedStyle(n).cursor === 'pointer') return;
+    }
+    send({ t: 'tap' });
+  });
+
   window.addEventListener('message', function (e) {
     if (port || e.source !== window.parent) return;
     var d = e.data;

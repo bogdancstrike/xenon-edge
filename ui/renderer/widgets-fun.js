@@ -358,6 +358,7 @@
       c.classList.add('w-marquee');
       const text = String(p.text || '').replace(/\n+/g, '   ✦   ');
       const track = add(h('div', 'track'), h('span', null, text), h('span', null, text));
+      track.setAttribute('data-audit-scroll', '');   // moves past the edges on purpose
       track.style.animationDuration = `${Math.max(4, (text.length * 12) / p.speed)}s`;
       add(c, track);
     },

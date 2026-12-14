@@ -449,7 +449,7 @@ function panelCard() {
       { note: 'While your microphone is muted the panel says so on every page, and a tap unmutes it. Muting also flashes a big MUTED for a moment.' }),
     settingRow('Quick settings button', prefToggle('shadeGear'), { note: 'A button in the top-right corner of the dashboard that opens quick settings. Swiping down from the top edge opens them too.' }),
     settingRow('Hold a tile to arrange', prefToggle('holdArrange'), { note: 'Hold a tile on the panel for a moment to move tiles around, hide them (−) or bring hidden ones back, right there on the glass. Done or 30 seconds untouched ends it.' }),
-    settingRow('Tap a tile for details', prefToggle('tapDetails'), { note: 'Tap a sensor tile (CPU, GPU, memory, temperatures, network, disks, power, fans, or a gauge or graph) to open its readings over the last 2 minutes, hour or day, with lowest, average and highest.' }),
+    settingRow('Tap a tile to open it', prefToggle('tapDetails'), { note: 'Tap a tile where it is not one of its own buttons and it opens full screen, with its choices as filters and a Close button. A sensor tile (CPU, GPU, memory, temperatures, network, disks, power, fans, or a gauge or graph) opens a chart of the last 2 minutes, hour or day first. A tile that uses every tap itself opens from hold › the full-screen button.' }),
     settingRow('Tap sound', prefToggle('tapSound'), { note: 'A soft click on every tap on the panel.', last: !p.tapSound }),
     p.tapSound ? settingRow('Tap volume', prefSlider('tapVolume', 0, 100, 5, pctTxt), { last: true }) : null);
 }

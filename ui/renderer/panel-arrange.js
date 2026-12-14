@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Hold a tile for a moment (finger or mouse) and the page goes into arrange
-// mode: tiles stand still, each gets a − to hide it, and any tile can be
+// mode: tiles stand still, each gets a − to hide it and a button that opens
+// it full screen (the way in for tiles that use every tap themselves: a
+// die, a launcher, a plugin), and any tile can be
 // dragged to a free spot (on a grid page, onto a tile of the same size to
 // swap the two). A bar at the bottom lists the hidden tiles, one tap each to
 // bring them back, and Done. Changes are saved as they happen, so the editor
@@ -80,6 +82,15 @@
       minus.innerHTML = '<i class="fa-solid fa-minus"></i>';
       minus.addEventListener('click', (e) => { e.stopPropagation(); hide(el.dataset.tile); });
       cover.append(minus);
+      // Full screen (panel-focus.js): a plain tap does this on most tiles;
+      // here it is offered for every tile, whatever it does with taps.
+      if (window.EdgeFocus && window.EdgeFocus.enabled()) {
+        const full = h('button', 'arr-full');
+        full.setAttribute('aria-label', 'Show this tile full screen');
+        full.innerHTML = '<i class="fa-solid fa-expand"></i>';
+        full.addEventListener('click', (e) => { e.stopPropagation(); const id = el.dataset.tile; leave(); window.EdgeFocus.open(id); });
+        cover.append(full);
+      }
       el.append(cover);
     }
     // Hidden tiles keep their place: shown as faint slots, tap to bring back.
@@ -115,16 +126,18 @@
     });
     bar.replaceChildren(
       h('span', 'arr-title', 'Arranging'),
-      h('span', 'arr-hint', hidden.length ? 'Hidden, tap to show:' : 'Drag a tile to move it · − hides it'),
+      h('span', 'arr-hint', hidden.length ? 'Hidden, tap to show:' : 'Drag a tile to move it · − hides it · the other button opens it full screen'),
       ...chips,
       done,
     );
-    requestAnimationFrame(() => bar.classList.add('show'));
+    // Arranging can be over before the frame comes (Done, or the full-screen button).
+    requestAnimationFrame(() => { if (bar) bar.classList.add('show'); });
   }
 
   function enter() {
     if (on || !enabled || !page()) return false;
     if (window.EdgeDetail && window.EdgeDetail.isOpen()) window.EdgeDetail.close();
+    if (window.EdgeFocus && window.EdgeFocus.isOpen()) window.EdgeFocus.close();
     on = true;
     pageId = pagesDoc.active;
     W.panelArranging = true;
@@ -228,7 +241,7 @@
     if (!enabled) return null;
     if (on) {
       const hit = document.elementFromPoint(x, y);
-      if (hit && hit.closest && hit.closest('.arr-hide, .arr-bar, .arr-slot')) return null;   // a tap on −, a slot or the bar
+      if (hit && hit.closest && hit.closest('.arr-hide, .arr-full, .arr-bar, .arr-slot')) return null;   // a tap on −, full screen, a slot or the bar
       return grab(x, y) ? { dragging: true, fired: true } : null;
     }
     if (!tileAt(x, y)) return null;
@@ -242,7 +255,7 @@
   let mouse = null;
   board.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !e.isTrusted) return;
-    if (on && e.target.closest('.arr-hide, .arr-slot')) return;
+    if (on && e.target.closest('.arr-hide, .arr-full, .arr-slot')) return;
     // Sliders and drawing surfaces keep the press (as with a finger).
     if (!on && e.target.closest('[data-slide]')) return;
     const hd = press(e.clientX, e.clientY);
@@ -265,7 +278,7 @@
   // The click that ends a hold or a drag must not also press the tile.
   board.addEventListener('click', (e) => {
     if (!on) return;
-    if (e.target.closest('.arr-hide, .arr-slot')) return;
+    if (e.target.closest('.arr-hide, .arr-full, .arr-slot')) return;
     e.stopPropagation();
     e.preventDefault();
   }, true);

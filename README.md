@@ -94,8 +94,13 @@ Everything at a glance. Each part (the Edge, picture control, touch, dashboard, 
 
 The dashboard is what the panel shows. The editor in the app is a **live preview of the panel** you edit directly:
 
-- **Arrange on the glass.** Hold a tile on the panel and the page goes into arrange mode, like a phone's home screen: drag tiles to free spots or swap two of the same size, hide one with −, bring it back with a tap. Saved as you go; the editor shows it at once.
-- **Tap a tile for details.** Tap a CPU, GPU, memory, temperature, network, disk, power or fan tile (or any gauge, graph or number) and it opens over the page: the value now, the last 2 minutes, hour or day as a large chart with the peak marked, lowest/average/highest, and a tab for each related reading.
+- **Arrange on the glass.** Hold a tile on the panel and the page goes into arrange mode, like a phone's home screen: drag tiles to free spots or swap two of the same size, hide one with −, bring it back with a tap, or open one full screen with the button in its other corner. Saved as you go; the editor shows it at once.
+- **Tap a tile to open it full screen.** Tap any tile where it is not one of its own buttons and it grows to fill the panel: the same widget, at the largest size it supports and magnified to fit, with a rail beside it that holds Close and the widget's own settings as filters: its choices (a clock's face, a forecast's units, a list's order) as chips or a stepper, and its on/off settings (seconds, a history line, the numerals) as switches. Filters are for that look only; closing puts the tile back as you set it up. Tap beside the tile, the ×, or Escape to close.
+  - A CPU, GPU, memory, temperature, network, disk, power or fan tile (or any gauge, graph or number) opens its **chart** first: the value now, the last 2 minutes, hour or day with the peak marked, lowest/average/highest, and a tab for each related reading. The chart has a button for the tile's full-screen view, and that view has one back to the chart.
+  - A tile that uses every tap itself (a die that rolls, a launcher, a plugin's buttons) opens from **hold › the full-screen button** that every tile gets in arrange mode.
+  - Every one of the 371 widgets is opened this way, has each filter pressed and each switch turned, and is closed again by `tools/widget-audit/focus.js`, with the panel lying and standing.
+
+<img src="docs/screenshots/panel-focus.png" alt="A tile opened full screen on the panel: the analog clock fills the strip, with Close and its switches in a rail on the right" width="100%">
 - **Status pill.** One island-style pill with the most important live thing, in your priority order: PC running hot, low battery (laptop, mouse, headset), a meeting about to start (tap to join), what is playing (tap to pause), a muted microphone, or else the time and load. Other live things wait beside it as bubbles; volume, mute, output, new track and device changes pop out of it and fade.
 - **Alerts on any tile.** Pick a reading and a line; the tile glows, pulses, or puts the whole panel on red alert, with a badge naming the value. Sustain times and hysteresis keep it calm and predictable.
 - **Your media behind any tile.** A photo, GIF or short clip from the media library behind any widget, darkened and blurred to taste; clips keep playing while the tile updates, and pause with the panel.
@@ -159,7 +164,7 @@ The dashboard is what the panel shows. The editor in the app is a **live preview
 
 Templates mix widgets with the plugins: *Music Lounge* and *DJ Booth* (Spotify), *YouTube Music*, *Listening Party* (Spotify and Discord voice), *Slack HQ*, *Deep Work*, *Team Hub*, *World Office*, *AI Pair* (Codenotch), *Launchpad*, *Kitchen*, *Game Night*, *Creator Studio*, *PC Health*, *GPU Lab* and more. Filter the gallery by group or search it by name, widget or plugin.
 
-<img src="docs/screenshots/panel-arrange.png" alt="Arranging on the panel: hold a tile, drag it, hide it with minus, bring it back from the bar" width="100%">
+<img src="docs/screenshots/panel-arrange.png" alt="Arranging on the panel: hold a tile, drag it, hide it with minus, open it full screen with the button in its other corner, bring a hidden one back from the bar" width="100%">
 
 <img src="docs/screenshots/panel-media-tiles.png" alt="Video, Slideshow, YouTube, Web page and HTTP button tiles on the panel, with a clip behind the clock" width="100%">
 

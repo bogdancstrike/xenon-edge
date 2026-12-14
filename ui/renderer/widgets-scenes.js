@@ -24,7 +24,9 @@
     cv.className = 'sc-canvas';
     // Sized by the card, never by its own pixels (no CSS needed for that).
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
-    if (!card.style.position) card.style.position = 'relative';
+    // The canvas is laid over the card, so the card must be positioned. A
+    // tile's card already is (it fills its tile); only a bare host is not.
+    if (typeof getComputedStyle === 'function' && card.isConnected && getComputedStyle(card).position === 'static') card.style.position = 'relative';
     card.style.overflow = 'hidden';
     card.append(cv);
     let tag = null;

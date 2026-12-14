@@ -1840,6 +1840,68 @@ body.reduce-motion .card.alerting, body.reduce-motion.red-alert::after { animati
   font-size: 11px; letter-spacing: .1em; color: rgba(242, 242, 244, .7); white-space: nowrap; }
 .dt-q-estimated { border-style: dashed; color: rgba(242, 242, 244, .9); }
 body.reduce-motion .dt-root, body.reduce-motion .dt-card { transition: none; }
+/* ---- a tile, full screen (panel-focus.js). The tile itself is moved and
+   magnified on the board; the rail lives on a twin of the board above it. */
+#board.focus-on > .tile { transition: opacity .18s ease; }
+#board.focus-on > .tile:not(.focused) { opacity: 0; pointer-events: none; }
+#board > .tile.focused, #board > .tile.focus-leaving { z-index: 900 !important; transform-origin: 0 0; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+#board > .tile.focused { animation: none !important; }
+#board > .tile.focused > .card { box-shadow: 0 30px 90px rgba(0, 0, 0, .5); }
+.fv-layer { position: absolute; top: 0; left: 0; width: 2560px; height: 720px; z-index: 930; pointer-events: none;
+  transform-origin: top left; transform: scale(var(--sx, 1), var(--sy, 1)); opacity: 0; transition: opacity .2s ease;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; color: var(--text, #f2f2f4); }
+.fv-layer.portrait { width: 720px; height: 2560px; }
+.fv-layer.show { opacity: 1; }
+.fv-rail { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 18px;
+  border-radius: var(--radius, 22px); background: color-mix(in srgb, var(--card, #14161b) 88%, #000); border: 1px solid rgba(255, 255, 255, .09);
+  overflow: hidden; }
+.fv-layer.show .fv-rail { pointer-events: auto; }
+.fv-head { display: flex; align-items: flex-start; gap: 12px; }
+.fv-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+.fv-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; opacity: .55;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fv-name { font-size: 24px; font-weight: 650; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fv-x { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .1); color: inherit; font-size: 26px; cursor: pointer; }
+.fv-x:active, .fv-chip:active, .fv-btn:active { transform: scale(.96); }
+.fv-groups { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.fv-group { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.fv-label { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fv-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fv-chip { min-width: 0; height: 50px; padding: 0 10px; border: 0; border-radius: 13px; background: rgba(255, 255, 255, .08); color: inherit;
+  font: 600 16px 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.fv-chips.one { grid-template-columns: 1fr; }
+/* The shade's gear sits where Close is: the shade still opens with a swipe. */
+body.focus-open .shade-gear { display: none !important; }
+.fv-chip.on { background: rgba(255, 255, 255, .92); color: #111; }
+/* On/off settings: one to a row, a mark that fills when it is on. */
+.fv-toggles { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.fv-tog { height: 48px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; font-weight: 500; opacity: .72; }
+.fv-tog > i { flex: none; font-size: 17px; opacity: .5; }
+.fv-tog > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fv-tog.on { background: rgba(255, 255, 255, .13); color: inherit; opacity: 1; }
+.fv-tog.on > i { opacity: 1; color: var(--accent, #FF5B1E); }
+.fv-step { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; gap: 6px; }
+.fv-arrow { padding: 0; font-size: 17px; }
+.fv-value { min-width: 0; text-align: center; font-size: 16px; font-weight: 600; line-height: 1.15; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fv-foot { display: flex; gap: 8px; }
+.fv-foot:empty { display: none; }
+.fv-btn { flex: 1; min-width: 0; height: 52px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 14px; background: transparent; color: inherit; font: 600 16px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; white-space: nowrap; overflow: hidden; }
+/* Portrait: the rail lies under the tile, its groups side by side. */
+.fv-layer.portrait .fv-rail { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+/* The heading keeps the whole first row, so Close never moves when the
+   buttons below it come and go. */
+.fv-layer.portrait .fv-head { order: 1; flex: 1 1 100%; }
+.fv-layer.portrait .fv-groups { order: 2; flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+.fv-layer.portrait .fv-foot { order: 3; flex: 1 1 100%; flex-direction: row; margin-top: auto; }
+.fv-layer.portrait .fv-foot .fv-btn { flex: 1 1 0; }
+.fv-layer.portrait .fv-group { width: calc(50% - 7px); }
+.fv-layer.portrait .fv-group.fv-switches { width: 100%; }
+.fv-layer.portrait .fv-toggles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dt-big { margin-right: -6px; font-size: 17px; }
+@media (prefers-reduced-motion: reduce) { #board > .tile.focused, #board > .tile.focus-leaving, #board.focus-on > .tile, .fv-layer { transition: none; } }
+body.reduce-motion #board > .tile.focused, body.reduce-motion #board > .tile.focus-leaving, body.reduce-motion #board.focus-on > .tile, body.reduce-motion .fv-layer { transition: none; }
 .dt-peak.l span { left: 0; transform: none; }
 .dt-peak.r span { left: auto; right: 0; transform: none; }
 .dt-peak.low span { bottom: auto; top: 18px; }
@@ -1871,9 +1933,12 @@ body.reduce-motion .dt-root, body.reduce-motion .dt-card { transition: none; }
 @keyframes arr-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(.985); } }
 .arr-cover { position: absolute; inset: 0; z-index: 20; border-radius: var(--radius, 18px); cursor: grab;
   outline: 2px dashed color-mix(in srgb, var(--text) 28%, transparent); outline-offset: -2px; }
-.arr-hide { position: absolute; top: -10px; left: -10px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--bg, #000);
+.arr-hide, .arr-full { position: absolute; top: -10px; left: -10px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--bg, #000);
   background: #e5484d; color: #fff; font-size: 18px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
-.arr-hide:active { transform: scale(.92); }
+/* Full screen: the same button in the other corner, in the page's accent.
+   Inside the tile, so it never sits against the next tile's −. */
+.arr-full { left: auto; top: 12px; right: 12px; background: var(--accent, #FF5B1E); font-size: 16px; }
+.arr-hide:active, .arr-full:active { transform: scale(.92); }
 #board > .tile.arr-drag { z-index: 999 !important; transition: none; }
 #board > .tile.arr-drag > .card { animation: none; transform: scale(1.03); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
 .arr-ghost { position: relative; z-index: 998; border-radius: var(--radius, 18px); pointer-events: none;

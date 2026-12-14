@@ -129,14 +129,22 @@ window.__audit = {
       const why = card.querySelector('.why');
       if (why && /could not draw/.test(why.textContent)) r.problems.push(why.textContent.trim());
       if (/\bundefined\b|\bNaN\b|\[object Object\]|Infinity%/.test(text)) r.problems.push('bad text: ' + (text.match(/.{0,30}(undefined|NaN|\[object Object\]|Infinity%).{0,30}/) || [text.slice(0, 60)])[0]);
+      // A card with no size shows nothing, whatever is inside it (the scene
+      // tiles once had a card two pixels tall, and a canvas "in" it).
+      const cb = card.getBoundingClientRect();
+      if (card !== el && (cb.width < box.width * 0.5 || cb.height < box.height * 0.5))
+        r.problems.push('the card does not fill its tile (' + Math.round(cb.width) + 'x' + Math.round(cb.height) + ' of ' + Math.round(box.width) + 'x' + Math.round(box.height) + ')');
       const visual = card.querySelector('canvas, svg, img, iframe, video, .skel[aria-label]');
       // Spacer and colour block are meant to be blank.
       if (!text && !visual && !/^(spacer|color-block)$/.test(t.plugin)) r.problems.push('empty');
       // Anything visible drawn outside the tile's own box.
       let worst = 0, culprit = '';
+      // A magnified tile (the full-screen view): measured in its own pixels.
+      const zoom = (box.width / (el.offsetWidth || box.width)) || 1;
       for (const c of card.querySelectorAll('*')) {
         const cs = getComputedStyle(c);
         if (cs.visibility === 'hidden' || cs.display === 'none' || cs.position === 'fixed') continue;
+        if (c.closest('[data-audit-scroll]')) continue;   // a ticker or prompter moves its text past the edges on purpose
         const b = c.getBoundingClientRect();
         if (!b.width || !b.height) continue;
         // Clipped by an ancestor inside the card: not visible outside.
@@ -153,7 +161,11 @@ window.__audit = {
           }
         }
         if (clipped) continue;
-        const over = Math.max(box.left - b.left, b.right - box.right, box.top - b.top, b.bottom - box.bottom);
+        // An inline box is as tall as its font's ascent and descent, whatever
+        // the line height: above and below, that is not ink. Its line (the
+        // block it is in) is measured in its own turn.
+        const inline = cs.display === 'inline';
+        const over = Math.max(box.left - b.left, b.right - box.right, inline ? 0 : box.top - b.top, inline ? 0 : b.bottom - box.bottom) / zoom;
         if (over > worst) { worst = over; culprit = c.tagName.toLowerCase() + (c.className && typeof c.className === 'string' ? '.' + c.className.split(' ')[0] : ''); }
       }
       if (worst > 3) r.problems.push('sticks out ' + Math.round(worst) + 'px (' + culprit + ')');
@@ -242,6 +254,9 @@ window.__audit = {
   clear() { const o = document.getElementById('xe-audit'); if (o) o.remove(); },
 };
 'ok'`;
+
+// The in-page checks are shared with focus.js (every widget, full screen).
+if (require.main !== module) { module.exports = { IN_PAGE }; return; }
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });

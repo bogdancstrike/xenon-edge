@@ -8,6 +8,9 @@
 // reading that tile is about as tabs. Tap outside, the ×, swipe down or wait
 // a minute and a half to close. Taps on a tile's own buttons and sliders are
 // left alone. Settings › Dashboard on the panel › Tap a tile for details.
+//
+// Every other tile opens full screen instead (panel-focus.js), and the chart
+// has a button for that view of a sensor tile too.
 'use strict';
 
 (function () {
@@ -175,7 +178,16 @@
     x.setAttribute('aria-label', 'Close');
     x.append(Object.assign(document.createElement('i'), { className: 'fa-solid fa-xmark' }));
     x.onclick = close;
-    top.append(rg, x);
+    top.append(rg);
+    // The tile itself, full screen (panel-focus.js).
+    if (window.EdgeFocus && cur.tileId) {
+      const big = h('button', 'dt-x dt-big');
+      big.setAttribute('aria-label', 'Show the tile full screen');
+      big.append(Object.assign(document.createElement('i'), { className: 'fa-solid fa-expand' }));
+      big.onclick = () => { const id = cur.tileId; close(); window.EdgeFocus.open(id); };
+      top.append(big);
+    }
+    top.append(x);
     const stats = h('div', 'dt-stats');
     const big = h('div', 'dt-now');
     big.append(h('span', 'v', now >= 0 ? K.metricValueText(m, now) : '—'), h('span', 'u', unitOf(m).trim()));
@@ -209,7 +221,7 @@
     // The tile's own reading always comes first: if this computer does not
     // give it, the view says so and why. The other tabs are only the readings
     // that have something to show.
-    cur = { title: (tile.props && tile.props.label) || def.name, metrics: [metrics[0], ...metrics.slice(1).filter(alive)], i: 0, range: '2m' };
+    cur = { tileId: tile.id, title: (tile.props && tile.props.label) || def.name, metrics: [metrics[0], ...metrics.slice(1).filter(alive)], i: 0, range: '2m' };
     touch();
     draw();
     root.classList.add('show');
@@ -230,15 +242,21 @@
   if (board && !new URLSearchParams(location.search).has('preview')) {
     board.addEventListener('click', (e) => {
       if (!enabled || e.defaultPrevented) return;
+      // A tile is already open full screen: its taps are its own.
+      if (window.EdgeFocus && window.EdgeFocus.isOpen()) return;
       if (e.target.closest(INTERACTIVE)) return;
       const el = e.target.closest('[data-tile]');
       if (!el || typeof activePage !== 'function') return;
+      // A widget that acts on taps itself keeps them (panel-focus.js).
+      if (W.plainTap && !W.plainTap(e, el)) return;
       const page = activePage();
       const tile = page && (page.tiles || []).find((t) => t.id === el.dataset.tile);
       if (!tile) return;
       const resolved = W.resolveTile ? W.resolveTile(tile) : tile;
       const metrics = metricsFor(resolved);
       if (metrics && metrics.length) open(resolved, metrics);
+      // Anything that is not a sensor reading opens as itself, full screen.
+      else if (window.EdgeFocus) window.EdgeFocus.open(tile.id);
     });
   }
   const apply = (p) => { enabled = !p || p.tapDetails !== false; if (!enabled) close(); };

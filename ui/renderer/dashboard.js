@@ -356,12 +356,15 @@ function render() {
     return;
   }
   noteOrientation();
-  const page = activePage();
+  // A tile opened full screen (panel-focus.js) is this page with that one
+  // tile moved and resized.
+  const page = window.EdgeFocus ? EdgeFocus.page(activePage()) : activePage();
   fit();
   W.applySkin(document.documentElement, page);
   const entering = !!page && page.id !== shownPageId && shownPageId !== '';
   shownPageId = page ? page.id : '';
   tileEls = W.renderPage(board, page, ctx());
+  if (window.EdgeFocus) EdgeFocus.sync(tileEls);
   // A tile set to red alert has crossed its line: the whole panel says so.
   document.body.classList.toggle('red-alert', !!board.querySelector('.card.al-red'));
   if (entering && !document.body.classList.contains('reduce-motion')) {
@@ -388,7 +391,10 @@ window.addEventListener('slider-release', () => { if (renderHeld) { renderHeld =
 
 // Only the tiles that asked for a faster refresh, between full renders.
 function renderLive() {
-  const page = activePage();
+  // Arranging on the panel: tiles stand still. A fast-ticking tile (a timer,
+  // a stopwatch) redrawn here lost its dashed cover and its − button.
+  if (W.panelArranging) return;
+  const page = window.EdgeFocus ? EdgeFocus.page(activePage()) : activePage();
   if (!page) return;
   const c = { ...ctx(), page };
   for (const t of page.tiles) {
