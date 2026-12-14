@@ -336,7 +336,11 @@ target_include_directories(edgeline_energy_tests PRIVATE tests)
 add_test(NAME energy COMMAND edgeline_energy_tests)
 
 # The API stays divided by job: no catch-all file, no method registered twice.
-add_test(NAME api-parts COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_api_parts.py)
+# Reads the sources only, so it is skipped where there is no Python (the
+# AppImage's build container) instead of failing there.
+if(Python3_Interpreter_FOUND)
+    add_test(NAME api-parts COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_api_parts.py)
+endif()
 
 add_executable(edgeline_extras_tests tests/test_system_extras.cpp)
 target_link_libraries(edgeline_extras_tests PRIVATE edgeline_core)
