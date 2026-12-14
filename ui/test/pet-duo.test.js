@@ -15,9 +15,16 @@ let timers = [];
 let frames = 0;       // animation frames asked for
 let seed = 11;
 Math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-const realNow = Date.now;
-const T0 = new Date(2026, 5, 10, 14, 0, 0).getTime();   // a weekday afternoon
-Date.now = () => T0 + clock;
+const RealDate = Date;
+const T0 = new RealDate(2026, 5, 10, 14, 0, 0).getTime();   // a weekday afternoon
+// The engine asks the time both ways, Date.now() and new Date(). Both follow
+// this clock. With only Date.now() faked, what a pet does at lunch time (an
+// extra roll of the dice between 12 and 1) depended on when the suite ran:
+// it passed all morning and failed at noon.
+global.Date = class extends RealDate {
+  constructor(...args) { if (args.length) super(...args); else super(T0 + clock); }
+  static now() { return T0 + clock; }
+};
 
 class ClassList {
   constructor(el) { this.el = el; }
@@ -597,6 +604,6 @@ test('reduced motion: poses and words stay, decoration goes', () => {
 
 (async () => {
   for (const [name, fn] of tests) { await fn(); n++; console.log(`ok - ${name}`); }
-  Date.now = realNow;
+  global.Date = RealDate;
   console.log(`pet duo: ${n} tests passed`);
 })().catch((e) => { console.error(e); process.exit(1); });
