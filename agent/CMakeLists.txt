@@ -122,6 +122,7 @@ add_library(edgeline_core STATIC
     src/integrations/Integration.cpp
     src/integrations/SystemHub.cpp
     src/core/ActivityTracker.cpp
+    src/core/EnergyLedger.cpp
     src/core/PointerFence.cpp
     src/integrations/NetworkIntegration.cpp
     src/integrations/PowerIntegration.cpp
@@ -144,6 +145,7 @@ add_executable(edgeline-agent
     src/agent/Api.cpp
     src/agent/DBusService.cpp
     src/agent/AutoBrightness.cpp
+    src/agent/EnergyRecorder.cpp
 )
 target_link_libraries(edgeline-agent PRIVATE edgeline_core)
 
@@ -322,6 +324,11 @@ add_executable(edgeline_activity_tests tests/test_activity.cpp)
 target_link_libraries(edgeline_activity_tests PRIVATE edgeline_core)
 target_include_directories(edgeline_activity_tests PRIVATE tests)
 add_test(NAME activity COMMAND edgeline_activity_tests)
+
+add_executable(edgeline_energy_tests tests/test_energy.cpp)
+target_link_libraries(edgeline_energy_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_energy_tests PRIVATE tests)
+add_test(NAME energy COMMAND edgeline_energy_tests)
 
 add_executable(edgeline_extras_tests tests/test_system_extras.cpp)
 target_link_libraries(edgeline_extras_tests PRIVATE edgeline_core)

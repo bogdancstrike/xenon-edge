@@ -2,6 +2,7 @@
 #include "agent/Api.h"
 
 #include "agent/AutoBrightness.h"
+#include "agent/EnergyRecorder.h"
 #include "core/TouchRotate.h"
 
 #include <QProcess>
@@ -266,8 +267,11 @@ void Api::wireSignals()
         m_rpc->broadcast(QStringLiteral("touch"), touchSnapshot());
     });
 
+    m_energy = new EnergyRecorder(m_rpc, this);
+    m_energy->start();
     connect(m_sensors, &SensorSource::updated, this, [this](const SensorSnapshot& s) {
         m_snap = s;
+        m_energy->sample(s, QDateTime::currentDateTime());
         if (m_sensorStreaming)
             m_rpc->broadcast(QStringLiteral("sensors"), sensorSnapshot());
     });
