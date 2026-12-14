@@ -89,6 +89,7 @@ function edMigrateLegacy(attempt) {
 // Serialize submissions. Capture the user's change at click time, then apply
 // it to the latest revision. No retry may silently overwrite another writer.
 let edWrites = Promise.resolve();
+const edSaves = EditorSave.create();
 function edCommit(mutate, opts = {}) {
   if (!ed.doc) return Promise.resolve(false);
   const next = edClone(ed.doc);
@@ -102,43 +103,51 @@ function edSubmit(change, opts) {
   const session = ed.session;
   const submit = async () => {
     if (session !== ed.session || !ed.doc) return false;
-    try {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const before = ed.doc;
-        const doc = PageHistory.apply(before, change, opts.undo);
-        let saved;
-        try {
-          saved = await api.call('pages.set', { doc, baseRev: ed.rev });
-        } catch (err) {
-          if (attempt || !/conflict/.test(err.message)) throw err;
-          const fresh = await api.call('pages.get');
-          if (session !== ed.session) return false;
-          edAccept(fresh);
-          continue;
-        }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const before = ed.doc;
+      const doc = PageHistory.apply(before, change, opts.undo);
+      let saved;
+      try {
+        saved = await api.call('pages.set', { doc, baseRev: ed.rev });
+      } catch (err) {
+        if (attempt || !/conflict/.test(err.message)) throw err;
+        const fresh = await api.call('pages.get');
         if (session !== ed.session) return false;
-        const { rev, ...after } = saved;
-        const actual = PageHistory.delta(before, after);
-        edAccept(saved);
-        if (opts.history) {
-          opts.history.pop();
-          opts.target.push(change);
-        } else if (!opts.noUndo && actual) {
-          ed.undo.push(actual);
-          if (ed.undo.length > 60) ed.undo.shift();
-          ed.redo = [];
-        }
-        ed.error = '';
-        edBump();
-        render();
-        return true;
+        edAccept(fresh);
+        continue;
       }
-    } catch (err) {
-      edFlash(`Not saved. ${err.message}`, true);
+      if (session !== ed.session) return false;
+      const { rev, ...after } = saved;
+      const actual = PageHistory.delta(before, after);
+      edAccept(saved);
+      if (opts.history) {
+        opts.history.pop();
+        opts.target.push(change);
+      } else if (!opts.noUndo && actual) {
+        ed.undo.push(actual);
+        if (ed.undo.length > 60) ed.undo.shift();
+        ed.redo = [];
+      }
+      ed.error = '';
+      edBump();
+      render();
+      return true;
     }
     return false;
   };
-  edWrites = edWrites.then(submit, submit);
+  // The saved-state indicator (editor-chrome.js) follows every write: on its
+  // way, taken, or refused. A refused change is kept so Retry can send it again.
+  edSaves.begin(Date.now());
+  edSaveShown();
+  const run = async () => {
+    let ok = false;
+    let error = '';
+    try { ok = await submit(); } catch (err) { error = (err && err.message) || String(err); }
+    edSaves.end(Date.now(), { ok, error, job: { change, opts } });
+    edSaveShown(error);
+    return ok;
+  };
+  edWrites = edWrites.then(run, run);
   return edWrites;
 }
 
@@ -201,87 +210,19 @@ function edMutTile(id, fn) {
 
 // --------------------------------------------------------------- geometry
 
-function edGeom(page, widthPx) {
-  const AB = EW.artboardOf(page);
-  const k = widthPx / AB.w;
-  const { cols, rows } = page.grid;
-  const canvas = EW.isCanvas(page);
-  const pad = canvas ? { x: 0, y: 0, gap: 0 } : { x: AB.padX, y: AB.padY, gap: AB.gap };
-  const cw = canvas ? EW.CANVAS.unit : (AB.w - 2 * pad.x - (cols - 1) * pad.gap) / cols;
-  const ch = canvas ? EW.CANVAS.unit : (AB.h - 2 * pad.y - (rows - 1) * pad.gap) / rows;
-  return {
-    k, cols, rows, canvas,
-    rect: (x, y, w, h) => {
-      const r = EW.tileRect(page, { x, y, w, h });
-      return { left: r.left * k, top: r.top * k, width: r.width * k, height: r.height * k };
-    },
-    // The cell (or lattice unit) under a point, unclamped so a drag can
-    // reach past the edge and be clamped by the caller.
-    cellAt: (px, py) => ({
-      x: Math.floor((px / k - pad.x + pad.gap / 2) / (cw + pad.gap)),
-      y: Math.floor((py / k - pad.y + pad.gap / 2) / (ch + pad.gap)),
-    }),
-  };
-}
+// The sums are in editor-view.js (a Node test loads them there).
+const edGeom = (page, widthPx) => EditorView.geom(EW, page, widthPx);
 
 const edDef = (t) => EW.registry[t.plugin];
 function edSizeLimits(plugin) {
   return EW.sizeLimits(edPage(), plugin);
 }
 
-// Editor preferences that are not part of the page.
-const edPrefs = (() => {
-  try { return { snap: 2, guides: true, ...JSON.parse(localStorage.getItem('edgeline.editor') || '{}') }; }
-  catch { return { snap: 2, guides: true }; }
-})();
-function edSavePrefs() { localStorage.setItem('edgeline.editor', JSON.stringify(edPrefs)); }
-
-// How big the preview stage is drawn: a share of the room it has (0.35 to 1),
-// so the page leaves space for the tabs below. Three presets in the strip's
-// header, or drag the stage's corner.
-const ED_STAGE_SIZES = [[0.5, 'S', 'Small preview'], [0.75, 'M', 'Medium preview'], [1, 'L', 'Large preview']];
-function edStageScale() { const v = Number(edPrefs.stageScale); return v >= 0.35 && v <= 1 ? v : 1; }
-function edApplyStageSize() {
-  if (ed.root) ed.root.style.setProperty('--ed-stage-scale', String(edStageScale()));
-}
-function edSetStageSize(v, save = true) {
-  edPrefs.stageScale = Math.round(Math.min(1, Math.max(0.35, v)) * 100) / 100;
-  edApplyStageSize();
-  if (save) { edSavePrefs(); edRebuild('pages'); }
-}
-function edStageSizeSeg() {
-  const cur = edStageScale();
-  return el('div', { class: 'seg seg-sm', role: 'group', 'aria-label': 'Preview size' },
-    ...ED_STAGE_SIZES.map(([v, label, title]) => el('button', {
-      class: `seg-btn${Math.abs(cur - v) < 0.02 ? ' on' : ''}`, title, 'aria-label': title,
-      onclick: () => edSetStageSize(v),
-    }, label)));
-}
-// The corner grip: drag to size the stage freely (it stays centred, so the
-// width changes twice as fast as the pointer moves).
-function edStageGrip() {
-  const grip = el('div', { class: 'ed-stage-grip', title: 'Drag to resize the preview', 'aria-hidden': 'true' }, icon('fa-solid fa-up-right-and-down-left-from-center'));
-  grip.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); e.stopPropagation();
-    const stage = grip.parentElement;
-    const room = stage.parentElement.clientWidth;
-    const startW = stage.getBoundingClientRect().width;
-    const startX = e.clientX;
-    const full = startW / edStageScale();
-    grip.setPointerCapture(e.pointerId);
-    stage.classList.add('sizing');
-    const move = (ev) => edSetStageSize((startW + (ev.clientX - startX) * 2) / Math.min(full, room), false);
-    const up = () => {
-      grip.removeEventListener('pointermove', move);
-      stage.classList.remove('sizing');
-      edSavePrefs(); edRebuild('pages');
-    };
-    grip.addEventListener('pointermove', move);
-    grip.addEventListener('pointerup', up, { once: true });
-    grip.addEventListener('pointercancel', up, { once: true });
-  });
-  return grip;
-}
+// Editor preferences that are not part of the page (editor-view.js keeps
+// and checks them): snap, guides, zoom, the settings panel's width and
+// whether the page strip is folded.
+const edPrefs = EditorView.prefs;
+const edSavePrefs = () => EditorView.save();
 
 function edNewId(page, plugin) {
   let n = 1;
@@ -332,7 +273,6 @@ function edOpenWidget(plugin) {
     ed.sel = '';
     if (!ed.draft || ed.draft.plugin !== plugin) ed.draft = { id: ED_DRAFT, plugin, props: {} };
   }
-  ed.tab = 'inspect';
   edBump();
   render();
 }
@@ -501,7 +441,8 @@ function edDrawOverlay() {
     const sel = t.id === ed.sel;
     kids.push(el('div', {
       class: `ed-tile${sel ? ' sel' : ''}${def ? '' : ' missing'}`,
-      'data-tile': t.id,
+      'data-tile': t.id, id: `ed-t-${t.id}`, role: 'img',
+      'aria-label': `${def ? def.name : (EW.PLUGIN_NAMES[t.plugin] || t.plugin)} ${edSizeText(page, t)}${sel ? ', selected' : ''}`,
       style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`,
     },
       el('div', { class: 'ed-tag' }, def ? def.name : (EW.PLUGIN_NAMES[t.plugin] || t.plugin), el('span', {}, ` ${edSizeText(page, t)}`)),
@@ -509,6 +450,8 @@ function edDrawOverlay() {
       sel ? el('button', { class: 'ed-x', title: 'Remove (Delete)', 'data-remove': t.id }, '✕') : null));
   }
   ov.replaceChildren(...kids);
+  // The preview is one stop for the keyboard; this names the tile it acts on.
+  if (ed.sel && edTile()) ov.setAttribute('aria-activedescendant', `ed-t-${ed.sel}`); else ov.removeAttribute('aria-activedescendant');
 }
 
 // Alignment guides while dragging on a canvas: the lines a tile snapped to.
@@ -597,10 +540,8 @@ function edGhost(cand, ok) {
 }
 function edClearGhost() { if (ed.ghost) ed.ghost.remove(); ed.ghost = null; }
 
-function edLocal(e) {
-  const b = ed.overlay.getBoundingClientRect();
-  return { px: e.clientX - b.left, py: e.clientY - b.top };
-}
+// The overlay's box already holds the preview's zoom and scroll.
+const edLocal = (e) => EditorView.localPoint(e.clientX, e.clientY, ed.overlay.getBoundingClientRect());
 
 function edPointerDown(e) {
   const page = edPage();
@@ -726,39 +667,7 @@ function edDrop(e) {
   edAddWidget(plugin, ed.dropAt);
 }
 
-document.addEventListener('keydown', (e) => {
-  if (state.tab !== 'dashboard' || !ed.doc) return;
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
-  const mod = e.ctrlKey || e.metaKey;
-  if (e.key === 'PageDown' || e.key === 'PageUp') {
-    e.preventDefault();
-    const i = ed.doc.pages.indexOf(edStored());
-    const n = ed.doc.pages.length;
-    edSelectPage(ed.doc.pages[(i + (e.key === 'PageDown' ? 1 : -1) + n) % n].id);
-    return;
-  }
-  if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); edUndo(); return; }
-  if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); edRedo(); return; }
-  const t = edTile();
-  if (!t) return;
-  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); edDeleteTile(t.id); return; }
-  if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); edDuplicateTile(t.id); return; }
-  if (e.key === 'Escape') { ed.sel = ''; edBump(); render(); return; }
-  if (e.key === ']' || e.key === '[') { e.preventDefault(); edLayer(t.id, e.key === ']' ? 'front' : 'back'); return; }
-  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (dir) {
-    e.preventDefault();
-    const page = edPage();
-    const k = EW.isCanvas(page) ? edPrefs.snap : 1;
-    const step = [dir[0] * k, dir[1] * k];
-    const cand = e.shiftKey
-      ? { ...t, w: t.w + step[0], h: t.h + step[1] }
-      : { ...t, x: t.x + step[0], y: t.y + step[1] };
-    const lim = edSizeLimits(t.plugin);
-    if (cand.w < lim.min[0] || cand.h < lim.min[1] || cand.w > lim.max[0] || cand.h > lim.max[1]) return;
-    if (!EW.overlaps(page, cand)) edMutTile(t.id, (x) => { Object.assign(x, { x: cand.x, y: cand.y, w: cand.w, h: cand.h }); });
-  }
-});
+// The editor's keys (arrows, Delete, undo, zoom, focus mode) are in editor-keys.js.
 
 // ----------------------------------------------------------------- sections
 
@@ -796,12 +705,7 @@ function edHeader() {
     el('div', { class: 'ed-sub' },
       !panel ? 'no screen to show it on' : ed.open ? where : 'off · Alt+` shows it',
       el('button', { class: 'ed-screen-link', title: 'Choose the screen for the dashboard', onclick: () => setTab('settings') },
-        icon('fa-solid fa-display', 'margin-right:5px'), panel ? (panel.isEdge ? 'XENEON EDGE' : panel.label) + (panel.area === 'window' ? ' · window' : panel.area !== 'full' ? ` · ${panel.area} strip` : '') : 'choose screen')),
-    el('div', { class: 'ed-spacer' }),
-    el('button', { class: 'icon-btn ed-hist', disabled: !ed.undo.length, title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: edUndo },
-      icon('fa-solid fa-rotate-left')),
-    el('button', { class: 'icon-btn ed-hist', disabled: !ed.redo.length, title: 'Redo (Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: edRedo },
-      icon('fa-solid fa-rotate-right')));
+        icon('fa-solid fa-display', 'margin-right:5px'), panel ? (panel.isEdge ? 'XENEON EDGE' : panel.label) + (panel.area === 'window' ? ' · window' : panel.area !== 'full' ? ` · ${panel.area} strip` : '') : 'choose screen')));
 }
 
 // Live thumbnails of every page, kept across rebuilds (one small preview
@@ -972,6 +876,7 @@ function edPagesBar() {
   const doc = ed.doc;
   const page = edStored();
   const live = page.id === doc.active;
+  if (edStripFolded()) return edPagesSlim(doc, page, live);
   const strip = el('div', { class: 'ed-strip', role: 'listbox', 'aria-label': 'Pages' },
     ...doc.pages.map((p, i) => {
       const t = edThumb(p);
@@ -1017,13 +922,7 @@ function edPagesBar() {
       el('div', { class: 'card-kicker' }, `PAGES · ${doc.pages.length}`),
       el('div', { class: 'ed-dim' }, 'Click to edit · double-click to show on the panel · PgUp / PgDn to flip'),
       el('div', { class: 'ed-spacer' }),
-      edStageSizeSeg(),
-      el('button', {
-        class: `btn btn-small${live ? '' : ' btn-accent'}`, disabled: live || null,
-        title: live ? 'This page is on the panel' : 'Make this the page the panel shows',
-        onclick: () => edDeploy(page.id),
-      }, icon(live ? 'fa-solid fa-circle-check' : 'fa-solid fa-upload', 'margin-right:6px'), live ? 'Live on panel' : 'Show on panel'),
-      moreMenu(() => edPageActions(page.id, { menu: true }), { label: `More actions for page ${page.name}` })),
+      ...edPageHeadActions(page, live)),
     el('div', { class: 'ed-strip-wrap' },
       el('button', { class: 'ed-strip-nav l', title: 'Scroll left', 'aria-label': 'Scroll pages left', onclick: (e) => scrollBy(-1, e) }, icon('fa-solid fa-chevron-left')),
       strip,
@@ -1372,480 +1271,6 @@ function edPalette() {
         : [el('div', { class: 'ed-empty' }, 'No widget matches.')])));
 }
 
-// ---------------------------------------------------------------- inspector
-
-// A widget's icon in the palette and inspector: a plugin's own picture, or a
-// Font Awesome symbol.
-function edWidgetIcon(d) {
-  if (d.iconUrl) return el('div', { class: 'ed-w-icon' }, el('img', { src: d.iconUrl, alt: '', class: 'ed-w-img' }));
-  return el('div', { class: 'ed-w-icon' }, icon(d.icon));
-}
-
-// A login or key the plugin needs (Spotify, Slack, Discord, ...), set up right
-// where the widget is configured.
-function edAccount(t) {
-  const card = window.ServiceSetup ? window.ServiceSetup.cardFor(t.plugin) : null;
-  return card ? [el('div', { class: 'ed-sec' }, 'Account'), card] : [];
-}
-
-// Settings, with a sub-heading wherever a plugin groups them.
-function edFields(def, t) {
-  const out = [];
-  let group = '';
-  // A field with `when: { key, is }` shows only while that other setting has
-  // that value (or one of them, when `is` is a list).
-  const props = EW.propsOf(def, t.props);
-  const shown = (p) => !p.when || [].concat(p.when.is).map(String).includes(String(props[p.when.key]));
-  for (const p of def.props) {
-    if (!shown(p)) continue;
-    if (p.group && p.group !== group) { group = p.group; out.push(el('div', { class: 'ed-sub' }, group)); }
-    out.push(edField(def, p, t));
-  }
-  return out;
-}
-
-function edField(def, p, tile) {
-  const props = EW.propsOf(def, tile.props);
-  const set = (v) => edMutTile(tile.id, (t) => { t.props = { ...(t.props || {}), [p.key]: v }; });
-  const label = el('span', {}, p.label);
-  switch (p.type) {
-    case 'bool':
-      return el('div', { class: 'ed-row' }, label,
-        el('button', { class: `toggle${props[p.key] ? ' on' : ''}`, 'aria-label': p.label, role: 'switch', 'aria-checked': String(!!props[p.key]), onclick: () => set(!props[p.key]) }, el('div', { class: 'knob' })));
-    case 'select':
-      return el('label', { class: 'ed-row' }, label,
-        el('select', { class: 'input', onchange: (e) => set(e.target.value) },
-          ...p.options.map(([v, l]) => el('option', { value: v, selected: String(props[p.key]) === String(v) || null }, l))));
-    case 'number':
-      return el('label', { class: 'ed-row' }, label,
-        el('input', { class: 'input num', type: 'number', min: p.min, max: p.max, step: p.step ?? 'any', value: props[p.key],
-          onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) set(Math.max(p.min ?? v, Math.min(p.max ?? v, v))); } }));
-    case 'gpu': {
-      const gpus = (state.sensors && state.sensors.gpus) || [];
-      return el('label', { class: 'ed-row' }, label,
-        el('select', { class: 'input', onchange: (e) => set(e.target.value) },
-          el('option', { value: 'auto', selected: props[p.key] === 'auto' || null }, 'As chosen below (automatic)'),
-          ...gpus.map((g) => el('option', { value: g.id, selected: props[p.key] === g.id || null }, g.name))));
-    }
-    case 'launcher-items':
-      return edLauncherEditor(def, p, tile);
-    case 'color': {
-      const v = /^#[0-9a-f]{6}$/i.test(props[p.key] || '') ? props[p.key] : '#ff5b1e';
-      return el('label', { class: 'ed-row' }, label,
-        el('input', { class: 'ed-color', type: 'color', value: v, onchange: (e) => set(e.target.value) }));
-    }
-    case 'range': {
-      const v = Number(props[p.key] ?? p.min ?? 0);
-      const out = el('span', { class: 'ed-range-val' }, `${v}${p.unit ? ` ${p.unit}` : ''}`);
-      return el('label', { class: 'ed-row' }, label,
-        el('div', { class: 'ed-range' },
-          el('input', { type: 'range', min: p.min ?? 0, max: p.max ?? 100, step: p.step ?? 1, value: v,
-            oninput: (e) => { out.textContent = `${e.target.value}${p.unit ? ` ${p.unit}` : ''}`; },
-            onchange: (e) => set(Number(e.target.value)) }),
-          out));
-    }
-    case 'sensor': {
-      const opts = EW.sensorOptions(state.sensors);
-      return el('label', { class: 'ed-row' }, label,
-        el('select', { class: 'input', onchange: (e) => set(e.target.value) },
-          ...opts.map(([v, l]) => el('option', { value: v, selected: String(props[p.key] ?? 'auto') === v || null }, l))));
-    }
-    case 'textarea':
-    case 'launcher':
-      return el('label', { class: 'ed-col' }, label,
-        el('textarea', { class: 'input', rows: 4, onchange: (e) => set(e.target.value) }, String(props[p.key] || '')),
-        p.type === 'launcher' ? edAppPicker((line) => set(`${String(props[p.key] || '').trim()}\n${line}`.trim())) : null);
-    case 'media':
-    case 'media-list': {
-      if (!EW.mediaPicker) return el('div', { class: 'ed-col' }, label, el('span', { class: 'ed-dim' }, 'Media library not available'));
-      const cur = p.type === 'media' ? (props[p.key] ? [props[p.key]] : []) : (Array.isArray(props[p.key]) ? props[p.key] : []);
-      return el('div', { class: 'ed-col' }, label, EW.mediaPicker({
-        selected: cur, multi: p.type === 'media-list', kind: p.kind || '', note: p.note || '',
-        onChange: (names) => set(p.type === 'media' ? (names[0] || '') : names),
-      }));
-    }
-    case 'image':
-      return el('div', { class: 'ed-col' }, label,
-        el('div', { class: 'ed-inline' },
-          el('label', { class: 'btn btn-small' }, icon('fa-regular fa-image', 'margin-right:6px'), props[p.key] ? 'Replace…' : 'Choose…',
-            el('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: (e) => edPickImage(e.target.files[0], set) })),
-          props[p.key] ? el('button', { class: 'btn btn-small', onclick: () => set('') }, 'Remove') : null));
-    default:
-      return el('label', { class: 'ed-row' }, label,
-        el('input', { class: 'input', value: props[p.key] ?? '', placeholder: p.placeholder || '',
-          onchange: (e) => set(e.target.value) }));
-  }
-}
-
-function edAppPicker(onPick) {
-  if (!ed.apps) {
-    ed.apps = [];
-    api.appsList().then((a) => { ed.apps = a; edBump(); render(); }).catch(() => {});
-  }
-  return el('select', {
-    class: 'input', onchange: (e) => { const a = ed.apps.find((x) => x.id === e.target.value); if (a) onPick(`${a.name} | ${a.id}`); },
-  }, el('option', { value: '' }, ed.apps.length ? '+ Add an installed app…' : 'Loading apps…'),
-    ...ed.apps.map((a) => el('option', { value: a.id }, a.name)));
-}
-
-// Pictures are scaled down to the panel's size and kept inline in the page,
-// so pages.json stays self-contained (and a page can be shared as one file).
-function edPickImage(file, set) {
-  if (!file) return;
-  const img = new Image();
-  const url = URL.createObjectURL(file);
-  img.onload = () => {
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.width * scale);
-    c.height = Math.round(img.height * scale);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(url);
-    set(c.toDataURL('image/jpeg', 0.85));
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); edFlash('That file is not a picture this app can read.', true); };
-  img.src = url;
-}
-
-function edLooks(tile) {
-  const p = tile.props || {};
-  const set = (k, v) => edMutTile(tile.id, (t) => {
-    t.props = { ...(t.props || {}) };
-    if (v === undefined) delete t.props[k]; else t.props[k] = v;
-  });
-  const color = (k, label) => el('div', { class: 'ed-row' }, el('span', {}, label),
-    el('div', { class: 'ed-inline' },
-      el('input', { type: 'color', value: p[k] || '#808080', onchange: (e) => set(k, e.target.value) }),
-      p[k] ? el('button', { class: 'btn btn-small', onclick: () => set(k, undefined) }, 'Skin') : el('span', { class: 'ed-dim' }, 'from skin')));
-  const slider = (k, label, min, max, dflt, unit) => el('label', { class: 'ed-row' }, el('span', {}, label),
-    el('div', { class: 'ed-inline' },
-      el('input', { type: 'range', min, max, value: p[k] ?? dflt, 'data-default': dflt,
-        onchange: (e) => set(k, Number(e.target.value) === dflt ? undefined : Number(e.target.value)) }),
-      el('span', { class: 'ed-dim mono' }, `${p[k] ?? dflt}${unit}`)));
-  return [
-    color('_bg', 'Background'), slider('_opacity', 'Opacity', 0, 100, 100, '%'),
-    color('_accent', 'Accent'), color('_text', 'Text'),
-    slider('_radius', 'Corners', 0, 40, 18, 'px'),
-    el('div', { class: 'ed-row' }, el('span', {}, 'Border'),
-      el('button', { class: `toggle${p._border === false ? '' : ' on'}`, role: 'switch', 'aria-checked': String(p._border !== false), 'aria-label': 'Border', onclick: () => set('_border', p._border === false ? undefined : false) }, el('div', { class: 'knob' }))),
-    el('div', { class: 'ed-row' }, el('span', {}, 'Frosted glass'),
-      el('button', { class: `toggle${p._glass === true ? ' on' : ''}`, role: 'switch', 'aria-checked': String(p._glass === true), 'aria-label': 'Frosted glass', onclick: () => set('_glass', p._glass === true ? undefined : true) }, el('div', { class: 'knob' }))),
-    el('div', { class: 'ed-row' }, el('span', {}, 'Depth'),
-      el('div', { class: 'seg' }, ...[[0, 'Flat'], [1, 'Soft'], [2, 'Raised'], [3, 'Floating']].map(([v, lab]) =>
-        el('button', { class: `seg-btn${(p._depth || 0) === v ? ' on' : ''}`, 'aria-pressed': String((p._depth || 0) === v), onclick: () => set('_depth', v || undefined) }, lab)))),
-    // A plugin paints its own page over the whole tile, so a picture would never show.
-    String(tile.plugin || '').startsWith('plugin:') ? null : el('div', { class: 'ed-row ed-row-col' }, el('span', {}, 'Picture'),
-      EW.mediaPicker ? EW.mediaPicker({ selected: p._img ? [p._img] : [], kind: '', note: 'A photo, GIF or short clip behind this tile; it is darkened so the text stays readable. Clips play muted and loop.',
-        onChange: (names) => set('_img', names[0] || undefined) }) : el('span', { class: 'ed-dim' }, 'Media library not available')),
-    p._img && !String(tile.plugin || '').startsWith('plugin:') ? slider('_imgDim', 'Picture darkness', 0, 85, 45, '%') : null,
-    p._img && !String(tile.plugin || '').startsWith('plugin:') ? slider('_imgBlur', 'Picture blur', 0, 24, 0, 'px') : null,
-    ...edAlert(tile, p, set),
-  ].filter(Boolean);
-}
-
-// Alert: light this tile up when a reading crosses a line.
-function edAlert(tile, p, set) {
-  const K = EW.kit;
-  const on = !!(p._alMetric && K.METRICS[p._alMetric]);
-  const m = on ? K.METRICS[p._alMetric] : null;
-  const seg = (k, opts, cur) => el('div', { class: 'seg' }, ...opts.map(([v, lab]) =>
-    el('button', { class: `seg-btn${cur === v ? ' on' : ''}`, 'aria-pressed': String(cur === v), onclick: () => set(k, v) }, lab)));
-  const pick = (id) => {
-    if (!id) { for (const k of ['_alMetric', '_alOp', '_alAt', '_alFor', '_alStyle']) set(k, undefined); return; }
-    const mm = K.METRICS[id];
-    set('_alMetric', id);
-    if (p._alAt === undefined) set('_alAt', mm.max ? Math.round(mm.max * (mm.hot || 0.9)) : 50);
-  };
-  const hist = on ? K.history(`m:${p._alMetric}`) : [];
-  const now = hist.length ? hist[hist.length - 1] : -1;
-  const unit = m ? (m.unit === '%' || m.unit === '°C' ? m.unit : m.unit ? ` ${m.unit}` : '') : '';
-  return [
-    el('div', { class: 'ed-sec' }, 'Alert'),
-    el('label', { class: 'ed-row' }, el('span', {}, 'Watch'),
-      el('select', { class: 'input', onchange: (e) => pick(e.target.value) },
-        el('option', { value: '', selected: !on }, 'Off'),
-        ...K.metricOptions().map(([id, lab]) => el('option', { value: id, selected: p._alMetric === id }, lab)))),
-    on ? el('div', { class: 'ed-row' }, el('span', {}, 'When it is'), seg('_alOp', [['above', 'Above'], ['below', 'Below']], p._alOp === 'below' ? 'below' : 'above')) : null,
-    on ? el('label', { class: 'ed-row' }, el('span', {}, 'Line'),
-      el('div', { class: 'ed-inline' },
-        el('input', { class: 'input num', type: 'number', step: 'any', value: p._alAt ?? '', onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) set('_alAt', v); } }),
-        el('span', { class: 'ed-dim mono' }, `${unit.trim() || ' '} · now ${now >= 0 ? K.metricValueText(m, now) + unit : '—'}`))) : null,
-    on ? el('div', { class: 'ed-row' }, el('span', {}, 'For at least'), seg('_alFor', [[0, 'At once'], [5, '5 s'], [30, '30 s'], [120, '2 min']], Number(p._alFor) || 0)) : null,
-    on ? el('div', { class: 'ed-row' }, el('span', {}, 'Show it as'), seg('_alStyle', [['glow', 'Red ring'], ['pulse', 'Pulsing'], ['red', 'Red alert']], p._alStyle || 'glow')) : null,
-    on ? el('div', { class: 'ed-dim', style: 'font-size:12px;margin-top:2px' },
-      (p._alStyle === 'red' ? 'Red alert frames the whole panel in red while the reading is over the line. ' : '')
-      + 'It clears once the reading is a little back on the safe side, so it does not flicker.') : null,
-  ].filter(Boolean);
-}
-
-function edSizePresets(tile, def) {
-  const page = edPage();
-  const lim = EW.sizeLimits(page, tile.plugin);
-  const g = page.grid;
-  const presets = [
-    ['S', lim.min], ['M', lim.def],
-    ['L', [Math.min(lim.max[0], Math.max(lim.def[0], Math.round(lim.def[0] * 1.5))), Math.min(lim.max[1], lim.def[1] + 1)]],
-    ['XL', [Math.min(lim.max[0], g.cols, lim.def[0] * 2), Math.min(lim.max[1], g.rows, lim.def[1] * 2)]],
-  ];
-  if (EW.isCanvas(page)) {
-    presets[2][1] = [Math.min(g.cols, Math.round(lim.def[0] * 1.5)), Math.min(g.rows, Math.round(lim.def[1] * 1.5))];
-  }
-  return el('div', { class: 'ed-inline' }, ...presets.map(([name, [w, h]]) => {
-    const cand = { ...tile, w, h, x: Math.min(tile.x, g.cols - w), y: Math.min(tile.y, g.rows - h) };
-    const fits = !EW.overlaps(page, cand);
-    const on = tile.w === w && tile.h === h;
-    return el('button', {
-      class: `chip${on ? ' on' : ''}`, disabled: !fits && !on,
-      title: fits ? `${edSizeText(page, cand)}` : `${edSizeText(page, cand)} does not fit here`,
-      onclick: () => edMutTile(tile.id, (t) => { t.w = w; t.h = h; t.x = cand.x; t.y = cand.y; }),
-    }, `${name} ${edSizeText(page, cand)}`);
-  }));
-}
-
-// Exact numbers for a canvas tile, in panel pixels.
-function edCanvasNumbers(t) {
-  const page = edPage();
-  const u = EW.CANVAS.unit;
-  const lim = EW.sizeLimits(page, t.plugin);
-  const field = (key, label) => el('label', { class: 'ed-num' }, el('span', {}, label),
-    el('input', {
-      class: 'input num', type: 'number', step: u, value: t[key] * u,
-      onchange: (e) => {
-        const v = Math.round(Number(e.target.value) / u);
-        if (!Number.isFinite(v)) return;
-        const c = { ...t, [key]: v };
-        c.w = Math.max(lim.min[0], Math.min(page.grid.cols, c.w));
-        c.h = Math.max(lim.min[1], Math.min(page.grid.rows, c.h));
-        c.x = Math.max(0, Math.min(page.grid.cols - c.w, c.x));
-        c.y = Math.max(0, Math.min(page.grid.rows - c.h, c.y));
-        edMutTile(t.id, (x) => { Object.assign(x, { x: c.x, y: c.y, w: c.w, h: c.h }); });
-      },
-    }));
-  return el('div', { class: 'ed-nums' }, field('x', 'X'), field('y', 'Y'), field('w', 'W'), field('h', 'H'),
-    el('span', { class: 'ed-dim' }, 'px on the panel'));
-}
-
-// The settings of a widget that is not on the page yet.
-function edDraftInspector() {
-  const dr = ed.draft;
-  const def = EW.registry[dr.plugin];
-  if (!def) { ed.draft = null; return null; }
-  const lim = edSizeLimits(dr.plugin);
-  return el('div', { class: 'card ed-inspector ed-draft' },
-    el('div', { class: 'ed-ins-head' },
-      edWidgetIcon(def),
-      el('div', {},
-        el('div', { class: 'ed-w-name' }, def.name),
-        el('div', { class: 'ed-w-desc' }, def.desc)),
-      el('div', { class: 'ed-spacer' }),
-      el('button', { class: 'btn btn-small', onclick: () => edPreviewWidget(dr.plugin, { props: dr.props }) }, icon('fa-regular fa-eye', 'margin-right:6px'), 'Preview'),
-      el('button', { class: 'btn btn-small btn-accent', onclick: () => edAddWidget(dr.plugin) }, icon('fa-solid fa-plus', 'margin-right:6px'), 'Add to page'),
-      el('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close', onclick: () => { ed.draft = null; edRebuild('inspector'); } }, icon('fa-solid fa-xmark'))),
-    el('div', { class: 'ed-http' },
-      icon('fa-solid fa-circle-info'),
-      el('div', { class: 'ed-http-text' },
-        el('b', {}, 'Not on this page yet'),
-        el('span', {}, 'Set it up here, then drag it from the list onto the panel or press Add to page. It goes on with these settings.'))),
-    el('div', { class: 'ed-ins-cols' },
-      el('div', { class: 'ed-ins-col' },
-        el('div', { class: 'ed-sec' }, 'Size'),
-        el('div', { class: 'ed-row' }, el('span', {}, `${lim.def[0]} × ${lim.def[1]} cells to start with; from ${lim.min[0]} × ${lim.min[1]} to ${lim.max[0]} × ${lim.max[1]}`)),
-        def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
-        ...(def.props.length ? edFields(def, dr) : [el('div', { class: 'ed-dim' }, 'This widget has no settings of its own. Its looks can be changed once it is on the page.')]))));
-}
-
-function edInspector() {
-  const t = edTile();
-  if (t) ed.draft = null;
-  if (!t && ed.draft) {
-    const draft = edDraftInspector();
-    if (draft) return draft;
-  }
-  if (!t) {
-    const page = edPage();
-    const tiles = (page && page.tiles) || [];
-    return el('div', { class: 'card ed-inspector' },
-      el('div', { class: 'card-kicker' }, 'WIDGET SETTINGS'),
-      tiles.length ? el('div', { class: 'ed-pick-tiles' },
-        el('div', { class: 'ed-dim', style: 'margin-bottom:8px' }, 'Pick a widget on this page, or click one on the panel above:'),
-        el('div', { class: 'ed-pick-row' }, ...tiles.map((x) => {
-          const d = edDef(x);
-          return el('button', { class: 'chip', onclick: () => { ed.sel = x.id; edBump(); render(); } },
-            d ? edWidgetIcon(d) : icon('fa-solid fa-puzzle-piece', 'margin-right:6px'),
-            el('span', {}, d ? d.name : (EW.PLUGIN_NAMES[x.plugin] || x.plugin)));
-        }))) : null,
-      el('div', { class: 'ed-hint' },
-        el('p', {}, 'Click a tile on the panel above to change its settings and looks.'),
-        el('ul', {},
-          el('li', {}, 'Drag a widget from the list onto the panel to add it, or right-click the panel and choose Add widget here.'),
-          el('li', {}, 'Click a widget in the list to see and set its settings, on the page or before adding it.'),
-          el('li', {}, 'Drag a tile to move it; drag its edge or corner to resize. Tiles snap to the grid and never overlap.'),
-          el('li', {}, 'Choose Canvas in the page settings to place and size tiles freely, layer them, and line them up with smart guides.'),
-          el('li', {}, 'Keys: arrows move, Shift+arrows resize, Delete removes, Ctrl+D duplicates, [ and ] change layer, Ctrl+Z undoes.'))));
-  }
-  const def = edDef(t);
-  return el('div', { class: 'card ed-inspector' },
-    el('div', { class: 'ed-ins-head' },
-      def ? edWidgetIcon(def) : el('div', { class: 'ed-w-icon' }, icon('fa-solid fa-puzzle-piece')),
-      el('div', {},
-        el('div', { class: 'ed-w-name' }, def ? def.name : (EW.PLUGIN_NAMES[t.plugin] || t.plugin)),
-        el('div', { class: 'ed-w-desc' }, def ? def.desc : 'This plugin is not installed yet; the tile keeps its place.')),
-      el('div', { class: 'ed-spacer' }),
-      el('button', { class: 'icon-btn', title: 'Duplicate (Ctrl+D)', onclick: () => edDuplicateTile(t.id) }, icon('fa-regular fa-copy')),
-      el('button', { class: 'icon-btn danger', title: 'Remove (Delete)', onclick: () => edDeleteTile(t.id) }, icon('fa-regular fa-trash-can'))),
-    el('div', { class: 'ed-ins-cols' },
-    el('div', { class: 'ed-ins-col' },
-    el('div', { class: 'ed-sec' }, EW.isCanvas(edPage()) ? 'Position and size' : 'Size'),
-    EW.isCanvas(edPage()) ? edCanvasNumbers(t) : el('div', { class: 'ed-row' }, el('span', {}, `${t.w} × ${t.h} cells at column ${t.x + 1}, row ${t.y + 1}`)),
-    edSizePresets(t, def),
-    EW.isCanvas(edPage()) ? el('div', { class: 'ed-inline' },
-      el('button', { class: 'btn btn-small', title: 'Bring to front (])', onclick: () => edLayer(t.id, 'front') }, icon('fa-solid fa-angles-up', 'margin-right:6px'), 'Front'),
-      el('button', { class: 'btn btn-small', title: 'Forward', onclick: () => edLayer(t.id, 'up') }, icon('fa-solid fa-angle-up')),
-      el('button', { class: 'btn btn-small', title: 'Backward', onclick: () => edLayer(t.id, 'down') }, icon('fa-solid fa-angle-down')),
-      el('button', { class: 'btn btn-small', title: 'Send to back ([)', onclick: () => edLayer(t.id, 'back') }, icon('fa-solid fa-angles-down', 'margin-right:6px'), 'Back')) : null,
-    ...edAccount(t),
-    ...edHiddenNote(t),
-    ...edHttpApproval(t),
-    def && def.props.length ? el('div', { class: 'ed-sec' }, 'Widget settings') : null,
-    ...(def ? edFields(def, t) : [])),
-    el('div', { class: 'ed-ins-col' },
-    el('div', { class: 'ed-sec' }, 'Personalization'),
-    ...edLooks(t))));
-}
-
-// An HTTP button sends nothing until its method and address are allowed
-// here, in the Xenon-Edge window (a page imported from someone else cannot
-// send requests on its own). Checked whenever the address changes.
-const edHttpOk = new Map();
-// A tile hidden on the panel (hold a tile there › −): said plainly, with the
-// way back, since the preview only dims it.
-function edHiddenNote(t) {
-  if (!t || !EW.isHiddenTile(t)) return [];
-  const showIt = () => edMutPage((p) => { const x = p.tiles.find((o) => o.id === t.id); if (!x) return false; x.props = { ...(x.props || {}) }; delete x.props._hidden; });
-  return [el('div', { class: 'ed-http ask' },
-    icon('fa-solid fa-eye-slash'),
-    el('div', { class: 'ed-http-text' },
-      el('b', {}, 'Hidden on the panel'),
-      el('span', {}, 'It was hidden by holding it on the panel. It keeps its place and settings here; show it to put it back on the glass.')),
-    el('button', { class: 'btn btn-small btn-accent', onclick: showIt }, icon('fa-solid fa-eye', 'margin-right:6px'), 'Show it'))];
-}
-
-function edHttpApproval(t) {
-  if (!t || t.plugin !== 'http-button' || !api.httpApproved) return [];
-  const p = EW.propsOf(EW.registry['http-button'], t.props);
-  if (!p.url) return [];
-  const spec = { method: p.method, url: p.url };
-  const key = `${p.method} ${p.url}`;
-  if (!edHttpOk.has(key)) {
-    edHttpOk.set(key, null);
-    api.httpApproved(spec).then((ok) => { edHttpOk.set(key, !!ok); edBump(); render(); }).catch(() => edHttpOk.set(key, false));
-  }
-  const ok = edHttpOk.get(key);
-  if (ok === null) return [];
-  const test = el('button', { class: 'btn btn-small', onclick: async () => {
-    test.disabled = true;
-    const r = await api.httpRequest({ method: p.method, url: p.url, headers: p.headers, body: p.body }).catch((err) => ({ ok: false, error: err.message }));
-    test.disabled = false;
-    const msg = r.error || `${r.status} ${r.statusText || ''} · ${r.ms} ms`;
-    if (UI.toast) UI.toast(`${p.method} ${p.url}: ${msg}`, { kind: r.ok ? 'ok' : 'error' });
-  } }, icon('fa-solid fa-paper-plane', 'margin-right:6px'), 'Send a test');
-  return [el('div', { class: `ed-http ${ok ? 'ok' : 'ask'}` },
-    icon(ok ? 'fa-solid fa-circle-check' : 'fa-solid fa-shield-halved'),
-    el('div', { class: 'ed-http-text' },
-      el('b', {}, ok ? 'Allowed' : 'Not allowed yet'),
-      el('span', {}, ok ? `${p.method} ${p.url} can be sent from the panel.` : `Allow ${p.method} ${p.url} once and the button can send it. Headers and body can change without asking again.`)),
-    ok ? test : el('button', { class: 'btn btn-small btn-accent', onclick: async () => {
-      const r = await api.httpApprove(spec).catch((err) => ({ ok: false, error: err.message }));
-      if (r && r.ok) { edHttpOk.set(key, true); if (UI.toast) UI.toast('Allowed. Tap the button on the panel to send it.'); } else if (UI.toast) UI.toast((r && r.error) || 'Could not allow it', { kind: 'error' });
-      edBump(); render();
-    } }, icon('fa-solid fa-check', 'margin-right:6px'), 'Allow'))];
-}
-
-// -------------------------------------------------------------- style strip
-
-// The selected tile's family (other clocks for a clock, other reading cards
-// for a gauge…) drawn live, at the tile's own shape, in one preview frame
-// that is built once and kept across redraws. Tap one to swap it in place.
-const edStyle = { box: null, frame: null, ready: false, sent: '', head: null, hits: null, view: 0, famId: '' };
-function edStyleBox() {
-  const frame = el('iframe', { class: 'ed-style-frame', src: 'dashboard.html?preview', tabindex: '-1', title: 'Style choices' });
-  frame.addEventListener('load', () => { edStyle.ready = true; edStyle.sent = ''; edStyleUpdate(); });
-  edStyle.frame = frame;
-  edStyle.head = el('div', { class: 'ed-style-head' });
-  edStyle.hits = el('div', { class: 'ed-style-hits' });
-  edStyle.box = el('div', { class: 'card ed-style', hidden: true }, edStyle.head,
-    el('div', { class: 'ed-style-stage' }, frame, edStyle.hits));
-  return edStyle.box;
-}
-// Thumbnail size: the tile's own shape when at least four fit (or all of a
-// small family), smaller otherwise; never under any member's smallest size.
-function edStyleCell(t, members) {
-  const minW = Math.max(...members.map((x) => edSizeLimits(x.plugin).min[0]));
-  const minH = Math.max(...members.map((x) => edSizeLimits(x.plugin).min[1]));
-  let w = Math.max(minW, Math.min(t.w, 16));
-  let h = Math.max(minH, Math.min(t.h, 6));
-  const want = Math.min(members.length, 4);
-  while (Math.floor(16 / w) * Math.floor(6 / h) < want && (w > minW || h > minH)) {
-    if ((w / 16 >= h / 6 && w > minW) || h <= minH) w--; else h--;
-  }
-  return { w, h, per: Math.max(1, Math.floor(16 / w) * Math.floor(6 / h)) };
-}
-function edStyleUpdate() {
-  if (!edStyle.box) return;
-  const t = edTile();
-  const fam = t && EW.familyOf ? EW.familyOf(t) : null;
-  edStyle.box.hidden = !fam;
-  if (!fam) return;
-  if (edStyle.famId !== `${fam.id}:${t.id}`) {
-    edStyle.famId = `${fam.id}:${t.id}`;
-    edStyle.view = Math.floor(fam.current / edStyleCell(t, fam.members).per);
-  }
-  const cell = edStyleCell(t, fam.members);
-  const views = Math.ceil(fam.members.length / cell.per);
-  edStyle.view = Math.max(0, Math.min(views - 1, edStyle.view));
-  const shown = fam.members.slice(edStyle.view * cell.per, (edStyle.view + 1) * cell.per);
-  const across = Math.floor(16 / cell.w);
-  const host = edPage() || {};
-  const tiles = shown.map((mb, i) => {
-    const lim = edSizeLimits(mb.plugin);
-    const w = Math.max(lim.min[0], Math.min(lim.max[0], cell.w));
-    const h = Math.max(lim.min[1], Math.min(lim.max[1], cell.h));
-    return { id: `st${i}`, plugin: mb.plugin, x: (i % across) * cell.w, y: Math.floor(i / across) * cell.h, w, h, props: { ...EW.swapProps(t, mb), demo: true } };
-  });
-  const page = { id: '_style', name: 'Style', layout: 'grid', grid: { cols: 16, rows: 6 }, skin: host.skin, look: host.look, bg: host.bg, tiles };
-  const key = JSON.stringify(page);
-  if (edStyle.ready && edStyle.frame.contentWindow && edStyle.sent !== key) {
-    edStyle.sent = key;
-    edStyle.frame.contentWindow.postMessage({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true, plugins: EW.pluginFrames.list }, '*');
-  }
-  const nav = (d) => { edStyle.view = (edStyle.view + d + views) % views; edStyleUpdate(); };
-  edStyle.head.replaceChildren(...[
-    el('div', { class: 'card-kicker' }, `STYLE · ${fam.label.toUpperCase()}`),
-    el('span', { class: 'ed-dim' }, 'Tap one to swap: same place and size, your colours and the settings both share are kept.'),
-    el('div', { class: 'ed-spacer' }),
-    views > 1 ? el('div', { class: 'ed-style-nav' },
-      el('button', { class: 'icon-btn', 'aria-label': 'Previous styles', onclick: () => nav(-1) }, icon('fa-solid fa-chevron-left')),
-      el('span', { class: 'ed-dim' }, `${edStyle.view + 1} / ${views}`),
-      el('button', { class: 'icon-btn', 'aria-label': 'More styles', onclick: () => nav(1) }, icon('fa-solid fa-chevron-right'))) : null].filter(Boolean));
-  // Show only the rows in use: the stage is cut to their height.
-  const A = EW.ARTBOARD;
-  const usedH = Math.min(A.h, Math.max(...tiles.map((x) => { const r = EW.tileRect(page, x); return r.top + r.height; })) + A.padY);
-  const stage = edStyle.frame.parentElement;
-  stage.style.aspectRatio = `${A.w} / ${Math.round(usedH)}`;
-  edStyle.frame.style.height = `${(A.h / usedH) * 100}%`;
-  edStyle.hits.replaceChildren(...tiles.map((tile, i) => {
-    const mb = shown[i];
-    const r = EW.tileRect(page, tile);
-    const now = edStyle.view * cell.per + i === fam.current;
-    return el('button', {
-      class: `ed-style-hit${now ? ' now' : ''}`, 'aria-pressed': now ? 'true' : 'false',
-      'aria-label': `${EW.memberName(mb)}${now ? ' (this tile now)' : ''}`, title: EW.memberName(mb),
-      style: `left:${(r.left / A.w) * 100}%;top:${(r.top / usedH) * 100}%;width:${(r.width / A.w) * 100}%;height:${(r.height / usedH) * 100}%`,
-      onclick: () => { if (!now) edReplaceTile(t.id, mb.plugin, EW.swapProps(t, mb)); },
-    }, el('span', { class: 'ed-style-name' }, now ? `${EW.memberName(mb)} · now` : EW.memberName(mb)));
-  }));
-}
-
 // ------------------------------------------------------------------ gallery
 
 // Templates matching the gallery's group chip and search box.
@@ -1934,7 +1359,7 @@ function edGallery() {
 
 function edBuild() {
   const frame = el('iframe', { class: 'ed-frame', src: 'dashboard.html?preview', tabindex: '-1', title: 'Panel preview' });
-  const overlay = el('div', { class: 'ed-overlay' });
+  const overlay = el('div', { class: 'ed-overlay', tabindex: '0', role: 'application', 'aria-label': 'Page layout', 'aria-describedby': 'ed-keys-help' });
   overlay.addEventListener('pointerdown', edPointerDown);
   overlay.addEventListener('pointermove', edPointerMove);
   overlay.addEventListener('pointerup', edPointerUp);
@@ -1949,23 +1374,31 @@ function edBuild() {
   // redraw (which may add fields that depend on it) is not held back.
   const letGo = (e) => {
     const t = e.target;
-    if (t && /^(SELECT|INPUT|TEXTAREA)$/.test(t.tagName) && t.type !== 'search') setTimeout(() => { if (document.activeElement === t) t.blur(); }, 0);
+    // (Not a slider: it never holds a redraw back, and the keyboard steps it many times.)
+    if (t && /^(SELECT|INPUT|TEXTAREA)$/.test(t.tagName) && t.type !== 'search' && t.type !== 'range') setTimeout(() => { if (document.activeElement === t) t.blur(); }, 0);
   };
   new ResizeObserver(() => edDrawOverlay()).observe(overlay);
   const part = (name) => (ed.parts[name] = el('div', { class: `ed-part-${name}` }));
-  // Each tab gets the full width: Widgets (the palette) and Widget settings
-  // (the selected tile) are separate panels.
+  // The preview with the tabs under it on the left; the selected widget's
+  // settings stay beside it on the right (editor-chrome.js sizes that panel,
+  // zooms the preview and draws the bar above both).
   ed.cols = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-widgets', 'aria-labelledby': 'ed-tab-widgets' }, part('palette'));
-  ed.inspectBox = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-inspect', 'aria-labelledby': 'ed-tab-inspect' }, edStyleBox(), part('inspector'));
+  ed.styleNone = el('div', { class: 'card ed-style-none' });
+  ed.inspectBox = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-style', 'aria-labelledby': 'ed-tab-style' }, edStyleBox(), ed.styleNone);
+  ed.canvas = el('div', { class: 'ed-canvas' }, el('div', { class: 'ed-stage' }, frame, overlay));
+  ed.side = el('aside', { class: 'ed-side', 'aria-label': 'Widget settings' }, part('inspector'));
   ed.root = el('div', { class: 'ed' },
-    part('header'), part('banner'), part('pages'),
-    el('div', { class: 'ed-stage' }, frame, overlay, edStageGrip()),
-    part('tabs'),
-    part('settings'),
-    ed.cols,
-    ed.inspectBox,
+    part('header'), part('banner'), part('pages'), part('bar'),
+    el('div', { class: 'ed-work' },
+      el('div', { class: 'ed-main' },
+        el('div', { class: 'ed-canvas-wrap' }, ed.canvas),
+        part('tabs'),
+        part('settings'),
+        ed.cols,
+        ed.inspectBox),
+      el('div', { class: 'ed-side-wrap' }, edResizer(), ed.side)),
     part('gallery'));
-  edApplyStageSize();
+  edChromeInit();
   ed.parts.settings.setAttribute('role', 'tabpanel');
   ed.root.addEventListener('change', letGo);
   edDragScroll(ed.root);
@@ -1977,7 +1410,7 @@ const ED_TABS = [
   ['page', 'Page', 'fa-regular fa-file'],
   ['look', 'Look', 'fa-solid fa-palette'],
   ['background', 'Background', 'fa-solid fa-mountain-sun'],
-  ['inspect', 'Widget settings', 'fa-solid fa-sliders'],
+  ['style', 'Style', 'fa-solid fa-swatchbook'],
 ];
 function edSetTab(id) { ed.tab = id; edBump(); render(); }
 function edTabs() {
@@ -1990,19 +1423,19 @@ function edTabs() {
   return el('div', { class: 'ed-tabs', role: 'tablist', 'aria-label': 'Editor sections' },
     ...ED_TABS.map(([id, label, ic]) => el('button', {
       class: `ed-tab${ed.tab === id ? ' on' : ''}`, role: 'tab', id: `ed-tab-${id}`,
-      'aria-selected': ed.tab === id ? 'true' : 'false', 'aria-controls': ['widgets', 'inspect'].includes(id) ? `ed-panel-${id}` : 'ed-panel-settings',
-      tabindex: ed.tab === id ? '0' : '-1',
+      'aria-selected': ed.tab === id ? 'true' : 'false', 'aria-controls': ['widgets', 'style'].includes(id) ? `ed-panel-${id}` : 'ed-panel-settings',
+      tabindex: ed.tab === id ? '0' : '-1', title: label,
       onclick: () => edSetTab(id),
       onkeydown: (e) => { if (e.key === 'ArrowRight') go(e, 1); else if (e.key === 'ArrowLeft') go(e, -1); },
     }, icon(ic, 'margin-right:8px'), label,
-      id === 'inspect' && edTile() ? el('span', { class: 'ed-tab-badge' }, (edDef(edTile()) || {}).name || '') : null)));
+      id === 'style' && edStyleCount() ? el('span', { class: 'ed-tab-badge' }, String(edStyleCount())) : null)));
 }
 function edShowTab() {
   const t = ed.tab;
   ed.parts.settings.hidden = !(t === 'page' || t === 'look' || t === 'background');
   ed.parts.settings.id = 'ed-panel-settings';
   if (ed.cols) ed.cols.hidden = t !== 'widgets';
-  if (ed.inspectBox) ed.inspectBox.hidden = t !== 'inspect';
+  if (ed.inspectBox) ed.inspectBox.hidden = t !== 'style';
 }
 
 // Chromium does not scroll while something is dragged. Near the top or bottom
@@ -2038,8 +1471,8 @@ function edRebuild(only) {
   const p = ed.parts;
   const page = edPage();
   const want = (n) => !only || only === n;
-  // Picking a tile on the preview (or dropping a new one) shows its settings.
-  if (ed.sel && ed.sel !== ed.lastSel) ed.tab = 'inspect';
+  // The settings panel follows the selection: another tile starts at its top.
+  const picked = ed.sel !== ed.lastSel;
   ed.lastSel = ed.sel;
   // A redraw must not move the window: hold the page's height while the new
   // content is shorter, so the scroll position stays where it was.
@@ -2053,6 +1486,7 @@ function edRebuild(only) {
   }
   if (p.tabs) { fill(p.tabs, edTabs()); edShowTab(); }
   if (want('header')) fill(p.header, edHeader());
+  edDrawBar();
   if (want('banner')) fill(p.banner,
     ed.error ? el('div', { class: 'banner warn' }, icon('fa-solid fa-triangle-exclamation'), el('span', {}, ed.error),
       el('button', { class: 'icon-btn', style: 'margin-left:auto', onclick: () => { ed.error = ''; edBump(); render(); } }, '✕')) : null,
@@ -2069,14 +1503,17 @@ function edRebuild(only) {
   if (want('inspector') && !edHolding(p.inspector)) {
     const sc = p.inspector.querySelector('.li-bm-list');
     const keep = sc ? sc.scrollTop : 0;
+    const sideTop = picked ? 0 : ed.side.scrollTop;
     fill(p.inspector, edInspector());
     const sc2 = p.inspector.querySelector('.li-bm-list');
     if (sc2) sc2.scrollTop = keep;
+    if (ed.side.scrollTop !== sideTop) ed.side.scrollTop = sideTop;
   }
   if (want('gallery')) fill(p.gallery, edGallery());
   if (want('inspector')) edStyleUpdate();
   const stage = ed.root.querySelector('.ed-stage');
   if (stage) stage.classList.toggle('portrait', !!ed.portrait);
+  edChromeSync();
   for (const [cls, [l, t]] of Object.entries(inner)) {
     const n = ed.root.querySelector(`.${cls}`);
     if (n && (n.scrollLeft !== l || n.scrollTop !== t)) { n.scrollLeft = l; n.scrollTop = t; }
@@ -2137,6 +1574,8 @@ PAGES.dashboard = (host) => {
     api.call('ddc.state').then((d) => { state.ddcRaw = d; }).catch(() => {});
     api.call('profiles.list').then((r) => { ed.profiles = r; }).catch(() => {});
   }
+  // The saved-state indicator also says when the agent is away.
+  if (ed.conn !== state.connected) { ed.conn = state.connected; edBump(); }
   if (ed.v !== ed.drawn) {
     ed.drawn = ed.v;
     edRebuild();

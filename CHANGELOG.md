@@ -19,6 +19,8 @@ A pre-release. It is far larger than 0.7.0 and has been run on one desk: Ubuntu 
 - **Honest measurements.** A reading says where it comes from and whether it is measured, calculated or estimated; a missing reading is shown as missing and never counts as healthy. The Power tile shows the CPU, a graphics card, all of them, the whole PC from a meter, or the battery. Energy is counted per day by the agent, with how much of the day it covers.
 - **A Diagnostics page** that checks the app, the agent, the panel, touch and the desktop, says what to do about each problem, and copies a report with personal details removed.
 - **Backups** of settings, pages and plugin data, with a preview of what an export holds, an option to leave secrets out, and restore by section after a recovery copy is verified.
+- **An editor that fits a small window:** the selected tile's settings stay beside the preview, the page strip folds to one row, the preview zooms and pans, a focus mode gives the editor the whole window, tiles move and resize from the keyboard, and one pill says whether a change is saved and where the page is showing.
+- **Earlier versions of your pages**, kept by the agent (the last three changes and fourteen days) and restorable from Settings.
 - **Accessibility settings:** larger touch targets, a minimum text size, stronger contrast, reduced motion, and keyboard focus that survives live updates.
 - **Pets** on the panel, among them the duo Bog and Mia.
 - **English and Romanian.**

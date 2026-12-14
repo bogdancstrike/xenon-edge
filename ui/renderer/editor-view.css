@@ -1,0 +1,223 @@
+/* Xenon-Edge: the Dashboard editor's workspace.
+   SPDX-License-Identifier: GPL-3.0-or-later
+
+   A bar, then two columns: the preview with its tabs on the left, the
+   selected widget's settings on the right. The bar and the preview stay
+   pinned while the tabs scroll, and the settings panel stays beside them, so
+   nothing about the selected tile is ever below the first screen. The older
+   rules of the editor are in styles.css; these come after them. */
+
+.ed { position: relative; }
+.ed-sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ the bar */
+/* The part is what sticks: a sticky box cannot leave its parent, and the
+   bar's parent is a wrapper of its own height. */
+.ed-part-bar { position: sticky; top: 0; z-index: 8; }
+.ed-bar { display: flex; align-items: center; gap: 10px; height: 46px; background: var(--bg); }
+.ed-bar-group { display: inline-flex; flex: none; border: 1px solid var(--border2); border-radius: 8px; background: var(--card); overflow: hidden; }
+.ed-bar-btn {
+  min-width: 32px; height: 30px; padding: 0 9px; border: 0; background: none; color: var(--text2);
+  font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+}
+.ed-bar-btn + .ed-bar-btn { border-left: 1px solid var(--border2); }
+.ed-bar-btn:hover:not(:disabled) { background: var(--sunken); color: var(--text); }
+.ed-bar-btn:disabled { opacity: .4; cursor: default; }
+.ed-bar-group button:focus-visible { outline-offset: -2px !important; box-shadow: inset 0 0 0 4px var(--a11y-ring-halo) !important; }
+.ed-zoom-val { min-width: 58px; font-variant-numeric: tabular-nums; }
+.ed-focus-btn.on, .ed-focus-btn.on:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); font-weight: 500; padding: 0 10px 0 12px; }
+.ed-kbd { font-family: 'Ubuntu Mono', monospace; font-size: 11px; line-height: 1.5; padding: 0 6px; border-radius: 5px; border: 1px solid currentColor; opacity: .85; }
+
+/* Saved state: an icon and words. The colour only repeats what they say. */
+.ed-save {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 30px; padding: 0 13px 0 11px;
+  border-radius: 15px; border: 1px solid var(--border2); background: var(--card); font-size: 13px; color: var(--text2);
+}
+.ed-save > i { flex: none; font-size: 13px; color: var(--text3); }
+.ed-save.live > i { color: color-mix(in srgb, #2ecc71 70%, var(--text)); }
+.ed-save.saving > i { color: var(--accent); }
+.ed-save.offline > i { color: color-mix(in srgb, #f0a020 75%, var(--text)); }
+.ed-save.failed { padding-right: 4px; color: var(--text); border-color: color-mix(in srgb, #F0506E 60%, var(--border2)); background: color-mix(in srgb, #F0506E 9%, var(--card)); }
+.ed-save.failed > i { color: color-mix(in srgb, #F0506E 80%, var(--text)); }
+.ed-save-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-save-btn {
+  flex: none; height: 22px; padding: 0 11px; border-radius: 11px; border: 1px solid var(--border2); background: var(--card);
+  color: var(--text); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+}
+.ed-save-btn:hover { border-color: var(--line); }
+.ed-save-x { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 0; background: none; color: var(--text3); font-size: 11px; cursor: pointer; }
+.ed-save-x:hover { background: var(--sunken); color: var(--text); }
+
+/* -------------------------------------------------------------- two columns */
+.ed-work {
+  display: grid; align-items: start; column-gap: 2px;
+  grid-template-columns: minmax(340px, 1fr) minmax(272px, min(calc(var(--ed-insp-w, 320px) + 12px), 40%));
+}
+.ed-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* The divider and the settings panel stay beside the preview together. */
+.ed-side-wrap { position: sticky; top: 46px; display: flex; align-items: stretch; min-width: 0; max-height: calc(100vh - 52px - 46px - 16px); }
+/* The divider: a thin line, thicker under the pointer or the keyboard. */
+input[type=range].ed-resizer {
+  appearance: none; flex: none; width: 10px; height: auto; min-height: 0; margin: 0 2px 0 0; padding: 0; border-radius: 5px;
+  direction: rtl; cursor: col-resize; touch-action: none;
+  background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat;
+}
+input[type=range].ed-resizer::-webkit-slider-thumb { appearance: none; width: 0; height: 0; background: none; }
+input[type=range].ed-resizer:hover, .ed-resizing input[type=range].ed-resizer, input[type=range].ed-resizer:focus-visible {
+  background: linear-gradient(var(--accent), var(--accent)) center / 3px 100% no-repeat;
+}
+.ed-resizing, .ed-resizing * { cursor: col-resize !important; user-select: none; }
+.ed-resizing iframe { pointer-events: none; }
+
+/* The settings panel: one card that scrolls on its own, its head pinned. */
+.ed-side { flex: 1; min-width: 0; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.ed-side .ed-inspector { border: 0; border-radius: 0; background: none; }
+.ed-side .ed-ins-cols { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+.ed-side .ed-ins-head {
+  position: sticky; top: 0; z-index: 3; margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) 0;
+  padding: 13px var(--card-pad) 12px; background: var(--card); border-bottom: 1px solid var(--border);
+}
+.ed-side .ed-ins-head > div:nth-child(2) { min-width: 0; flex: 1; }
+.ed-side .ed-ins-head .ed-spacer { display: none; }
+.ed-side .ed-ins-head .ed-w-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ed-side .ed-ins-head .btn, .ed-side .ed-ins-head .icon-btn { flex: none; }
+/* A widget not on the page yet: its name and Close on one row, the two
+   actions on the next. */
+.ed-side .ed-draft .ed-ins-head { flex-wrap: wrap; }
+.ed-side .ed-draft .ed-ins-head > div:nth-child(2) { flex: 1 1 calc(100% - 94px); }
+.ed-side .ed-draft .ed-ins-head .icon-btn { order: 1; }
+.ed-side .ed-draft .ed-ins-head .btn { order: 2; flex: 1 1 auto; justify-content: center; }
+.ed-side .ed-row { flex-wrap: wrap; row-gap: 6px; }
+.ed-side .ed-row > span:first-child { flex: 1 1 auto; }
+.ed-side .ed-row .input { flex: 0 1 190px; min-width: 0; max-width: 100%; }
+.ed-side .ed-row .input.num { flex: none; }
+.ed-side .ed-row .seg, .ed-side .ed-inline { flex-wrap: wrap; }
+.ed-side .ed-range input { width: 110px; }
+.ed-side .ed-ins-col:first-child > .ed-sec:first-child { margin-top: 0; padding-top: 2px; border-top: 0; }
+.ed-side .ed-hint ul { padding-left: 16px; }
+.ed-side .ed-http { flex-wrap: wrap; }
+
+/* The tile's style by name, and the way to the others (the Style tab). */
+.ed-style-link {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--sunken); color: var(--text2); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.ed-style-link:hover { border-color: var(--accent); color: var(--text); }
+.ed-style-link > i:first-child { color: var(--accent); }
+.ed-style-link > i:last-child { font-size: 10px; color: var(--text4); }
+.ed-style-link-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.ed-style-link-text b { font-weight: 600; color: var(--text); }
+.ed-style-link-text span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text3); }
+.ed-style-link .ed-tab-badge { margin-left: 0; }
+.ed-style-none { display: flex; align-items: center; gap: 12px; padding: 20px var(--card-pad); font-size: 13px; color: var(--text3); }
+.ed-style-none i { font-size: 17px; color: var(--text4); }
+
+/* -------------------------------------------------------------- the preview */
+.ed-canvas-wrap { background: var(--bg); padding-bottom: 10px; margin-bottom: -10px; }
+@media (min-height: 560px) {
+  .ed-canvas-wrap:not(.portrait) { position: sticky; top: 46px; z-index: 6; }
+}
+/* Fit: as wide as the column (never taller than 45% of the window). The
+   zoom multiplies that; past fit the preview scrolls inside its frame. */
+.ed-stage { width: calc(min(100%, 160vh) * var(--ed-zoom, 1)); margin-inline: auto; }
+.ed-stage.portrait { aspect-ratio: 720 / 2560; width: auto; max-width: none; height: calc(min(78vh, 1100px) * var(--ed-zoom, 1)); margin: 0 auto; }
+.ed-canvas.zoomed {
+  overflow: auto; max-height: min(60vh, 560px); border-radius: 12px; border: 1px solid var(--border2);
+  background: #000; cursor: grab; overscroll-behavior: contain;
+}
+.ed-canvas.zoomed.portrait { max-height: min(78vh, 1100px); }
+.ed-canvas.zoomed .ed-stage { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.ed-canvas.panning, .ed-canvas.panning .ed-tile { cursor: grabbing; }
+
+/* A small preview gets smaller grips, so a two-cell tile can still be
+   taken by its middle. */
+.ed-stage { container: edstage / inline-size; }
+@container edstage (max-width: 620px) {
+  .ed-tag { left: 3px; top: 3px; padding: 0 5px; font-size: 10px; }
+  .ed-x, .ed-tile.sel .ed-x { right: 5px; top: 5px; width: 16px; height: 16px; padding: 0; font-size: 8px; }
+  .ed-handle.n, .ed-handle.s { width: 14px; height: 5px; margin-left: -7px; }
+  .ed-handle.n { top: -3px; }
+  .ed-handle.s { bottom: -3px; }
+  .ed-handle.e, .ed-handle.w { width: 5px; height: 14px; margin-top: -7px; }
+  .ed-handle.e { right: -3px; }
+  .ed-handle.w { left: -3px; }
+  .ed-handle.ne, .ed-handle.nw, .ed-handle.se, .ed-handle.sw { width: 9px; height: 9px; border-width: 1.5px; }
+  .ed-handle.ne { right: -4px; top: -4px; }
+  .ed-handle.nw { left: -4px; top: -4px; }
+  .ed-handle.se { right: -4px; bottom: -4px; }
+  .ed-handle.sw { left: -4px; bottom: -4px; }
+}
+
+/* Keyboard focus on the preview: the ring goes on the selected tile, drawn
+   inwards because the preview clips at its edge. With no tile selected the
+   preview itself wears it. */
+.ed-overlay:focus-visible { outline-offset: -3px !important; box-shadow: inset 0 0 0 5px var(--a11y-ring-halo) !important; }
+.ed-overlay:focus-visible:has(.ed-tile.sel) { outline: none !important; box-shadow: none !important; }
+.ed-overlay:focus-visible .ed-tile.sel { outline: 2px solid var(--a11y-ring); outline-offset: -5px; box-shadow: inset 0 0 0 5px var(--a11y-ring-halo); }
+
+/* --------------------------------------------------------------- page strip */
+.ed-fold { gap: 7px; padding: 0 10px; }
+.ed-fold i { font-size: 11px; }
+/* The strip's header stays one row: the hint gives way first. */
+.ed-pages-wrap:not(.ed-pages-slim) .ed-pages-head { flex-wrap: nowrap; }
+.ed-pages-wrap:not(.ed-pages-slim) .ed-pages-head > .card-kicker { flex: none; }
+.ed-pages-wrap:not(.ed-pages-slim) .ed-pages-head > .ed-dim { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-pages-head > .btn, .ed-pages-head > .icon-btn, .ed-pages-head > .more-btn { flex: none; }
+.ed-pages-slim .ed-pages-head { flex-wrap: nowrap; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.ed-pages-slim .icon-btn, .ed-pages-slim .btn, .ed-pages-slim .more-btn { flex: none; }
+.ed-pages-slim .more-btn { height: 30px; min-width: 30px; }
+.ed-slim-name {
+  display: inline-flex; align-items: center; gap: 10px; min-width: 0; height: 30px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+}
+.ed-slim-name:hover { background: var(--sunken); }
+.ed-slim-name > i { font-size: 11px; color: var(--text4); }
+.ed-slim-name .ed-dim { flex: none; font-variant-numeric: tabular-nums; }
+.ed-slim-title { min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-live-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 9px; font-size: 10px; line-height: 18px; letter-spacing: .1em;
+  border: 1px solid var(--border2); background: var(--sunken); color: var(--text2);
+}
+.ed-live-chip i { width: 6px; height: 6px; border-radius: 50%; background: #2ecc71; }
+
+/* ---------------------------------------------------------- narrow columns */
+.ed-pal-head { flex-wrap: wrap; }
+.ed-search { flex: 1 1 150px; }
+/* Five tabs in a narrow column: only the open one keeps its name. */
+.ed-part-tabs { container-type: inline-size; }
+@container (max-width: 560px) {
+  .ed-tab { padding: 10px 6px; }
+  .ed-tab:not(.on) { font-size: 0; }
+  .ed-tab:not(.on) i { font-size: 14px; margin-right: 0 !important; }
+  .ed-tab:not(.on) .ed-tab-badge { font-size: 11px; margin-left: 6px; }
+}
+
+/* --------------------------------------------------------------- focus mode */
+/* Only while the Dashboard page is the one open: on any other page the
+   sidebar is back, so focus mode can never hide the way out of the app. */
+body.ed-focus:has(#page-dashboard.active) #sidebar { display: none; }
+body.ed-focus:has(#page-dashboard.active) #body { grid-template-columns: minmax(0, 1fr); }
+body.ed-focus #page-dashboard { padding: 6px 18px 14px; }
+body.ed-focus #page-dashboard .ed-part-header { display: none; }
+body.ed-focus #page-dashboard .ed-side-wrap { max-height: calc(100vh - 52px - 46px - 14px); }
+
+/* ------------------------------------------------------ large touch targets
+   Settings › Accessibility: nothing to press is smaller than 48 px. The bar
+   grows, and what is pinned under it moves down with it. */
+.a11y-large-targets body .ed-bar { height: 62px; }
+.a11y-large-targets body :is(.ed-bar-btn, .ed-save-btn, .ed-save-x, .ed-slim-name, .ed-style-link) { min-width: 48px; min-height: 48px; }
+.a11y-large-targets body .ed-save { height: 48px; border-radius: 24px; }
+.a11y-large-targets body .ed-side-wrap { top: 62px; }
+@media (min-height: 560px) {
+  .a11y-large-targets body .ed-canvas-wrap:not(.portrait) { top: 62px; }
+}
+/* The divider is a slider by role only: it keeps its shape and is 24 px wide to the finger. */
+.a11y-large-targets body input[type=range].ed-resizer:not(.acc-hue):not(.acc-light) {
+  width: 24px; height: auto; border-radius: 5px; background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat;
+}
+.a11y-large-targets body input[type=range].ed-resizer:not(.acc-hue):not(.acc-light):is(:hover, :focus-visible),
+.a11y-large-targets body .ed-resizing input[type=range].ed-resizer:not(.acc-hue):not(.acc-light) {
+  background: linear-gradient(var(--accent), var(--accent)) center / 3px 100% no-repeat;
+}
+.a11y-large-targets body input[type=range].ed-resizer::-webkit-slider-thumb { width: 0; height: 0; }

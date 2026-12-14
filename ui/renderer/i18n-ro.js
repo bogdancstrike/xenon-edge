@@ -1299,5 +1299,45 @@
     [/^(.+) °C at idle: (\d+) idle min over (\d+) days?, against (\d+) when clean\. A warm room raises it too\.$/, "$1 °C în repaus: $2 min de repaus în $3 zile, față de $4 când era curat. O cameră caldă o ridică și ea."],
   );
 
+  // ---- Dashboard editor: view, inspector, keyboard, saved state
+  const EDITOR = {
+    'Saved · on the panel': 'Salvat · pe panou', 'Saved · panel is off': 'Salvat · panoul e oprit', 'Saved · not on the panel': 'Salvat · nu e pe panou',
+    'Saving…': 'Se salvează…', 'Agent offline': 'Agent deconectat', 'Not saved: unknown error': 'Nesalvat: eroare necunoscută',
+    'Retry': 'Reîncearcă', 'Send the change again': 'Trimite din nou modificarea',
+    'The last change did not reach the agent, so the page is as it was before it. Retry sends it again.': 'Ultima modificare nu a ajuns la agent, așa că pagina e cum era înainte de ea. Reîncearcă o trimite din nou.',
+    'The agent is not running, so changes cannot be saved. It reconnects by itself.': 'Agentul nu rulează, așa că modificările nu pot fi salvate. Se reconectează singur.',
+    'Sending the change to the agent.': 'Se trimite modificarea către agent.',
+    'Every change is saved as you make it. This page is on the panel now.': 'Fiecare modificare e salvată pe măsură ce o faci. Această pagină e acum pe panou.',
+    "Every change is saved as you make it. This is the panel's page; turn the dashboard on to see it.": 'Fiecare modificare e salvată pe măsură ce o faci. Aceasta e pagina panoului; pornește afișarea pe panou ca să o vezi.',
+    'Every change is saved as you make it. The panel shows another page; Show on panel puts this one there.': 'Fiecare modificare e salvată pe măsură ce o faci. Panoul arată altă pagină; Arată pe panou o pune pe aceasta acolo.',
+    'Zoom in': 'Mărește', 'Zoom in (Ctrl+Plus)': 'Mărește (Ctrl+Plus)', 'Zoom out': 'Micșorează', 'Zoom out (Ctrl+Minus)': 'Micșorează (Ctrl+Minus)',
+    'Fit': 'Potrivit', 'Zoom: fit': 'Zoom: potrivit', 'Fit the preview to its column (Ctrl+0)': 'Potrivește previzualizarea în coloana ei (Ctrl+0)',
+    'Focus mode': 'Mod concentrat', 'Focus mode: only the editor (Ctrl+Shift+F)': 'Mod concentrat: doar editorul (Ctrl+Shift+F)',
+    'Leave focus mode (Esc)': 'Ieși din modul concentrat (Esc)', 'Exit focus': 'Ieși din mod',
+    'Focus mode on. Escape leaves it.': 'Mod concentrat pornit. Escape îl închide.', 'Focus mode off.': 'Mod concentrat oprit.',
+    'Fold': 'Restrânge', 'Fold the page strip to one row': 'Restrânge banda de pagini la un singur rând', 'Show the page strip': 'Arată banda de pagini',
+    'Previous page': 'Pagina anterioară', 'Previous page (PgUp)': 'Pagina anterioară (PgUp)', 'Next page': 'Pagina următoare', 'Next page (PgDn)': 'Pagina următoare (PgDn)',
+    'New page…': 'Pagină nouă…', 'Make this the page the panel shows': 'Fă din aceasta pagina afișată pe panou',
+    'Width of the settings panel': 'Lățimea coloanei de setări',
+    'Drag to resize the settings panel. Double-click for the usual width.': 'Trage pentru a redimensiona coloana de setări. Dublu-clic pentru lățimea obișnuită.',
+    'Style': 'Stil', "Show this widget's other styles under the preview": 'Arată celelalte stiluri ale acestui widget sub previzualizare',
+    'This widget comes in one style.': 'Acest widget are un singur stil.',
+    'Select a tile on the preview to see its other styles here.': 'Selectează o placă în previzualizare ca să îi vezi aici celelalte stiluri.',
+    'Pick a widget on this page, or click one on the preview:': 'Alege un widget de pe această pagină sau dă clic pe unul în previzualizare:',
+    'Click a tile on the preview to change its settings and looks. They stay here, beside it, while you edit.': 'Dă clic pe o placă din previzualizare pentru a-i schimba setările și aspectul. Rămân aici, lângă ea, cât editezi.',
+    'Keys: arrows move, Shift+arrows resize, Ctrl+arrows select the next tile, Delete removes, Ctrl+D duplicates, [ and ] change layer, Ctrl+Z undoes.': 'Taste: săgețile mută, Shift+săgeți redimensionează, Ctrl+săgeți selectează placa următoare, Delete șterge, Ctrl+D duplică, [ și ] schimbă stratul, Ctrl+Z anulează.',
+    'Page layout': 'Aranjarea paginii',
+    'Arrow keys move the selected tile, Shift and the arrows resize it, Ctrl and the arrows select the next tile, Enter opens its settings.': 'Săgețile mută placa selectată, Shift și săgețile o redimensionează, Ctrl și săgețile selectează placa următoare, Enter îi deschide setările.',
+    'That is the edge of the page.': 'Aceea e marginea paginii.', 'Another tile is in the way.': 'O altă placă stă în cale.',
+    'This widget cannot be smaller.': 'Acest widget nu poate fi mai mic.', 'This widget cannot be larger.': 'Acest widget nu poate fi mai mare.',
+  };
+  for (const [en, ro] of Object.entries(EDITOR)) if (!Object.prototype.hasOwnProperty.call(S, en)) S[en] = ro;
+  P.push(
+    [/^Not saved: (.+)$/, 'Nesalvat: $1'], [/^Zoom (\d+) %\. Press to fit\.$/, 'Zoom $1 %. Apasă pentru potrivire.'],
+    [/^(.+): column (\d+), row (\d+), (\d+) × (\d+) cells$/, '$1: coloana $2, rândul $3, $4 × $5 celule'],
+    [/^(.+) (\d+×\d+), selected$/, '$1 $2, selectată'],
+    [/^(\d+) × (\d+) cells at column (\d+), row (\d+)$/, '$1 × $2 celule la coloana $3, rândul $4'],
+  );
+
   root.I18N_RO = { strings: S, patterns: P };
 })(typeof window !== 'undefined' ? window : globalThis);
