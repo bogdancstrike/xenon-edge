@@ -135,7 +135,7 @@ void Api::registerDisplayMethods()
     });
 
     m_rpc->addMethod(QStringLiteral("mode.get"), [this](const QJsonObject&, QJsonObject& r, QString&) {
-        r = QJsonObject{ { QStringLiteral("mode"), m_displayMode } };
+        r = QJsonObject{ { QStringLiteral("mode"), QLatin1String(m_owner.mode()) } };
         return true;
     });
     m_rpc->addMethod(QStringLiteral("pointer.fence"), [this](const QJsonObject&, QJsonObject& r, QString& e) {
@@ -159,8 +159,9 @@ void Api::registerDisplayMethods()
             e = QStringLiteral("'mode' must be theme or desktop");
             return false;
         }
-        setDisplayMode(m, m_rpc->currentClient());
-        r = QJsonObject{ { QStringLiteral("mode"), m_displayMode } };
+        if (m_owner.request(m == QLatin1String("theme"), m_rpc->currentClient()))
+            displayModeChanged();
+        r = QJsonObject{ { QStringLiteral("mode"), QLatin1String(m_owner.mode()) } };
         return true;
     });
     // For a keyboard shortcut or a script: asks the UI to switch. The UI owns
@@ -178,7 +179,7 @@ void Api::registerDisplayMethods()
         // from a hold by that rhythm, so it gets told this was a toggle.
         const bool toggle = want.isEmpty();
         if (toggle)
-            want = m_displayMode == QLatin1String("theme") ? QStringLiteral("desktop") : QStringLiteral("theme");
+            want = m_owner.theme() ? QStringLiteral("desktop") : QStringLiteral("theme");
         m_rpc->broadcast(QStringLiteral("ui.action"),
                          QJsonObject{ { QStringLiteral("action"), QStringLiteral("mode-request") },
                                       { QStringLiteral("mode"), want },

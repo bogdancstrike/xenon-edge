@@ -14,12 +14,14 @@
 #include "core/Gestures.h"
 #include "core/TouchConfig.h"
 #include "core/DdcCapabilities.h"
-#include "core/RulesStore.h"
+#include "core/PagesModel.h"
+#include "core/ProfileRules.h"
 #include "core/Subscriptions.h"
 #include "core/DdcClient.h"
 #include "core/EdgeDevice.h"
 #include "core/SensorSource.h"
 #include "core/TouchControl.h"
+#include "core/TouchOwnership.h"
 #include "core/UpdateChecker.h"
 #include "ipc/RpcServer.h"
 #include "proto/Commands.h"
@@ -86,10 +88,11 @@ private:
     // tMs: the contact's own time (kernel CLOCK_MONOTONIC for evdev), or -1
     // to stamp it now (XI2 path).
     void onTouchPoint(int id, int phase, double nx, double ny, qint64 tMs = -1);
-    void setDisplayMode(const QString& mode, quint64 owner);
+    void displayModeChanged();
     void ensureGnomeTouchMapping();
     [[nodiscard]] bool agentOwnsTouch() const;
     void runGestureAction(const QString& action);
+    void stepPage(int delta);
     [[nodiscard]] QJsonObject touchConfigSnapshot() const;
     void setRulesActive(bool on);
     void onFocusChanged(const WindowInfo& win);
@@ -113,8 +116,7 @@ private:
     UpdateChecker* m_updates = nullptr;
     TouchEventSource* m_touchStream = nullptr;
     class EvdevTouch* m_evdev = nullptr;
-    QString m_displayMode = QStringLiteral("desktop");   // desktop | theme
-    quint64 m_stageOwner = 0;   // the client that put the panel in Theme mode
+    TouchOwnership m_owner;     // desktop or theme mode, and for which client
     QString m_gnomeMapped;      // the output triple last written to GNOME
     FocusWatcher* m_focus = nullptr;
     PerfProbe* m_perf = nullptr;
@@ -124,27 +126,14 @@ private:
     QJsonObject m_color;
     bool m_colorPending = false;
 
-    rules::Config m_rules;
+    PagesModel m_pages;         // the agent is the only writer of pages.json
+    ProfileRules m_rules;
     QSet<quint64> m_procClients;   // sensors subscribers that asked for top processes
-    QJsonObject m_pages;        // pages.json, the agent being its only writer
-    qint64 m_pagesRev = 1;      // bumped per change; pages.set may name a base
-    bool commitPages(const QJsonObject& doc, QString& error);
-    bool showPage(const QString& id, QString& error);   // switches page; not an edit
-    QJsonObject pagesSnapshot() const;
-    void stepPage(int delta);
     touchcfg::Config m_touchCfg;
     GestureRecognizer m_gestures;
-    // Contacts that began inside the lock zone. Their later moves and their
-    // release are dropped too, so a palm that lands in the band cannot start
-    // producing events halfway out of it.
-    QSet<int> m_lockedContacts;
     // The Edge's Mutter transform: touch the agent owns is turned to match.
     int m_edgeTransform = 0;
     WindowInfo m_focused;
-    // The profile that was active before a rule took over, so unfocusing can
-    // put it back rather than leaving the panel wherever the last app left it.
-    QString m_profileBeforeRule;
-    QString m_ruleAppliedProfile;
 
     // DDC cache. The old Qt app read each value exactly once per run and kept
     // no cache, so a second window would have had nothing to render.

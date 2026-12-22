@@ -18,7 +18,7 @@ reinstall, commit and push.
 | 5. An editor session without a screen | done | Spec: `deepen-editor-session`. `ui/renderer/editor-session.js`: page, tile, draft and view change through its actions, 13 tests without a screen. Also checked in a real browser. |
 | 6. A widget definition that says everything | done | Spec: `deepen-widget-definition`. `W.define` takes `rows`, `fill`, `charts` and `family`; the stage, detail view and Style strip name no widget. `npm test` runs every `*.test.js` (22 s). 16 tests share one fake element. All 328 widgets drawn in a browser: no list missed. |
 | 7. A shared signed-in account lifecycle | done | Spec: `deepen-account-lifecycle`. `ui/providers/account.js`: Slack, Spotify and YouTube each keep only their own calls. Every request ends after 15 s, a 429 is respected by all, a cancelled sign-in stays cancelled. 17 tests on a fake service and clock; signing in to the real services was not tried. |
-| 8. The agent's Api owns less | pending | Spec: `deepen-agent-api` |
+| 8. The agent's Api owns less | done | Spec: `deepen-agent-api`. `PagesModel`, `TouchOwnership` and `ProfileRules` in `agent/src/core`, each with unit tests; no RPC changes. Found on the way: the agent crashed on about one exit in three (ddcutil still running); fixed. |
 
 ## Reliability and audit follow-up (started 2026-12-13)
 

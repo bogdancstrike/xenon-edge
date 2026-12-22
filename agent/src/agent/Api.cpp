@@ -22,7 +22,6 @@
 #include "x11/TouchEventSource.h"
 
 #include <QCoreApplication>
-#include "core/Pages.h"
 #include "core/PagesStore.h"
 
 
@@ -39,6 +38,8 @@ Api::Api(RpcServer* rpc, QObject* parent)
     , m_updates(new UpdateChecker(this))
     , m_perf(new PerfProbe(this))
     , m_edge(new EdgeLocator(this))
+    , m_pages([this](const QJsonObject& s) { m_rpc->broadcast(QStringLiteral("pages"), s); })
+    , m_rules(&profiles::exists)
 {
     m_color = QJsonObject{ { QStringLiteral("available"), false },
                            { QStringLiteral("reason"), QStringLiteral("checking colord") } };
@@ -66,9 +67,9 @@ void Api::start()
     ToolInfo::instance().start();
     m_edge->start();
     refreshColor();
-    m_rules = rules::load();
-    m_pages = pages::load();
-    if (m_rules.enabled)
+    m_rules.setConfig(rules::load());
+    m_pages.load();
+    if (m_rules.config().enabled)
         setRulesActive(true);
     m_touchCfg = touchcfg::load();
 
@@ -311,22 +312,17 @@ bool Api::agentOwnsTouch() const
     return (m_evdev && m_evdev->grabbed()) || int(TouchControl::mode()) == 3;
 }
 
-void Api::setDisplayMode(const QString& mode, quint64 owner)
+// The mode changed: grab the digitizer or let it go, and say so.
+void Api::displayModeChanged()
 {
-    const QString m = mode == QLatin1String("theme") ? mode : QStringLiteral("desktop");
-    m_stageOwner = m == QLatin1String("theme") ? owner : 0;
-    if (m == m_displayMode)
-        return;
-    m_displayMode = m;
+    const bool theme = m_owner.theme();
     if (m_evdev)
-        m_evdev->setOwned(m == QLatin1String("theme"));
+        m_evdev->setOwned(theme);
     if (m_fence)
-        m_fence->setActive(m == QLatin1String("theme"));
-    if (m != QLatin1String("theme")) {
+        m_fence->setActive(theme);
+    if (!theme)
         m_gestures.reset();
-        m_lockedContacts.clear();
-    }
-    m_rpc->broadcast(QStringLiteral("mode"), QJsonObject{ { QStringLiteral("mode"), m_displayMode } });
+    m_rpc->broadcast(QStringLiteral("mode"), QJsonObject{ { QStringLiteral("mode"), QLatin1String(m_owner.mode()) } });
     m_rpc->broadcast(QStringLiteral("touch"), touchSnapshot());
 }
 
@@ -431,8 +427,7 @@ void Api::setRulesActive(bool on)
         m_focused = m_focus->current();
     } else if (m_focus) {
         m_focus->stop();
-        m_ruleAppliedProfile.clear();
-        m_profileBeforeRule.clear();
+        m_rules.forget();
     }
 }
 
@@ -440,31 +435,8 @@ void Api::onFocusChanged(const WindowInfo& win)
 {
     m_focused = win;
     m_rpc->broadcast(QStringLiteral("focus"), focusSnapshot());
-    if (!m_rules.enabled)
-        return;
-
-    const RuleMatch m = evaluateRules(win, m_rules.rules,
-                                      m_rules.fallbackProfile.toStdString());
-
-    QString target = QString::fromStdString(m.profile);
-    if (target.isEmpty()) {
-        // Nothing matched and no fallback. Put back whatever was active before
-        // a rule last took over, if asked to, and otherwise leave it alone.
-        if (m_rules.restoreOnUnfocus && !m_ruleAppliedProfile.isEmpty()
-            && !m_profileBeforeRule.isEmpty()) {
-            target = m_profileBeforeRule;
-            m_ruleAppliedProfile.clear();
-            m_profileBeforeRule.clear();
-        } else {
-            return;
-        }
-    } else if (m.matched && m_ruleAppliedProfile.isEmpty()) {
-        m_profileBeforeRule = profiles::active();
-    }
-
-    if (target == profiles::active())
-        return;   // already there; do not churn the panel
-    if (!profiles::exists(target))
+    const QString target = m_rules.focus(win, profiles::active());
+    if (target.isEmpty())
         return;
 
     QJsonObject result;
@@ -472,7 +444,6 @@ void Api::onFocusChanged(const WindowInfo& win)
     // The same path a click takes, so a rule cannot apply a profile differently
     // from the UI.
     applyProfile(target, result, error);
-    m_ruleAppliedProfile = m.matched ? target : QString();
     m_rpc->broadcast(QStringLiteral("rules"), rulesSnapshot());
 }
 
@@ -499,14 +470,8 @@ void Api::onTouchPoint(int id, int phase, double nx, double ny, qint64 tMs)
         m_rpc->broadcast(QStringLiteral("touch.point"), o);
     };
 
-    // Lock zone, judged on where the contact STARTED: a palm that lands in the
-    // reserved band and then slides out is still the palm you asked to ignore.
     // It can only drop a touch while the agent owns the device.
-    if (owned && begin && touchcfg::inLockZone(m_touchCfg.lockZone, nx, ny))
-        m_lockedContacts.insert(id);
-    if (m_lockedContacts.contains(id)) {
-        if (end)
-            m_lockedContacts.remove(id);
+    if (m_owner.ignores(id, TouchOwnership::Phase(phase), touchcfg::inLockZone(m_touchCfg.lockZone, nx, ny), owned)) {
         send(true);
         return;
     }
@@ -536,54 +501,10 @@ void Api::onTouchPoint(int id, int phase, double nx, double ny, qint64 tMs)
     send(false);
 }
 
-QJsonObject Api::pagesSnapshot() const
-{
-    QJsonObject o = m_pages;
-    o.insert(QStringLiteral("rev"), m_pagesRev);
-    return o;
-}
-
-bool Api::commitPages(const QJsonObject& doc, QString& error)
-{
-    QJsonObject n = pages::normalise(doc);
-    n.remove(QStringLiteral("rev"));
-    if (!pages::validate(n, &error))
-        return false;
-    if (!pages::save(n, &error))
-        return false;
-    m_pages = n;
-    ++m_pagesRev;
-    m_rpc->broadcast(QStringLiteral("pages"), pagesSnapshot());
-    return true;
-}
-
-bool Api::showPage(const QString& id, QString& error)
-{
-    if (m_pages.value(QStringLiteral("active")).toString() == id)
-        return true;
-    if (!pages::saveActive(id, &error))
-        return false;
-    m_pages.insert(QStringLiteral("active"), id);
-    // The revision still counts it: a writer that read the pages before the
-    // switch would otherwise switch them back.
-    ++m_pagesRev;
-    m_rpc->broadcast(QStringLiteral("pages"), pagesSnapshot());
-    return true;
-}
-
 void Api::stepPage(int delta)
 {
-    // Paging stays inside the running profile.
-    const QStringList list = pages::runningPages(m_pages);
-    if (list.isEmpty())
-        return;
-    const int cur = int(list.indexOf(m_pages.value(QStringLiteral("active")).toString()));
-    if (list.size() < 2 && cur >= 0)
-        return;
-    // From a page outside the profile, the first step lands on its first page.
-    const int next = cur < 0 ? 0 : int(((cur + delta) % list.size() + list.size()) % list.size());
     QString err;
-    if (!showPage(list.at(next), err))
+    if (!m_pages.step(delta, &err))
         qWarning("cannot switch page: %s", qPrintable(err));
 }
 
@@ -658,7 +579,7 @@ void Api::syncTouchStreaming()
         m_touchStreaming = true;
     if (!wanted) {
         m_gestures.reset();
-        m_lockedContacts.clear();
+        m_owner.forgetContacts();
     }
 }
 
@@ -676,8 +597,8 @@ void Api::onClientGone(quint64 client)
 {
     // The stage's UI went away: nothing on the panel can receive touch any
     // more, so hand it back to the desktop.
-    if (client == m_stageOwner && m_displayMode == QLatin1String("theme"))
-        setDisplayMode(QStringLiteral("desktop"), 0);
+    if (m_owner.clientGone(client))
+        displayModeChanged();
     m_procClients.remove(client);
     m_sensors->setProcessesWanted(!m_procClients.isEmpty());
     const auto affected = m_subs.dropClient(client);
@@ -724,7 +645,7 @@ void Api::registerMethods()
                          { QStringLiteral("touchConfig"), touchConfigSnapshot() },
                          { QStringLiteral("display"), m_edge->snapshot() },
                          { QStringLiteral("autoBrightness"), m_auto->toJson() },
-                         { QStringLiteral("pages"), pagesSnapshot() } };
+                         { QStringLiteral("pages"), m_pages.snapshot() } };
         return true;
     });
 
@@ -751,27 +672,16 @@ void Api::registerMethods()
 
     // ---- pages (M2): the agent is the single writer of pages.json
     m_rpc->addMethod(QStringLiteral("pages.get"), [this](const QJsonObject&, QJsonObject& r, QString&) {
-        r = pagesSnapshot();
+        r = m_pages.snapshot();
         return true;
     });
     m_rpc->addMethod(QStringLiteral("pages.set"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
-        // A whole document. With baseRev, a writer that started from an older
-        // version is refused instead of silently undoing someone else's edit;
-        // it re-reads and re-applies its change.
-        if (p.contains(QStringLiteral("baseRev"))
-            && qint64(p.value(QStringLiteral("baseRev")).toDouble()) != m_pagesRev) {
-            e = QStringLiteral("conflict: pages changed since rev %1 (now %2)")
-                    .arg(qint64(p.value(QStringLiteral("baseRev")).toDouble())).arg(m_pagesRev);
+        std::optional<qint64> baseRev;
+        if (p.contains(QStringLiteral("baseRev")))
+            baseRev = qint64(p.value(QStringLiteral("baseRev")).toDouble());
+        if (!m_pages.set(p.value(QStringLiteral("doc")).toObject(), baseRev, &e))
             return false;
-        }
-        QJsonObject doc = p.value(QStringLiteral("doc")).toObject();
-        if (doc.isEmpty()) {
-            e = QStringLiteral("'doc' is required");
-            return false;
-        }
-        if (!commitPages(doc, e))
-            return false;
-        r = pagesSnapshot();
+        r = m_pages.snapshot();
         return true;
     });
     // Earlier copies of the pages: the last three saves, one per day for two
@@ -789,46 +699,22 @@ void Api::registerMethods()
         r.insert(QStringLiteral("revisions"), list);
         return true;
     });
-    // Bring one back. It goes through the same door as any other change, so
-    // the pages it replaces become pages.json.1 and the restore can be undone
-    // the same way.
     m_rpc->addMethod(QStringLiteral("pages.restoreRevision"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
-        const QString name = p.value(QStringLiteral("name")).toString();
-        // The copies rotate with every save. A caller that says which one it
-        // was shown (by its time) is refused if that name now holds another.
-        const QString shown = p.value(QStringLiteral("ifModified")).toString();
-        if (!shown.isEmpty()) {
-            for (const pages::Revision& v : pages::revisions())
-                if (v.name == name && v.modified.toString(Qt::ISODate) != shown) {
-                    e = QStringLiteral("changed: %1 is no longer the version that was listed; list them again").arg(name);
-                    return false;
-                }
-        }
-        QJsonObject doc;
-        if (!pages::readRevision(name, &doc, &e))
+        if (!m_pages.restore(p.value(QStringLiteral("name")).toString(),
+                             p.value(QStringLiteral("ifModified")).toString(), &e))
             return false;
-        if (!commitPages(doc, e))
-            return false;
-        r = pagesSnapshot();
+        r = m_pages.snapshot();
         return true;
     });
     m_rpc->addMethod(QStringLiteral("pages.activate"), [this](const QJsonObject& p, QJsonObject& r, QString& e) {
         if (p.contains(QStringLiteral("step"))) {
             stepPage(p.value(QStringLiteral("step")).toInt() >= 0 ? 1 : -1);
-            r = pagesSnapshot();
+            r = m_pages.snapshot();
             return true;
         }
-        const QString id = p.value(QStringLiteral("id")).toString();
-        bool found = false;
-        for (const QJsonValue& v : m_pages.value(QStringLiteral("pages")).toArray())
-            found |= v.toObject().value(QStringLiteral("id")).toString() == id;
-        if (!found) {
-            e = QStringLiteral("no page with id '%1'").arg(id);
+        if (!m_pages.activate(p.value(QStringLiteral("id")).toString(), &e))
             return false;
-        }
-        if (!showPage(id, e))
-            return false;
-        r = pagesSnapshot();
+        r = m_pages.snapshot();
         return true;
     });
 

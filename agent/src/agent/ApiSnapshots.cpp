@@ -95,7 +95,7 @@ QJsonObject Api::touchSnapshot() const
         { QStringLiteral("matrix"), toArray(TouchControl::matrix()) },
         { QStringLiteral("streaming"), m_touchStreaming },
         { QStringLiteral("owner"), agentOwnsTouch() ? QStringLiteral("agent") : QStringLiteral("compositor") },
-        { QStringLiteral("displayMode"), m_displayMode },
+        { QStringLiteral("displayMode"), QLatin1String(m_owner.mode()) },
         { QStringLiteral("evdev"), m_evdev ? m_evdev->state() : QJsonObject{} },
         { QStringLiteral("x11"), TouchControl::isX11() },
         { QStringLiteral("gnomeMapping"), m_gnomeMapped },
@@ -260,12 +260,12 @@ QJsonObject Api::systemSnapshot() const
 
 QJsonObject Api::rulesSnapshot() const
 {
-    QJsonObject o = rules::toJson(m_rules);
+    QJsonObject o = rules::toJson(m_rules.config());
     o.insert(QStringLiteral("watching"), m_focus && m_focus->running());
     o.insert(QStringLiteral("path"), rules::path());
     o.insert(QStringLiteral("focused"), focusSnapshot());
-    if (!m_ruleAppliedProfile.isEmpty())
-        o.insert(QStringLiteral("appliedProfile"), m_ruleAppliedProfile);
+    if (!m_rules.applied().isEmpty())
+        o.insert(QStringLiteral("appliedProfile"), m_rules.applied());
     return o;
 }
 

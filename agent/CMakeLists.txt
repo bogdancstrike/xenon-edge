@@ -69,6 +69,7 @@ add_library(edgeline_logic STATIC
     src/core/Gestures.cpp
     src/core/LagHistogram.cpp
     src/core/Subscriptions.cpp
+    src/core/TouchOwnership.cpp
     src/core/XinputParse.cpp
 )
 target_include_directories(edgeline_logic PUBLIC src)
@@ -85,6 +86,8 @@ target_link_libraries(edgeline_transport PUBLIC edgeline_proto PkgConfig::HIDAPI
 add_library(edgeline_core STATIC
     src/core/Pages.cpp
     src/core/PagesStore.cpp
+    src/core/PagesModel.cpp
+    src/core/ProfileRules.cpp
     src/core/SystemExtras.cpp
     src/core/AmdGpu.cpp
     src/core/AppSettings.cpp
@@ -309,6 +312,21 @@ add_executable(edgeline_grabpolicy_tests tests/test_grabpolicy.cpp)
 target_link_libraries(edgeline_grabpolicy_tests PRIVATE edgeline_logic)
 target_include_directories(edgeline_grabpolicy_tests PRIVATE tests)
 add_test(NAME grabpolicy COMMAND edgeline_grabpolicy_tests)
+
+add_executable(edgeline_touchownership_tests tests/test_touchownership.cpp)
+target_link_libraries(edgeline_touchownership_tests PRIVATE edgeline_logic)
+target_include_directories(edgeline_touchownership_tests PRIVATE tests)
+add_test(NAME touchownership COMMAND edgeline_touchownership_tests)
+
+add_executable(edgeline_profilerules_tests tests/test_profilerules.cpp)
+target_link_libraries(edgeline_profilerules_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_profilerules_tests PRIVATE tests)
+add_test(NAME profilerules COMMAND edgeline_profilerules_tests)
+
+add_executable(edgeline_pagesmodel_tests tests/test_pagesmodel.cpp)
+target_link_libraries(edgeline_pagesmodel_tests PRIVATE edgeline_core)
+target_include_directories(edgeline_pagesmodel_tests PRIVATE tests)
+add_test(NAME pagesmodel COMMAND edgeline_pagesmodel_tests)
 
 add_executable(edgeline_pages_tests tests/test_pages.cpp)
 target_link_libraries(edgeline_pages_tests PRIVATE edgeline_core)

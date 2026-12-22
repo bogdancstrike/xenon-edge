@@ -319,7 +319,7 @@ void Api::registerProfileMethods()
         }
         if (!rules::save(cfg, &e))
             return false;
-        m_rules = cfg;
+        m_rules.setConfig(cfg);
         setRulesActive(cfg.enabled);
         if (cfg.enabled && m_focus && m_focus->running())
             onFocusChanged(m_focus->current());
