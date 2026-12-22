@@ -154,7 +154,7 @@ function pfMove(pr, i, d) {
 }
 
 function pfEditPage(id) {
-  ed.editId = id;
+  edSession.openPage(id);
   setTab('dashboard');
 }
 

@@ -263,7 +263,7 @@ function edCanvasNumbers(t) {
 function edDraftInspector() {
   const dr = ed.draft;
   const def = EW.registry[dr.plugin];
-  if (!def) { ed.draft = null; return null; }
+  if (!def) return null;
   const lim = edSizeLimits(dr.plugin);
   return el('div', { class: 'card ed-inspector ed-draft' },
     el('div', { class: 'ed-ins-head' },
@@ -274,7 +274,7 @@ function edDraftInspector() {
       el('div', { class: 'ed-spacer' }),
       el('button', { class: 'btn btn-small', onclick: () => edPreviewWidget(dr.plugin, { props: dr.props }) }, icon('fa-regular fa-eye', 'margin-right:6px'), 'Preview'),
       el('button', { class: 'btn btn-small btn-accent', onclick: () => edAddWidget(dr.plugin) }, icon('fa-solid fa-plus', 'margin-right:6px'), 'Add to page'),
-      el('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close', onclick: () => { ed.draft = null; edRebuild('inspector'); } }, icon('fa-solid fa-xmark'))),
+      el('button', { class: 'icon-btn', title: 'Close', 'aria-label': 'Close', onclick: () => edSession.closeDraft() }, icon('fa-solid fa-xmark'))),
     el('div', { class: 'ed-http' },
       icon('fa-solid fa-circle-info'),
       el('div', { class: 'ed-http-text' },
@@ -290,7 +290,6 @@ function edDraftInspector() {
 
 function edInspector() {
   const t = edTile();
-  if (t) ed.draft = null;
   if (!t && ed.draft) {
     const draft = edDraftInspector();
     if (draft) return draft;
@@ -304,7 +303,7 @@ function edInspector() {
         el('div', { class: 'ed-dim', style: 'margin-bottom:8px' }, 'Pick a widget on this page, or click one on the preview:'),
         el('div', { class: 'ed-pick-row' }, ...tiles.map((x) => {
           const d = edDef(x);
-          return el('button', { class: 'chip', onclick: () => { ed.sel = x.id; edBump(); render(); } },
+          return el('button', { class: 'chip', onclick: () => edSession.select(x.id) },
             d ? edWidgetIcon(d) : icon('fa-solid fa-puzzle-piece', 'margin-right:6px'),
             el('span', {}, d ? d.name : (EW.PLUGIN_NAMES[x.plugin] || x.plugin)));
         }))) : null,

@@ -21,37 +21,25 @@ const EW = window.EdgeWidgets;
 
 const ed = {
   root: null, preview: null, overlay: null,
-  // The pages as the agent last had them (pages-doc.js holds them).
+  // What is being edited (editor-session.js). Read here; changed by its actions.
   get doc() { return edPages.doc; },
-  session: 0, loading: false,
-  sel: '', tab: 'widgets', lastSel: '',
+  get sel() { return edSession.sel; },
+  get draft() { return edSession.draft; },
+  get portrait() { return edSession.portrait; },
+  tab: 'widgets', lastSel: '',
   q: '', cat: 'all',
   drag: null, ghost: null,
   open: false, error: '', note: '',
   gallery: false, confirmDelete: false,
-  // A widget picked in the list that is not on the page yet: its settings can
-  // be read and set before it is added. { id: ED_DRAFT, plugin, props }
-  draft: null,
   v: 1, drawn: 0, sentSensors: null, apps: null,
   parts: {},
 };
 
 const edClone = (o) => JSON.parse(JSON.stringify(o));
-const ED_DRAFT = '~draft';
 const edBump = () => { ed.v += 1; };
-// The page as stored (always landscape).
-function edStored() {
-  if (!ed.doc) return null;
-  // The page being edited need not be the one on the panel: pages are edited
-  // in place and deployed with "Show on panel".
-  return ed.doc.pages.find((p) => p.id === ed.editId) || ed.doc.pages.find((p) => p.id === ed.doc.active) || ed.doc.pages[0] || null;
-}
-// The page as edited: in the Portrait view, its portrait layout.
-function edPage() {
-  const p = edStored();
-  return p && ed.portrait ? EW.portraitView(p) : p;
-}
-const edTile = () => { const p = edPage(); return p && p.tiles.find((t) => t.id === ed.sel); };
+const edStored = () => edSession.stored();
+const edPage = () => edSession.page();
+const edTile = () => edSession.tile;
 
 function edFlash(msg, isError) {
   if (window.UI && UI.toast) UI.toast(msg, { kind: isError ? 'error' : 'ok' });
@@ -65,17 +53,7 @@ function edFlash(msg, isError) {
 // ------------------------------------------------------------- persistence
 
 async function edLoad() {
-  if (ed.loading || !state.connected) return;
-  const session = ed.session;
-  ed.loading = true;
-  try {
-    const d = await api.call('pages.get');
-    if (session !== ed.session) return;
-    edAccept(d);
-    render();
-    edMigrateLegacy(0);
-  } catch { /* agent not up yet: the next render tries again */ }
-  if (session === ed.session) ed.loading = false;
+  if (state.connected && await edSession.load()) edMigrateLegacy(0);
 }
 
 // Saves tiles from older templates as the plugins that replaced them, once
@@ -93,26 +71,25 @@ function edMigrateLegacy(attempt) {
 // follows each write: on its way, taken, or refused. A refused change is kept
 // so Retry can send it again.
 const edSaves = EditorSave.create();
-const edPages = PagesDoc.create({
+const edSession = EditorSession.create({
+  EW,
   call: (m, p) => api.call(m, p),
   onWrite: (w) => {
     if (w.phase === 'begin') { edSaves.begin(Date.now()); edSaveShown(); return; }
     edSaves.end(Date.now(), { ok: w.ok, error: w.error, job: w.again });
-    if (w.ok) { edDropLostSelection(); ed.error = ''; edBump(); render(); }
+    if (w.ok) ed.error = '';
     edSaveShown(w.error);
   },
+  onChange: (what) => {
+    if (what === 'draft') { edRebuild('inspector'); return; }
+    edBump();
+    render();
+  },
 });
+const edPages = edSession.pages;
 const edCommit = async (mutate, opts) => (await edPages.change(mutate, opts)).ok;
 const edUndo = () => { if (edPages.canUndo) edPages.undo(); };
 const edRedo = () => { if (edPages.canRedo) edPages.redo(); };
-
-function edDropLostSelection() { if (ed.sel && !edTile()) ed.sel = ''; }
-
-function edAccept(snapshot) {
-  if (!edPages.accept(snapshot)) return;
-  edDropLostSelection();
-  edBump();
-}
 
 // Inside edCommit's mutate: replace the document's contents in place.
 function edReplace(target, source) {
@@ -120,40 +97,11 @@ function edReplace(target, source) {
   Object.assign(target, edClone(source));
 }
 
-function edMutPage(fn) {
-  return edCommit((doc) => {
-    const id = edStored() ? edStored().id : doc.active;
-    const p = doc.pages.find((x) => x.id === id);
-    if (!p) return false;
-    if (!ed.portrait) return fn(p, doc);
-    // Portrait view: the change is made to the turned layout, then written
-    // back (places into page.portrait, settings into the tiles).
-    const view = EW.portraitView(p);
-    const r = fn(view, doc);
-    if (r === false) return false;
-    for (const k of Object.keys(view)) {
-      if (!['grid', 'tiles', 'hidden', '_portrait', 'portrait'].includes(k)) p[k] = view[k];
-    }
-    if (!EW.writePortrait(p, view)) {
-      ed.error = 'There is no room for that widget on the landscape layout of this page.';
-      return false;
-    }
-    return r;
-  });
-}
-
-function edMutTile(id, fn) {
-  // The draft is not on any page: it changes here, and nothing is saved.
-  if (id === ED_DRAFT) {
-    if (ed.draft) { fn(ed.draft, edPage()); edRebuild('inspector'); }
-    return Promise.resolve(true);
-  }
-  return edMutPage((p) => {
-    const t = p.tiles.find((x) => x.id === id);
-    if (!t) return false;
-    return fn(t, p);
-  });
-}
+// An edit that could not be made says why; one the agent refused is shown by
+// the saved-state indicator.
+const edSay = (r) => { if (r.declined && r.error) edFlash(r.error, true); return r.ok; };
+const edMutPage = (fn, opts) => edSession.editPage(fn, opts).then(edSay);
+const edMutTile = (id, fn, opts) => edSession.editTile(id, fn, opts).then(edSay);
 
 // --------------------------------------------------------------- geometry
 
@@ -171,78 +119,12 @@ function edSizeLimits(plugin) {
 const edPrefs = EditorView.prefs;
 const edSavePrefs = () => EditorView.save();
 
-function edNewId(page, plugin) {
-  let n = 1;
-  while (page.tiles.some((t) => t.id === `${plugin}-${n}`)) n++;
-  return `${plugin}-${n}`;
-}
-
-// Adds a widget: at (x, y) when given and free, else the first free spot at
-// its default size, else its smallest.
-function edAddWidget(plugin, at, props) {
-  const page = edPage();
-  if (!page) return;
-  // Settings chosen in the list before adding go with the new tile.
-  if (!props && ed.draft && ed.draft.plugin === plugin) props = ed.draft.props;
-  const lim = edSizeLimits(plugin);
-  const sizes = [lim.def, lim.min];
-  let spot = null;
-  let size = null;
-  for (const [w, h] of sizes) {
-    const cand = at ? { id: '', x: Math.max(0, Math.min(at.x, page.grid.cols - w)), y: Math.max(0, Math.min(at.y, page.grid.rows - h)), w, h } : null;
-    if (cand && !EW.overlaps(page, cand)) { spot = cand; size = [w, h]; break; }
-    const free = EW.findSpot(page, w, h);
-    if (free && !at) { spot = free; size = [w, h]; break; }
-  }
-  if (!spot && at) {
-    for (const [w, h] of sizes) { const free = EW.findSpot(page, w, h); if (free) { spot = free; size = [w, h]; break; } }
-  }
-  if (!spot) { edFlash('No room for that on this page: make space, shrink a tile, or use a finer grid.', true); return; }
-  let newId = '';
-  edMutPage((p) => {
-    newId = edNewId(p, plugin);
-    p.tiles.push({ id: newId, plugin, x: spot.x, y: spot.y, w: size[0], h: size[1], props: edClone(props || {}) });
-  }).then((ok) => { if (ok) { ed.sel = newId; ed.draft = null; edBump(); render(); } });
-}
-
+const edAddWidget = (plugin, at, props) => edSession.add(plugin, at, props).then(edSay);
 // A click on a widget in the list opens its settings; it does not add it
 // (that is a drag onto the panel, or Add widget from the panel's menu).
-// One already on this page is selected, and another click moves to the next
-// one; one that is not gets a draft whose settings can be set first.
-function edOpenWidget(plugin) {
-  const page = edPage();
-  const mine = ((page && page.tiles) || []).filter((t) => t.plugin === plugin);
-  if (mine.length) {
-    const i = mine.findIndex((t) => t.id === ed.sel);
-    ed.sel = mine[(i + 1) % mine.length].id;
-    ed.draft = null;
-  } else {
-    ed.sel = '';
-    if (!ed.draft || ed.draft.plugin !== plugin) ed.draft = { id: ED_DRAFT, plugin, props: {} };
-  }
-  edBump();
-  render();
-}
-
-function edDeleteTile(id) {
-  edMutPage((p) => { p.tiles = p.tiles.filter((t) => t.id !== id); });
-  if (ed.sel === id) ed.sel = '';
-}
-
-function edDuplicateTile(id) {
-  const page = edPage();
-  const t = page && page.tiles.find((x) => x.id === id);
-  if (!t) return;
-  const spot = EW.isCanvas(page)
-    ? { x: Math.min(page.grid.cols - t.w, t.x + 3), y: Math.min(page.grid.rows - t.h, t.y + 3) }
-    : EW.findSpot(page, t.w, t.h);
-  if (!spot) { edFlash('No free space the same size for a copy.', true); return; }
-  let newId = '';
-  edMutPage((p) => {
-    newId = edNewId(p, t.plugin);
-    p.tiles.push({ ...edClone(t), id: newId, x: spot.x, y: spot.y });
-  }).then((ok) => { if (ok) { ed.sel = newId; edBump(); render(); } });
-}
+const edOpenWidget = (plugin) => edSession.openWidget(plugin);
+const edDeleteTile = (id) => edSession.remove(id).then(edSay);
+const edDuplicateTile = (id) => edSession.duplicate(id).then(edSay);
 
 // On a canvas, a tile's place in the list is its layer: last is on top.
 function edLayer(id, where) {
@@ -272,7 +154,6 @@ function edSetLayout(layout) {
   }
   ed.confirmLayout = false;
   edMutPage((p) => { edReplace(p, conv); });
-  if (dropped.some((t) => t.id === ed.sel)) ed.sel = '';
 }
 
 // ------------------------------------------------------------ the preview
@@ -458,12 +339,12 @@ function edPointerDown(e) {
   if (rm) { edDeleteTile(rm.dataset.remove); return; }
   const tileEl = e.target.closest('[data-tile]');
   if (!tileEl) {
-    if (ed.sel) { ed.sel = ''; edBump(); render(); }
+    edSession.select('');
     return;
   }
   const t = page.tiles.find((x) => x.id === tileEl.dataset.tile);
   if (!t) return;
-  if (ed.sel !== t.id) { ed.sel = t.id; edBump(); render(); }
+  edSession.select(t.id);
   const g = edGeom(page, ed.overlay.clientWidth);
   const { px, py } = edLocal(e);
   const c = g.cellAt(px, py);
@@ -646,12 +527,8 @@ function edRevealSideways(item) {
 }
 
 function edSelectPage(id) {
-  if (!ed.doc.pages.some((p) => p.id === id)) return;
-  ed.editId = id;
-  ed.sel = '';
   ed.confirmDelete = false;
-  edBump();
-  render();
+  if (!edSession.openPage(id)) return;
   requestAnimationFrame(() => {
     const card = ed.parts.pages && ed.parts.pages.querySelector(`[data-page="${id}"]`);
     if (card) edRevealSideways(card);
@@ -918,7 +795,7 @@ function edOrientField(page) {
   const stored = edStored();
   const own = !!(stored && stored.portrait);
   const hidden = ed.portrait && page.hidden ? page.hidden.length : 0;
-  const pick = (v) => { ed.portrait = v; ed.orientManual = true; ed.sel = ''; edBump(); render(); };
+  const pick = (v) => edSession.view(v);
   const note = !ed.portrait ? 'How the page looks with the Edge turned upright.'
     : own ? 'Your own portrait layout.' : 'Laid out automatically; move or resize a tile to make it yours.';
   return UI.Row('View',
@@ -1208,7 +1085,6 @@ function edGallery() {
   const close = () => { ed.gallery = false; edBump(); render(); };
   const add = (page) => {
     close();
-    ed.sel = '';
     edCommit((x) => { x.pages.push(page); }).then((ok) => { if (ok) edSelectPage(page.id); });
   };
   const ids = ed.doc.pages.map((p) => p.id);
@@ -1436,13 +1312,7 @@ function edHoldScroll(sc, top) {
 }
 
 // The panel turned (or was turned back): follow it, unless a view was picked.
-if (api.onPanelOrientation) api.onPanelOrientation((o) => {
-  if (ed.orientManual) return;
-  ed.portrait = o === 'portrait';
-  ed.sel = '';
-  edBump();
-  if (state.tab === 'dashboard') render();
-});
+if (api.onPanelOrientation) api.onPanelOrientation((o) => edSession.view(o === 'portrait', { following: true }));
 
 PAGES.dashboard = (host) => {
   if (!ed.root) edBuild();
@@ -1452,7 +1322,7 @@ PAGES.dashboard = (host) => {
     // Start in the view the panel is in (portrait when the Edge is turned).
     ed.orientLoaded = true;
     api.dashboardState().then((s) => {
-      if (!ed.orientManual && s.orientation) { ed.portrait = s.orientation === 'portrait'; edBump(); render(); }
+      if (s.orientation) edSession.view(s.orientation === 'portrait', { following: true });
     }).catch(() => { ed.orientLoaded = false; });
   }
   if (!ed.openLoaded) {
@@ -1483,8 +1353,7 @@ api.onDashboardStatus((v) => { ed.open = !!(v && v.open); edBump(); render(); })
 // another window) arrive as pages events.
 api.onEvent((msg) => {
   if (msg.event === 'pages' && msg.data) {
-    edAccept(msg.data);
-    if (state.tab === 'dashboard') render();
+    edSession.accept(msg.data);
   } else if (msg.event === 'ddc') {
     state.ddcRaw = msg.data;
   }

@@ -417,10 +417,10 @@ function wireShell() {
 
 async function refreshAll() {
   try {
-    const session = ed.session;
+    const { connection } = edSession;
     const all = await api.call('state.all');
-    if (session !== ed.session) return;
-    if (all.pages) { edAccept(all.pages); edMigrateLegacy(0); }
+    if (connection !== edSession.connection) return;
+    if (all.pages) { edSession.accept(all.pages); edMigrateLegacy(0); }
     const recovery = all.system && all.system.pageRecovery;
     if (recovery && recovery !== state.system.pageRecovery) {
       // Settings lists every earlier version that is kept and restores one.
@@ -469,13 +469,12 @@ function notSaved(err) {
 // page revisions, and every subscription. A restarted agent has forgotten who
 // was listening, so a flag left on here would mean never asking again.
 function forgetAgentSession() {
-  edPages.forget();
-  Object.assign(ed, { session: ed.session + 1,
-    streaming: false, loading: false, drag: null, sentSensors: null });
+  Object.assign(ed, { streaming: false, drag: null, sentSensors: null });
   Object.assign(homeUi, { streaming: false, displayAsked: false, display: null });
   // The Touch page subscribes while it is open; drawn again after the
   // reconnect, it subscribes again. Contacts held when the agent went are gone.
   if (typeof touchUi !== 'undefined') { touchUi.subscribed = false; touchUi.points.clear(); }
+  edSession.reset();   // last: it redraws
 }
 
 function wireAgent() {
@@ -490,7 +489,6 @@ function wireAgent() {
       if (was) {
         if (!state.agentLostAt) state.agentLostAt = Date.now();
         forgetAgentSession();
-        edBump();
       }
       emit(); render();
     }

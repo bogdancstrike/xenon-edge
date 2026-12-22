@@ -15,7 +15,7 @@ reinstall, commit and push.
 | 2. One module for settings files | done | Spec: `deepen-settings-files`. `ui/settings-file.js`, 11 tests with a full disk, a damaged and an unreadable file. A failed save is shown; a restore lists it as failed. |
 | 3. Feed freshness lives in the main process | done | Spec: `deepen-feed-freshness`. `ui/feed-store.js` decides, `ui/feed-http.js` asks; Try again reaches the source. Weather is a feed like the others and shows its age. |
 | 4. One host for every page preview | done | Spec: `deepen-page-previews`. `ui/renderer/preview-host.js` opens every preview frame and answers it, in the control window and on the panel. Previews in the panel's page menu now get web data and icons. |
-| 5. An editor session without a screen | pending | Spec: `deepen-editor-session` |
+| 5. An editor session without a screen | done | Spec: `deepen-editor-session`. `ui/renderer/editor-session.js`: page, tile, draft and view change through its actions, 13 tests without a screen. Also checked in a real browser. |
 | 6. A widget definition that says everything | pending | Spec: `deepen-widget-definition` |
 | 7. A shared signed-in account lifecycle | pending | Spec: `deepen-account-lifecycle` |
 | 8. The agent's Api owns less | pending | Spec: `deepen-agent-api` |

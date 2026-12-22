@@ -108,7 +108,7 @@
 
   function select(id) {
     if (!id || id === ed.sel) return;
-    ed.sel = id; edBump(); render();
+    edSession.select(id);
     const t = edTile();
     if (t) edAnnounce(tilePlace(t));
     edRevealSel();
@@ -176,7 +176,7 @@
     const t = edTile();
     if (key === 'Escape') {
       // Innermost first: the selection, then focus mode.
-      if (t) { ed.sel = ''; edBump(); render(); } else if (ed.focus) edSetFocus(false);
+      if (t) edSession.select(''); else if (ed.focus) edSetFocus(false);
       return;
     }
     if (!t) return;
