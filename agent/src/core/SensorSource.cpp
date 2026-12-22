@@ -88,6 +88,13 @@ void SensorSource::onGpuError(QProcess::ProcessError err)
         m_nvidiaFailed = true;
 }
 
+// As in DdcClient: an nvidia-smi killed here must not report to members that
+// are already gone.
+SensorSource::~SensorSource()
+{
+    m_gpu.disconnect(this);
+}
+
 void SensorSource::start(int intervalMs)
 {
     if (!m_timer) {

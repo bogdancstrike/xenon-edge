@@ -191,5 +191,23 @@ int main(int argc, char** argv)
     CHECK(!switched);           // already the one being driven
     CHECK(ddc.current().isEdge());
 
+    // Quitting while ddcutil runs, with more work waiting: a set that is cut
+    // short used to queue its read-back on a queue already destroyed.
+    for (int i = 0; i < 25; ++i) {
+        DdcClient c;
+        int written = 0;
+        QObject::connect(&c, &DdcClient::readyChanged, &c, [&c](bool, const QString&) {
+            for (quint8 code : { 0x10, 0x12, 0x16, 0x18, 0x1A })
+                c.setVcp(code, 40);
+        });
+        QObject::connect(&c, &DdcClient::vcpWritten, &c, [&written](quint8, quint16) { ++written; });
+        c.start();
+        QElapsedTimer t;
+        t.start();
+        while (written < 1 + i % 4 && t.elapsed() < 3000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        CHECK(written > 0);
+    }
+
     return xen::test::report("test_ddcclient");
 }

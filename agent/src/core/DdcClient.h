@@ -46,6 +46,7 @@ class DdcClient : public QObject {
     Q_OBJECT
 public:
     explicit DdcClient(QObject* parent = nullptr);
+    ~DdcClient() override;
 
     void start(); // async: detect the monitors (and pick the Edge's bus) once
     [[nodiscard]] bool ready() const { return m_bus >= 0; }

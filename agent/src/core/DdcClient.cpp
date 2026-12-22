@@ -93,6 +93,13 @@ DdcClient::DdcClient(QObject* parent)
             [this](int code, QProcess::ExitStatus) { finishJob(code); });
 }
 
+// Destroying the process kills a ddcutil that is still running, which reports
+// `finished`: by then the queue is gone, and the agent crashed on its way out.
+DdcClient::~DdcClient()
+{
+    m_proc.disconnect(this);
+}
+
 void DdcClient::start()
 {
     enqueue({ Job::Detect, 0, 0 });

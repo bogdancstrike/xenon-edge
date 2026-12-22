@@ -120,6 +120,7 @@ public:
     // The process scan runs only while some client asks for it.
     void setProcessesWanted(bool on) { m_extras.setProcessesWanted(on); }
     explicit SensorSource(QObject* parent = nullptr);
+    ~SensorSource() override;
 
     void start(int intervalMs = 1000);
     void stop();
