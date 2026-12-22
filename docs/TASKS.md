@@ -17,7 +17,7 @@ reinstall, commit and push.
 | 4. One host for every page preview | done | Spec: `deepen-page-previews`. `ui/renderer/preview-host.js` opens every preview frame and answers it, in the control window and on the panel. Previews in the panel's page menu now get web data and icons. |
 | 5. An editor session without a screen | done | Spec: `deepen-editor-session`. `ui/renderer/editor-session.js`: page, tile, draft and view change through its actions, 13 tests without a screen. Also checked in a real browser. |
 | 6. A widget definition that says everything | done | Spec: `deepen-widget-definition`. `W.define` takes `rows`, `fill`, `charts` and `family`; the stage, detail view and Style strip name no widget. `npm test` runs every `*.test.js` (22 s). 16 tests share one fake element. All 328 widgets drawn in a browser: no list missed. |
-| 7. A shared signed-in account lifecycle | pending | Spec: `deepen-account-lifecycle` |
+| 7. A shared signed-in account lifecycle | done | Spec: `deepen-account-lifecycle`. `ui/providers/account.js`: Slack, Spotify and YouTube each keep only their own calls. Every request ends after 15 s, a 429 is respected by all, a cancelled sign-in stays cancelled. 17 tests on a fake service and clock; signing in to the real services was not tried. |
 | 8. The agent's Api owns less | pending | Spec: `deepen-agent-api` |
 
 ## Reliability and audit follow-up (started 2026-12-13)

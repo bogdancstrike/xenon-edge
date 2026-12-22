@@ -13,10 +13,7 @@
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
-const { EventEmitter } = require('events');
-const oauth = require('./oauth');
-const { settingsFile } = require('../settings-file');
+const { Account } = require('./account');
 
 const API = 'https://slack.com/api/';
 const PORT = 43822;
@@ -33,54 +30,37 @@ const APP_MANIFEST = {
 // Slack's documented "create an app from this manifest" link.
 const CREATE_URL = `https://api.slack.com/apps?new_app=1&manifest_json=${encodeURIComponent(JSON.stringify(APP_MANIFEST))}`;
 
-class SlackProvider extends EventEmitter {
-  constructor({ dataDir, safeStorage, log, fetchImpl, openExternal, now, builtIn }) {
-    super();
-    this.builtIn = builtIn || oauth.builtInClient('slack');
-    this.cfg = { clientId: '' };
-    this.tokens = new oauth.TokenFile(path.join(dataDir, 'token.bin'), safeStorage, 'Slack');
-    this.dir = dataDir;
-    this.safe = safeStorage;
-    this.log = log || (() => {});
-    this.fetch = fetchImpl || ((...a) => fetch(...a));
-    this.openExternal = openExternal || (() => {});
-    this.now = now || Date.now;
-    this.tok = null;             // { access, refresh, expires, kind: 'oauth' | 'pasted' }
+class SlackProvider extends Account {
+  constructor(opts) {
+    super(opts, {
+      name: 'Slack', client: 'slack', everyMs: 30000, config: { clientId: '' },
+      lost: /invalid_refresh_token|invalid_grant|token_expired|revoked/i,
+      state: { team: '', status: { emoji: '', text: '', expires: 0 }, presence: '', manualAway: false,
+        dnd: { snoozed: false, until: 0, enabled: false }, mentions: [], dms: [], unread: 0 },
+    });
+    this.noClient = 'this build has no Slack app built in: create one with "Create the Slack app" and paste its Client ID';
     this.me = null;              // { id, team, teamId, url, name }
     this.names = new Map();      // user id -> display name
-    this.timer = null;
-    this.slowAt = 0;
-    this.st = { configured: false, authenticated: false, authorizing: false, error: '', user: null, team: '',
-      status: { emoji: '', text: '', expires: 0 }, presence: '', manualAway: false,
-      dnd: { snoozed: false, until: 0, enabled: false }, mentions: [], dms: [], unread: 0 };
-    this.load();
-  }
-
-  file(n) { return path.join(this.dir, n); }
-  get token() { return (this.tok && this.tok.access) || ''; }
-  set token(v) { this.tok = v ? { access: String(v), kind: 'pasted' } : null; }
-  load() {
-    this.cfg = { clientId: '', ...settingsFile(this.file('config.json')).read({}) };
-    // Before sign-in came, the file held a bare pasted xoxp- token.
-    let raw = '';
-    try {
-      const buf = fs.readFileSync(this.file('token.bin'));
-      if (this.safe && this.safe.isEncryptionAvailable()) raw = this.safe.decryptString(buf);
-    } catch { /* none yet */ }
-    if (/^xoxp-/.test(raw)) this.tok = { access: raw, kind: 'pasted' };
-    else this.tok = this.tokens.read();
     this.st.configured = !!this.token;
   }
-  saveToken() { this.tokens.write(this.tok); }
-  saveCfg() {
-    settingsFile(this.file('config.json')).write(this.cfg);
+
+  // tok also says how it came: kind 'oauth' or 'pasted'.
+  get token() { return (this.tok && this.tok.access) || ''; }
+  set token(v) { this.tok = v ? { access: String(v), kind: 'pasted' } : null; }
+  readTok() {
+    // Before sign-in came, the file held a bare pasted xoxp- token.
+    const { file, safe } = this.tokens;
+    try {
+      const raw = safe && safe.isEncryptionAvailable() ? safe.decryptString(fs.readFileSync(file)) : '';
+      if (/^xoxp-/.test(raw)) return { access: raw, kind: 'pasted' };
+    } catch { /* none yet */ }
+    return super.readTok();
   }
-  clientId() { return this.cfg.clientId || this.builtIn.clientId; }
 
   publicConfig() {
     return {
       tokenSet: !!this.token, kind: this.tok ? this.tok.kind : '', clientId: this.cfg.clientId, builtIn: !!this.builtIn.clientId,
-      ready: !!this.clientId(), redirectUri: REDIRECT, createUrl: CREATE_URL, manifest: JSON.stringify(APP_MANIFEST, null, 2),
+      ready: !!this.client().clientId, redirectUri: REDIRECT, createUrl: CREATE_URL, manifest: JSON.stringify(APP_MANIFEST, null, 2),
     };
   }
   async setConfig(c) {
@@ -94,15 +74,16 @@ class SlackProvider extends EventEmitter {
     }
     const t = String(c.token || '').trim();
     if (t && !/^xoxp-[\w-]{20,}$/.test(t)) throw new Error('paste the User OAuth Token: it starts with xoxp-');
+    this.endSignIn();
     const before = this.tok;
-    this.tok = t ? { access: t, kind: 'pasted' } : null;
+    this.token = t;
     try {
       if (t) await this.hello();
     } catch (e) {
       this.tok = before;
       throw e;
     }
-    this.saveToken();
+    this.saveTok();
     this.st.configured = !!t;
     if (!t) this.reset();
     this.emitState();
@@ -112,94 +93,48 @@ class SlackProvider extends EventEmitter {
 
   // ------------------------------------------------------------ sign-in
 
-  async login() {
-    const clientId = this.clientId();
-    if (!clientId) throw new Error('this build has no Slack app built in: create one with "Create the Slack app" and paste its Client ID');
-    if (this.pending) this.pending.cancel();
-    const { verifier, challenge } = oauth.pkce();
-    const state = oauth.newState();
-    this.pending = oauth.loopback({
-      host: 'localhost', port: PORT, pathname: '/slack', state, openExternal: this.openExternal,
-      brand: { name: 'Slack', color: '#e01e5a' },
-      authUrl: (redirectUri) => `https://slack.com/oauth/v2/authorize?${new URLSearchParams({
-        client_id: clientId, user_scope: USER_SCOPES.join(','), redirect_uri: redirectUri, state,
-        code_challenge: challenge, code_challenge_method: 'S256',
-      })}`,
+  async signIn() {
+    const client_id = this.client().clientId;
+    const got = await this.browser({
+      host: 'localhost', port: PORT, pathname: '/slack', color: '#e01e5a',
+      url: (q) => `https://slack.com/oauth/v2/authorize?${new URLSearchParams({ client_id, user_scope: USER_SCOPES.join(','), ...q })}`,
     });
-    this.st.authorizing = true;
-    this.st.error = '';
-    this.emitState();
-    let got;
-    try { got = await this.pending.promise; } finally { this.pending = null; this.st.authorizing = false; this.emitState(); }
-    const j = await oauth.postForm(this.fetch, `${API}oauth.v2.access`,
-      { client_id: clientId, code: got.code, redirect_uri: got.redirectUri, code_verifier: verifier }, 'Slack');
-    const u = j.authed_user || {};
+    if (!got) return null;
+    const u = (await this.form(`${API}oauth.v2.access`, { client_id, ...got })).authed_user || {};
     if (!u.access_token) throw new Error('Slack did not hand out a user token');
-    this.tok = { access: u.access_token, refresh: u.refresh_token || '', expires: u.expires_in ? this.now() + u.expires_in * 1000 - 120000 : 0, kind: 'oauth' };
-    this.saveToken();
-    this.st.configured = true;
-    this.me = null;
-    await this.hello();
-    this.st.error = '';
-    this.emitState();
-    this.kick();
-    return true;
+    return { refresh: '', ...this.tokensFrom(u) };
   }
-  cancelLogin() { if (this.pending) this.pending.cancel(); this.pending = null; this.st.authorizing = false; this.emitState(); return true; }
-
-  async logout() {
-    // Tell Slack too, so the token stops working everywhere (best effort).
-    if (this.tok && this.tok.kind === 'oauth') await this.call('auth.revoke', {}, true).catch(() => {});
-    this.tok = null;
-    this.saveToken();
-    this.st.configured = false;
-    this.reset();
-    this.emitState();
-    return true;
-  }
-
   // Rotating tokens last 12 hours; the refresh token (single use) gets a new pair.
-  async freshen(force) {
-    const t = this.tok;
-    if (!t || t.kind !== 'oauth' || !t.refresh || (!force && (!t.expires || this.now() < t.expires))) return;
-    const j = await oauth.postForm(this.fetch, `${API}oauth.v2.access`,
-      { client_id: this.clientId(), grant_type: 'refresh_token', refresh_token: t.refresh }, 'Slack').catch((e) => {
-      if (/invalid_refresh_token|invalid_grant|token_expired|revoked/i.test(String(e.code))) {
-        this.tok = null; this.saveToken(); this.reset(); this.st.configured = false;
-        throw new Error('the Slack sign-in ran out: sign in again');
-      }
-      throw e;
-    });
-    const a = j.authed_user && j.authed_user.access_token ? j.authed_user : j;
-    this.tok = { access: a.access_token, refresh: a.refresh_token || t.refresh, expires: a.expires_in ? this.now() + a.expires_in * 1000 - 120000 : 0, kind: 'oauth' };
-    this.saveToken();
+  async renew(t) {
+    const j = await this.form(`${API}oauth.v2.access`, { client_id: this.client().clientId, grant_type: 'refresh_token', refresh_token: t.refresh });
+    return this.tokensFrom(j.authed_user && j.authed_user.access_token ? j.authed_user : j);
   }
+  tokensFrom(a) {
+    return { access: a.access_token, ...(a.refresh_token ? { refresh: a.refresh_token } : {}), expires: a.expires_in ? this.expiresIn(a.expires_in, 120) : 0, kind: 'oauth' };
+  }
+  async revoke(t) {
+    if (t.kind === 'oauth') await this.send(`${API}auth.revoke`, { method: 'POST', headers: { Authorization: `Bearer ${t.access}`, 'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8' }, body: '' });
+  }
+  welcome() { return this.hello(); }
   reset() {
     this.me = null;
-    Object.assign(this.st, { authenticated: false, user: null, team: '', mentions: [], dms: [], unread: 0, presence: '', error: '' });
+    Object.assign(this.st, { configured: !!this.token, authenticated: false, user: null, team: '', mentions: [], dms: [], unread: 0, presence: '', error: '' });
   }
-  snapshot() { return JSON.parse(JSON.stringify(this.st)); }
-  emitState() { this.emit('state', this.snapshot()); }
 
   // ------------------------------------------------------------ API
 
   async call(method, params = {}, post = false, retried = false) {
-    if (!this.token) throw new Error('Slack is not set up');
-    if (method !== 'auth.revoke') await this.freshen();
+    await this.fresh();
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) qs.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
-    const r = await this.fetch(API + method + (post ? '' : `?${qs}`), {
+    const r = await this.request(API + method + (post ? '' : `?${qs}`), {
       method: post ? 'POST' : 'GET',
       headers: { Authorization: `Bearer ${this.token}`, ...(post ? { 'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8' } : {}) },
       body: post ? qs.toString() : undefined,
     });
-    if (r.status === 429) {
-      this.slowAt = this.now() + (Number(r.headers && r.headers.get ? r.headers.get('retry-after') : 0) || 30) * 1000;
-      throw new Error('Slack asked to slow down');
-    }
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
     if (!j.ok && j.error === 'token_expired' && !retried && this.tok && this.tok.refresh) {
-      await this.freshen(true);
+      await this.fresh(true);
       return this.call(method, params, post, true);
     }
     if (!j.ok) {
@@ -235,18 +170,8 @@ class SlackProvider extends EventEmitter {
 
   // ------------------------------------------------------------ polling
 
-  start() {
-    if (this.timer || !this.token) return;
-    this.timer = setInterval(() => this.poll().catch(() => {}), 30000);
-    if (this.timer.unref) this.timer.unref();
-    this.kick();
-  }
-  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
-  kick() { setTimeout(() => this.poll().catch(() => {}), 50); }
-
-  async poll(full) {
-    if (!this.token || this.polling || this.now() < this.slowAt) return;
-    this.polling = true;
+  ready() { return !!this.token; }
+  async update(full) {
     try {
       if (!this.me) await this.hello();
       const [prof, pres, dnd] = await Promise.all([
@@ -272,14 +197,9 @@ class SlackProvider extends EventEmitter {
         await this.pollDms();
         this.st.messagesAt = Date.now();
       }
-      this.st.error = '';
-      this.emitState();
     } catch (e) {
       if (['invalid_auth', 'token_revoked', 'account_inactive', 'not_authed'].includes(e.code)) { this.st.authenticated = false; this.me = null; }
-      this.st.error = String(e.message || e);
-      this.emitState();
-    } finally {
-      this.polling = false;
+      throw e;
     }
   }
 

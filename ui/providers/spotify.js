@@ -10,11 +10,7 @@
 // Polls only while started (a tile follows the "spotify" topic).
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const { EventEmitter } = require('events');
-const oauth = require('./oauth');
-const { settingsFile, replaceFile } = require('../settings-file');
+const { Account } = require('./account');
 
 const PORT = 43821;
 const REDIRECT = `http://127.0.0.1:${PORT}/callback`;
@@ -38,141 +34,68 @@ const smallest = (images, min = 64) => {
   return (list.find((i) => (i.width || 0) >= min) || list[list.length - 1] || {}).url || '';
 };
 
-class SpotifyProvider extends EventEmitter {
-  constructor({ dataDir, safeStorage, log, fetchImpl, openExternal, now, builtIn }) {
-    super();
-    this.builtIn = builtIn || oauth.builtInClient('spotify');
-    this.dir = dataDir;
-    this.safe = safeStorage;
-    this.log = log || (() => {});
-    this.fetch = fetchImpl || ((...a) => fetch(...a));
-    this.openExternal = openExternal || (() => {});
-    this.now = now || Date.now;
-    this.cfg = { clientId: '' };
-    this.tok = null;            // { access, refresh, expires }
-    this.st = { configured: false, authenticated: false, authorizing: false, error: '', user: null, premium: null,
-      track: null, liked: null, queue: [], playlists: [], device: null, devices: [] };
-    this.timer = null;
+class SpotifyProvider extends Account {
+  constructor(opts) {
+    super(opts, {
+      name: 'Spotify', client: 'spotify', everyMs: 4000, config: { clientId: '' }, lost: /invalid_grant/,
+      state: { premium: null, track: null, liked: null, queue: [], playlists: [], device: null, devices: [] },
+    });
+    this.noClient = 'this build has no Spotify app built in: add your own under "Use your own Spotify app"';
     this.lastTrack = '';
     this.listsAt = 0;
-    this.backoff = 0;
-    this.load();
-  }
-
-  // ------------------------------------------------------------ storage
-
-  file(n) { return path.join(this.dir, n); }
-  load() {
-    this.cfg = { clientId: '', ...settingsFile(this.file('config.json')).read({}) };
-    try {
-      const raw = fs.readFileSync(this.file('token.bin'));
-      const text = this.safe && this.safe.isEncryptionAvailable() ? this.safe.decryptString(raw) : '';
-      if (text) this.tok = JSON.parse(text);
-    } catch { /* none yet */ }
-    this.st.configured = !!this.clientId();
+    this.st.configured = !!this.client().clientId;
     this.st.authenticated = !!(this.tok && this.tok.refresh);
   }
-  // The user's own app wins over the one Xenon-Edge ships with.
-  clientId() { return this.cfg.clientId || this.builtIn.clientId; }
-  saveCfg() {
-    settingsFile(this.file('config.json')).write(this.cfg);
-  }
-  saveTok() {
-    fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-    if (!this.tok) { try { fs.unlinkSync(this.file('token.bin')); } catch { /* gone */ } return; }
-    if (!this.safe || !this.safe.isEncryptionAvailable()) throw new Error('no keyring to keep the Spotify login in');
-    replaceFile(this.file('token.bin'), this.safe.encryptString(JSON.stringify(this.tok)));
-  }
+
+  // ------------------------------------------------------------ settings
 
   publicConfig() {
-    return { clientId: this.cfg.clientId, builtIn: !!this.builtIn.clientId, ready: !!this.clientId(), redirectUri: REDIRECT, scopes: SCOPES.split(' ') };
+    return { clientId: this.cfg.clientId, builtIn: !!this.builtIn.clientId, ready: !!this.client().clientId, redirectUri: REDIRECT, scopes: SCOPES.split(' ') };
   }
   setConfig(c) {
     const id = String((c && c.clientId) || '').trim();
     if (id && !/^[0-9a-f]{32}$/i.test(id)) throw new Error('a Spotify client ID is 32 characters, digits and the letters a to f');
-    if (id !== this.cfg.clientId) { this.tok = null; this.saveTok(); this.st.authenticated = false; this.st.user = null; }
+    if (id !== this.cfg.clientId) this.forget();
     this.cfg.clientId = id;
     this.saveCfg();
-    this.st.configured = !!this.clientId();
+    this.st.configured = !!this.client().clientId;
     this.emitState();
     return this.publicConfig();
   }
-  snapshot() { return { ...this.st }; }
-  emitState() { this.emit('state', this.snapshot()); }
-  setError(e) { this.st.error = e ? String(e.message || e) : ''; this.emitState(); }
-
-  // ------------------------------------------------------------ login (PKCE)
-
-  async login() {
-    const clientId = this.clientId();
-    if (!clientId) throw new Error('this build has no Spotify app built in: add your own under "Use your own Spotify app"');
-    if (this.pending) this.pending.cancel();
-    const { verifier, challenge } = oauth.pkce();
-    const state = oauth.newState();
-    // Spotify matches the redirect exactly, port included, so it is fixed.
-    this.pending = oauth.loopback({
-      host: '127.0.0.1', port: PORT, pathname: '/callback', state, openExternal: this.openExternal,
-      brand: { name: 'Spotify', color: '#1db954' },
-      authUrl: (redirectUri) => `${ACCOUNTS}/authorize?${new URLSearchParams({
-        client_id: clientId, response_type: 'code', redirect_uri: redirectUri, scope: SCOPES,
-        code_challenge_method: 'S256', code_challenge: challenge, state, show_dialog: 'true',
-      })}`,
-    });
-    this.st.authorizing = true;
-    this.st.error = '';
-    this.emitState();
-    let got;
-    try { got = await this.pending.promise; } finally { this.pending = null; this.st.authorizing = false; this.emitState(); }
-    await this.token({ grant_type: 'authorization_code', code: got.code, redirect_uri: got.redirectUri, client_id: clientId, code_verifier: verifier });
-    this.st.authenticated = true;
-    this.st.error = '';
-    this.listsAt = 0;
-    await this.loadMe().catch(() => {});
-    this.emitState();
-    this.kick();
-    return true;
-  }
-  cancelLogin() { if (this.pending) this.pending.cancel(); this.pending = null; this.st.authorizing = false; this.emitState(); return true; }
-
-  logout() {
-    this.tok = null;
-    this.saveTok();
+  reset() {
     Object.assign(this.st, { authenticated: false, user: null, premium: null, track: null, liked: null, queue: [], playlists: [], device: null, devices: [], error: '' });
     this.lastTrack = '';
-    this.emitState();
-    return true;
+    this.listsAt = 0;
   }
 
-  async token(form) {
-    const r = await this.fetch(`${ACCOUNTS}/api/token`, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form).toString(),
+  // ------------------------------------------------------------ sign-in
+
+  async signIn() {
+    const client_id = this.client().clientId;
+    // Spotify matches the redirect exactly, port included, so it is fixed.
+    const got = await this.browser({
+      host: '127.0.0.1', port: PORT, pathname: '/callback', color: '#1db954',
+      url: (q) => `${ACCOUNTS}/authorize?${new URLSearchParams({ client_id, response_type: 'code', scope: SCOPES, show_dialog: 'true', ...q })}`,
     });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      if (j.error === 'invalid_grant' && form.grant_type === 'refresh_token') { this.tok = null; this.saveTok(); this.st.authenticated = false; }
-      throw new Error(j.error_description || j.error || `Spotify login failed (${r.status})`);
-    }
-    this.tok = { access: j.access_token, refresh: j.refresh_token || (this.tok && this.tok.refresh), expires: this.now() + (j.expires_in || 3600) * 1000 - 60000 };
-    this.saveTok();
+    return got && this.tokensFrom(await this.form(`${ACCOUNTS}/api/token`, { grant_type: 'authorization_code', client_id, ...got }));
   }
+  async renew(t) {
+    return this.tokensFrom(await this.form(`${ACCOUNTS}/api/token`, { grant_type: 'refresh_token', refresh_token: t.refresh, client_id: this.client().clientId }));
+  }
+  tokensFrom(j) {
+    return { access: j.access_token, ...(j.refresh_token ? { refresh: j.refresh_token } : {}), expires: this.expiresIn(j.expires_in) };
+  }
+  async welcome() { await this.loadMe().catch(() => {}); }
 
   // ------------------------------------------------------------ API
 
   async api(method, p, body, retried) {
-    if (!this.tok || !this.tok.refresh) throw new Error('Spotify is not connected');
-    if (!this.tok.access || this.now() >= this.tok.expires) {
-      await this.token({ grant_type: 'refresh_token', refresh_token: this.tok.refresh, client_id: this.clientId() });
-    }
-    const r = await this.fetch(API + p, {
+    await this.fresh();
+    const r = await this.request(API + p, {
       method, headers: { Authorization: `Bearer ${this.tok.access}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (r.status === 401 && !retried) { this.tok.access = ''; return this.api(method, p, body, true); }
-    if (r.status === 429) {
-      const wait = Number(r.headers && r.headers.get ? r.headers.get('retry-after') : 0) || 5;
-      this.backoff = this.now() + wait * 1000;
-      throw new Error('Spotify asked to slow down');
-    }
+    if (r.status === 401 && !retried) { await this.fresh(true); return this.api(method, p, body, true); }
     if (r.status === 204 || r.status === 202) return null;
     const text = await r.text();
     let j = null;
@@ -194,57 +117,38 @@ class SpotifyProvider extends EventEmitter {
 
   // ------------------------------------------------------------ polling
 
-  start() {
-    if (this.timer) return;
-    this.timer = setInterval(() => this.poll().catch(() => {}), 4000);
-    if (this.timer.unref) this.timer.unref();
-    this.kick();
-  }
-  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
-  kick() { setTimeout(() => this.poll().catch(() => {}), 50); }
-
-  async poll() {
-    if (!this.st.authenticated || this.polling || (this.backoff && this.now() < this.backoff)) return;
-    this.polling = true;
-    try {
-      if (!this.st.user) await this.loadMe().catch(() => {});
-      const pl = await this.api('GET', '/me/player?additional_types=episode');
-      const item = pl && pl.item;
-      this.st.device = pl && pl.device ? { id: pl.device.id, name: pl.device.name, type: pl.device.type, volume: pl.device.volume_percent } : null;
-      this.st.track = item ? { id: item.id, uri: item.uri, title: item.name } : null;
-      const key = item ? item.id : '';
-      if (key !== this.lastTrack) {
-        this.lastTrack = key;
-        this.st.liked = null;
-        if (item && item.type === 'track' && item.id) {
-          const c = await this.api('GET', `/me/tracks/contains?ids=${encodeURIComponent(item.id)}`).catch(() => null);
-          this.st.liked = Array.isArray(c) ? !!c[0] : null;
-        }
-        const q = await this.api('GET', '/me/player/queue').catch(() => null);
-        this.st.queueAvailable = Array.isArray(q?.queue);
-        this.st.queue = ((q && q.queue) || []).slice(0, 10).map((t) => ({
-          title: t.name, artist: (t.artists || []).map((a) => a.name).join(', ') || (t.show && t.show.name) || '',
-          art: kitImg(smallest((t.album && t.album.images) || t.images)), uri: t.uri,
-        }));
+  async update() {
+    if (!this.st.user) await this.loadMe().catch(() => {});
+    const pl = await this.api('GET', '/me/player?additional_types=episode');
+    const item = pl && pl.item;
+    this.st.device = pl && pl.device ? { id: pl.device.id, name: pl.device.name, type: pl.device.type, volume: pl.device.volume_percent } : null;
+    this.st.track = item ? { id: item.id, uri: item.uri, title: item.name } : null;
+    const key = item ? item.id : '';
+    if (key !== this.lastTrack) {
+      this.lastTrack = key;
+      this.st.liked = null;
+      if (item && item.type === 'track' && item.id) {
+        const c = await this.api('GET', `/me/tracks/contains?ids=${encodeURIComponent(item.id)}`).catch(() => null);
+        this.st.liked = Array.isArray(c) ? !!c[0] : null;
       }
-      if (this.now() - this.listsAt > 10 * 60 * 1000) {
-        const lists = [];
-        for (let offset = 0; offset < 500; offset += 50) {
-          const page = await this.api('GET', `/me/playlists?limit=50&offset=${offset}`);
-          lists.push(...(page?.items || []));
-          if (!page?.next || !page.items?.length) break;
-        }
-        this.listsAt = this.now();
-        this.st.playlists = lists.filter(Boolean).map((p) => ({
-          title: p.name, sub: `${(p.tracks && p.tracks.total) || 0} songs`, art: kitImg(smallest(p.images, 120)), uri: p.uri,
-        }));
+      const q = await this.api('GET', '/me/player/queue').catch(() => null);
+      this.st.queueAvailable = Array.isArray(q?.queue);
+      this.st.queue = ((q && q.queue) || []).slice(0, 10).map((t) => ({
+        title: t.name, artist: (t.artists || []).map((a) => a.name).join(', ') || (t.show && t.show.name) || '',
+        art: kitImg(smallest((t.album && t.album.images) || t.images)), uri: t.uri,
+      }));
+    }
+    if (this.now() - this.listsAt > 10 * 60 * 1000) {
+      const lists = [];
+      for (let offset = 0; offset < 500; offset += 50) {
+        const page = await this.api('GET', `/me/playlists?limit=50&offset=${offset}`);
+        lists.push(...(page?.items || []));
+        if (!page?.next || !page.items?.length) break;
       }
-      this.st.error = '';
-      this.emitState();
-    } catch (e) {
-      this.setError(e);
-    } finally {
-      this.polling = false;
+      this.listsAt = this.now();
+      this.st.playlists = lists.filter(Boolean).map((p) => ({
+        title: p.name, sub: `${(p.tracks && p.tracks.total) || 0} songs`, art: kitImg(smallest(p.images, 120)), uri: p.uri,
+      }));
     }
   }
 
@@ -302,7 +206,7 @@ class SpotifyProvider extends EventEmitter {
     let url;
     try { url = new URL(u); } catch { return null; }
     if (url.protocol !== 'https:' || !IMG_HOST.test(url.hostname)) return null;
-    const r = await this.fetch(url.toString());
+    const r = await this.send(url.toString());
     if (!r.ok) return null;
     const buf = Buffer.from(await r.arrayBuffer());
     return buf.length <= 4 * 1024 * 1024 ? { buf, type: (r.headers && r.headers.get && r.headers.get('content-type')) || 'image/jpeg' } : null;

@@ -12,11 +12,7 @@
 // a single search for "artist title" (cached).
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const { EventEmitter } = require('events');
-const oauth = require('./oauth');
-const { settingsFile } = require('../settings-file');
+const { Account } = require('./account');
 
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -39,40 +35,21 @@ const img = (thumbs) => {
   try { return t && IMG_HOST.test(new URL(t.url).hostname) ? t.url : ''; } catch { return ''; }
 };
 
-class YouTubeProvider extends EventEmitter {
-  constructor({ dataDir, safeStorage, log, fetchImpl, openExternal, now, builtIn }) {
-    super();
-    this.dir = dataDir;
-    this.log = log || (() => {});
-    this.fetch = fetchImpl || ((...a) => fetch(...a));
-    this.openExternal = openExternal || (() => {});
-    this.now = now || Date.now;
-    this.builtIn = builtIn || oauth.builtInClient('google');
-    this.cfg = { clientId: '', clientSecret: '' };
-    this.tokens = new oauth.TokenFile(path.join(dataDir, 'token.bin'), safeStorage, 'Google');
-    this.tok = null;                 // { access, refresh, expires }
+class YouTubeProvider extends Account {
+  constructor(opts) {
+    super(opts, {
+      name: 'YouTube', client: 'google', everyMs: 60000, config: { clientId: '', clientSecret: '' }, lost: /invalid_grant/,
+      state: { playlists: [], track: null },
+    });
+    this.noClient = 'this build has no Google app built in: add your own under "Use your own Google app"';
     this.ids = new Map();            // "artist|title" -> video id ('' = not found)
     this.ratings = new Map();        // video id -> like | dislike | none
-    this.st = { configured: false, authenticated: false, authorizing: false, error: '', user: null, playlists: [], track: null };
-    this.timer = null;
     this.listsAt = 0;
-    this.load();
-  }
-
-  // ------------------------------------------------------------ storage
-
-  file(n) { return path.join(this.dir, n); }
-  load() {
-    this.cfg = { clientId: '', clientSecret: '', ...settingsFile(this.file('config.json')).read({}) };
-    this.tok = this.tokens.read();
     this.st.configured = !!this.client().clientId;
     this.st.authenticated = !!(this.tok && this.tok.refresh);
   }
-  saveCfg() {
-    settingsFile(this.file('config.json')).write(this.cfg);
-  }
-  // The user's own Google client wins over the one Xenon-Edge ships with.
-  client() { return this.cfg.clientId ? { clientId: this.cfg.clientId, clientSecret: this.cfg.clientSecret } : this.builtIn; }
+
+  // ------------------------------------------------------------ settings
 
   publicConfig() {
     return { clientId: this.cfg.clientId, secretSet: !!this.cfg.clientSecret, builtIn: !!this.builtIn.clientId, ready: !!this.client().clientId, scope: SCOPE };
@@ -81,84 +58,49 @@ class YouTubeProvider extends EventEmitter {
     const id = String((c && c.clientId) || '').trim();
     if (id && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(id)) throw new Error('a Google client ID ends in .apps.googleusercontent.com');
     const secret = c && typeof c.clientSecret === 'string' ? c.clientSecret.trim() : this.cfg.clientSecret;
-    if (id !== this.cfg.clientId) { this.tok = null; this.tokens.write(null); this.reset(); }
+    if (id !== this.cfg.clientId) this.forget();
     this.cfg = { clientId: id, clientSecret: id ? secret : '' };
     this.saveCfg();
     this.st.configured = !!this.client().clientId;
     this.emitState();
     return this.publicConfig();
   }
-  reset() { Object.assign(this.st, { authenticated: false, user: null, playlists: [], track: null, error: '' }); this.ids.clear(); this.ratings.clear(); }
-  snapshot() { return JSON.parse(JSON.stringify(this.st)); }
-  emitState() { this.emit('state', this.snapshot()); }
+  reset() {
+    Object.assign(this.st, { authenticated: false, user: null, playlists: [], track: null, error: '' });
+    this.ids.clear();
+    this.ratings.clear();
+    this.listsAt = 0;
+  }
 
   // ------------------------------------------------------------ sign-in
 
-  async login() {
-    const { clientId, clientSecret } = this.client();
-    if (!clientId) throw new Error('this build has no Google app built in: add your own under "Use your own Google app"');
-    if (this.pending) this.pending.cancel();
-    const { verifier, challenge } = oauth.pkce();
-    const state = oauth.newState();
-    this.pending = oauth.loopback({
-      host: '127.0.0.1', port: 0, pathname: '/google', state, openExternal: this.openExternal,
-      brand: { name: 'YouTube', color: '#ff0033' },
-      authUrl: (redirectUri) => `${AUTH}?${new URLSearchParams({
-        client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope: SCOPE,
-        code_challenge: challenge, code_challenge_method: 'S256', state, access_type: 'offline', prompt: 'consent select_account',
-      })}`,
+  app() { const { clientId, clientSecret } = this.client(); return { client_id: clientId, client_secret: clientSecret }; }
+  async signIn() {
+    const app = this.app();
+    const got = await this.browser({
+      host: '127.0.0.1', port: 0, pathname: '/google', color: '#ff0033',
+      url: (q) => `${AUTH}?${new URLSearchParams({ client_id: app.client_id, response_type: 'code', scope: SCOPE, access_type: 'offline', prompt: 'consent select_account', ...q })}`,
     });
-    this.st.authorizing = true;
-    this.st.error = '';
-    this.emitState();
-    let got;
-    try { got = await this.pending.promise; } finally { this.pending = null; this.st.authorizing = false; this.emitState(); }
-    const j = await oauth.postForm(this.fetch, TOKEN, {
-      grant_type: 'authorization_code', code: got.code, redirect_uri: got.redirectUri, client_id: clientId, client_secret: clientSecret, code_verifier: verifier,
-    }, 'Google');
+    if (!got) return null;
+    const j = await this.form(TOKEN, { grant_type: 'authorization_code', ...app, ...got });
     if (!j.refresh_token) throw new Error('Google did not hand out a lasting sign-in; try again');
-    this.tok = { access: j.access_token, refresh: j.refresh_token, expires: this.now() + (j.expires_in || 3600) * 1000 - 60000 };
-    this.tokens.write(this.tok);
-    this.st.authenticated = true;
-    this.listsAt = 0;
-    await this.loadMe().catch((e) => { this.st.error = e.message; });
-    this.emitState();
-    this.kick();
-    return true;
+    return { access: j.access_token, refresh: j.refresh_token, expires: this.expiresIn(j.expires_in) };
   }
-  cancelLogin() { if (this.pending) this.pending.cancel(); this.pending = null; this.st.authorizing = false; this.emitState(); return true; }
-
-  async logout() {
-    const t = this.tok;
-    this.tok = null;
-    this.tokens.write(null);
-    this.reset();
-    this.emitState();
-    // Tell Google too, so the grant disappears from the account (best effort).
-    if (t && t.refresh) await this.fetch(`${REVOKE}?${new URLSearchParams({ token: t.refresh })}`, { method: 'POST' }).catch(() => {});
-    return true;
+  async renew(t) {
+    const j = await this.form(TOKEN, { grant_type: 'refresh_token', refresh_token: t.refresh, ...this.app() });
+    return { access: j.access_token, expires: this.expiresIn(j.expires_in) };
   }
-
-  async freshen() {
-    if (!this.tok || !this.tok.refresh) throw new Error('YouTube is not connected');
-    if (this.tok.access && this.now() < this.tok.expires) return;
-    const { clientId, clientSecret } = this.client();
-    const j = await oauth.postForm(this.fetch, TOKEN, { grant_type: 'refresh_token', refresh_token: this.tok.refresh, client_id: clientId, client_secret: clientSecret }, 'Google')
-      .catch((e) => {
-        if (e.code === 'invalid_grant') { this.tok = null; this.tokens.write(null); this.reset(); throw new Error('the Google sign-in ran out or was removed: sign in again'); }
-        throw e;
-      });
-    this.tok = { ...this.tok, access: j.access_token, expires: this.now() + (j.expires_in || 3600) * 1000 - 60000 };
-    this.tokens.write(this.tok);
-  }
+  // Google then takes the grant off the account as well.
+  revoke(t) { return this.send(`${REVOKE}?${new URLSearchParams({ token: t.refresh })}`, { method: 'POST' }); }
+  async welcome() { await this.loadMe().catch((e) => { this.st.error = e.message; }); }
 
   // ------------------------------------------------------------ API
 
   async api(method, p, query = {}, retried = false) {
-    await this.freshen();
+    await this.fresh();
     const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== ''));
-    const r = await this.fetch(`${API}${p}?${qs}`, { method, headers: { Authorization: `Bearer ${this.tok.access}` } });
-    if (r.status === 401 && !retried) { this.tok.access = ''; return this.api(method, p, query, true); }
+    const r = await this.request(`${API}${p}?${qs}`, { method, headers: { Authorization: `Bearer ${this.tok.access}` } });
+    if (r.status === 401 && !retried) { await this.fresh(true); return this.api(method, p, query, true); }
     if (r.status === 204) return null;
     const j = await r.json().catch(() => null);
     if (!r.ok) {
@@ -218,28 +160,9 @@ class YouTubeProvider extends EventEmitter {
 
   // ------------------------------------------------------------ polling
 
-  start() {
-    if (this.timer) return;
-    this.timer = setInterval(() => this.poll().catch(() => {}), 60000);
-    if (this.timer.unref) this.timer.unref();
-    this.kick();
-  }
-  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
-  kick() { setTimeout(() => this.poll().catch(() => {}), 50); }
-
-  async poll() {
-    if (!this.st.authenticated || this.polling) return;
-    this.polling = true;
-    try {
-      if (!this.st.user) await this.loadMe();
-      if (this.now() - this.listsAt > 10 * 60 * 1000) { await this.loadLists(); this.listsAt = this.now(); }
-      this.st.error = '';
-    } catch (e) {
-      this.st.error = String(e.message || e);
-    } finally {
-      this.polling = false;
-      this.emitState();
-    }
+  async update() {
+    if (!this.st.user) await this.loadMe();
+    if (this.now() - this.listsAt > 10 * 60 * 1000) { await this.loadLists(); this.listsAt = this.now(); }
   }
 
   // ------------------------------------------------------------ actions
