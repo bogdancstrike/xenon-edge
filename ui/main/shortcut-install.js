@@ -5,6 +5,7 @@ const { app, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const shortcut = require('../shortcut');
+const { settingsFile } = require('../settings-file');
 
 // Needs nothing from main.js: it only has to be started once.
 module.exports = function register() {
@@ -12,10 +13,10 @@ module.exports = function register() {
 
   function shortcutPrefs() {
     const file = path.join(app.getPath('userData'), 'shortcut.json');
-    return {
-      get: () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } },
-      set: (obj) => { try { fs.writeFileSync(file, JSON.stringify(obj, null, 2)); } catch { /* best effort */ } },
-    };
+    const saved = settingsFile(file);
+    // It remembers the key GNOME had before: turning the shortcut on without
+    // that note would lose it, so a failed save stops the change.
+    return { get: () => saved.read({}), set: (obj) => saved.write(obj) };
   }
 
   // The CLI that asks the running app to switch: the packaged one when present.

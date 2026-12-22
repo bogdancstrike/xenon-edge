@@ -6,6 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const backup = require('../backup');
+const { settingsFile } = require('../settings-file');
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xe-backup-'));
@@ -71,7 +72,7 @@ const backup = require('../backup');
       module: part, setTimeout: () => ({ unref() {} }),
       require: (id) => (id === 'electron' ? electron : id === '../backup' ? backup : require(id.startsWith('../') ? path.join(__dirname, '..', id.slice(3)) : id)),
     });
-    part.exports({
+    const ctx = {
       mainWindow: {}, dashWindow: null, petWindow: null, fromControl: () => true,
       PET_DEFAULTS: {}, petFile: (name) => path.join(dir, name), panelPrefsPath: () => path.join(dir, 'panel.json'),
       setAppPrefs: () => { changed++; },
@@ -82,7 +83,8 @@ const backup = require('../backup');
         if (method === 'pages.set') throw Error('unexpected pages mutation');
         return {};
       },
-    });
+    };
+    part.exports(ctx);
     const restore = async () => {
       const review = await handlers['settings-inspect']({}, password);
       return handlers['settings-import']({}, review.id, ['app']);
@@ -94,6 +96,18 @@ const backup = require('../backup');
     assert.equal(res.ok, true);
     assert.equal(changed, 1);
     assert.deepEqual((await backup.decode(fs.readFileSync(res.safety, 'utf8'))).pages, pages);
+
+    // AC-8.2.4: the settings folder cannot be written (here: a file is in its
+    // place). Each section says so; none is listed as done.
+    fs.writeFileSync(path.join(dir, 'blocked'), '');
+    const save = (name, v) => settingsFile(path.join(dir, 'blocked', name)).write(v);
+    Object.assign(ctx, { setAppPrefs: (v) => save('app-prefs.json', v), writePanelPrefs: (v) => save('panel.json', v), writeJson: (f, v) => save(path.basename(f), v), syncPetWindow: () => {} });
+    fs.writeFileSync(file, backup.encode({ ...doc, app: { zoom: 110 }, panel: { deviceLabel: 'x' }, pet: { enabled: false } }));
+    const review = await handlers['settings-inspect']({}, password);
+    const bad = await handlers['settings-import']({}, review.id, ['app', 'panel', 'pet']);
+    assert.equal(bad.ok, false);
+    assert.equal(bad.done.filter((x) => ['interface', 'panel look', 'pet'].includes(x)).length, 0);
+    for (const name of ['interface', 'panel look', 'pet']) assert.match(bad.error, new RegExp(`${name}: E(NOTDIR|EXIST)`));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   console.log('Plain JSON, legacy import, sharing, export without secrets, selective restore and fail-closed recovery checks passed');
 })().catch((err) => { console.error(err); process.exitCode = 1; });

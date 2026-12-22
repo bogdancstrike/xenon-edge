@@ -132,7 +132,7 @@ function loadPanelScreen() {
   api.panelScreenGet().then((d) => { screenUi.data = d; screenUi.loading = false; render(); }).catch(() => { screenUi.loading = false; });
 }
 function setPanelScreen(patch) {
-  api.panelScreenSet(patch).then((panel) => { if (panel) state.app.panel = panel; screenUi.data = null; loadPanelScreen(); }).catch(() => {});
+  api.panelScreenSet(patch).then((panel) => { if (panel) state.app.panel = panel; screenUi.data = null; loadPanelScreen(); }).catch(notSaved);
 }
 function panelScreenCard() {
   if (!screenUi.data) { loadPanelScreen(); return el('div', { class: 'card', style: 'padding:var(--card-pad)' }, el('div', { class: 'card-sub' }, 'Looking at your screens…')); }
@@ -178,7 +178,7 @@ const setUi = { msg: '', apps: null, appsLoading: false };
 function prefs() { return state.appPrefs || {}; }
 function setPref(patch) {
   state.appPrefs = { ...prefs(), ...patch };
-  api.appPrefsSet(patch).then((p) => { if (p) state.appPrefs = p; render(); }).catch(() => {});
+  api.appPrefsSet(patch).then((p) => { if (p) state.appPrefs = p; render(); }).catch(notSaved);
 }
 function prefToggle(key) { return toggle(!!prefs()[key], () => setPref({ [key]: !prefs()[key] })); }
 function prefSlider(key, min, max, step, fmt, opts = {}) {

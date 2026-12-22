@@ -12,7 +12,7 @@ reinstall, commit and push.
 | Task | State | Notes |
 |---|---|---|
 | 1. One writer for the pages document | done | Spec: `deepen-pages-document`. `ui/renderer/pages-doc.js`, 14 tests against a fake agent; the shown page lives in `active-page.json`, so swiping keeps the last three saves. |
-| 2. One module for settings files | pending | Spec: `deepen-settings-files` |
+| 2. One module for settings files | done | Spec: `deepen-settings-files`. `ui/settings-file.js`, 11 tests with a full disk, a damaged and an unreadable file. A failed save is shown; a restore lists it as failed. |
 | 3. Feed freshness lives in the main process | pending | Spec: `deepen-feed-freshness` |
 | 4. One host for every page preview | pending | Spec: `deepen-page-previews` |
 | 5. An editor session without a screen | pending | Spec: `deepen-editor-session` |

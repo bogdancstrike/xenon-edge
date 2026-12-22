@@ -139,7 +139,7 @@ function petSet(patch, rebuildControls) {
   if (petUi.preview) petUi.preview.setConfig(petPreviewCfg());
   clearTimeout(petUi.saveTimer);
   petUi.saveTimer = setTimeout(() => {
-    api.petSet(petUi.cfg).then(() => api.petGet()).then((r) => { if (r) { petUi.running = !!r.running; petStatusLine(); } }).catch(() => {});
+    api.petSet(petUi.cfg).then(() => api.petGet()).then((r) => { if (r) { petUi.running = !!r.running; petStatusLine(); } }).catch(notSaved);
   }, 250);
   if (rebuildControls) petControls();
 }

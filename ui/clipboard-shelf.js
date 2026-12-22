@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { settingsFile } = require('./settings-file');
 
 const LIMITS = { text: 100000, imageBytes: 12 * 1024 * 1024, thumb: 240 };
 const DEFAULTS = {
@@ -120,20 +121,18 @@ function create(opts) {
   const where = dir.startsWith(home) ? `~${dir.slice(home.length)}` : dir;
   const thumbs = new Map();
   let st = { ...DEFAULTS, items: [], groups: [], skipped: 0 };
-  try {
-    const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const store = settingsFile(file, { indent: 0, log });
+  const saved = store.read(null);
+  if (saved) {
     st = { ...st, ...saved, denyApps: Array.isArray(saved.denyApps) ? saved.denyApps : DEFAULTS.denyApps, items: Array.isArray(saved.items) ? saved.items : [], groups: Array.isArray(saved.groups) ? saved.groups : [] };
-  } catch { /* first run */ }
+  }
 
   let timer = null, lastKey = null, lastImgCheck = 0, saveTimer = null, busy = false;
 
   function writeNow() {
     saveTimer = null;
     try {
-      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-      const tmp = `${file}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(st), { mode: 0o600 });
-      fs.renameSync(tmp, file);
+      store.write(st);
     } catch (e) { log(`clipboard: save failed: ${e.message}`); }
   }
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(writeNow, 400); }

@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
 const oauth = require('./oauth');
+const { settingsFile } = require('../settings-file');
 
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -62,14 +63,13 @@ class YouTubeProvider extends EventEmitter {
 
   file(n) { return path.join(this.dir, n); }
   load() {
-    try { this.cfg = { clientId: '', clientSecret: '', ...JSON.parse(fs.readFileSync(this.file('config.json'), 'utf8')) }; } catch { /* first run */ }
+    this.cfg = { clientId: '', clientSecret: '', ...settingsFile(this.file('config.json')).read({}) };
     this.tok = this.tokens.read();
     this.st.configured = !!this.client().clientId;
     this.st.authenticated = !!(this.tok && this.tok.refresh);
   }
   saveCfg() {
-    fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(this.file('config.json'), JSON.stringify(this.cfg, null, 2), { mode: 0o600 });
+    settingsFile(this.file('config.json')).write(this.cfg);
   }
   // The user's own Google client wins over the one Xenon-Edge ships with.
   client() { return this.cfg.clientId ? { clientId: this.cfg.clientId, clientSecret: this.cfg.clientSecret } : this.builtIn; }

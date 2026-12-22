@@ -124,15 +124,6 @@ async function decode(text, password) {
   } catch { throw Error('Incorrect passphrase or damaged backup'); }
 }
 
-function write(file, text) {
-  const tmp = file + '.' + crypto.randomUUID() + '.tmp';
-  const fd = fs.openSync(tmp, 'wx', 0o600);
-  try {
-    try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
-    fs.renameSync(tmp, file);
-  } catch (error) {
-    fs.rmSync(tmp, { force: true });
-    throw error;
-  }
-}
+const write = require('./settings-file').replaceFile;
+
 module.exports = { kind, groups, layout, select, scan, redact, sensitive, encode, decode, write, limit };

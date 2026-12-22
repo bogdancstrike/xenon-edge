@@ -15,6 +15,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const lifecycle = require('./app-lifecycle');
+const { settingsFile } = require('./settings-file');
 
 const AGENT_NAME = 'edgeline-agent';
 
@@ -355,8 +356,8 @@ function panelSummary() {
 const WINDOW_STATE = () => path.join(app.getPath('userData'), 'window-state.json');
 function savedWindowBounds() {
   try {
-    const b = JSON.parse(fs.readFileSync(WINDOW_STATE(), 'utf8'));
-    if (![b.x, b.y, b.width, b.height].every(Number.isFinite)) return null;
+    const b = readJson(WINDOW_STATE(), null);
+    if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) return null;
     // Only if it is still on a screen that exists.
     const on = screen.getAllDisplays().some((d) => b.x < d.workArea.x + d.workArea.width - 80 && b.x + b.width > d.workArea.x + 80
       && b.y >= d.workArea.y - 40 && b.y < d.workArea.y + d.workArea.height - 80);
@@ -376,7 +377,7 @@ function keepWindowState(win) {
     t = setTimeout(() => {
       if (win.isDestroyed() || win.isMinimized()) return;
       const b = win.getNormalBounds();
-      try { fs.writeFileSync(WINDOW_STATE(), JSON.stringify({ ...b, maximized: win.isMaximized() })); } catch { /* not worth failing for */ }
+      trySave('the window\'s place', () => writeJson(WINDOW_STATE(), { ...b, maximized: win.isMaximized() }));
     }, 400);
   };
   win.on('resize', save);
@@ -615,7 +616,7 @@ function openDashboardWindow() {
         if (!dashWindow || dashWindow.isDestroyed()) return;
         const next = readPanelPrefs();
         next.screen = { ...(next.screen || {}), windowBounds: dashWindow.getNormalBounds() };
-        writePanelPrefs(next);
+        trySave('the dashboard window\'s place', () => writePanelPrefs(next));
       }, 400);
     };
     dashWindow.on('moved', remember);
@@ -672,7 +673,7 @@ function setDisplayMode(mode) {
 // which is not the user leaving dashboard mode, so it is not recorded.
 function rememberDashboard(open) {
   if (quitting) return;
-  if (appPrefs().lastDashboard !== open) setAppPrefs({ lastDashboard: open });
+  if (appPrefs().lastDashboard !== open) trySave('whether the dashboard was open', () => setAppPrefs({ lastDashboard: open }));
 }
 
 function closeDashboardWindow() {
@@ -745,11 +746,12 @@ let petShapeRects = [];
 // panel goes back to Desktop mode. Never on the main desktop.
 const PET_DEFAULTS = { enabled: true };
 function petFile(name) { return path.join(app.getPath('userData'), name); }
-function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } }
-function writeJson(file, value) {
-  try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(`${file}.tmp`, JSON.stringify(value, null, 1)); fs.renameSync(`${file}.tmp`, file); }
-  catch (e) { console.log(`[pet] could not save ${path.basename(file)}: ${e.message}`); }
-}
+// Settings files (settings-file.js). writeJson throws when it could not save:
+// whoever asked for the change is told. trySave is for what the app notes by
+// itself, where nobody is waiting for an answer.
+function readJson(file, fallback) { return settingsFile(file).read(fallback); }
+function writeJson(file, value) { settingsFile(file).write(value); }
+function trySave(what, save) { try { save(); } catch (e) { console.error(`[settings] ${what} not saved: ${e.message}`); } }
 function petConfig() { return { ...PET_DEFAULTS, ...readJson(petFile('pet.json'), {}) }; }
 
 // ------------------------------------------------------------ app settings
@@ -851,7 +853,7 @@ ipcMain.on('pet-status', (e, st) => {
   petStatus = st;
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('pet-status', st);
 });
-ipcMain.on('pet-save', (e, st) => { if (fromPet(e) && st && typeof st === 'object') writeJson(petFile('pet-state.json'), { mood: st.mood, stats: st.stats }); });
+ipcMain.on('pet-save', (e, st) => { if (fromPet(e) && st && typeof st === 'object') trySave('the pet\'s mood', () => writeJson(petFile('pet-state.json'), { mood: st.mood, stats: st.stats })); });
 ipcMain.handle('pet-get', (e) => (fromControl(e) ? { config: petConfig(), status: petStatus, running: !!petWindow, state: readJson(petFile('pet-state.json'), null) } : null));
 ipcMain.handle('pet-set', (e, next) => {
   if (!fromControl(e) || !next || typeof next !== 'object') return null;
@@ -865,6 +867,9 @@ ipcMain.handle('pet-set', (e, next) => {
 // change on its own (everything else stays with the control window).
 ipcMain.handle('panel-quick', (e, op, arg) => {
   if (!dashWindow || dashWindow.isDestroyed() || e.sender !== dashWindow.webContents) return null;
+  try { return panelQuick(op, arg); } catch (err) { return { ok: false, error: `Not saved: ${err.message}` }; }
+});
+function panelQuick(op, arg) {
   switch (String(op)) {
     case 'state': {
       const pet = petConfig();
@@ -893,7 +898,7 @@ ipcMain.handle('panel-quick', (e, op, arg) => {
     }
     default: return { ok: false, error: 'unknown' };
   }
-});
+}
 
 // The photo booth: the pet poses, then the panel and the pet window are
 // captured; the control window puts them together and sends back the PNG.
@@ -1417,17 +1422,11 @@ function panelPrefsPath() {
 }
 
 function readPanelPrefs() {
-  try {
-    return JSON.parse(fs.readFileSync(panelPrefsPath(), 'utf8')) || {};
-  } catch {
-    return {};
-  }
+  return readJson(panelPrefsPath(), {});
 }
 
 function writePanelPrefs(prefs) {
-  try {
-    fs.writeFileSync(panelPrefsPath(), JSON.stringify(prefs, null, 2));
-  } catch { /* an unwritable config dir costs persistence, not the panel */ }
+  writeJson(panelPrefsPath(), prefs);
 }
 
 // A name for this particular panel. Nothing the Edge reports says which one

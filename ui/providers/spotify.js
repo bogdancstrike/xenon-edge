@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
 const oauth = require('./oauth');
+const { settingsFile, replaceFile } = require('../settings-file');
 
 const PORT = 43821;
 const REDIRECT = `http://127.0.0.1:${PORT}/callback`;
@@ -62,7 +63,7 @@ class SpotifyProvider extends EventEmitter {
 
   file(n) { return path.join(this.dir, n); }
   load() {
-    try { this.cfg = { clientId: '', ...JSON.parse(fs.readFileSync(this.file('config.json'), 'utf8')) }; } catch { /* first run */ }
+    this.cfg = { clientId: '', ...settingsFile(this.file('config.json')).read({}) };
     try {
       const raw = fs.readFileSync(this.file('token.bin'));
       const text = this.safe && this.safe.isEncryptionAvailable() ? this.safe.decryptString(raw) : '';
@@ -74,14 +75,13 @@ class SpotifyProvider extends EventEmitter {
   // The user's own app wins over the one Xenon-Edge ships with.
   clientId() { return this.cfg.clientId || this.builtIn.clientId; }
   saveCfg() {
-    fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(this.file('config.json'), JSON.stringify(this.cfg, null, 2), { mode: 0o600 });
+    settingsFile(this.file('config.json')).write(this.cfg);
   }
   saveTok() {
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
     if (!this.tok) { try { fs.unlinkSync(this.file('token.bin')); } catch { /* gone */ } return; }
     if (!this.safe || !this.safe.isEncryptionAvailable()) throw new Error('no keyring to keep the Spotify login in');
-    fs.writeFileSync(this.file('token.bin'), this.safe.encryptString(JSON.stringify(this.tok)), { mode: 0o600 });
+    replaceFile(this.file('token.bin'), this.safe.encryptString(JSON.stringify(this.tok)));
   }
 
   publicConfig() {

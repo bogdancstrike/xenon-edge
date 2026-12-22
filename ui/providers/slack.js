@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
 const oauth = require('./oauth');
+const { settingsFile } = require('../settings-file');
 
 const API = 'https://slack.com/api/';
 const PORT = 43822;
@@ -59,7 +60,7 @@ class SlackProvider extends EventEmitter {
   get token() { return (this.tok && this.tok.access) || ''; }
   set token(v) { this.tok = v ? { access: String(v), kind: 'pasted' } : null; }
   load() {
-    try { this.cfg = { clientId: '', ...JSON.parse(fs.readFileSync(this.file('config.json'), 'utf8')) }; } catch { /* first run */ }
+    this.cfg = { clientId: '', ...settingsFile(this.file('config.json')).read({}) };
     // Before sign-in came, the file held a bare pasted xoxp- token.
     let raw = '';
     try {
@@ -72,8 +73,7 @@ class SlackProvider extends EventEmitter {
   }
   saveToken() { this.tokens.write(this.tok); }
   saveCfg() {
-    fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(this.file('config.json'), JSON.stringify(this.cfg, null, 2), { mode: 0o600 });
+    settingsFile(this.file('config.json')).write(this.cfg);
   }
   clientId() { return this.cfg.clientId || this.builtIn.clientId; }
 

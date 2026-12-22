@@ -18,6 +18,7 @@ const fs = require('fs');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const { settingsFile, replaceFile } = require('../settings-file');
 
 const OP = { HANDSHAKE: 0, FRAME: 1, CLOSE: 2, PING: 3, PONG: 4 };
 const SCOPES = ['rpc', 'identify', 'rpc.voice.read', 'rpc.voice.write', 'rpc.notifications.read', 'guilds', 'messages.read'];
@@ -87,8 +88,7 @@ class DiscordProvider extends EventEmitter {
 
   configFile() { return path.join(this.dataDir, 'config.json'); }
   config() {
-    let c = {};
-    try { c = JSON.parse(fs.readFileSync(this.configFile(), 'utf8')); } catch { c = {}; }
+    const c = settingsFile(this.configFile()).read({});
     return { clientId: c.clientId || '', redirectUri: c.redirectUri || DEFAULT_REDIRECT, secretEnc: c.secretEnc || '' };
   }
   publicConfig() {
@@ -106,7 +106,7 @@ class DiscordProvider extends EventEmitter {
       if (!this.safe.isEncryptionAvailable()) throw new Error('the keyring is locked, so the secret cannot be stored safely');
       c.secretEnc = this.safe.encryptString(String(clientSecret).trim()).toString('base64');
     }
-    fs.writeFileSync(this.configFile(), JSON.stringify(c, null, 2), { mode: 0o600 });
+    settingsFile(this.configFile()).write(c);
     const restart = this.sock && clientId !== undefined;
     if (restart) { this.sock.destroy(); }
     return this.publicConfig();
@@ -120,7 +120,7 @@ class DiscordProvider extends EventEmitter {
   loadToken() {
     try { return JSON.parse(this.safe.decryptString(fs.readFileSync(this.tokenFile()))); } catch { return null; }
   }
-  saveToken(t) { fs.writeFileSync(this.tokenFile(), this.safe.encryptString(JSON.stringify(t)), { mode: 0o600 }); }
+  saveToken(t) { replaceFile(this.tokenFile(), this.safe.encryptString(JSON.stringify(t))); }
   clearToken() { fs.rmSync(this.tokenFile(), { force: true }); }
 
   // ------------------------------------------------------------ snapshot

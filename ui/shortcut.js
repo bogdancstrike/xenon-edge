@@ -84,7 +84,8 @@ async function disable(prefs) {
   if (p.switchGroupOriginal) {
     await run(['set', WM_KEYS, 'switch-group', formatStrv(p.switchGroupOriginal)]);
     const { switchGroupOriginal, ...rest } = p;   // eslint-disable-line no-unused-vars
-    prefs.set(rest);
+    // The key is GNOME's again; a note that stays behind says the same thing.
+    try { prefs.set(rest); } catch { /* kept */ }
   }
   return { ok: true, ...(await status()) };
 }

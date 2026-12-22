@@ -3,4 +3,4 @@
 - [x] 1.2 Undo and redo inside the queue (AC-8.1.3)
 - [x] 1.3 Move every caller to it
 - [x] 1.4 Agent: the shown page in its own file (AC-8.1.4)
-- [ ] 1.5 Tests and build pass; installed app checked; board and docs updated
+- [x] 1.5 Tests and build pass; installed app checked; board and docs updated

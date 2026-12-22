@@ -372,7 +372,7 @@ function deviceCard() {
         style: 'margin-top:4px;background:var(--sunken);border:1px solid var(--border2);border-radius:8px;'
              + 'padding:5px 9px;color:var(--text);font-family:inherit;font-size:12.5px;outline:none',
         onchange: async (e) => {
-          try { deviceUi.label = await api.deviceLabelSet(e.target.value); } catch { /* unsaved */ }
+          try { deviceUi.label = await api.deviceLabelSet(e.target.value); } catch (err) { notSaved(err); }
           render();
         },
       })));

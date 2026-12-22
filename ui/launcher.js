@@ -16,6 +16,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const { settingsFile } = require('./settings-file');
 const { spawn, execFileSync } = require('child_process');
 
 const HOME = os.homedir();
@@ -197,13 +198,15 @@ async function siteIcon(url, cacheDir) {
 // -------------------------------------------------------------- approvals
 
 function approvals(file) {
-  const read = () => { try { return new Set(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { return new Set(); } };
+  const store = settingsFile(file, { valid: Array.isArray });
+  const read = () => new Set(store.read([]));
   return {
     has: (key) => read().has(key),
     add: (key) => {
       const s = read();
       s.add(key);
-      try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify([...s], null, 1)); } catch { /* best effort */ }
+      // The program was approved and still starts; it asks again next time.
+      try { store.write([...s]); } catch (e) { console.error(`[launcher] approval not saved: ${e.message}`); }
     },
   };
 }

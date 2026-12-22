@@ -459,6 +459,12 @@ function syncRippleOverlay() {
   if (!want && typeof touchUi !== 'undefined') touchUi.points.clear();
 }
 
+// A setting the main process could not write (a full disk, a read-only
+// folder): say so. Electron puts its own words before the reason.
+function notSaved(err) {
+  UI.toast(`Not saved: ${String((err && err.message) || err).replace(/^Error invoking remote method '[^']*': (Error: )?/, '')}`, { kind: 'error' });
+}
+
 // What belongs to one connection to the agent and must not outlive it:
 // page revisions, and every subscription. A restarted agent has forgotten who
 // was listening, so a flag left on here would mean never asking again.

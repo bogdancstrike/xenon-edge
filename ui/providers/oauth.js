@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const { replaceFile } = require('../settings-file');
 
 const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -115,7 +116,7 @@ class TokenFile {
     fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 });
     if (!tok) { try { fs.unlinkSync(this.file); } catch { /* gone */ } return; }
     if (!this.safe || !this.safe.isEncryptionAvailable()) throw new Error(`no keyring to keep the ${this.what} sign-in in`);
-    fs.writeFileSync(this.file, this.safe.encryptString(JSON.stringify(tok)), { mode: 0o600 });
+    replaceFile(this.file, this.safe.encryptString(JSON.stringify(tok)));
   }
 }
 

@@ -10,6 +10,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { settingsFile } = require('./settings-file');
 
 const RATE = 48000;
 const MAX_MS = 10 * 60 * 1000;
@@ -36,15 +37,13 @@ const validId = (id) => /^v[0-9a-z]{6,20}$/.test(String(id || ''));
 
 function create({ dir, send, spawnFn = require('child_process').spawn, log = () => {}, now = () => Date.now() }) {
   const index = path.join(dir, 'notes.json');
-  let notes = [];
-  try { notes = JSON.parse(fs.readFileSync(index, 'utf8')).filter((x) => x && validId(x.id)); } catch { /* none yet */ }
+  const store = settingsFile(index, { valid: Array.isArray, indent: 0, log });
+  let notes = store.read([]).filter((x) => x && validId(x.id));
   let rec = null; // { id, file, fd, bytes, startedAt, proc, level, timer }
 
   function save() {
     try {
-      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-      fs.writeFileSync(`${index}.tmp`, JSON.stringify(notes), { mode: 0o600 });
-      fs.renameSync(`${index}.tmp`, index);
+      store.write(notes);
     } catch (e) { log(`voice-notes: ${e.message}`); }
   }
   function view() {

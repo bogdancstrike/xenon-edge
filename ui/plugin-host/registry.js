@@ -16,6 +16,7 @@ const os = require('os');
 const path = require('path');
 const { readZip, writeZip, safeName } = require('./zip');
 const M = require('./manifest');
+const { settingsFile } = require('../settings-file');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -123,18 +124,16 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
   const watchers = new Map(); // real dir -> fs.FSWatcher
   const isLink = (d) => { try { return fs.lstatSync(d).isSymbolicLink(); } catch { return false; } };
   let state = { plugins: {} };
+  const stateStore = settingsFile(stateFile);
 
   // ------------------------------------------------------------ state
 
   function loadState() {
-    try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { state = { plugins: {} }; }
+    state = stateStore.read({ plugins: {} });
     if (!state.plugins || typeof state.plugins !== 'object') state.plugins = {};
   }
   function saveState() {
-    fs.mkdirSync(path.dirname(stateFile), { recursive: true });
-    const tmp = `${stateFile}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
-    fs.renameSync(tmp, stateFile);
+    stateStore.write(state);
   }
   function entry(id) {
     if (!state.plugins[id]) state.plugins[id] = { enabled: true, grants: {} };
@@ -372,9 +371,8 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
 
   // ------------------------------------------------------------ serving
 
-  function readStorage(id) {
-    try { return JSON.parse(fs.readFileSync(path.join(storageDir, `${id}.json`), 'utf8')); } catch { return {}; }
-  }
+  const storageFile = (id) => settingsFile(path.join(storageDir, `${id}.json`), { indent: 0 });
+  const readStorage = (id) => storageFile(id).read({});
 
   const jsonForScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
@@ -496,7 +494,7 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
   }
 
   function secretsFile(id) { return path.join(secretsDir, `${id}.json`); }
-  function readSecrets(id) { try { return JSON.parse(fs.readFileSync(secretsFile(id), 'utf8')); } catch { return {}; } }
+  function readSecrets(id) { return settingsFile(secretsFile(id)).read({}); }
   function readSecret(id, name) {
     if (!granted(id, `secrets:${name}`)) return null;
     const s = readSecrets(id)[name];
@@ -505,7 +503,6 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
   }
 
   function storageOp(id, tile, op, key, value) {
-    const file = path.join(storageDir, `${id}.json`);
     const all = readStorage(id);
     const t = all[tile] || {};
     if (op === 'get') return key === undefined ? t : t[key];
@@ -519,9 +516,7 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
     const perm = plugins.get(id) && plugins.get(id).manifest.permissions.find((x) => x.type === 'storage');
     const quota = (perm && granted(id, perm.key) ? perm.mb : 1) * 1024 * 1024;
     if (json.length > quota) throw new Error(`storage is full (${Math.round(quota / 1048576)} MB)`);
-    fs.mkdirSync(storageDir, { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, json);
-    fs.renameSync(`${file}.tmp`, file);
+    storageFile(id).write(all);
     return true;
   }
 
@@ -571,8 +566,7 @@ function createRegistry({ userData, kitDir, bundledDir, safeStorage, onChange = 
           if (!safeStorage.isEncryptionAvailable()) throw new Error('the keyring is locked or missing, so secrets cannot be stored');
           all[name] = safeStorage.encryptString(String(args.value || '')).toString('base64');
         } else throw new Error('secrets can be set, tested and cleared, never read');
-        fs.mkdirSync(secretsDir, { recursive: true, mode: 0o700 });
-        fs.writeFileSync(secretsFile(id), JSON.stringify(all), { mode: 0o600 });
+        settingsFile(secretsFile(id), { indent: 0 }).write(all);
         return true;
       }
       case 'log': log(id, ['info', 'warn', 'error'].includes(args.level) ? args.level : 'info', args.msg); return true;
