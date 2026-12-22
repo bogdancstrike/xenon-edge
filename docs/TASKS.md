@@ -14,7 +14,7 @@ reinstall, commit and push.
 | 1. One writer for the pages document | done | Spec: `deepen-pages-document`. `ui/renderer/pages-doc.js`, 14 tests against a fake agent; the shown page lives in `active-page.json`, so swiping keeps the last three saves. |
 | 2. One module for settings files | done | Spec: `deepen-settings-files`. `ui/settings-file.js`, 11 tests with a full disk, a damaged and an unreadable file. A failed save is shown; a restore lists it as failed. |
 | 3. Feed freshness lives in the main process | done | Spec: `deepen-feed-freshness`. `ui/feed-store.js` decides, `ui/feed-http.js` asks; Try again reaches the source. Weather is a feed like the others and shows its age. |
-| 4. One host for every page preview | pending | Spec: `deepen-page-previews` |
+| 4. One host for every page preview | done | Spec: `deepen-page-previews`. `ui/renderer/preview-host.js` opens every preview frame and answers it, in the control window and on the panel. Previews in the panel's page menu now get web data and icons. |
 | 5. An editor session without a screen | pending | Spec: `deepen-editor-session` |
 | 6. A widget definition that says everything | pending | Spec: `deepen-widget-definition` |
 | 7. A shared signed-in account lifecycle | pending | Spec: `deepen-account-lifecycle` |

@@ -401,15 +401,13 @@ function edHttpApproval(t) {
 // The selected tile's family (other clocks for a clock, other reading cards
 // for a gauge…) drawn live, at the tile's own shape, in one preview frame
 // that is built once and kept across redraws. Tap one to swap it in place.
-const edStyle = { box: null, frame: null, ready: false, sent: '', head: null, hits: null, view: 0, famId: '' };
+const edStyle = { box: null, preview: null, head: null, hits: null, view: 0, famId: '' };
 function edStyleBox() {
-  const frame = el('iframe', { class: 'ed-style-frame', src: 'dashboard.html?preview', tabindex: '-1', title: 'Style choices' });
-  frame.addEventListener('load', () => { edStyle.ready = true; edStyle.sent = ''; edStyleUpdate(); });
-  edStyle.frame = frame;
+  edStyle.preview = Previews.open({ class: 'ed-style-frame', title: 'Style choices' });
   edStyle.head = el('div', { class: 'ed-style-head' });
   edStyle.hits = el('div', { class: 'ed-style-hits' });
   edStyle.box = el('div', { class: 'card ed-style', hidden: true }, edStyle.head,
-    el('div', { class: 'ed-style-stage' }, frame, edStyle.hits));
+    el('div', { class: 'ed-style-stage' }, edStyle.preview.frame, edStyle.hits));
   return edStyle.box;
 }
 // Thumbnail size: the tile's own shape when at least four fit (or all of a
@@ -468,11 +466,7 @@ function edStyleUpdate() {
     return { id: `st${i}`, plugin: mb.plugin, x: (i % across) * cell.w, y: Math.floor(i / across) * cell.h, w, h, props: { ...EW.swapProps(t, mb), demo: true } };
   });
   const page = { id: '_style', name: 'Style', layout: 'grid', grid: { cols: 16, rows: 6 }, skin: host.skin, look: host.look, bg: host.bg, tiles };
-  const key = JSON.stringify(page);
-  if (edStyle.ready && edStyle.frame.contentWindow && edStyle.sent !== key) {
-    edStyle.sent = key;
-    edStyle.frame.contentWindow.postMessage({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true, plugins: EW.pluginFrames.list }, '*');
-  }
+  edStyle.preview.update(edThumbState(page), { changed: true });
   const nav = (d) => { edStyle.view = (edStyle.view + d + views) % views; edStyleUpdate(); };
   edStyle.head.replaceChildren(...[
     el('div', { class: 'card-kicker' }, `STYLE · ${fam.label.toUpperCase()}`),
@@ -485,9 +479,9 @@ function edStyleUpdate() {
   // Show only the rows in use: the stage is cut to their height.
   const A = EW.ARTBOARD;
   const usedH = Math.min(A.h, Math.max(...tiles.map((x) => { const r = EW.tileRect(page, x); return r.top + r.height; })) + A.padY);
-  const stage = edStyle.frame.parentElement;
+  const stage = edStyle.preview.frame.parentElement;
   stage.style.aspectRatio = `${A.w} / ${Math.round(usedH)}`;
-  edStyle.frame.style.height = `${(A.h / usedH) * 100}%`;
+  edStyle.preview.frame.style.height = `${(A.h / usedH) * 100}%`;
   edStyle.hits.replaceChildren(...tiles.map((tile, i) => {
     const mb = shown[i];
     const r = EW.tileRect(page, tile);

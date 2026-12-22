@@ -7,8 +7,7 @@
 //   PagePreview.get(key, page)  -> an element; key is unique per placement
 //   PagePreview.feed()          -> push the newest state to every frame
 //
-// Frames are kept by key between redraws (a frame moved in the DOM reloads,
-// which is fine: it asks for state again on load). Fed every 2 s while any
+// Frames (preview-host.js) are kept by key between redraws. Fed every 2 s while any
 // is on screen, so clocks and graphs move.
 'use strict';
 
@@ -18,15 +17,12 @@
   let timer = 0;
 
   function post(t, force) {
-    if (!t.ready || !t.frame.isConnected || !t.frame.contentWindow) return;
+    if (!t.wrap.isConnected) return;
     const s = source() || {};
-    const key = JSON.stringify(t.page) + (s.stamp || '');
-    if (!force && key === t.sent) return;
-    t.sent = key;
-    t.frame.contentWindow.postMessage({
-      type: 'state', page: t.page, pages: s.pages, sensors: s.sensors, sample: !!s.sample,
+    t.preview.update({
+      page: t.page, pages: s.pages, sensors: s.sensors, sample: !!s.sample,
       plugins: s.plugins, ddc: s.ddc, system: s.system, notes: s.notes, activity: s.activity,
-    }, '*');
+    }, { changed: !force });
   }
 
   // Only frames on screen get the newest readings: a page that is not showing
@@ -34,7 +30,7 @@
   function feed() {
     let any = false;
     for (const t of frames.values()) {
-      if (!t.frame.isConnected) continue;
+      if (!t.wrap.isConnected) continue;
       any = true;
       if (t.wrap.checkVisibility && !t.wrap.checkVisibility({ visibilityProperty: true })) { t.stale = true; continue; }
       post(t, true);
@@ -46,16 +42,11 @@
   function get(key, page) {
     let t = frames.get(key);
     if (!t) {
-      const frame = document.createElement('iframe');
-      frame.className = 'live-prev-frame';
-      frame.src = 'dashboard.html?preview';
-      frame.tabIndex = -1;
-      frame.setAttribute('aria-hidden', 'true');
+      const preview = root.Previews.open({ class: 'live-prev-frame', hidden: true });
       const wrap = document.createElement('div');
       wrap.className = 'live-prev';
-      wrap.append(frame);
-      t = { frame, wrap, ready: false, sent: null, page };
-      frame.addEventListener('load', () => { t.ready = true; t.sent = null; post(t, true); });
+      wrap.append(preview.frame);
+      t = { preview, wrap, page };
       frames.set(key, t);
     }
     t.page = page;

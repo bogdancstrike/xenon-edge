@@ -18,7 +18,7 @@ function pvSetList(list) {
   pv.list = Array.isArray(list) ? list : [];
   pv.loaded = true;
   EdgeWidgets.pluginFrames.setList(pv.list);
-  if (typeof ed !== 'undefined') { edBump(); if (ed.frameReady) edSyncPreview(true); }
+  if (typeof ed !== 'undefined') { edBump(); edSyncPreview(true); }
   pvBump();
 }
 

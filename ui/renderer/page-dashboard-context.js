@@ -198,11 +198,10 @@ function edPreviewWidget(plugin, opts = {}) {
     tiles: [{ id: 'pv1', plugin, x: 0, y: 0, w: size.w, h: size.h, props }],
   });
 
-  const frame = el('iframe', { class: 'wp-frame', src: 'dashboard.html?preview=1', title: `${d.name} preview`, tabindex: '-1' });
+  const preview = Previews.open({ class: 'wp-frame', title: `${d.name} preview` });
+  const { frame } = preview;
   const clip = el('div', { class: 'wp-clip' }, frame);
   const stage = el('div', { class: 'wp-stage' }, clip);
-  let ready = false;
-  const post = (m) => { if (ready && frame.contentWindow) frame.contentWindow.postMessage(m, '*'); };
   const place = () => {
     const page = pageOf();
     const r = EW.tileRect(page, page.tiles[0]);
@@ -216,19 +215,15 @@ function edPreviewWidget(plugin, opts = {}) {
   };
   const push = async (full) => {
     const page = pageOf();
-    post({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true,
+    preview.update({ page, pages: ed.doc, sensors: state.sensors, sample: true,
       ...(full ? { ddc: state.ddcRaw || null, profiles: ed.profiles || null, plugins: EW.pluginFrames.list, providers: edProviders } : {}) });
     const wants = EW.pageSystem ? EW.pageSystem(page) : [];
     if (full && wants.length) {
       const system = await api.call('system.status').catch(() => null);
-      if (system) post({ type: 'state', system });
+      if (system) preview.update({ system });
     }
   };
-  const onMsg = (e) => {
-    if (e.source !== frame.contentWindow) return;
-    if ((e.data || {}).type === 'preview-ready') { ready = true; push(true); }
-  };
-  window.addEventListener('message', onMsg);
+  push(true);
   const tick = setInterval(() => push(false), 1000);
 
   const chipRow = (items, cur, pick) => el('div', { class: 'seg' }, ...items.map(([v, label]) => el('button', {
@@ -252,7 +247,7 @@ function edPreviewWidget(plugin, opts = {}) {
   drawTools();
 
   const box = el('div', { class: 'ed-modal wp-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${d.name} preview` });
-  const close = () => { clearInterval(tick); window.removeEventListener('message', onMsg); window.removeEventListener('resize', place); document.removeEventListener('keydown', onKey, true); box.remove(); };
+  const close = () => { clearInterval(tick); window.removeEventListener('resize', place); document.removeEventListener('keydown', onKey, true); box.remove(); };
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
   box.append(el('div', { class: 'ed-modal-box wp-box' },
     el('div', { class: 'ed-modal-head' },

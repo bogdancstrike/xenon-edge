@@ -20,7 +20,7 @@ const EW = window.EdgeWidgets;
 
 
 const ed = {
-  root: null, frame: null, overlay: null, frameReady: false,
+  root: null, preview: null, overlay: null,
   // The pages as the agent last had them (pages-doc.js holds them).
   get doc() { return edPages.doc; },
   session: 0, loading: false,
@@ -277,9 +277,8 @@ function edSetLayout(layout) {
 
 // ------------------------------------------------------------ the preview
 
-function edPost(msg) {
-  if (ed.frame && ed.frame.contentWindow && ed.frameReady) ed.frame.contentWindow.postMessage(msg, '*');
-}
+// The big preview: tells it something new, once it is there.
+function edPreview(state) { if (ed.preview) ed.preview.update(state); }
 
 // Desktop-control tiles (Wi-Fi, volume, services, ...) draw real readings in
 // the preview too: the agent's snapshot of every domain, refreshed while the
@@ -289,12 +288,12 @@ let edSystemTimer = 0;
 async function edPushSystem() {
   const page = edPage();
   const wants = page ? EW.pageSystem(page) : [];
-  if (!wants.length || state.tab !== 'dashboard' || !ed.frameReady) return;
+  if (!wants.length || state.tab !== 'dashboard' || !ed.preview) return;
   try {
     const system = await api.call('system.status');
     const notes = wants.includes('notifications') ? await api.call('notifications.list').catch(() => null) : undefined;
     const activity = wants.includes('activity') ? await api.call('activity.get', { days: 7 }).catch(() => null) : undefined;
-    edPost({ type: 'state', system, ...(notes ? { notes } : {}), ...(activity ? { activity } : {}) });
+    edPreview({ system, ...(notes ? { notes } : {}), ...(activity ? { activity } : {}) });
   } catch { /* no agent: the tiles say "Reading…" */ }
 }
 function edSystemTick() {
@@ -307,7 +306,7 @@ function edSyncPreview(force) {
   const fresh = state.sensors !== ed.sentSensors;
   if (!force && !fresh) return;
   ed.sentSensors = state.sensors;
-  edPost({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: fresh,
+  edPreview({ page, pages: ed.doc, sensors: state.sensors, sample: fresh,
     ddc: state.ddcRaw || null, profiles: ed.profiles || null, plugins: EW.pluginFrames.list, providers: edProviders });
 }
 
@@ -316,42 +315,9 @@ const edProviders = {};
 api.onProviderTopic((m) => {
   if (!m || !m.topic) return;
   edProviders[m.topic] = m.data;
-  edPost({ type: 'state', providers: { [m.topic]: m.data } });
+  edPreview({ providers: { [m.topic]: m.data } });
 });
 for (const topic of window.EdgeWidgets.pluginFrames.providerTopics) api.providerState(topic).then((d) => { if (d) edProviders[topic] = d; }).catch(() => {});
-
-window.addEventListener('message', (e) => {
-  const m = e.data || {};
-  // Any preview (the stage or a thumbnail) may ask for an icon.
-  if (m.type === 'need-icon' && e.source && typeof m.key === 'string') {
-    const src = e.source;
-    api.launcherIcon(m.key).then((data) => { if (data) src.postMessage({ type: 'state', icons: { [m.key]: data } }, '*'); }).catch(() => {});
-    return;
-  }
-  // Plugin tiles in a preview ask through the preview page. Only our own
-  // previews (top-level frames here) may relay: a plugin's frame nested inside
-  // one can post to this window too, and must not speak for other plugins.
-  if (m.type === 'plugin-rpc' && e.source) {
-    const ours = [...document.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source && /dashboard\.html\?preview/.test(f.src));
-    if (!ours) return;
-    const src = e.source;
-    api.pluginRpc(String(m.id || ''), String(m.tile || ''), String(m.op || ''), m.args || {})
-      .then((result) => src.postMessage({ type: 'plugin-reply', rid: m.rid, result }, '*'))
-      .catch((err) => src.postMessage({ type: 'plugin-reply', rid: m.rid, result: { ok: false, error: err.message } }, '*'));
-    return;
-  }
-  // Web data: answered for any of our previews (the stage and the gallery
-  // thumbnails), to the frame that asked.
-  if (m.type === 'need-feed' && e.source) {
-    const ours = [...document.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source && /dashboard\.html\?preview/.test(f.src));
-    if (!ours) return;
-    const src = e.source;
-    api.feed(String(m.name || ''), m.params || {}, { fresh: !!m.fresh }).then((value) => src.postMessage({ type: 'state', feeds: { [m.key]: value } }, '*')).catch(() => {});
-    return;
-  }
-  if (!ed.frame || e.source !== ed.frame.contentWindow) return;
-  if (m.type === 'preview-ready') { ed.frameReady = true; edSyncPreview(true); edPushSystem(); }
-});
 
 // ------------------------------------------------------------- the overlay
 
@@ -652,28 +618,18 @@ function edHeader() {
 
 // Live thumbnails of every page, kept across rebuilds (one small preview
 // each) and fed whenever the pages change.
-const edThumbs = new Map();
+const edThumbs = new Map();   // page id -> preview
+const edThumbState = (page) => ({ page, pages: ed.doc, sensors: state.sensors, sample: true, plugins: EW.pluginFrames.list });
 function edThumb(page) {
-  let t = edThumbs.get(page.id);
-  if (!t) {
-    const frame = el('iframe', { class: 'ed-thumb-frame', src: 'dashboard.html?preview', tabindex: '-1' });
-    t = { frame, ready: false, sent: null };
-    frame.addEventListener('load', () => { t.ready = true; t.sent = null; edFeedThumbs(); });
-    edThumbs.set(page.id, t);
-  }
-  return t;
+  if (!edThumbs.has(page.id)) edThumbs.set(page.id, Previews.open({ class: 'ed-thumb-frame' }));
+  return edThumbs.get(page.id);
 }
 function edFeedThumbs() {
   if (!ed.doc) return;
-  for (const page of ed.doc.pages) {
-    const t = edThumbs.get(page.id);
-    if (!t || !t.ready || !t.frame.contentWindow) continue;
-    const key = JSON.stringify(page);
-    if (t.sent === key) continue;
-    t.sent = key;
-    t.frame.contentWindow.postMessage({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: true, plugins: EW.pluginFrames.list }, '*');
+  for (const [id, t] of edThumbs) {
+    const page = ed.doc.pages.find((p) => p.id === id);
+    if (page) t.update(edThumbState(page), { changed: true }); else edThumbs.delete(id);
   }
-  for (const id of [...edThumbs.keys()]) if (!ed.doc.pages.some((p) => p.id === id)) edThumbs.delete(id);
 }
 
 // Bring an item of a sideways strip into view by scrolling the strip only:
@@ -1066,7 +1022,7 @@ function edAccentPreview(look) {
   cancelAnimationFrame(edAccentRaf);
   edAccentRaf = requestAnimationFrame(() => {
     const page = { ...edPage(), look };
-    edPost({ type: 'state', page, pages: ed.doc, sensors: state.sensors, sample: false,
+    edPreview({ page, pages: ed.doc, sensors: state.sensors, sample: false,
       ddc: state.ddcRaw || null, profiles: ed.profiles || null, plugins: EW.pluginFrames.list, providers: edProviders });
   });
 }
@@ -1258,13 +1214,9 @@ function edGallery() {
   const ids = ed.doc.pages.map((p) => p.id);
   const blankId = (() => { let id = 'page'; for (let n = 2; ids.includes(id); n++) id = `page-${n}`; return id; })();
   const thumb = (page) => {
-    const f = el('iframe', { class: 'ed-thumb-frame', src: 'dashboard.html?preview', tabindex: '-1' });
-    f.addEventListener('load', () => {
-      const send = () => f.contentWindow && f.contentWindow.postMessage({ type: 'state', page, sensors: state.sensors, sample: true, pages: ed.doc, plugins: EW.pluginFrames.list }, '*');
-      send();
-      setTimeout(send, 300);
-    });
-    return el('div', { class: 'ed-thumb' }, f);
+    const p = Previews.open({ class: 'ed-thumb-frame' });
+    p.update(edThumbState(page));
+    return el('div', { class: 'ed-thumb' }, p.frame);
   };
   return el('div', { class: 'ed-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
     el('div', { class: 'ed-modal-box' },
@@ -1300,7 +1252,7 @@ function edGallery() {
 // ---------------------------------------------------------------- assembly
 
 function edBuild() {
-  const frame = el('iframe', { class: 'ed-frame', src: 'dashboard.html?preview', tabindex: '-1', title: 'Panel preview' });
+  ed.preview = Previews.open({ class: 'ed-frame', title: 'Panel preview' });
   const overlay = el('div', { class: 'ed-overlay', tabindex: '0', role: 'application', 'aria-label': 'Page layout', 'aria-describedby': 'ed-keys-help' });
   overlay.addEventListener('pointerdown', edPointerDown);
   overlay.addEventListener('pointermove', edPointerMove);
@@ -1310,7 +1262,6 @@ function edBuild() {
   overlay.addEventListener('dragleave', () => edClearGhost());
   overlay.addEventListener('drop', edDrop);
   overlay.addEventListener('contextmenu', (e) => edContextMenu(e));
-  ed.frame = frame;
   ed.overlay = overlay;
   // A committed change is done with its control: let go of it so the next
   // redraw (which may add fields that depend on it) is not held back.
@@ -1327,7 +1278,7 @@ function edBuild() {
   ed.cols = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-widgets', 'aria-labelledby': 'ed-tab-widgets' }, part('palette'));
   ed.styleNone = el('div', { class: 'card ed-style-none' });
   ed.inspectBox = el('div', { class: 'ed-tabpanel', role: 'tabpanel', id: 'ed-panel-style', 'aria-labelledby': 'ed-tab-style' }, edStyleBox(), ed.styleNone);
-  ed.canvas = el('div', { class: 'ed-canvas' }, el('div', { class: 'ed-stage' }, frame, overlay));
+  ed.canvas = el('div', { class: 'ed-canvas' }, el('div', { class: 'ed-stage' }, ed.preview.frame, overlay));
   ed.side = el('aside', { class: 'ed-side', 'aria-label': 'Widget settings' }, part('inspector'));
   ed.root = el('div', { class: 'ed' },
     part('header'), part('banner'), part('pages'), part('bar'),
