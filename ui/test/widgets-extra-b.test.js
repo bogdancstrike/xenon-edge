@@ -79,7 +79,7 @@ t('every new widget is registered once, in its category, complete', () => {
   // W.define lets a later file replace an id silently: count them in the sources.
   const defined = new Map();
   for (const f of widgetFiles) {
-    for (const m of fs.readFileSync(path.join(RENDERER, f), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)', name: /gm)) defined.set(m[1], [...(defined.get(m[1]) || []), f]);
+    for (const m of fs.readFileSync(path.join(RENDERER, f), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',.* name: /gm)) defined.set(m[1], [...(defined.get(m[1]) || []), f]);
   }
   for (const id of ALL) assert.strictEqual((defined.get(id) || []).length, 1, `${id} defined in ${(defined.get(id) || []).join(', ') || 'no file'}`);
   const cats = new Set(W.CATEGORIES.map((c) => c.id));

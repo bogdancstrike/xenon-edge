@@ -156,7 +156,7 @@
   const PERIODS = { 1: 'today', 7: 'this week', 30: 'this month', 365: 'this year' };
 
   W.define({
-    id: 'devto-articles', name: 'DEV articles', category: 'web', icon: 'fa-brands fa-dev',
+    id: 'devto-articles', rows: '.w2-list', name: 'DEV articles', category: 'web', icon: 'fa-brands fa-dev',
     desc: 'The most liked DEV Community articles for a tag, with reactions, comments and reading time. Tap one to read it.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -212,7 +212,7 @@
   }
 
   W.define({
-    id: 'live-scores', name: 'Live scores', category: 'web', icon: 'fa-solid fa-ranking-star',
+    id: 'live-scores', rows: '.w2-list', name: 'Live scores', category: 'web', icon: 'fa-solid fa-ranking-star',
     desc: 'Today\'s games for a league from ESPN: live scores and clocks first, then results and start times in your time zone.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [
@@ -286,7 +286,7 @@
   });
 
   W.define({
-    id: 'league-table', name: 'League table', category: 'web', icon: 'fa-solid fa-table-list',
+    id: 'league-table', rows: '.w2-list', name: 'League table', category: 'web', icon: 'fa-solid fa-table-list',
     desc: 'The standings of a football league from ESPN: points, goal difference and record, with European and relegation places marked.',
     size: { min: [3, 2], def: [4, 4], max: [16, 6] },
     props: [
@@ -373,7 +373,7 @@
   });
 
   W.define({
-    id: 'news-headlines', name: 'News headlines', category: 'web', icon: 'fa-solid fa-newspaper',
+    id: 'news-headlines', rows: '.w2-list', name: 'News headlines', category: 'web', icon: 'fa-solid fa-newspaper',
     desc: 'The latest headlines from a news outlet you choose, with the lead story\'s picture on wide tiles. Tap one to read it.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -426,7 +426,7 @@
   const RADAR_HOLD = 3;     // the newest frame stays this many steps
 
   W.define({
-    id: 'rain-radar', name: 'Rain radar', category: 'web', icon: 'fa-solid fa-cloud-showers-heavy',
+    id: 'rain-radar', family: ['weather', 4], name: 'Rain radar', category: 'web', icon: 'fa-solid fa-cloud-showers-heavy',
     desc: 'A looping rain radar of the last hour around a city, from RainViewer over a dark map, with the frame times.',
     size: { min: [2, 2], def: [4, 3], max: [16, 6] },
     props: [
@@ -529,7 +529,7 @@
   const langColor = (l) => LANG_COLORS[String(l || '').toLowerCase()] || `hsl(${hue(l)} 45% 55%)`;
 
   W.define({
-    id: 'github-trending', name: 'New GitHub stars', category: 'web', icon: 'fa-brands fa-github',
+    id: 'github-trending', rows: '.w2-list', name: 'New GitHub stars', category: 'web', icon: 'fa-brands fa-github',
     desc: 'Recently created repositories ranked by total stars. Tap one to open it.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -638,7 +638,7 @@
   });
 
   W.define({
-    id: 'fediverse-trends', name: 'Fediverse trends', category: 'web', icon: 'fa-brands fa-mastodon',
+    id: 'fediverse-trends', rows: '.w2-list', name: 'Fediverse trends', category: 'web', icon: 'fa-brands fa-mastodon',
     desc: 'What is trending on a Mastodon server: shared links, hashtags or posts, with a week of activity for each.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -702,7 +702,7 @@
   };
 
   W.define({
-    id: 'tv-tonight', name: 'TV tonight', category: 'web', icon: 'fa-solid fa-tv',
+    id: 'tv-tonight', rows: '.w2-list', name: 'TV tonight', category: 'web', icon: 'fa-solid fa-tv',
     desc: 'Tonight\'s TV schedule for your country from TVmaze: shows, episodes, channels and times, with posters on big tiles.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -775,7 +775,7 @@
   }
 
   W.define({
-    id: 'formula-one', name: 'Formula 1', category: 'web', icon: 'fa-solid fa-flag-checkered',
+    id: 'formula-one', rows: '.w2-list', name: 'Formula 1', category: 'web', icon: 'fa-solid fa-flag-checkered',
     desc: 'The next Grand Prix with a countdown and every session in your time zone, beside the drivers\' standings in team colours.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     live: 30000,
@@ -858,7 +858,7 @@
   });
 
   W.define({
-    id: 'trending-books', name: 'Trending books', category: 'web', icon: 'fa-solid fa-book-open',
+    id: 'trending-books', rows: '.w2-list', name: 'Trending books', category: 'web', icon: 'fa-solid fa-book-open',
     desc: 'The books most read on Open Library today, this week or this month, as a shelf of covers. Tap one to open it.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [

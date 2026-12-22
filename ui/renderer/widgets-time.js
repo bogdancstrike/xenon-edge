@@ -9,7 +9,7 @@
     placeholder: 'local, or e.g. Europe/Bucharest' };
 
   W.define({
-    id: 'clock', name: 'Clock', category: 'time', icon: 'fa-regular fa-clock',
+    id: 'clock', family: ['clocks', 1], name: 'Clock', category: 'time', icon: 'fa-regular fa-clock',
     desc: 'Large digital clock with date and uptime.',
     size: { min: [2, 2], def: [4, 4], max: [16, 6] },
     props: [
@@ -36,7 +36,7 @@
   });
 
   W.define({
-    id: 'analog-clock', name: 'Analog clock', category: 'time', icon: 'fa-solid fa-clock',
+    id: 'analog-clock', family: ['clocks', 2], name: 'Analog clock', category: 'time', icon: 'fa-solid fa-clock',
     desc: 'A clock face with hands; optional numerals and seconds.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
     props: [
@@ -77,7 +77,7 @@
   });
 
   W.define({
-    id: 'date', name: 'Date', category: 'time', icon: 'fa-regular fa-calendar',
+    id: 'date', family: ['day', 1], name: 'Date', category: 'time', icon: 'fa-regular fa-calendar',
     desc: 'Weekday, day and month, set large.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
     props: [
@@ -103,7 +103,7 @@
   });
 
   W.define({
-    id: 'calendar', name: 'Month calendar', category: 'time', icon: 'fa-solid fa-calendar-days',
+    id: 'calendar', family: ['calendar', 1], name: 'Month calendar', category: 'time', icon: 'fa-solid fa-calendar-days',
     desc: 'This month at a glance, today marked.',
     size: { min: [3, 3], def: [4, 4], max: [8, 6] },
     props: [{ key: 'monday', label: 'Week starts Monday', type: 'bool', default: true }],
@@ -161,7 +161,7 @@
   });
 
   W.define({
-    id: 'countdown', name: 'Countdown', category: 'time', icon: 'fa-solid fa-hourglass-half',
+    id: 'countdown', family: ['timers', 1], name: 'Countdown', category: 'time', icon: 'fa-solid fa-hourglass-half',
     desc: 'Days, hours and minutes to an event.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
     props: [
@@ -198,7 +198,7 @@
   }
 
   W.define({
-    id: 'stopwatch', name: 'Stopwatch', category: 'time', icon: 'fa-solid fa-stopwatch',
+    id: 'stopwatch', family: ['timers', 3], name: 'Stopwatch', category: 'time', icon: 'fa-solid fa-stopwatch',
     desc: 'Tap to start and stop, with laps.',
     size: { min: [2, 2], def: [4, 2], max: [8, 6] },
     props: [],
@@ -227,7 +227,7 @@
   });
 
   W.define({
-    id: 'timer', name: 'Timer', category: 'time', icon: 'fa-solid fa-bell',
+    id: 'timer', family: ['timers', 2], name: 'Timer', category: 'time', icon: 'fa-solid fa-bell',
     desc: 'A countdown timer with presets; flashes when done.',
     size: { min: [2, 2], def: [4, 2], max: [8, 6] },
     props: [
@@ -269,7 +269,7 @@
   });
 
   W.define({
-    id: 'pomodoro', name: 'Pomodoro', category: 'time', icon: 'fa-solid fa-seedling',
+    id: 'pomodoro', family: ['timers', 4], name: 'Pomodoro', category: 'time', icon: 'fa-solid fa-seedling',
     desc: 'Focus and break cycles with a progress ring.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
     props: [

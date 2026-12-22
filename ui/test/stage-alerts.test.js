@@ -54,7 +54,7 @@ n++;
   ctx.setInterval = (f, ms) => { const t = setInterval(f, ms); t.unref(); return t; };
   vm.runInContext(fs.readFileSync(path.join(RENDERER, 'panel-detail.js'), 'utf8'), ctx, { filename: 'panel-detail.js' });
   const D = ctx.EdgeDetail;
-  W.registry.cpu = W.registry.cpu || { id: 'cpu', props: [] };
+  W.registry.cpu = W.registry.cpu || { id: 'cpu', props: [], charts: ['cpu', 'cpuTemp', 'load1', 'cpuPower'] };
   W.registry.gauge = W.registry.gauge || { id: 'gauge', props: [] };
   W.registry.clock = W.registry.clock || { id: 'clock', props: [] };
   assert.deepStrictEqual([...D.metricsFor({ plugin: 'cpu', props: {} })], ['cpu', 'cpuTemp', 'load1', 'cpuPower']);

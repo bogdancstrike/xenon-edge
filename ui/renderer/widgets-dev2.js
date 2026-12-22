@@ -119,7 +119,7 @@
   };
 
   W.define({
-    id: 'dev-so', name: 'Stack Overflow', category: 'dev', icon: 'fa-brands fa-stack-overflow',
+    id: 'dev-so', rows: '.d2-list', name: 'Stack Overflow', category: 'dev', icon: 'fa-brands fa-stack-overflow',
     desc: 'Newest, unanswered or hot Stack Overflow questions for a tag, with votes and answers. Tap one to open it.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -278,7 +278,7 @@
   const RX_TEXT = 'Release 2.4.0 shipped on 2026-12-11.\nHotfix 2.4.1 followed on 2026-12-14.\nNext review: 2027-01-05 (planning).\nContact: build-bot@example.com';
 
   W.define({
-    id: 'dev-regex', name: 'Regex tester', category: 'dev', icon: 'fa-solid fa-asterisk',
+    id: 'dev-regex', rows: '.d2-list', name: 'Regex tester', category: 'dev', icon: 'fa-solid fa-asterisk',
     desc: 'A regular expression run over sample text, every match highlighted and its groups listed. Tests the clipboard on a tap.',
     size: { min: [4, 2], def: [7, 3], max: [16, 6] },
     props: [
@@ -582,7 +582,7 @@
   }
 
   W.define({
-    id: 'dev-color', name: 'Colour converter', category: 'dev', icon: 'fa-solid fa-palette',
+    id: 'dev-color', rows: '.d2-list', name: 'Colour converter', category: 'dev', icon: 'fa-solid fa-palette',
     desc: 'A colour as HEX, RGB, HSL and OKLCH with its contrast on white and black, and lighter and darker steps. Tap a value to copy.',
     size: { min: [3, 2], def: [6, 2], max: [12, 4] },
     props: [
@@ -683,7 +683,7 @@
   ];
 
   W.define({
-    id: 'dev-ids', name: 'ID generator', category: 'dev', icon: 'fa-solid fa-fingerprint',
+    id: 'dev-ids', rows: '.d2-list', name: 'ID generator', category: 'dev', icon: 'fa-solid fa-fingerprint',
     desc: 'Fresh UUIDs (v4 and time-ordered v7), ULIDs, Nano IDs, hex tokens and ObjectIds, made on this machine. Tap one to copy.',
     size: { min: [3, 2], def: [6, 3], max: [12, 6] },
     props: [
@@ -829,7 +829,7 @@
   };
 
   W.define({
-    id: 'dev-docker', name: 'Docker image tags', category: 'dev', icon: 'fa-brands fa-docker',
+    id: 'dev-docker', rows: '.d2-list', name: 'Docker image tags', category: 'dev', icon: 'fa-brands fa-docker',
     desc: 'The most recently pushed tags of a Docker Hub image, with size and platforms, and its pull count. Tap a tag to open it.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [

@@ -17,21 +17,6 @@
   const W = window.EdgeWidgets;
   const K = W.kit;
   const board = document.getElementById('board');
-  // Which readings a tile is about (the first is shown first).
-  const BY_WIDGET = {
-    cpu: ['cpu', 'cpuTemp', 'load1', 'cpuPower'], 'cpu-cores': ['cpu', 'cpuTemp'], 'cpu-temp': ['cpuTemp', 'cpu'], temps: ['cpuTemp', 'gpuTemp'],
-    gpu: ['gpu', 'gpuTemp', 'vram', 'gpuPower'], 'gpu-detail': ['gpu', 'gpuTemp', 'vram', 'gpuPower'], 'gpu-temp': ['gpuTemp', 'gpu'], vram: ['vram', 'gpu'],
-    memory: ['ram', 'swap'], load: ['load1', 'cpu'], 'disk-io': ['diskRead', 'diskWrite'], 'disk-graph': ['diskRead', 'diskWrite'], storage: ['disk'],
-    network: ['netRx', 'netTx'], 'net-graph': ['netRx', 'netTx'], fans: ['fan', 'cpuTemp'],
-    sparklines: ['cpu', 'gpu', 'ram', 'netRx'], 'multi-stat': ['cpu', 'gpu', 'ram', 'cpuTemp'], 'metric-bars': ['cpu', 'gpu', 'ram', 'vram'], health: ['cpuTemp', 'gpuTemp', 'cpu', 'gpu'],
-  };
-  // The Power tile shows one source of the owner's choosing: that one first,
-  // then the other power readings. A source whose history belongs to the tile
-  // (a wall meter, the battery, an estimate with the owner's own figures) is
-  // charted from the tile's own two minutes.
-  const POWER_FIRST = { auto: 'power', cpu: 'cpuPower', gpu: 'gpuPower', gpus: 'gpusPower', subtotal: 'subtotal', system: 'systemPower' };
-  const POWER_ALL = ['cpuPower', 'gpuPower', 'gpusPower', 'subtotal', 'systemPower'];
-  const POWER_OWN = { wall: 'Wall meter', battery: 'Battery', system: 'Whole PC, estimated' };
   // Why a reading can be missing for good, in words a person can act on.
   const WHY = {
     cpuPower: 'On most desktops Linux lets only root read the CPU\'s energy counter.',
@@ -62,18 +47,9 @@
     const def = W.registry[tile.plugin];
     if (!def) return null;
     const p = tile.props || {};
-    if (tile.plugin === 'power') {
-      const src = p.source || 'auto';
-      const first = POWER_FIRST[src];
-      const own = POWER_OWN[src] ? [{ own: `power:${tile.id}`, label: POWER_OWN[src], short: 'THIS TILE', unit: 'W', quality: src === 'system' ? 'estimated' : 'measured' }] : [];
-      // An estimate with the owner's figures is the tile's own; the shared
-      // one (with the stock figures) would show another number.
-      const rest = src === 'system' ? POWER_ALL.filter((id) => id !== 'systemPower') : [first, ...POWER_ALL.filter((id) => id !== first)].filter(Boolean);
-      return [...own, ...rest].filter((r) => typeof r !== 'string' || K.METRICS[r]);
-    }
     if (p.metric && K.METRICS[p.metric]) return [p.metric];
-    const list = BY_WIDGET[tile.plugin];
-    return list ? list.filter((id) => K.METRICS[id]) : null;
+    const list = typeof def.charts === 'function' ? def.charts(tile) : def.charts;
+    return list ? list.filter((r) => typeof r !== 'string' || K.METRICS[r]) : null;
   }
   // Whether a reading has anything to show: a value now or one in its past.
   // Before the first snapshot nothing is known, so nothing is called missing;

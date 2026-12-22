@@ -411,7 +411,7 @@
   });
 
   W.define({
-    id: 'gm-sessions', name: 'Play log', category: 'gaming', icon: 'fa-solid fa-list-check',
+    id: 'gm-sessions', rows: '.gm-list', name: 'Play log', category: 'gaming', icon: 'fa-solid fa-list-check',
     desc: 'Your recent game sessions from MangoHud’s logs: when, how long and how smooth, with play time per day for the last two weeks.',
     size: { min: [3, 2], def: [5, 3], max: [12, 6] },
     props: [FOLDER_PROP, { key: 'days', label: 'Play time per day (bars)', type: 'bool', default: true }],
@@ -684,7 +684,7 @@
     ] };
   }
   W.define({
-    id: 'gm-patches', name: 'Patch radar', category: 'gaming', icon: 'fa-solid fa-satellite-dish',
+    id: 'gm-patches', rows: '.gm-list', name: 'Patch radar', category: 'gaming', icon: 'fa-solid fa-satellite-dish',
     desc: 'Patch notes and news for your games from Steam: the ones you played last, or the app ids you list. Tap one to read it.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -840,7 +840,7 @@
     ] };
   }
   W.define({
-    id: 'gm-releases', name: 'Release radar', category: 'gaming', icon: 'fa-solid fa-calendar-days',
+    id: 'gm-releases', rows: '.gm-list', name: 'Release radar', category: 'gaming', icon: 'fa-solid fa-calendar-days',
     desc: 'Countdowns to the games you are waiting for: type a date, or a Steam app id to follow the date on its store page.',
     size: { min: [2, 2], def: [5, 3], max: [12, 6] },
     props: [{ key: 'games', label: 'Games, one per line: “Name | 2027-03-14” or a Steam app id', type: 'textarea', default: '' },
@@ -917,7 +917,7 @@
   }
   const ATTR = { str: 'gm-str', agi: 'gm-agi', int: 'gm-int', all: 'gm-uni' };
   W.define({
-    id: 'gm-dota', name: 'Dota 2 matches', category: 'gaming', icon: 'fa-solid fa-shield',
+    id: 'gm-dota', rows: '.gm-list', name: 'Dota 2 matches', category: 'gaming', icon: 'fa-solid fa-shield',
     desc: 'Your recent Dota 2 matches from OpenDota: wins and losses, hero, kills, deaths and assists, and your rank. Needs public match data on.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [{ key: 'account', label: 'Dota 2 friend id (from OpenDota or Dotabuff)', type: 'text', default: '' },
@@ -979,7 +979,7 @@
   }
   const ENEMY = { terminids: 'Terminids', automatons: 'Automatons', illuminate: 'Illuminate', humans: 'Super Earth', unknown: 'Unknown' };
   W.define({
-    id: 'gm-helldivers', name: 'Helldivers 2 war', category: 'gaming', icon: 'fa-solid fa-jet-fighter-up',
+    id: 'gm-helldivers', rows: '.gm-list', name: 'Helldivers 2 war', category: 'gaming', icon: 'fa-solid fa-jet-fighter-up',
     desc: 'The galactic war in Helldivers 2: the Major Order and its time left, and the fronts with their liberation and how many divers fight there.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [{ key: 'brief', label: 'Show the Major Order’s briefing', type: 'bool', default: true }],
@@ -1595,7 +1595,7 @@
   }
   const partyText = (list) => list.map((x) => [x.name, x.init, x.max ? `${x.hp}/${x.max}` : '', x.ac || '', x.cond.join(', ')].join(' | ').replace(/( \| )+$/, '')).join('\n');
   W.define({
-    id: 'gm-initiative', name: 'Initiative tracker', category: 'gaming', icon: 'fa-solid fa-dragon',
+    id: 'gm-initiative', rows: '.gm-list', name: 'Initiative tracker', category: 'gaming', icon: 'fa-solid fa-dragon',
     desc: 'Turn order for tabletop fights (D&D and friends): whose turn, the round, hit points and conditions. Tap a name to change its HP or conditions.',
     size: { min: [4, 2], def: [8, 3], max: [16, 6] },
     props: [

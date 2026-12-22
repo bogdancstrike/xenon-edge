@@ -129,11 +129,10 @@
     applyAlert(card, tile);
     // Lists that fill their tile know how many rows they hold, so each row
     // can grow (and its text with it) into the room the tile has.
-    for (const l of card.querySelectorAll('.ds-list:not(.compact)')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
+    if (def && def.fill) for (const l of card.querySelectorAll(def.fill)) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
     for (const l of card.querySelectorAll('.w-kv .kv')) l.style.setProperty('--n', String(Math.max(1, Math.ceil(l.childElementCount / 2))));
     const rowCount = card.querySelectorAll(':scope > .mrow, :scope > .erow, :scope > .prow').length;
     if (rowCount) card.style.setProperty('--rows', String(rowCount));
-    for (const l of card.querySelectorAll('.w-todo .items, .w-health .units, .xb-list, .fn-bl-list, .aid-list:not(.two)')) l.style.setProperty('--n', String(Math.max(1, l.childElementCount)));
     const old = tileEl.firstElementChild;
     if (old && tileEl._plugin === tile.plugin) carryMotion(old, card);
     // A background clip keeps playing across redraws: the old element moves
@@ -145,26 +144,26 @@
     tileEl._plugin = tile.plugin;
     tileEl.replaceChildren(card);
     if (keepClip && !(W.backgroundsPaused && W.backgroundsPaused()) && ov.paused) ov.play().catch(() => {});
-    if (card.querySelector(WHOLE_ROWS) || card.querySelector('.fit-text')) queueWholeRows(card);
+    const rows = (def && def.rows) || '';
+    if ((rows && card.querySelector(rows)) || card.querySelector('.fit-text')) queueWholeRows(card, rows);
   }
 
   // A list shows whole rows only: a row the tile has no room for is left
   // out rather than drawn cut in half at the bottom edge. Measured once the
   // tile is laid out, all tiles of a frame together.
-  const WHOLE_ROWS = '.aid-list, .ds-list, .xa-list, .dev-runs, .a2-list, .d2-list, .xb-list, .fn-bl-list, .m2-pod-list, .m2-rp-list, .m2-pl-list, .w2-list, .cal-list, .gm-list';
-  const wholeQueue = new Set();
+  const wholeQueue = new Map();   // card -> its definition's rows
   let wholeFrame = 0;
-  function queueWholeRows(card) {
-    wholeQueue.add(card);
+  function queueWholeRows(card, rows) {
+    wholeQueue.set(card, rows);
     if (wholeFrame) return;
     wholeFrame = requestAnimationFrame(() => {
       wholeFrame = 0;
       const cards = [...wholeQueue];
       wholeQueue.clear();
       const hide = [];
-      for (const cd of cards) {
-        if (!cd.isConnected) continue;
-        for (const list of cd.querySelectorAll(WHOLE_ROWS)) {
+      for (const [cd, rows] of cards) {
+        if (!cd.isConnected || !rows) continue;
+        for (const list of cd.querySelectorAll(rows)) {
           const lb = list.getBoundingClientRect();
           const cb = cd.getBoundingClientRect();
           const bottom = Math.min(lb.bottom, cb.bottom - (parseFloat(getComputedStyle(cd).paddingBottom) || 0) * 0.5) + 1;
@@ -174,7 +173,7 @@
       for (const row of hide) row.style.visibility = 'hidden';
       // Text that fills its tile (kit fitText): the largest size at which
       // it still fits its box, found by measuring, not guessing.
-      for (const cd of cards) {
+      for (const [cd] of cards) {
         if (!cd.isConnected) continue;
         for (const el of cd.querySelectorAll('.fit-text')) fitMeasured(el);
       }

@@ -365,7 +365,7 @@
   });
 
   W.define({
-    id: 'sticker', name: 'Sticker', category: 'info', icon: 'fa-regular fa-face-smile',
+    id: 'sticker', family: ['notes', 4], name: 'Sticker', category: 'info', icon: 'fa-regular fa-face-smile',
     desc: 'A big emoji that bobs gently: decoration with a mood.',
     size: { min: [1, 1], def: [2, 2], max: [8, 6] },
     props: [{ key: 'emoji', label: 'Emoji', type: 'text', default: '🚀' }, { key: 'caption', label: 'Caption', type: 'text', default: '' },
@@ -490,7 +490,7 @@
   });
 
   W.define({
-    id: 'crypto', name: 'Crypto prices', category: 'web', icon: 'fa-brands fa-bitcoin',
+    id: 'crypto', family: ['markets', 6], name: 'Crypto prices', category: 'web', icon: 'fa-brands fa-bitcoin',
     desc: 'Coin prices and the 24-hour change, from CoinGecko (no account). Every 5 minutes.',
     size: { min: [2, 2], def: [4, 3], max: [10, 6] },
     props: [{ key: 'coins', label: 'Coins (CoinGecko ids)', type: 'text', default: 'bitcoin, ethereum, solana' },
@@ -510,7 +510,7 @@
 
   const AQI = [[20, 'Good', 'ok'], [40, 'Fair', 'ok'], [60, 'Moderate', 'warn'], [80, 'Poor', 'warn'], [100, 'Very poor', 'hot'], [1e9, 'Extremely poor', 'hot']];
   W.define({
-    id: 'air-quality', name: 'Air quality', category: 'web', icon: 'fa-solid fa-smog',
+    id: 'air-quality', family: ['weather', 5], name: 'Air quality', category: 'web', icon: 'fa-solid fa-smog',
     desc: 'The European air quality index, PM2.5 and PM10 for a city, from Open-Meteo.',
     size: { min: [2, 2], def: [4, 2], max: [10, 6] },
     props: [{ key: 'city', label: 'City', type: 'text', default: 'Bucharest' }],
@@ -540,7 +540,7 @@
   });
 
   W.define({
-    id: 'sun-times', name: 'Sunrise and sunset', category: 'time', icon: 'fa-solid fa-sun',
+    id: 'sun-times', family: ['day', 3], name: 'Sunrise and sunset', category: 'time', icon: 'fa-solid fa-sun',
     desc: 'Sunrise, sunset and day length for a city, with the sun on its arc right now.',
     size: { min: [3, 2], def: [5, 3], max: [10, 6] },
     props: [{ key: 'city', label: 'City', type: 'text', default: 'Bucharest' }],

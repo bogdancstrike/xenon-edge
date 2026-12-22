@@ -9,7 +9,7 @@
   // ------------------------------------------------------------------ media
 
   W.define({
-    id: 'now-playing', name: 'Now playing', category: 'media', icon: 'fa-solid fa-compact-disc',
+    id: 'now-playing', family: ['now-playing', 1], name: 'Now playing', category: 'media', icon: 'fa-solid fa-compact-disc',
     desc: 'Title, artist, progress and transport buttons for any MPRIS player.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     props: [
@@ -193,7 +193,7 @@
   // ------------------------------------------------------------------- info
 
   W.define({
-    id: 'note', name: 'Note', category: 'info', icon: 'fa-regular fa-note-sticky',
+    id: 'note', family: ['notes', 1], name: 'Note', category: 'info', icon: 'fa-regular fa-note-sticky',
     desc: 'Your own text: a reminder, a heading, a quote.',
     size: { min: [1, 1], def: [4, 2], max: [16, 6] },
     props: [
@@ -215,7 +215,7 @@
   });
 
   W.define({
-    id: 'todo', name: 'To-do', category: 'info', icon: 'fa-regular fa-square-check',
+    id: 'todo', fill: '.items', family: ['notes', 2], name: 'To-do', category: 'info', icon: 'fa-regular fa-square-check',
     desc: 'A quick checklist kept with the page: tick or remove items by touch. For adding tasks on the panel, use Notes & Tasks.',
     size: { min: [2, 2], def: [4, 3], max: [8, 6] },
     props: [
@@ -279,7 +279,7 @@
   };
 
   W.define({
-    id: 'weather', name: 'Weather', category: 'info', icon: 'fa-solid fa-cloud-sun',
+    id: 'weather', family: ['weather', 1], name: 'Weather', category: 'info', icon: 'fa-solid fa-cloud-sun',
     desc: 'Current conditions and the next days, from Open-Meteo (no account needed).',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
     props: [

@@ -39,6 +39,14 @@
     'clipboard': 'Clipboard history',
   };
 
+  // A widget says everything about itself here; nothing else names it:
+  //   readings: true          fed by the agent's sensor stream
+  //   charts: ['cpu', …]      the readings its detail view charts, first one
+  //                           first; or (tile) => the same
+  //   family: 'clocks'        the Style strip it is in (widget-families.js), or
+  //                           ['clocks', place, [settings of each style]]
+  //   rows: '.my-list'        its lists: a row with no room is left out whole
+  //   fill: '.my-list'        lists told their number of rows (--n in CSS)
   W.define = function define(def) {
     const d = {
       category: 'info', icon: 'fa-solid fa-square', desc: '', props: [], needs: {},

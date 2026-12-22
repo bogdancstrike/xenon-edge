@@ -10,31 +10,41 @@
 (function (root) {
   'use strict';
   const W = root.EdgeWidgets;
-  const m = (plugin, props) => ({ plugin, props: props || null });
-  const face = (f) => m('clock-face', { face: f });
+  // Which widgets are in one is for the widgets to say: family in W.define.
+  const LABELS = {
+    clocks: 'Clocks',
+    readings: 'Readings',
+    'many-readings': 'Many readings',
+    cpu: 'Processor',
+    gpu: 'Graphics',
+    network: 'Network',
+    disks: 'Disks',
+    timers: 'Timers',
+    calendar: 'Calendar',
+    day: 'The day',
+    'now-playing': 'Now playing',
+    weather: 'Weather',
+    notes: 'Notes and lists',
+    'quick-settings': 'Quick settings',
+    audio: 'Sound',
+    power: 'Power and session',
+    scenes: 'Living scenes',
+    markets: 'Markets',
+  };
 
-  W.FAMILIES = [
-    { id: 'clocks', label: 'Clocks', members: [m('clock'), m('analog-clock'), m('flip-clock'), m('word-clock'), m('binary-clock'),
-      face('neon'), face('minimal'), face('bold'), face('outline'), face('lcd'), face('nixie'), face('dots'), face('terminal'),
-      face('split'), face('stacked'), face('rings'), face('progress'), face('analog-min'), face('analog-classic'), face('analog-sport')] },
-    { id: 'readings', label: 'Readings', members: [m('gauge'), m('graph'), m('stat'), m('sensor-chart'), m('sensor-pair'), m('speedometer'), m('thermometer')] },
-    { id: 'many-readings', label: 'Many readings', members: [m('sensor-list'), m('metric-bars'), m('multi-stat'), m('sparklines'), m('temps')] },
-    { id: 'cpu', label: 'Processor', members: [m('cpu'), m('cpu-cores'), m('cpu-temp'), m('load')] },
-    { id: 'gpu', label: 'Graphics', members: [m('gpu'), m('gpu-detail'), m('gpu-temp'), m('vram')] },
-    { id: 'network', label: 'Network', members: [m('network'), m('network-info'), m('net-graph'), m('data-usage')] },
-    { id: 'disks', label: 'Disks', members: [m('storage'), m('disk-io'), m('disk-graph')] },
-    { id: 'timers', label: 'Timers', members: [m('countdown'), m('timer'), m('stopwatch'), m('pomodoro'), m('interval-timer')] },
-    { id: 'calendar', label: 'Calendar', members: [m('calendar'), m('cal-next'), m('cal-agenda'), m('cal-day'), m('cal-week'), m('cal-free'), m('day-timeline')] },
-    { id: 'day', label: 'The day', members: [m('date'), m('day-progress'), m('sun-times'), m('moon-phase'), m('week-number')] },
-    { id: 'now-playing', label: 'Now playing', members: [m('now-playing'), m('track-card'), m('media-mini'), m('album-poster'), m('track-progress'), m('track-waveform'), m('synced-lyrics'), m('visualizer'), m('audio-visualizer')] },
-    { id: 'weather', label: 'Weather', members: [m('weather'), m('week-weather'), m('hourly-forecast'), m('rain-radar'), m('air-quality')] },
-    { id: 'notes', label: 'Notes and lists', members: [m('note'), m('todo'), m('kanban'), m('sticker')] },
-    { id: 'quick-settings', label: 'Quick settings', members: [m('control-center'), m('wifi'), m('bluetooth'), m('dnd'), m('night-light'), m('dark-style'), m('vpn')] },
-    { id: 'audio', label: 'Sound', members: [m('volume'), m('volume-mixer'), m('audio-devices'), m('sound-output'), m('microphone')] },
-    { id: 'power', label: 'Power and session', members: [m('power-dashboard'), m('power-profile'), m('battery'), m('session-control'), m('screen-lock')] },
-    { id: 'scenes', label: 'Living scenes', members: [m('scene-rain'), m('scene-aquarium'), m('scene-lava')] },
-    { id: 'markets', label: 'Markets', members: [m('fin-quote'), m('fin-watchlist'), m('fin-movers'), m('fin-world-markets'), m('fin-crypto-movers'), m('crypto')] },
-  ];
+  // Members by their place, the ones that give none last, as defined.
+  function families() {
+    const all = new Map(Object.entries(LABELS).map(([id, label]) => [id, { id, label, members: [] }]));
+    for (const plugin of W.order) {
+      const { family } = W.registry[plugin];
+      if (!family) continue;
+      const [id, at = Infinity, styles = [null]] = typeof family === 'string' ? [family] : family;
+      if (all.has(id)) for (const props of styles) all.get(id).members.push({ plugin, props, at });
+    }
+    for (const f of all.values()) f.members.sort((a, b) => (a.at === b.at ? 0 : a.at - b.at));
+    return [...all.values()];
+  }
+  Object.defineProperty(W, 'FAMILIES', { get: families });
 
   // Settings that mean the same thing under another name.
   const ALIASES = [['metric', 'a']];
@@ -42,15 +52,14 @@
   const same = (member, tile) => member.plugin === tile.plugin
     && (!member.props || Object.entries(member.props).every(([k, v]) => String((tile.props || {})[k] ?? '') === String(v)));
 
-  // The family of a tile and the member it is now; members whose widget is
-  // not loaded are left out.
+  // The family of a tile and the member it is now.
   W.familyOf = function familyOf(tile) {
     if (!tile) return null;
     for (const f of W.FAMILIES) {
-      const members = f.members.filter((x) => W.registry[x.plugin]);
+      const { members } = f;
       const i = members.findIndex((x) => same(x, tile));
       const loose = i < 0 ? members.findIndex((x) => x.plugin === tile.plugin) : i;
-      if (loose >= 0 && members.length > 1) return { ...f, members, current: loose };
+      if (loose >= 0 && members.length > 1) return { ...f, current: loose };
     }
     return null;
   };

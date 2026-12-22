@@ -16,66 +16,7 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps * Math.max(1, Math.abs
 
 // ------------------------------------------------------------------ fake DOM
 
-function makeStyle() {
-  const st = {};
-  Object.defineProperty(st, 'setProperty', { value(k, v) { st[k] = String(v); }, enumerable: false });
-  Object.defineProperty(st, 'getPropertyValue', { value(k) { return st[k] || ''; }, enumerable: false });
-  return st;
-}
-class FakeEl {
-  constructor(tag) {
-    this.tagName = String(tag).toUpperCase();
-    this.children = [];
-    this.attributes = {};
-    this.style = makeStyle();
-    this.dataset = {};
-    this.listeners = {};
-    this.className = '';
-    this.parentNode = null;
-    this._text = '';
-  }
-  get classList() {
-    const self = this;
-    const list = () => self.className.split(/\s+/).filter(Boolean);
-    return {
-      add(...c) { self.className = [...new Set([...list(), ...c.filter(Boolean)])].join(' '); },
-      remove(...c) { self.className = list().filter((x) => !c.includes(x)).join(' '); },
-      toggle(c, on) { const has = list().includes(c); const want = on === undefined ? !has : !!on; if (want) this.add(c); else this.remove(c); return want; },
-      contains(c) { return list().includes(c); },
-    };
-  }
-  get isConnected() { return false; }
-  set textContent(v) { this.children = []; this._text = v === null || v === undefined ? '' : String(v); }
-  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
-  append(...kids) {
-    for (let k of kids) {
-      if (k === null || k === undefined) continue;
-      if (typeof k === 'string') { const t = new FakeEl('#text'); t._text = k; k = t; }
-      assert.ok(k instanceof FakeEl, `append() got ${typeof k}`);
-      k.parentNode = this;
-      this.children.push(k);
-    }
-  }
-  appendChild(k) { this.append(k); return k; }
-  prepend(...kids) { const old = this.children; this.children = []; this.append(...kids); this.children.push(...old); }
-  replaceChildren(...kids) { this.children = []; this._text = ''; this.append(...kids); }
-  remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((c) => c !== this); this.parentNode = null; }
-  setAttribute(k, v) { this.attributes[k] = String(v); if (k === 'class') this.className = String(v); }
-  getAttribute(k) { return k in this.attributes ? this.attributes[k] : null; }
-  addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
-  removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn); }
-  dispatchEvent(ev) { for (const fn of this.listeners[ev.type] || []) fn(ev); return true; }
-  getBoundingClientRect() { return { left: 0, top: 0, width: 200, height: 20, right: 200, bottom: 20 }; }
-  setPointerCapture() {}
-  walk(fn) { fn(this); for (const c of this.children) c.walk(fn); }
-  querySelectorAll(sel) {
-    const cls = sel.replace(/^\./, '');
-    const out = [];
-    this.walk((e) => { if (e !== this && e.className.split(/\s+/).includes(cls)) out.push(e); });
-    return out;
-  }
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
-}
+const { FakeEl } = require('./helpers/widget-rig');
 const document = {
   createElement: (t) => new FakeEl(t),
   createElementNS: (_ns, t) => new FakeEl(t),

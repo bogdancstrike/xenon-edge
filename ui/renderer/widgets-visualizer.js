@@ -604,7 +604,7 @@
   // Persistent: the canvas lives across the panel's redraws; the chosen
   // effect saved into the tile does not rebuild it.
   W.define({
-    id: 'audio-visualizer', name: 'Audio visualizer', category: 'media', icon: 'fa-solid fa-wave-square', persistent: true,
+    id: 'audio-visualizer', family: ['now-playing', 9], name: 'Audio visualizer', category: 'media', icon: 'fa-solid fa-wave-square', persistent: true,
     desc: 'What your speakers really play (or the microphone hears), as one of 23 effects: bars, a car radio, VU meters, an oscilloscope, a spectrogram, synthwave, a starfield… Swipe to change, tap for the gallery, or let it rotate.',
     size: { min: [2, 1], def: [8, 2], max: [16, 6] },
     props: [

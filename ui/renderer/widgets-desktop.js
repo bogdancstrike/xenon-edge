@@ -69,7 +69,7 @@
   // ------------------------------------------------------------ network
 
   W.define({
-    id: 'wifi', name: 'Wi-Fi', category: 'desktop', icon: 'fa-solid fa-wifi', system: ['network'],
+    id: 'wifi', rows: '.ds-list', fill: '.ds-list:not(.compact)', family: ['quick-settings', 2], name: 'Wi-Fi', category: 'desktop', icon: 'fa-solid fa-wifi', system: ['network'],
     desc: 'Wi-Fi on/off, the network you are on with its signal, and nearby networks to join with a tap.',
     size: { min: [3, 1], def: [4, 4], max: [8, 6] },
     props: [
@@ -111,7 +111,7 @@
   });
 
   W.define({
-    id: 'vpn', name: 'VPN', category: 'desktop', icon: 'fa-solid fa-shield-halved', system: ['network'],
+    id: 'vpn', rows: '.ds-list', fill: '.ds-list:not(.compact)', family: ['quick-settings', 7], name: 'VPN', category: 'desktop', icon: 'fa-solid fa-shield-halved', system: ['network'],
     desc: 'Your VPN connections with a switch each.',
     size: { min: [3, 1], def: [4, 2], max: [8, 6] },
     props: [],
@@ -135,7 +135,7 @@
   });
 
   W.define({
-    id: 'network-dashboard', name: 'Network dashboard', category: 'desktop', icon: 'fa-solid fa-network-wired', system: ['network'],
+    id: 'network-dashboard', rows: '.ds-list', fill: '.ds-list:not(.compact)', name: 'Network dashboard', category: 'desktop', icon: 'fa-solid fa-network-wired', system: ['network'],
     readings: true,
     desc: 'The connection you are on (Wi-Fi name and signal, or cable and link speed), IP, internet check, live traffic, adapters and VPN.',
     size: { min: [4, 2], def: [6, 4], max: [16, 6] },
@@ -178,7 +178,7 @@
   // ---------------------------------------------------------- bluetooth
 
   W.define({
-    id: 'bluetooth', name: 'Bluetooth', category: 'desktop', icon: 'fa-brands fa-bluetooth-b', system: ['bluetooth'],
+    id: 'bluetooth', rows: '.ds-list', fill: '.ds-list:not(.compact)', family: ['quick-settings', 3], name: 'Bluetooth', category: 'desktop', icon: 'fa-brands fa-bluetooth-b', system: ['bluetooth'],
     desc: 'Bluetooth on/off and your paired devices with their batteries; tap one to connect or disconnect.',
     size: { min: [3, 1], def: [4, 4], max: [8, 6] },
     props: [{ key: 'rows', label: 'Devices shown', type: 'number', default: 5, min: 1, max: 12 }],
@@ -218,7 +218,7 @@
   }
 
   W.define({
-    id: 'power-profile', name: 'Power profile', category: 'desktop', icon: 'fa-solid fa-gauge-high', system: ['power'],
+    id: 'power-profile', family: ['power', 2], name: 'Power profile', category: 'desktop', icon: 'fa-solid fa-gauge-high', system: ['power'],
     desc: 'Power saver, balanced or performance: big buttons for power-profiles-daemon.',
     size: { min: [3, 1], def: [5, 2], max: [12, 4] },
     props: [],
@@ -234,7 +234,7 @@
   });
 
   W.define({
-    id: 'power-dashboard', name: 'Power dashboard', category: 'desktop', icon: 'fa-solid fa-battery-three-quarters', system: ['power', 'bluetooth'],
+    id: 'power-dashboard', rows: '.ds-list', fill: '.ds-list:not(.compact)', family: ['power', 1], name: 'Power dashboard', category: 'desktop', icon: 'fa-solid fa-battery-three-quarters', system: ['power', 'bluetooth'],
     desc: 'Battery level, charging and time left (or AC power on a desktop), power draw, the power profile, and your wireless devices’ batteries.',
     size: { min: [4, 2], def: [6, 4], max: [16, 6] },
     props: [{ key: 'profile', label: 'Profile buttons', type: 'bool', default: true }],
@@ -275,7 +275,7 @@
   // ------------------------------------------------------------- desktop
 
   W.define({
-    id: 'dnd', name: 'Do Not Disturb', category: 'desktop', icon: 'fa-solid fa-moon', system: ['desktop'],
+    id: 'dnd', family: ['quick-settings', 4], name: 'Do Not Disturb', category: 'desktop', icon: 'fa-solid fa-moon', system: ['desktop'],
     desc: 'Silence notification banners with one tap (GNOME).',
     size: { min: [2, 1], def: [3, 2], max: [8, 4] },
     props: [],
@@ -290,7 +290,7 @@
   });
 
   W.define({
-    id: 'dark-style', name: 'Dark style', category: 'desktop', icon: 'fa-solid fa-circle-half-stroke', system: ['desktop'],
+    id: 'dark-style', family: ['quick-settings', 6], name: 'Dark style', category: 'desktop', icon: 'fa-solid fa-circle-half-stroke', system: ['desktop'],
     desc: 'Switch the desktop between dark and light style (GNOME).',
     size: { min: [2, 1], def: [3, 2], max: [8, 4] },
     props: [],
@@ -305,7 +305,7 @@
   });
 
   W.define({
-    id: 'night-light', name: 'Night Light', category: 'desktop', icon: 'fa-solid fa-cloud-moon', system: ['desktop'],
+    id: 'night-light', family: ['quick-settings', 5], name: 'Night Light', category: 'desktop', icon: 'fa-solid fa-cloud-moon', system: ['desktop'],
     desc: 'Night Light on/off, its warmth, and pause until tomorrow (GNOME).',
     size: { min: [3, 1], def: [4, 2], max: [10, 4] },
     props: [],
@@ -346,7 +346,7 @@
   }
 
   W.define({
-    id: 'volume', name: 'Volume', category: 'desktop', icon: 'fa-solid fa-volume-high', system: ['audio'],
+    id: 'volume', family: 'audio', name: 'Volume', category: 'desktop', icon: 'fa-solid fa-volume-high', system: ['audio'],
     desc: 'The master volume: drag or tap the bar, tap the speaker to mute. Shows the output in use.',
     size: { min: [3, 1], def: [5, 1], max: [16, 3] },
     props: [{ key: 'device', label: 'Device name', type: 'bool', default: true }],
@@ -366,7 +366,7 @@
   });
 
   W.define({
-    id: 'volume-mixer', name: 'Volume mixer', category: 'desktop', icon: 'fa-solid fa-sliders', system: ['audio'],
+    id: 'volume-mixer', rows: '.ds-list', fill: '.ds-list:not(.compact)', family: 'audio', name: 'Volume mixer', category: 'desktop', icon: 'fa-solid fa-sliders', system: ['audio'],
     desc: 'Master volume, the output device, a slider per app that is playing, and the microphone with its mute.',
     size: { min: [4, 3], def: [6, 5], max: [16, 6] },
     props: [
@@ -400,7 +400,7 @@
   });
 
   W.define({
-    id: 'audio-devices', name: 'Audio devices', category: 'desktop', icon: 'fa-solid fa-headphones', system: ['audio'],
+    id: 'audio-devices', rows: '.ds-list', fill: '.ds-list:not(.compact)', family: 'audio', name: 'Audio devices', category: 'desktop', icon: 'fa-solid fa-headphones', system: ['audio'],
     desc: 'Pick the speakers or headset and the microphone to use, with a tap.',
     size: { min: [3, 2], def: [5, 4], max: [10, 6] },
     props: [{ key: 'inputs', label: 'Microphones', type: 'bool', default: true }],
@@ -455,7 +455,7 @@
     return { rename, hide };
   }
   W.define({
-    id: 'sound-output', name: 'Sound output', category: 'media', icon: 'fa-solid fa-headphones-simple', system: ['audio'],
+    id: 'sound-output', family: 'audio', name: 'Sound output', category: 'media', icon: 'fa-solid fa-headphones-simple', system: ['audio'],
     desc: 'Switch between speakers, monitor and headset with one tap; the device in use is lit, with its volume.',
     size: { min: [1, 1], def: [6, 2], max: [16, 4] },
     props: [
@@ -507,7 +507,7 @@
   });
 
   W.define({
-    id: 'microphone', name: 'Microphone', category: 'desktop', icon: 'fa-solid fa-microphone', system: ['audio'],
+    id: 'microphone', family: 'audio', name: 'Microphone', category: 'desktop', icon: 'fa-solid fa-microphone', system: ['audio'],
     desc: 'A big mute button for the microphone in use, with its level.',
     size: { min: [2, 1], def: [3, 2], max: [8, 4] },
     props: [{ key: 'level', label: 'Level slider', type: 'bool', default: true }],
@@ -551,7 +551,7 @@
   }
 
   W.define({
-    id: 'screen-lock', name: 'Screen lock', category: 'desktop', icon: 'fa-solid fa-lock', system: ['session'],
+    id: 'screen-lock', family: ['power', 5], name: 'Screen lock', category: 'desktop', icon: 'fa-solid fa-lock', system: ['session'],
     desc: 'Lock the screen with one tap.',
     size: { min: [2, 1], def: [2, 2], max: [6, 4] },
     props: [],
@@ -565,7 +565,7 @@
   });
 
   W.define({
-    id: 'session-control', name: 'Session control', category: 'desktop', icon: 'fa-solid fa-power-off', system: ['session'],
+    id: 'session-control', family: ['power', 4], name: 'Session control', category: 'desktop', icon: 'fa-solid fa-power-off', system: ['session'],
     desc: 'Lock, suspend, log out, restart and power off. Everything but lock asks for a second tap.',
     size: { min: [3, 1], def: [6, 2], max: [16, 4] },
     props: [
@@ -611,7 +611,7 @@
   // ------------------------------------------------------------ services
 
   W.define({
-    id: 'service-manager', name: 'Service manager', category: 'desktop', icon: 'fa-solid fa-gears', system: ['services'],
+    id: 'service-manager', rows: '.ds-list', fill: '.ds-list:not(.compact)', name: 'Service manager', category: 'desktop', icon: 'fa-solid fa-gears', system: ['services'],
     desc: 'systemd services: failed ones first, then the heaviest, with memory. Restart, stop or start with a confirming second tap.',
     size: { min: [4, 2], def: [6, 5], max: [16, 6] },
     props: [
@@ -674,7 +674,7 @@
   }
 
   W.define({
-    id: 'usb-devices', name: 'USB drives', category: 'desktop', icon: 'fa-brands fa-usb', system: ['storage'],
+    id: 'usb-devices', rows: '.ds-list', fill: '.ds-list:not(.compact)', name: 'USB drives', category: 'desktop', icon: 'fa-brands fa-usb', system: ['storage'],
     desc: 'Removable drives and memory cards: mount and safely eject them.',
     size: { min: [3, 1], def: [4, 3], max: [10, 6] },
     props: [],
@@ -693,7 +693,7 @@
   });
 
   W.define({
-    id: 'device-manager', name: 'Device manager', category: 'desktop', icon: 'fa-solid fa-hard-drive', system: ['storage', 'bluetooth'],
+    id: 'device-manager', rows: '.ds-list', fill: '.ds-list:not(.compact)', name: 'Device manager', category: 'desktop', icon: 'fa-solid fa-hard-drive', system: ['storage', 'bluetooth'],
     desc: 'Every disk and USB drive with its volumes (mount, eject), and connected Bluetooth devices.',
     size: { min: [4, 2], def: [6, 5], max: [16, 6] },
     props: [{ key: 'bt', label: 'Bluetooth devices', type: 'bool', default: true }],
@@ -718,7 +718,7 @@
   });
 
   W.define({
-    id: 'printers', name: 'Printers', category: 'desktop', icon: 'fa-solid fa-print', system: ['printers'],
+    id: 'printers', rows: '.ds-list', fill: '.ds-list:not(.compact)', name: 'Printers', category: 'desktop', icon: 'fa-solid fa-print', system: ['printers'],
     desc: 'Your printers, whether they are ready, printing or offline, and the jobs waiting.',
     size: { min: [3, 1], def: [4, 3], max: [10, 6] },
     props: [],
@@ -745,7 +745,7 @@
 
   const URGENCY = ['low', 'normal', 'critical'];
   W.define({
-    id: 'notification-center', name: 'Notification center', category: 'desktop', icon: 'fa-solid fa-inbox', system: ['notifications', 'desktop'],
+    id: 'notification-center', rows: '.ds-list', fill: '.ds-list:not(.compact)', name: 'Notification center', category: 'desktop', icon: 'fa-solid fa-inbox', system: ['notifications', 'desktop'],
     desc: 'Desktop notifications with urgency colours: dismiss one with ×, clear all, and Do Not Disturb in the corner.',
     size: { min: [3, 2], def: [5, 5], max: [10, 6] },
     props: [
@@ -783,7 +783,7 @@
   // ------------------------------------------------------ control center
 
   W.define({
-    id: 'control-center', name: 'Control center', category: 'desktop', icon: 'fa-solid fa-table-cells-large',
+    id: 'control-center', family: ['quick-settings', 1], name: 'Control center', category: 'desktop', icon: 'fa-solid fa-table-cells-large',
     system: ['network', 'bluetooth', 'desktop', 'audio', 'power'],
     desc: 'GNOME-style quick settings on the panel: Wi-Fi, Bluetooth, Do Not Disturb, Night Light, dark style, volume and the power profile.',
     size: { min: [4, 3], def: [6, 5], max: [16, 6] },

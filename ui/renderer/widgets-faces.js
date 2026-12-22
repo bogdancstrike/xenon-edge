@@ -169,8 +169,9 @@
     return f;
   }
 
+  const FACE_STYLES = FACES.map(([face]) => ({ face }));
   W.define({
-    id: 'clock-face', name: 'Clock face', category: 'time', icon: 'fa-solid fa-stopwatch',
+    id: 'clock-face', family: ['clocks', 6, FACE_STYLES], name: 'Clock face', category: 'time', icon: 'fa-solid fa-stopwatch',
     desc: 'Fifteen faces in one widget: neon, LCD segments, nixie tubes, dot matrix, rings, terminal, three analog dials and more. Seconds, 12/24 hours, a time zone and the date; wide tiles add the day and how much of it has gone.',
     size: { min: [2, 1], def: [4, 2], max: [16, 6] },
     props: [
@@ -318,7 +319,7 @@
   }
 
   W.define({
-    id: 'sensor-list', name: 'Sensor list', category: 'system', icon: 'fa-solid fa-list-ol',
+    id: 'sensor-list', family: ['many-readings', 1], name: 'Sensor list', category: 'system', icon: 'fa-solid fa-list-ol',
     readings: true,
     desc: 'Many readings at once, one per row with a bar or a line, sized to the tile; two columns on wide tiles. Pick a set or your own eight.',
     size: { min: [2, 2], def: [4, 3], max: [16, 6] },
@@ -368,7 +369,7 @@
   });
 
   W.define({
-    id: 'sensor-pair', name: 'Sensor pair', category: 'system', icon: 'fa-solid fa-table-columns',
+    id: 'sensor-pair', family: ['readings', 5], name: 'Sensor pair', category: 'system', icon: 'fa-solid fa-table-columns',
     readings: true,
     desc: 'Two readings side by side, large, with the last minute faint behind each: CPU and its temperature, download and upload, GPU and its power…',
     size: { min: [2, 1], def: [4, 2], max: [16, 6] },
@@ -408,7 +409,7 @@
   });
 
   W.define({
-    id: 'sensor-chart', name: 'Sensor chart', category: 'system', icon: 'fa-solid fa-chart-area',
+    id: 'sensor-chart', family: ['readings', 4], name: 'Sensor chart', category: 'system', icon: 'fa-solid fa-chart-area',
     readings: true,
     desc: 'One reading large with its unit, the lowest and highest since the page opened, and an area chart of the last two minutes.',
     size: { min: [3, 2], def: [5, 2], max: [16, 6] },
@@ -459,7 +460,7 @@
   const hm = (iso) => (iso && iso.length >= 16 ? iso.slice(11, 16) : '—');
 
   W.define({
-    id: 'week-weather', name: 'Week weather', category: 'info', icon: 'fa-solid fa-calendar-week',
+    id: 'week-weather', family: ['weather', 2], name: 'Week weather', category: 'info', icon: 'fa-solid fa-calendar-week',
     desc: 'Up to ten days from Open-Meteo: each day’s high and low on one shared scale, rain chance, wind or UV, and today’s sunrise and sunset. As many days as the tile can show well.',
     size: { min: [3, 2], def: [8, 2], max: [16, 6] },
     props: [

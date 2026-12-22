@@ -117,7 +117,7 @@
   };
   const WX_LABEL = { rain: 'Rain', heavy: 'Heavy rain', drizzle: 'Drizzle', snow: 'Snow', storm: 'Thunderstorm', fog: 'Fog', dry: 'Dry' };
   scene({
-    id: 'scene-rain', name: 'Rain on glass', icon: 'fa-solid fa-cloud-rain',
+    id: 'scene-rain', family: 'scenes', name: 'Rain on glass', icon: 'fa-solid fa-cloud-rain',
     desc: 'A rainy window that follows your weather: drizzle, downpours, snow that settles and melts, thunder, fog. Wipe the glass with a finger.',
     size: { min: [2, 1], def: [6, 3], max: [16, 6] },
     props: [
@@ -272,7 +272,7 @@
   // ------------------------------------------------------------ aquarium
   const FISH = [['#ff7a2f', '#fff1e6'], ['#ffd23f', '#ff6b35'], ['#f4f4f4', '#e63946'], ['#4cc9f0', '#3a0ca3'], ['#ff5d8f', '#ffd6e0'], ['#80ed99', '#22577a'], ['#f8961e', '#277da1']];
   scene({
-    id: 'scene-aquarium', name: 'Aquarium', icon: 'fa-solid fa-fish',
+    id: 'scene-aquarium', family: 'scenes', name: 'Aquarium', icon: 'fa-solid fa-fish',
     desc: 'Koi and tropical fish in a planted tank with light rays and bubbles. Tap to drop food and they come to eat; a finger makes them dart away.',
     size: { min: [2, 1], def: [6, 3], max: [16, 6] },
     props: [
@@ -384,7 +384,7 @@
   // ------------------------------------------------------------ lava lamp
   const WAX = { classic: ['#ff4e1a', '#ffb000', '#3a0a3f', '#12030f'], ocean: ['#16c2ff', '#7af0ff', '#06204a', '#020817'], lime: ['#9cff2e', '#f2ff7a', '#0d3a24', '#04140c'], pink: ['#ff3d8b', '#ffb3d1', '#2b0a3d', '#0d0414'], violet: ['#9b5cff', '#ffd1ff', '#120a33', '#05030f'] };
   scene({
-    id: 'scene-lava', name: 'Lava lamp', icon: 'fa-solid fa-flask',
+    id: 'scene-lava', family: 'scenes', name: 'Lava lamp', icon: 'fa-solid fa-flask',
     desc: 'Warm wax rising, cooling and sinking, blobs merging and splitting. Drag a blob around; tap to warm one so it rises.',
     size: { min: [1, 1], def: [3, 3], max: [16, 6] },
     props: [

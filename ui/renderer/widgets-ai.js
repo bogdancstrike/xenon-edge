@@ -193,7 +193,7 @@
   const sizeLabel = (b) => (b >= 1 ? `${+b.toFixed(b < 10 ? 1 : 0)}B` : `${Math.round(b * 1000)}M`);
 
   W.define({
-    id: 'ai-models', name: 'Trending models', category: 'ai', icon: 'fa-solid fa-cubes',
+    id: 'ai-models', rows: '.aid-list', fill: '.aid-list:not(.two)', name: 'Trending models', category: 'ai', icon: 'fa-solid fa-cubes',
     desc: 'The models trending on Hugging Face, with size, likes and downloads, marked by whether they fit your GPU.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -237,7 +237,7 @@
   });
 
   W.define({
-    id: 'ai-papers', name: 'AI papers', category: 'ai', icon: 'fa-solid fa-scroll',
+    id: 'ai-papers', rows: '.aid-list', fill: '.aid-list:not(.two)', name: 'AI papers', category: 'ai', icon: 'fa-solid fa-scroll',
     desc: 'Today’s most upvoted papers on Hugging Face, or the newest in an arXiv category. Tap one to read it.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -279,7 +279,7 @@
   });
 
   W.define({
-    id: 'ai-news', name: 'AI on Hacker News', category: 'ai', icon: 'fa-brands fa-hacker-news',
+    id: 'ai-news', rows: '.aid-list', fill: '.aid-list:not(.two)', name: 'AI on Hacker News', category: 'ai', icon: 'fa-brands fa-hacker-news',
     desc: 'The best Hacker News stories of the last day that mention the words you pick (LLM, Claude, agents, …).',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -312,7 +312,7 @@
   });
 
   W.define({
-    id: 'ai-repos', name: 'Trending AI repos', category: 'ai', icon: 'fa-brands fa-github',
+    id: 'ai-repos', rows: '.aid-list', fill: '.aid-list:not(.two)', name: 'Trending AI repos', category: 'ai', icon: 'fa-brands fa-github',
     desc: 'New GitHub repositories on a topic (llm, agents, mcp, rag, …) that gathered the most stars lately.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -345,7 +345,7 @@
   });
 
   W.define({
-    id: 'ai-releases', name: 'AI tool releases', category: 'ai', icon: 'fa-solid fa-code-branch',
+    id: 'ai-releases', rows: '.aid-list', fill: '.aid-list:not(.two)', name: 'AI tool releases', category: 'ai', icon: 'fa-solid fa-code-branch',
     desc: 'The latest version of the AI tools you run (Claude Code, Codex, Ollama, llama.cpp, vLLM, …), with new releases marked.',
     size: { min: [2, 2], def: [6, 2], max: [16, 6] },
     props: [

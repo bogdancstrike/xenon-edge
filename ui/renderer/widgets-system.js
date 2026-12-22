@@ -22,7 +22,7 @@
   }
 
   W.define({
-    id: 'cpu', name: 'CPU', category: 'system', icon: 'fa-solid fa-microchip',
+    id: 'cpu', charts: ['cpu', 'cpuTemp', 'load1', 'cpuPower'], family: 'cpu', name: 'CPU', category: 'system', icon: 'fa-solid fa-microchip',
     readings: true,
     desc: 'Total load with a history line, temperature and topology.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
@@ -38,7 +38,7 @@
   });
 
   W.define({
-    id: 'cpu-cores', name: 'CPU threads', category: 'system', icon: 'fa-solid fa-table-cells',
+    id: 'cpu-cores', charts: ['cpu', 'cpuTemp'], family: 'cpu', name: 'CPU threads', category: 'system', icon: 'fa-solid fa-table-cells',
     readings: true,
     desc: 'Load per logical CPU, sampled about once a second.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
@@ -62,9 +62,9 @@
     },
   });
 
-  function gaugeWidget(id, name, icon, metric, desc) {
+  function gaugeWidget(id, name, icon, metric, desc, charts, family) {
     W.define({
-      id, readings: true, name, category: 'system', icon, desc,
+      id, charts, family, readings: true, name, category: 'system', icon, desc,
       size: { min: [2, 2], def: [3, 3], max: [8, 6] },
       props: [],
       render(c, { s }) {
@@ -77,10 +77,10 @@
       },
     });
   }
-  gaugeWidget('cpu-temp', 'CPU temperature', 'fa-solid fa-temperature-half', 'cpuTemp', 'CPU package temperature as a gauge.');
+  gaugeWidget('cpu-temp', 'CPU temperature', 'fa-solid fa-temperature-half', 'cpuTemp', 'CPU package temperature as a gauge.', ['cpuTemp', 'cpu'], 'cpu');
 
   W.define({
-    id: 'gpu', name: 'GPU', category: 'system', icon: 'fa-solid fa-display',
+    id: 'gpu', charts: ['gpu', 'gpuTemp', 'vram', 'gpuPower'], family: 'gpu', name: 'GPU', category: 'system', icon: 'fa-solid fa-display',
     readings: true,
     desc: 'GPU load with history; one card or two side by side.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
@@ -107,7 +107,7 @@
   });
 
   W.define({
-    id: 'gpu-detail', name: 'GPU details', category: 'system', icon: 'fa-solid fa-gauge-high',
+    id: 'gpu-detail', charts: ['gpu', 'gpuTemp', 'vram', 'gpuPower'], family: 'gpu', name: 'GPU details', category: 'system', icon: 'fa-solid fa-gauge-high',
     readings: true,
     desc: 'Temperature, clocks, memory, power and fan of one card.',
     size: { min: [3, 2], def: [4, 3], max: [8, 6] },
@@ -150,10 +150,10 @@
       add(c, list);
     },
   });
-  gaugeWidget('gpu-temp', 'GPU temperature', 'fa-solid fa-fire', 'gpuTemp', 'GPU core temperature as a gauge.');
+  gaugeWidget('gpu-temp', 'GPU temperature', 'fa-solid fa-fire', 'gpuTemp', 'GPU core temperature as a gauge.', ['gpuTemp', 'gpu'], 'gpu');
 
   W.define({
-    id: 'memory', name: 'Memory', category: 'system', icon: 'fa-solid fa-memory',
+    id: 'memory', charts: ['ram', 'swap'], name: 'Memory', category: 'system', icon: 'fa-solid fa-memory',
     readings: true,
     desc: 'RAM in use, with swap underneath.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
@@ -181,7 +181,7 @@
   });
 
   W.define({
-    id: 'load', name: 'Load average', category: 'system', icon: 'fa-solid fa-weight-hanging',
+    id: 'load', charts: ['load1', 'cpu'], family: 'cpu', name: 'Load average', category: 'system', icon: 'fa-solid fa-weight-hanging',
     readings: true,
     desc: '1, 5 and 15 minute load against the thread count, and process counts.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
@@ -221,7 +221,7 @@
     } };
 
   W.define({
-    id: 'disk-io', name: 'Disk I/O', category: 'system', icon: 'fa-solid fa-hard-drive',
+    id: 'disk-io', charts: ['diskRead', 'diskWrite'], family: ['disks', 2], name: 'Disk I/O', category: 'system', icon: 'fa-solid fa-hard-drive',
     readings: true,
     desc: 'Read and write throughput of one disk you pick, of all disks added up, or of whichever is busiest right now.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
@@ -263,7 +263,7 @@
   });
 
   W.define({
-    id: 'storage', name: 'Storage', category: 'system', icon: 'fa-solid fa-database',
+    id: 'storage', charts: ['disk'], family: ['disks', 1], name: 'Storage', category: 'system', icon: 'fa-solid fa-database',
     readings: true,
     desc: 'How full each mounted drive is.',
     size: { min: [3, 2], def: [4, 3], max: [16, 6] },
@@ -286,7 +286,7 @@
   });
 
   W.define({
-    id: 'network', name: 'Network', category: 'system', icon: 'fa-solid fa-network-wired',
+    id: 'network', charts: ['netRx', 'netTx'], family: 'network', name: 'Network', category: 'system', icon: 'fa-solid fa-network-wired',
     readings: true,
     desc: 'Download and upload rates with history.',
     size: { min: [2, 2], def: [3, 2], max: [16, 6] },
@@ -303,7 +303,7 @@
   });
 
   W.define({
-    id: 'network-info', name: 'Network info', category: 'system', icon: 'fa-solid fa-circle-info',
+    id: 'network-info', family: 'network', name: 'Network info', category: 'system', icon: 'fa-solid fa-circle-info',
     readings: true,
     desc: 'Interface, addresses, MAC and traffic since boot.',
     size: { min: [3, 2], def: [4, 2], max: [8, 6] },
@@ -343,8 +343,25 @@
   }
   const watts = (v) => (v >= 100 ? String(Math.round(v)) : v >= 10 ? v.toFixed(0) : v.toFixed(1));
 
+  // What the detail view charts: the source of the owner's choosing first,
+  // then the other power readings. A source whose history belongs to the tile
+  // (a wall meter, the battery, an estimate with the owner's own figures) is
+  // charted from the tile's own two minutes.
+  const POWER_FIRST = { auto: 'power', cpu: 'cpuPower', gpu: 'gpuPower', gpus: 'gpusPower', subtotal: 'subtotal' };
+  const POWER_ALL = ['cpuPower', 'gpuPower', 'gpusPower', 'subtotal', 'systemPower'];
+  const POWER_OWN = { wall: 'Wall meter', battery: 'Battery', system: 'Whole PC, estimated' };
+  function powerCharts(tile) {
+    const src = (tile.props && tile.props.source) || 'auto';
+    const own = POWER_OWN[src] ? [{ own: `power:${tile.id}`, label: POWER_OWN[src], short: 'THIS TILE', unit: 'W', quality: src === 'system' ? 'estimated' : 'measured' }] : [];
+    // An estimate with the owner's figures is the tile's own; the shared one
+    // (with the stock figures) would show another number.
+    if (src === 'system') return [...own, ...POWER_ALL.filter((id) => id !== 'systemPower')];
+    const first = POWER_FIRST[src];
+    return [...own, ...(first ? [first] : []), ...POWER_ALL.filter((id) => id !== first)];
+  }
+
   W.define({
-    id: 'power', name: 'Power', category: 'system', icon: 'fa-solid fa-bolt', system: ['power'],
+    id: 'power', charts: powerCharts, name: 'Power', category: 'system', icon: 'fa-solid fa-bolt', system: ['power'],
     readings: true,
     desc: 'Power draw of what you choose: the CPU, one GPU or all of them, CPU and GPU added up, an estimate of the whole PC, a wall meter, or the battery. Each says whether it is measured, added up or estimated.',
     size: { min: [2, 2], def: [4, 2], max: [16, 6] },
@@ -442,7 +459,7 @@
   });
 
   W.define({
-    id: 'fans', name: 'Fans', category: 'system', icon: 'fa-solid fa-fan',
+    id: 'fans', charts: ['fan', 'cpuTemp'], name: 'Fans', category: 'system', icon: 'fa-solid fa-fan',
     readings: true,
     desc: 'The speed of one fan you pick, or of whichever is fastest right now, and the graphics card\'s fan.',
     size: { min: [2, 2], def: [3, 2], max: [8, 6] },
@@ -551,7 +568,7 @@
   });
 
   W.define({
-    id: 'battery', name: 'Battery', category: 'system', icon: 'fa-solid fa-battery-three-quarters',
+    id: 'battery', family: ['power', 3], name: 'Battery', category: 'system', icon: 'fa-solid fa-battery-three-quarters',
     readings: true,
     desc: 'Charge and state, on machines with a battery.',
     size: { min: [2, 2], def: [2, 2], max: [6, 6] },
@@ -574,7 +591,7 @@
   const LABEL_PROP = { key: 'label', label: 'Label (empty = automatic)', type: 'text', default: '' };
 
   W.define({
-    id: 'gauge', name: 'Gauge', category: 'system', icon: 'fa-solid fa-circle-notch',
+    id: 'gauge', family: ['readings', 1], name: 'Gauge', category: 'system', icon: 'fa-solid fa-circle-notch',
     readings: true,
     desc: 'Any reading as a ring gauge with warning colours.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
@@ -593,7 +610,7 @@
   });
 
   W.define({
-    id: 'graph', name: 'Graph', category: 'system', icon: 'fa-solid fa-chart-line',
+    id: 'graph', family: ['readings', 2], name: 'Graph', category: 'system', icon: 'fa-solid fa-chart-line',
     readings: true,
     desc: 'Any reading over the last minutes, large.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
@@ -612,7 +629,7 @@
   });
 
   W.define({
-    id: 'stat', name: 'Big number', category: 'system', icon: 'fa-solid fa-hashtag',
+    id: 'stat', family: ['readings', 3], name: 'Big number', category: 'system', icon: 'fa-solid fa-hashtag',
     readings: true,
     desc: 'Any reading as one large figure.',
     size: { min: [2, 1], def: [3, 2], max: [8, 6] },

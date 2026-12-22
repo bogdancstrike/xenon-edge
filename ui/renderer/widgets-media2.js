@@ -246,7 +246,7 @@
       [98500, 'Nothing is as far as it was before'], [104000, '(Instrumental)'], [112000, 'Morning on the jetty, salt and rain'], [117500, 'Every gull is calling out your name']],
   };
   W.define({
-    id: 'synced-lyrics', name: 'Synced lyrics', category: 'media', icon: 'fa-solid fa-microphone-lines',
+    id: 'synced-lyrics', family: ['now-playing', 7], name: 'Synced lyrics', category: 'media', icon: 'fa-solid fa-microphone-lines',
     desc: 'The words of the playing song, line by line in time with the music, from LRCLIB. Bigger tiles show more lines.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     live: 400,
@@ -490,7 +490,7 @@
     ],
   };
   W.define({
-    id: 'podcast-episodes', name: 'Podcasts', category: 'media', icon: 'fa-solid fa-podcast',
+    id: 'podcast-episodes', rows: '.m2-pod-list', name: 'Podcasts', category: 'media', icon: 'fa-solid fa-podcast',
     desc: 'The newest episodes of the shows you list, by name or feed address. Tap one to play it on the panel; it remembers where you stopped.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -587,7 +587,7 @@
   // ========================================================== album poster
 
   W.define({
-    id: 'album-poster', name: 'Album poster', category: 'media', icon: 'fa-solid fa-image',
+    id: 'album-poster', family: ['now-playing', 4], name: 'Album poster', category: 'media', icon: 'fa-solid fa-image',
     desc: 'The playing album’s cover, big, on a glow of its own colours, with the track, time and buttons beside it. Tap the cover to pause.',
     size: { min: [2, 2], def: [6, 3], max: [16, 6] },
     props: [
@@ -663,7 +663,7 @@
     ['Felix Arno', 'Rooftop in March', 'City Weather', 80], ['Ostra', 'Pale Fire', 'Ostra', 115], ['Juniper Sound', 'Signal', 'Static Bloom', 190], ['Felix Arno', 'Night Bus', 'City Weather', 260],
   ].map(([artist, title, album, min]) => ({ at: Date.now() - min * 60000, artist, title, album }));
   W.define({
-    id: 'recently-played', name: 'Recently played', category: 'media', icon: 'fa-solid fa-clock-rotate-left',
+    id: 'recently-played', rows: '.m2-rp-list', name: 'Recently played', category: 'media', icon: 'fa-solid fa-clock-rotate-left',
     desc: 'The songs you played lately, from any player, newest first, with how long ago. Kept in the tile, so it survives a restart.',
     size: { min: [3, 2], def: [8, 2], max: [16, 6] },
     props: [
@@ -912,7 +912,7 @@
     { valid: true, player: 'vlc', status: 'Stopped', title: 'Lecture 4: Waves', artist: '', album: '', positionUs: 0, lengthUs: 0, canSeek: false },
   ];
   W.define({
-    id: 'media-players', name: 'Players', category: 'media', icon: 'fa-solid fa-layer-group',
+    id: 'media-players', rows: '.m2-pl-list', name: 'Players', category: 'media', icon: 'fa-solid fa-layer-group',
     desc: 'Every app playing or paused at once (music, browser, video), each with its own track, progress and buttons.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [{ key: 'stopped', label: 'Show stopped players', type: 'bool', default: false }],
@@ -977,7 +977,7 @@
     return out;
   }
   W.define({
-    id: 'track-waveform', name: 'Stylized waveform', category: 'media', icon: 'fa-solid fa-wave-square',
+    id: 'track-waveform', family: ['now-playing', 6], name: 'Stylized waveform', category: 'media', icon: 'fa-solid fa-wave-square',
     desc: 'A seek bar drawn as a waveform. The pattern is decoration made from the track\'s name, not from its sound. Tap anywhere on it to jump there.',
     size: { min: [3, 1], def: [8, 2], max: [16, 4] },
     live: 500,

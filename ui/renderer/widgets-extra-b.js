@@ -59,7 +59,7 @@
   // =============================================================== web & feeds
 
   W.define({
-    id: 'wikipedia', name: 'Wikipedia', category: 'web', icon: 'fa-brands fa-wikipedia-w',
+    id: 'wikipedia', rows: '.xb-list', fill: '.xb-list', name: 'Wikipedia', category: 'web', icon: 'fa-brands fa-wikipedia-w',
     desc: 'Today’s featured article, a random article, or the most read pages, from Wikipedia.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -94,7 +94,7 @@
   });
 
   W.define({
-    id: 'rss-reader', name: 'RSS reader', category: 'web', icon: 'fa-solid fa-rss',
+    id: 'rss-reader', rows: '.xb-list', fill: '.xb-list', name: 'RSS reader', category: 'web', icon: 'fa-solid fa-rss',
     desc: 'The latest headlines from any RSS or Atom feed you name; tap one to read it.',
     size: { min: [3, 2], def: [5, 4], max: [16, 6] },
     props: [
@@ -124,7 +124,7 @@
   });
 
   W.define({
-    id: 'lobsters', name: 'Lobsters', category: 'web', icon: 'fa-solid fa-shrimp',
+    id: 'lobsters', rows: '.xb-list', fill: '.xb-list', name: 'Lobsters', category: 'web', icon: 'fa-solid fa-shrimp',
     desc: 'The hottest stories on lobste.rs, or one tag’s, with points and comments.',
     size: { min: [3, 2], def: [5, 4], max: [16, 6] },
     props: [
@@ -149,7 +149,7 @@
   });
 
   W.define({
-    id: 'epic-free-games', name: 'Free games (Epic)', category: 'web', icon: 'fa-solid fa-gift',
+    id: 'epic-free-games', rows: '.xb-list', fill: '.xb-list', name: 'Free games (Epic)', category: 'web', icon: 'fa-solid fa-gift',
     desc: 'The games free to keep on the Epic Games Store right now, and the next ones.',
     size: { min: [3, 2], def: [5, 3], max: [12, 6] },
     props: [
@@ -185,7 +185,7 @@
 
   const STEAM_LISTS = [['specials', 'Specials'], ['top_sellers', 'Top sellers'], ['new_releases', 'New releases']];
   W.define({
-    id: 'steam-deals', name: 'Steam deals', category: 'web', icon: 'fa-brands fa-steam',
+    id: 'steam-deals', rows: '.xb-list', fill: '.xb-list', name: 'Steam deals', category: 'web', icon: 'fa-brands fa-steam',
     desc: 'Steam’s featured specials, top sellers or new releases, with prices and discounts.',
     size: { min: [3, 2], def: [5, 4], max: [16, 6] },
     props: [
@@ -259,7 +259,7 @@
     return '⛈';
   };
   W.define({
-    id: 'hourly-forecast', name: 'Hourly forecast', category: 'web', icon: 'fa-solid fa-cloud-sun-rain',
+    id: 'hourly-forecast', family: ['weather', 3], name: 'Hourly forecast', category: 'web', icon: 'fa-solid fa-cloud-sun-rain',
     desc: 'Temperature and the chance of rain hour by hour for a city, from Open-Meteo.',
     size: { min: [3, 2], def: [8, 2], max: [16, 6] },
     props: [
@@ -313,7 +313,7 @@
   });
 
   W.define({
-    id: 'earthquakes', name: 'Earthquakes', category: 'web', icon: 'fa-solid fa-house-crack',
+    id: 'earthquakes', rows: '.xb-list', fill: '.xb-list', name: 'Earthquakes', category: 'web', icon: 'fa-solid fa-house-crack',
     desc: 'The latest earthquakes worldwide above a magnitude, from the USGS.',
     size: { min: [3, 2], def: [5, 4], max: [16, 6] },
     props: [
@@ -370,7 +370,7 @@
   });
 
   W.define({
-    id: 'public-holidays', name: 'Public holidays', category: 'web', icon: 'fa-solid fa-umbrella-beach',
+    id: 'public-holidays', rows: '.xb-list', fill: '.xb-list', name: 'Public holidays', category: 'web', icon: 'fa-solid fa-umbrella-beach',
     desc: 'The next public holidays in your country and how many days until each.',
     size: { min: [2, 2], def: [4, 3], max: [10, 6] },
     props: [
@@ -407,7 +407,7 @@
   });
 
   W.define({
-    id: 'rocket-launches', name: 'Rocket launches', category: 'web', icon: 'fa-solid fa-rocket',
+    id: 'rocket-launches', rows: '.xb-list', fill: '.xb-list', name: 'Rocket launches', category: 'web', icon: 'fa-solid fa-rocket',
     desc: 'A live countdown to the next rocket launch anywhere, and the ones after it.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [{ key: 'count', label: 'Launches', type: 'number', default: 4, min: 1, max: 8 }],
@@ -789,7 +789,7 @@
   const usedOf = (m, cur) => ({ rx: m.acc.rx + Math.max(0, cur.rx - m.base.rx), tx: m.acc.tx + Math.max(0, cur.tx - m.base.tx) });
 
   W.define({
-    id: 'data-usage', name: 'Data usage', category: 'system', icon: 'fa-solid fa-right-left',
+    id: 'data-usage', family: 'network', name: 'Data usage', category: 'system', icon: 'fa-solid fa-right-left',
     readings: true,
     desc: 'Data downloaded and uploaded this day, week or month (kept across reboots), against an optional cap with a pace estimate.',
     size: { min: [2, 2], def: [4, 2], max: [10, 6] },

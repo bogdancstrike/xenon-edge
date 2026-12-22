@@ -114,6 +114,9 @@ fi
 # Leave the running app alone until authentication and installation succeed.
 UI_WAS_RUNNING=0
 pgrep -u "$(id -u)" -x edgeline-ui >/dev/null && UI_WAS_RUNNING=1
+# Started at login, it runs without its window: reopen it the same way.
+UI_ARGS=()
+pgrep -a -u "$(id -u)" -x edgeline-ui | grep -q -- ' --hidden' && UI_ARGS=(--hidden)
 bold "==> installing Xenon-Edge $NEW_VER${OLD_VER:+ over $OLD_VER}"
 [ -z "${PKEXEC_NOTE:-}" ] || echo "    (no terminal here: your desktop asks for the password in its own dialog)"
 $SUDO apt-get --no-remove install -y --reinstall "$DEB"
@@ -129,7 +132,7 @@ done
 systemctl --user daemon-reload 2>/dev/null || true
 systemctl --user start edgeline-agent 2>/dev/null || true
 if [ "$UI_WAS_RUNNING" = 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-  (setsid edgeline-ui >/dev/null 2>&1 &)
+  (setsid edgeline-ui "${UI_ARGS[@]}" >/dev/null 2>&1 &)
   bold "==> Xenon-Edge reopened"
 fi
 

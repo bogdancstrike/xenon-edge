@@ -17,7 +17,7 @@
   // ===================================================================== time
 
   W.define({
-    id: 'binary-clock', name: 'Binary clock', category: 'time', icon: 'fa-solid fa-microchip',
+    id: 'binary-clock', family: ['clocks', 5], name: 'Binary clock', category: 'time', icon: 'fa-solid fa-microchip',
     desc: 'Hours, minutes and seconds as columns of lit dots (binary-coded decimal).',
     size: { min: [2, 2], def: [4, 3], max: [10, 6] },
     props: [{ key: 'seconds', label: 'Seconds', type: 'bool', default: true }, { key: 'digits', label: 'Digits under the dots', type: 'bool', default: true }, TZ],
@@ -55,7 +55,7 @@
     return words[m5];
   }
   W.define({
-    id: 'word-clock', name: 'Word clock', category: 'time', icon: 'fa-solid fa-font',
+    id: 'word-clock', family: ['clocks', 4], name: 'Word clock', category: 'time', icon: 'fa-solid fa-font',
     desc: 'The time in words, to the nearest five minutes: “twenty past ten”.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [{ key: 'prefix', label: 'Start with “It’s”', type: 'bool', default: true }, { key: 'part', label: 'Part of the day', type: 'bool', default: true }, TZ],
@@ -73,7 +73,7 @@
   });
 
   W.define({
-    id: 'flip-clock', name: 'Flip clock', category: 'time', icon: 'fa-solid fa-table-cells-large',
+    id: 'flip-clock', family: ['clocks', 3], name: 'Flip clock', category: 'time', icon: 'fa-solid fa-table-cells-large',
     desc: 'Big split-flap digits that flip as the time changes.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
     props: [{ key: 'h24', label: '24-hour', type: 'bool', default: true }, { key: 'seconds', label: 'Seconds', type: 'bool', default: false }, TZ],
@@ -96,7 +96,7 @@
   });
 
   W.define({
-    id: 'day-progress', name: 'Progress of time', category: 'time', icon: 'fa-solid fa-bars-progress',
+    id: 'day-progress', family: ['day', 2], name: 'Progress of time', category: 'time', icon: 'fa-solid fa-bars-progress',
     desc: 'How much of the day, week, month and year has gone, as bars.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -139,7 +139,7 @@
     return { age, illum, name, waxing: age < syn / 2, toFull, toNew };
   }
   W.define({
-    id: 'moon-phase', name: 'Moon phase', category: 'time', icon: 'fa-solid fa-moon',
+    id: 'moon-phase', family: ['day', 4], name: 'Moon phase', category: 'time', icon: 'fa-solid fa-moon',
     desc: 'Tonight’s moon, how much of it is lit and the days to the next full and new moon.',
     size: { min: [2, 2], def: [4, 3], max: [10, 6] },
     props: [{ key: 'details', label: 'Next full and new moon', type: 'bool', default: true }],
@@ -204,7 +204,7 @@
     return Math.ceil(((t - y0) / 864e5 + 1) / 7);
   }
   W.define({
-    id: 'week-number', name: 'Week number', category: 'time', icon: 'fa-solid fa-calendar-week',
+    id: 'week-number', family: ['day', 5], name: 'Week number', category: 'time', icon: 'fa-solid fa-calendar-week',
     desc: 'The ISO week, the day of the year and the days left in it.',
     size: { min: [2, 1], def: [3, 2], max: [8, 6] },
     props: [],
@@ -240,7 +240,7 @@
   });
 
   W.define({
-    id: 'interval-timer', name: 'Interval timer', category: 'time', icon: 'fa-solid fa-person-running',
+    id: 'interval-timer', family: ['timers', 5], name: 'Interval timer', category: 'time', icon: 'fa-solid fa-person-running',
     desc: 'Work and rest rounds for training or focus sprints. Tap to start, pause and reset.',
     size: { min: [2, 2], def: [4, 3], max: [10, 6] },
     props: [
@@ -288,7 +288,7 @@
     return c;
   }
   W.define({
-    id: 'cpu-temp', name: 'CPU temperature', category: 'system', icon: 'fa-solid fa-temperature-half',
+    id: 'cpu-temp', family: 'cpu', name: 'CPU temperature', category: 'system', icon: 'fa-solid fa-temperature-half',
     readings: true,
     desc: 'The processor’s temperature as a ring, coloured as it heats up, with the last minute.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
@@ -296,7 +296,7 @@
     render(c, { s }) { c.classList.add('w-temp'); tempRing(c, s, 'cpuTemp', 'CPU TEMP'); },
   });
   W.define({
-    id: 'gpu-temp', name: 'GPU temperature', category: 'system', icon: 'fa-solid fa-temperature-three-quarters',
+    id: 'gpu-temp', family: 'gpu', name: 'GPU temperature', category: 'system', icon: 'fa-solid fa-temperature-three-quarters',
     readings: true,
     desc: 'The graphics card’s temperature as a ring, coloured as it heats up, with the last minute.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
@@ -305,7 +305,7 @@
   });
 
   W.define({
-    id: 'vram', name: 'GPU memory', category: 'system', icon: 'fa-solid fa-sd-card',
+    id: 'vram', charts: ['vram', 'gpu'], family: 'gpu', name: 'GPU memory', category: 'system', icon: 'fa-solid fa-sd-card',
     readings: true,
     desc: 'Video memory in use: a ring and the used / total gigabytes.',
     size: { min: [2, 2], def: [3, 3], max: [8, 6] },
@@ -334,7 +334,7 @@
     add(c, chart);
   }
   W.define({
-    id: 'net-graph', name: 'Network graph', category: 'system', icon: 'fa-solid fa-arrow-down-up-across-line',
+    id: 'net-graph', charts: ['netRx', 'netTx'], family: 'network', name: 'Network graph', category: 'system', icon: 'fa-solid fa-arrow-down-up-across-line',
     readings: true,
     desc: 'Download and upload on one chart, for the last minute and a half.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
@@ -342,7 +342,7 @@
     render(c, { s }) { c.classList.add('w-dual'); dualGraph(c, s, 'netRx', 'netTx', 'NETWORK'); },
   });
   W.define({
-    id: 'disk-graph', name: 'Disk graph', category: 'system', icon: 'fa-solid fa-hard-drive',
+    id: 'disk-graph', charts: ['diskRead', 'diskWrite'], family: ['disks', 3], name: 'Disk graph', category: 'system', icon: 'fa-solid fa-hard-drive',
     readings: true,
     desc: 'Disk reads and writes on one chart, for the last minute and a half.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
@@ -351,7 +351,7 @@
   });
 
   W.define({
-    id: 'temps', name: 'Temperatures', category: 'system', icon: 'fa-solid fa-fire',
+    id: 'temps', charts: ['cpuTemp', 'gpuTemp'], family: ['many-readings', 5], name: 'Temperatures', category: 'system', icon: 'fa-solid fa-fire',
     readings: true,
     desc: 'Every temperature the machine reports (CPU, each GPU) as bars.',
     size: { min: [3, 2], def: [4, 3], max: [10, 6] },
@@ -374,7 +374,7 @@
 
   const BAR_METRICS = ['cpu', 'gpu', 'ram', 'vram', 'disk', 'cpuTemp', 'gpuTemp'];
   W.define({
-    id: 'metric-bars', name: 'Readings as bars', category: 'system', icon: 'fa-solid fa-chart-bar',
+    id: 'metric-bars', charts: ['cpu', 'gpu', 'ram', 'vram'], family: ['many-readings', 2], name: 'Readings as bars', category: 'system', icon: 'fa-solid fa-chart-bar',
     readings: true,
     desc: 'Several readings at once as horizontal bars; pick which.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
@@ -394,7 +394,7 @@
   });
 
   W.define({
-    id: 'multi-stat', name: 'Four numbers', category: 'system', icon: 'fa-solid fa-table-columns',
+    id: 'multi-stat', charts: ['cpu', 'gpu', 'ram', 'cpuTemp'], family: ['many-readings', 3], name: 'Four numbers', category: 'system', icon: 'fa-solid fa-table-columns',
     readings: true,
     desc: 'Four readings of your choice side by side, as large figures.',
     size: { min: [4, 1], def: [8, 2], max: [16, 4] },
@@ -436,7 +436,7 @@
   });
 
   W.define({
-    id: 'speedometer', name: 'Speedometer', category: 'system', icon: 'fa-solid fa-gauge-simple-high',
+    id: 'speedometer', family: ['readings', 6], name: 'Speedometer', category: 'system', icon: 'fa-solid fa-gauge-simple-high',
     readings: true,
     desc: 'Any reading on a half-dial with a needle and a red zone.',
     size: { min: [2, 2], def: [4, 3], max: [10, 6] },
@@ -471,7 +471,7 @@
   });
 
   W.define({
-    id: 'thermometer', name: 'Thermometer', category: 'system', icon: 'fa-solid fa-temperature-full',
+    id: 'thermometer', family: ['readings', 7], name: 'Thermometer', category: 'system', icon: 'fa-solid fa-temperature-full',
     readings: true,
     desc: 'A temperature as a classic thermometer with a mercury column.',
     size: { min: [1, 2], def: [2, 4], max: [4, 6] },
@@ -492,7 +492,7 @@
   });
 
   W.define({
-    id: 'health', name: 'Health light', category: 'system', icon: 'fa-solid fa-traffic-light',
+    id: 'health', fill: '.units', charts: ['cpuTemp', 'gpuTemp', 'cpu', 'gpu'], name: 'Health light', category: 'system', icon: 'fa-solid fa-traffic-light',
     readings: true,
     desc: 'One light for six checks: CPU and GPU temperature, memory, root disk, GPU memory and failed services. Green only when all six have a reading and are normal; it says how many it could check, and a tall tile lists each one.',
     size: { min: [2, 1], def: [4, 2], max: [10, 6] },
@@ -512,7 +512,7 @@
   });
 
   W.define({
-    id: 'sparklines', name: 'Sparklines', category: 'system', icon: 'fa-solid fa-wave-square',
+    id: 'sparklines', charts: ['cpu', 'gpu', 'ram', 'netRx'], family: ['many-readings', 4], name: 'Sparklines', category: 'system', icon: 'fa-solid fa-wave-square',
     readings: true,
     desc: 'Small live charts for CPU, GPU, memory, network and power in one tile.',
     size: { min: [3, 2], def: [6, 3], max: [16, 6] },
@@ -535,7 +535,7 @@
   function hue(str) { let x = 0; for (const ch of String(str || '')) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x % 360; }
 
   W.define({
-    id: 'track-card', name: 'Track card', category: 'media', icon: 'fa-solid fa-record-vinyl',
+    id: 'track-card', family: ['now-playing', 2], name: 'Track card', category: 'media', icon: 'fa-solid fa-record-vinyl',
     desc: 'The playing track on a colourful cover made from its album, with a spinning record while it plays.',
     size: { min: [2, 2], def: [4, 4], max: [10, 6] },
     props: [{ key: 'spin', label: 'Spinning record', type: 'bool', default: true }],
@@ -555,7 +555,7 @@
   });
 
   W.define({
-    id: 'visualizer', name: 'Decorative bars', category: 'media', icon: 'fa-solid fa-chart-simple',
+    id: 'visualizer', family: ['now-playing', 8], name: 'Decorative bars', category: 'media', icon: 'fa-solid fa-chart-simple',
     desc: 'Decoration: bars that move while something plays and rest when it is paused. They do not follow the sound; Audio visualizer does.',
     size: { min: [2, 1], def: [6, 2], max: [16, 6] },
     props: [{ key: 'bars', label: 'Bars', type: 'range', default: 24, min: 8, max: 64 }, { key: 'title', label: 'Show the track', type: 'bool', default: true }],
@@ -580,7 +580,7 @@
   });
 
   W.define({
-    id: 'track-progress', name: 'Track progress', category: 'media', icon: 'fa-solid fa-sliders',
+    id: 'track-progress', family: ['now-playing', 5], name: 'Track progress', category: 'media', icon: 'fa-solid fa-sliders',
     desc: 'Elapsed and remaining time of the playing track, large.',
     size: { min: [3, 1], def: [6, 2], max: [16, 4] },
     props: [],
@@ -611,7 +611,7 @@
   });
 
   W.define({
-    id: 'media-mini', name: 'Media strip', category: 'media', icon: 'fa-solid fa-music',
+    id: 'media-mini', family: ['now-playing', 3], name: 'Media strip', category: 'media', icon: 'fa-solid fa-music',
     desc: 'One slim row: the track and three small buttons. Fits a one-row tile.',
     size: { min: [3, 1], def: [6, 1], max: [16, 2] },
     props: [],

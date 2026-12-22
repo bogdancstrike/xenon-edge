@@ -16,7 +16,7 @@ reinstall, commit and push.
 | 3. Feed freshness lives in the main process | done | Spec: `deepen-feed-freshness`. `ui/feed-store.js` decides, `ui/feed-http.js` asks; Try again reaches the source. Weather is a feed like the others and shows its age. |
 | 4. One host for every page preview | done | Spec: `deepen-page-previews`. `ui/renderer/preview-host.js` opens every preview frame and answers it, in the control window and on the panel. Previews in the panel's page menu now get web data and icons. |
 | 5. An editor session without a screen | done | Spec: `deepen-editor-session`. `ui/renderer/editor-session.js`: page, tile, draft and view change through its actions, 13 tests without a screen. Also checked in a real browser. |
-| 6. A widget definition that says everything | pending | Spec: `deepen-widget-definition` |
+| 6. A widget definition that says everything | done | Spec: `deepen-widget-definition`. `W.define` takes `rows`, `fill`, `charts` and `family`; the stage, detail view and Style strip name no widget. `npm test` runs every `*.test.js` (22 s). 16 tests share one fake element. All 328 widgets drawn in a browser: no list missed. |
 | 7. A shared signed-in account lifecycle | pending | Spec: `deepen-account-lifecycle` |
 | 8. The agent's Api owns less | pending | Spec: `deepen-agent-api` |
 

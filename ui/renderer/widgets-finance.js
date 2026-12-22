@@ -303,7 +303,7 @@
   // ========================================================= markets: quote
 
   W.define({
-    id: 'fin-quote', name: 'Stock quote', category: 'finance', icon: 'fa-solid fa-arrow-trend-up',
+    id: 'fin-quote', family: ['markets', 1], name: 'Stock quote', category: 'finance', icon: 'fa-solid fa-arrow-trend-up',
     desc: 'One stock, ETF, index or future: the live price, the day’s move and a chart over the range you pick (Yahoo Finance).',
     size: { min: [2, 2], def: [4, 2], max: [12, 6] },
     props: [
@@ -405,7 +405,7 @@
   }
 
   W.define({
-    id: 'fin-watchlist', name: 'Watchlist', category: 'finance', icon: 'fa-solid fa-list-ul',
+    id: 'fin-watchlist', family: ['markets', 2], name: 'Watchlist', category: 'finance', icon: 'fa-solid fa-list-ul',
     desc: 'Your tickers in a list: price, the day’s change and a sparkline for each. Tap one to open it on Yahoo Finance.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -461,7 +461,7 @@
   }
 
   W.define({
-    id: 'fin-movers', name: 'Market movers', category: 'finance', icon: 'fa-solid fa-ranking-star',
+    id: 'fin-movers', family: ['markets', 3], name: 'Market movers', category: 'finance', icon: 'fa-solid fa-ranking-star',
     desc: 'Today’s biggest gainers and losers among the tickers you follow, as bars around zero, with the market’s breadth.',
     size: { min: [3, 2], def: [4, 3], max: [12, 6] },
     props: [
@@ -535,7 +535,7 @@
   }
 
   W.define({
-    id: 'fin-world-markets', name: 'World markets', category: 'finance', icon: 'fa-solid fa-earth-europe',
+    id: 'fin-world-markets', family: ['markets', 4], name: 'World markets', category: 'finance', icon: 'fa-solid fa-earth-europe',
     desc: 'The main stock indices of a region at a glance, tinted by how far they moved today, with a light for each open market.',
     size: { min: [3, 2], def: [8, 2], max: [16, 6] },
     props: [
@@ -605,7 +605,7 @@
   }
 
   W.define({
-    id: 'fin-crypto-movers', name: 'Crypto movers', category: 'finance', icon: 'fa-brands fa-bitcoin',
+    id: 'fin-crypto-movers', family: ['markets', 5], name: 'Crypto movers', category: 'finance', icon: 'fa-brands fa-bitcoin',
     desc: 'The coins that moved most among the top 100 by market value, over the last hour, day or week (CoinGecko).',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -1316,7 +1316,7 @@
   const perMonth = (b) => (b.every === 'yearly' ? b.amount / 12 : b.every === 'quarterly' ? b.amount / 3 : b.every === 'weekly' ? (b.amount * 52) / 12 : b.amount);
 
   W.define({
-    id: 'fin-bills', name: 'Bills & subscriptions', category: 'finance', icon: 'fa-solid fa-file-invoice-dollar',
+    id: 'fin-bills', rows: '.fn-bl-list', fill: '.fn-bl-list', name: 'Bills & subscriptions', category: 'finance', icon: 'fa-solid fa-file-invoice-dollar',
     desc: 'What is due next and when, with what your bills and subscriptions cost a month and a year.',
     size: { min: [3, 2], def: [6, 3], max: [12, 6] },
     props: [

@@ -66,7 +66,7 @@
   };
 
   W.define({
-    id: 'dev-ci', name: 'CI runs', category: 'dev', icon: 'fa-solid fa-circle-play',
+    id: 'dev-ci', rows: '.aid-list', fill: '.aid-list:not(.two)', name: 'CI runs', category: 'dev', icon: 'fa-solid fa-circle-play',
     desc: 'GitHub Actions runs of a public repository: the latest result big, the ones before it listed. Tap a run to open it.',
     size: { min: [2, 2], def: [6, 2], max: [16, 6] },
     props: [
@@ -117,7 +117,7 @@
   });
 
   W.define({
-    id: 'dev-prs', name: 'Pull requests', category: 'dev', icon: 'fa-solid fa-code-pull-request',
+    id: 'dev-prs', rows: '.aid-list', fill: '.aid-list:not(.two)', name: 'Pull requests', category: 'dev', icon: 'fa-solid fa-code-pull-request',
     desc: 'Open pull requests of a public GitHub repository, most recently active first, with stale ones marked.',
     size: { min: [3, 2], def: [5, 3], max: [16, 6] },
     props: [
@@ -337,7 +337,7 @@
   }
 
   W.define({
-    id: 'dev-cron', name: 'Cron explainer', category: 'dev', icon: 'fa-solid fa-calendar-check',
+    id: 'dev-cron', rows: '.dev-runs', name: 'Cron explainer', category: 'dev', icon: 'fa-solid fa-calendar-check',
     desc: 'A cron expression in plain words, with its next run times counted down. Standard five fields or @daily and friends.',
     size: { min: [3, 2], def: [5, 2], max: [10, 6] },
     props: [

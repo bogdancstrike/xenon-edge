@@ -6,7 +6,7 @@ What a widget is sits in its `W.define` entry and also in side tables: whole-row
 From the architecture review of 2026-12-22, candidate 6.
 
 ## What Changes
-- `W.define` accepts `rows`, `readings` and `family`. The stage and the detail view ask the definition.
+- `W.define` accepts `rows`, `charts` and `family` (`readings: true` already means "fed by the sensor stream"). The stage and the detail view ask the definition.
 - The widget script tags in both pages come from one list, checked by a test. `npm test` finds tests by name.
 - Tests share one fake browser, `ui/test/helpers/widget-rig.js`.
 

@@ -160,7 +160,7 @@
   }
 
   W.define({
-    id: 'ai-ollama', name: 'Ollama models', category: 'ai', icon: 'fa-solid fa-server',
+    id: 'ai-ollama', rows: '.a2-list', name: 'Ollama models', category: 'ai', icon: 'fa-solid fa-server',
     desc: 'The models Ollama has on this computer, and which are loaded in memory right now, with their size and GPU share.',
     size: { min: [3, 2], def: [6, 3], max: [12, 6] },
     props: [
@@ -271,7 +271,7 @@
   }
 
   W.define({
-    id: 'ai-prices', name: 'Model prices', category: 'ai', icon: 'fa-solid fa-tags',
+    id: 'ai-prices', rows: '.a2-list', name: 'Model prices', category: 'ai', icon: 'fa-solid fa-tags',
     desc: 'Live prices and context windows of hosted models from OpenRouter’s public list, per million tokens. Tap a row to open it.',
     size: { min: [4, 2], def: [8, 3], max: [16, 6] },
     props: [
@@ -331,7 +331,7 @@
   const pagesOf = (n) => Math.round((n * 0.75) / 500);
 
   W.define({
-    id: 'ai-context', name: 'Context windows', category: 'ai', icon: 'fa-solid fa-ruler-combined',
+    id: 'ai-context', rows: '.a2-list', name: 'Context windows', category: 'ai', icon: 'fa-solid fa-ruler-combined',
     desc: 'How much each vendor’s newest (or largest) models can read at once, on one scale, with the size in pages of text.',
     size: { min: [4, 2], def: [8, 3], max: [16, 6] },
     props: [

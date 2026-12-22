@@ -137,7 +137,7 @@
   // ============================================================ Next meeting
 
   W.define({
-    id: 'cal-next', name: 'Next meeting', category: 'time', icon: 'fa-solid fa-calendar-check',
+    id: 'cal-next', family: ['calendar', 2], name: 'Next meeting', category: 'time', icon: 'fa-solid fa-calendar-check',
     desc: 'The meeting you are in (time left) or the next one (a countdown), with a Join button for Meet, Zoom, Teams, Webex and more. It pulses as the meeting nears and flashes when it starts; a tap quiets it.',
     size: { min: [3, 2], def: [6, 2], max: [16, 6] },
     live: 1000,
@@ -198,7 +198,7 @@
   // ============================================================ Agenda
 
   W.define({
-    id: 'cal-agenda', name: 'Agenda', category: 'time', icon: 'fa-solid fa-calendar-days',
+    id: 'cal-agenda', rows: '.cal-list', family: ['calendar', 3], name: 'Agenda', category: 'time', icon: 'fa-solid fa-calendar-days',
     desc: 'Your coming events from every calendar, grouped by day, in each calendar\'s colour. The meeting you are in is lit with its progress; Join opens its call.',
     size: { min: [3, 2], def: [5, 4], max: [12, 6] },
     live: 30000,
@@ -260,7 +260,7 @@
   // ============================================================ Day timeline
 
   W.define({
-    id: 'cal-day', name: 'Day timeline', category: 'time', icon: 'fa-solid fa-timeline',
+    id: 'cal-day', family: ['calendar', 4], name: 'Day timeline', category: 'time', icon: 'fa-solid fa-timeline',
     desc: 'Today as a strip of hours with every event as a block in its calendar\'s colour, overlaps stacked, and a line for now. Made for the Edge\'s long shape; tap a block to join its call.',
     size: { min: [6, 2], def: [16, 2], max: [16, 6] },
     live: 30000,
@@ -332,7 +332,7 @@
   // ============================================================ Week ahead
 
   W.define({
-    id: 'cal-week', name: 'Week ahead', category: 'time', icon: 'fa-solid fa-calendar-week',
+    id: 'cal-week', family: ['calendar', 5], name: 'Week ahead', category: 'time', icon: 'fa-solid fa-calendar-week',
     desc: 'The next five or seven days side by side, each with its events in calendar colours and a bar for how booked it is.',
     size: { min: [6, 3], def: [10, 4], max: [16, 6] },
     live: 60000,
@@ -386,7 +386,7 @@
   // ============================================================ Free time
 
   W.define({
-    id: 'cal-free', name: 'Free time', category: 'time', icon: 'fa-solid fa-mug-hot',
+    id: 'cal-free', family: ['calendar', 6], name: 'Free time', category: 'time', icon: 'fa-solid fa-mug-hot',
     desc: 'Whether you are free or busy right now and until when, the time booked in your working day, and the next free stretch long enough to focus.',
     size: { min: [3, 2], def: [5, 2], max: [10, 6] },
     live: 30000,

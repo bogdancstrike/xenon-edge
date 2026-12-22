@@ -78,7 +78,7 @@ class FakeEl {
 }
 
 // files: the widgets-*.js to load after palette.js and widget-kit.js.
-module.exports = function widgetRig(files = []) {
+function widgetRig(files = []) {
   const document = {
     createElement: (t) => new FakeEl(t),
     createElementNS: (_ns, t) => new FakeEl(t),
@@ -126,4 +126,6 @@ module.exports = function widgetRig(files = []) {
   // sees a different Array and Object: compare what they hold.
   const same = (a, b, msg) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), msg);
   return { W, K: W.kit, ctx, document, run, draw, find, text, clean, same, FakeEl };
-};
+}
+
+module.exports = Object.assign(widgetRig, { FakeEl });

@@ -1092,7 +1092,7 @@
   }
 
   W.define({
-    id: 'day-timeline', name: 'Day timeline', category: 'time', icon: 'fa-solid fa-timeline',
+    id: 'day-timeline', family: ['calendar', 7], name: 'Day timeline', category: 'time', icon: 'fa-solid fa-timeline',
     desc: 'Your plan for the day on a time line, with a marker for now, what is on and what comes next.',
     size: { min: [4, 2], def: [8, 2], max: [16, 6] },
     props: [
@@ -1169,7 +1169,7 @@
   const cardsText = (cards) => cards.map((x) => `[${[' ', '>', 'x'][x.col]}] ${x.text}`).join('\n');
 
   W.define({
-    id: 'kanban', name: 'Task board', category: 'info', icon: 'fa-solid fa-table-columns',
+    id: 'kanban', rows: '.xa-list', family: ['notes', 3], name: 'Task board', category: 'info', icon: 'fa-solid fa-table-columns',
     desc: 'Three columns of tasks (to do, doing, done). Tap a card to move it on, ‹ to move it back.',
     size: { min: [4, 2], def: [8, 3], max: [16, 6] },
     props: [
@@ -1319,7 +1319,7 @@
   const hashOf = (s) => [...String(s)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
   W.define({
-    id: 'contact-card', name: 'Contacts', category: 'info', icon: 'fa-solid fa-address-book',
+    id: 'contact-card', rows: '.xa-list', name: 'Contacts', category: 'info', icon: 'fa-solid fa-address-book',
     desc: 'Names with phone and e-mail at a glance. Tap one for a QR code a phone can scan to save it.',
     size: { min: [3, 2], def: [5, 3], max: [10, 6] },
     props: [
@@ -1378,7 +1378,7 @@
   const booksText = (books) => books.map((b) => [b.title, b.author, b.total ? `${b.read}/${b.total}` : ''].join(' | ').replace(/( \| )+$/, '')).join('\n');
 
   W.define({
-    id: 'reading-list', name: 'Reading list', category: 'info', icon: 'fa-solid fa-book-open',
+    id: 'reading-list', rows: '.xa-list', name: 'Reading list', category: 'info', icon: 'fa-solid fa-book-open',
     desc: 'The books you are reading, with a progress bar each. Tap + to log the pages you read.',
     size: { min: [3, 2], def: [5, 3], max: [10, 6] },
     props: [
