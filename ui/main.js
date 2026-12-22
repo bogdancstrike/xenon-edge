@@ -425,17 +425,14 @@ function createMainWindow() {
     });
   }
   const prefs = appPrefs();
-  const startHidden = !showOnReady && (process.argv.includes('--hidden') || prefs.startHidden);
+  const atStart = lifecycle.windowAtStart({ login: process.argv.includes('--hidden'), hidden: prefs.startHidden, asked: showOnReady });
   mainWindow.webContents.on('did-finish-load', () => applyAppPrefs());
-  if (saved && saved.maximized) mainWindow.maximize();
+  // Not before it is shown: maximizing a hidden window shows it.
+  if (saved && saved.maximized) mainWindow.once('show', () => mainWindow.maximize());
   keepWindowState(mainWindow);
   mainWindow.once('ready-to-show', () => {
-    // Started by the login entry (or asked to in Settings): come up in the
-    // tray rather than throwing a window at someone who just logged in.
-    if (!startHidden) mainWindow.show();
-    // No tray to come back from (none made, or a desktop that shows none):
-    // show it after all.
-    else setTimeout(async () => {
+    if (atStart === 'show') mainWindow.show();
+    else if (atStart === 'unless-tray') setTimeout(async () => {
       await refreshTrayHost();
       if (!trayVisible() && mainWindow && !mainWindow.isVisible()) mainWindow.show();
     }, 2500);
@@ -962,7 +959,7 @@ function trayIconPath() {
 }
 
 function showMainWindow() {
-  if (!mainWindow) { createMainWindow(); return; }
+  if (!mainWindow) { showOnReady = true; createMainWindow(); return; }
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();

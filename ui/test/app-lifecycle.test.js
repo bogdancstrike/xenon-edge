@@ -60,5 +60,17 @@ assert.strictEqual(L.parseNameHasOwner('Error: no bus'), null);
   // and one with no command at all.
   assert.strictEqual(L.autostartStale({ text: '[Desktop Entry]\n', wanted: installed, packaged: false, exists: all }), true);
 
-  console.log('app-lifecycle: ok');
+  // The window at start: never at login, tray or not (this once opened it at
+// every login on a desktop without tray icons).
+assert.strictEqual(L.windowAtStart({ login: true, hidden: false, asked: false }), 'hide');
+assert.strictEqual(L.windowAtStart({ login: true, hidden: true, asked: false }), 'hide');
+assert.strictEqual(L.windowAtStart({ login: false, hidden: true, asked: false }), 'unless-tray');
+assert.strictEqual(L.windowAtStart({ login: false, hidden: false, asked: false }), 'show');
+assert.strictEqual(L.windowAtStart({ login: true, hidden: true, asked: true }), 'show', 'opened by hand meanwhile');
+{
+  const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'main.js'), 'utf8');
+  assert.match(main, /once\('show', \(\) => mainWindow\.maximize\(\)\)/, 'a hidden window is not maximized: that shows it');
+}
+
+console.log('app-lifecycle: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

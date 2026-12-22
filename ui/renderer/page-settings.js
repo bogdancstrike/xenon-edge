@@ -308,7 +308,7 @@ function startupCard() {
         if (r && r.ok) state.autostart = r.enabled;
         render();
       }),
-      { note: 'Opens Xenon-Edge in the tray and starts the agent with it.' }),
+      { note: noTray ? 'Starts the dashboard and the agent without opening this window. Open it from the app menu when you need it.' : 'Starts the dashboard and the agent without opening this window. Open it from the tray or the app menu when you need it.' }),
     settingRow('Start in the tray', prefToggle('startHidden'), { note: 'Even when you open it yourself: no window until you click the tray icon.' }),
     settingRow('Panel at start', el('select', { class: 'set-select', onchange: (e) => setPref({ startMode: e.target.value }) },
       [['desktop', 'Desktop'], ['dashboard', 'Dashboard'], ['last', 'As I left it']].map(([v, label]) => {

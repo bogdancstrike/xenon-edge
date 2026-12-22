@@ -50,6 +50,19 @@ function closeHint(trayVisible) {
     };
 }
 
+// Whether the control window opens when the app starts: 'show', 'hide', or
+// 'unless-tray' (hidden, but shown after all when no tray icon turns up).
+//   login:  started by the login entry, so nobody asked for a window. It stays
+//           away even without a tray: the app menu opens it.
+//   hidden: Settings › Start in the tray, for a start by hand. Without a tray
+//           that would look like an app that does not start.
+//   asked:  the app was opened again while this start was still under way.
+function windowAtStart({ login, hidden, asked }) {
+  if (asked) return 'show';
+  if (login) return 'hide';
+  return hidden ? 'unless-tray' : 'show';
+}
+
 // ---- the login entry
 
 function autostartEntry(exec) {
@@ -92,6 +105,6 @@ function autostartStale({ text, wanted, packaged, exists }) {
 }
 
 module.exports = {
-  WATCHER, parseNameHasOwner, trayHostPresent, hasTray, closeHint,
+  WATCHER, parseNameHasOwner, trayHostPresent, hasTray, closeHint, windowAtStart,
   autostartEntry, autostartExec, execTarget, autostartStale,
 };
