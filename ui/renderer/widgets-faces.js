@@ -474,6 +474,8 @@
       const wx = extra && extra.weather ? extra.weather(p.city, p.units) : null;
       if (!wx) { add(c, head('WEEK WEATHER')); K.skeleton(c, 2); return; }
       if (!wx.ok) { add(c, head('WEEK WEATHER')); K.failed(c, 'No weather', wx.error, extra.weatherRetry ? () => extra.weatherRetry(p.city, p.units) : null); return; }
+      const meta = extra.weatherMeta ? extra.weatherMeta(p.city, p.units) : null;
+      if (meta && (meta.stale || meta.offline)) K.staleChip(c, meta.at, meta.offline);
       const all = (wx.daily || []).slice(0, Number(p.days) || 10);
       const today = all[0] || {};
       const d = dims(tile);

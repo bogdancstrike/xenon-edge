@@ -340,18 +340,13 @@ window.addEventListener('message', (e) => {
       .catch((err) => src.postMessage({ type: 'plugin-reply', rid: m.rid, result: { ok: false, error: err.message } }, '*'));
     return;
   }
-  // Web data and weather: answered for any of our previews (the stage and the
-  // gallery thumbnails), to the frame that asked.
-  if ((m.type === 'need-feed' || m.type === 'need-weather') && e.source) {
+  // Web data: answered for any of our previews (the stage and the gallery
+  // thumbnails), to the frame that asked.
+  if (m.type === 'need-feed' && e.source) {
     const ours = [...document.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source && /dashboard\.html\?preview/.test(f.src));
     if (!ours) return;
     const src = e.source;
-    if (m.type === 'need-feed') {
-      api.feed(String(m.name || ''), m.params || {}).then((value) => src.postMessage({ type: 'state', feeds: { [m.key]: value } }, '*')).catch(() => {});
-    } else {
-      const key = `${(m.city || '').trim().toLowerCase()}|${m.units}`;
-      api.weather({ city: m.city, units: m.units }).then((value) => src.postMessage({ type: 'state', weather: { [key]: value } }, '*')).catch(() => {});
-    }
+    api.feed(String(m.name || ''), m.params || {}, { fresh: !!m.fresh }).then((value) => src.postMessage({ type: 'state', feeds: { [m.key]: value } }, '*')).catch(() => {});
     return;
   }
   if (!ed.frame || e.source !== ed.frame.contentWindow) return;

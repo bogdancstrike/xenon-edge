@@ -1308,10 +1308,8 @@ ipcMain.handle('open-external', (_e, url) => {
 
 // ---- Web feeds for dashboard widgets: named sources only (feeds.js).
 const { feed: webFeed } = require('./feeds');
-ipcMain.handle('feed', (_e, name, params) => webFeed(String(name || ''), params));
+ipcMain.handle('feed', (_e, name, params, opts) => webFeed(String(name || ''), params, { fresh: !!(opts && opts.fresh) }));
 
-// ---- Weather for the dashboard's weather widget (Open-Meteo, no account).
-require('./main/weather')();
 // ---- Launcher widget: an http(s) link in the browser, or an installed app by
 require('./main/launcher-ipc')(live({
   mainWindow: () => mainWindow, appPrefs: () => appPrefs,

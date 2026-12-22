@@ -12,15 +12,8 @@
 'use strict';
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Xenon-Edge dashboard', Accept: 'application/json' };
+const { getJson } = require('./feed-http').client({ headers: UA });
 const clip = (v, max = 60) => String(v == null ? '' : v).trim().slice(0, max);
-
-async function getJson(url, ms = 10000, who = 'the service') {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: UA });
-  if (r.status === 429 || r.status === 403) throw new Error(`rate limited by ${who}; it will retry later`);
-  if (r.status === 404) { const e = new Error('not found'); e.notFound = true; throw e; }
-  if (!r.ok) throw new Error(`${who} answered ${r.status}`);
-  return r.json();
-}
 
 // ------------------------------------------------------------------- checks
 
@@ -66,7 +59,7 @@ const MINOR = { GBp: ['GBP', 100], GBX: ['GBP', 100], ZAc: ['ZAR', 100], ILA: ['
 async function chartOne(symbol, range) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${RANGES[range]}&includePrePost=false`;
   try {
-    const d = await getJson(url, 10000, 'Yahoo Finance');
+    const d = await getJson(url, { ms: 10000, who: 'Yahoo Finance' });
     const res = d && d.chart && d.chart.result && d.chart.result[0];
     if (!res || !res.meta) throw new Error('no data for this symbol');
     const m = res.meta;
@@ -121,7 +114,7 @@ async function fxTo(base, currencies) {
   const fx = { [base]: 1 };
   if (!want.length) return fx;
   try {
-    const d = await getJson(`https://api.frankfurter.app/latest?from=${base}&to=${want.join(',')}`, 8000, 'the exchange-rate service');
+    const d = await getJson(`https://api.frankfurter.app/latest?from=${base}&to=${want.join(',')}`, { ms: 8000, who: 'the exchange-rate service' });
     for (const [c, r] of Object.entries(d.rates || {})) if (r > 0) fx[c] = 1 / r;
   } catch { /* the caller shows what could not be converted */ }
   return fx;
@@ -151,7 +144,7 @@ const FEEDS = {
     const vs = clip(p.vs, 12).toLowerCase() || 'usd';
     if (!/^[a-z]{3,4}$/.test(vs)) throw new Error('write a currency like usd, eur or gbp');
     const top = [50, 100, 250].includes(Number(p.top)) ? Number(p.top) : 100;
-    const d = await getJson(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${vs}&order=market_cap_desc&per_page=${top}&page=1&sparkline=true&price_change_percentage=1h,24h,7d`, 12000, 'CoinGecko');
+    const d = await getJson(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${vs}&order=market_cap_desc&per_page=${top}&page=1&sparkline=true&price_change_percentage=1h,24h,7d`, { ms: 12000, who: 'CoinGecko' });
     if (!Array.isArray(d) || !d.length) throw new Error('CoinGecko sent no coins');
     const coins = d.filter((c) => c && num(c.current_price) !== null).map((c) => ({
       id: clip(c.id, 40), symbol: clip(c.symbol, 10).toUpperCase(), name: clip(c.name, 40), rank: c.market_cap_rank || 0,
@@ -177,7 +170,7 @@ const FEEDS = {
       // Spot prices only (no change, no history) from gold-api.com.
       items = await Promise.all(MET.map(async ([code, name]) => {
         try {
-          const d = await getJson(`https://api.gold-api.com/price/${code}`, 8000, 'gold-api.com');
+          const d = await getJson(`https://api.gold-api.com/price/${code}`, { ms: 8000, who: 'gold-api.com' });
           if (!(num(d.price) > 0)) throw new Error('no price');
           return { code, name, price: d.price, change: null, pct: null, points: [], time: Date.parse(d.updatedAt) || Date.now() };
         } catch (err) { return { code, name, error: err.message }; }
@@ -201,7 +194,7 @@ const FEEDS = {
   async fin_cpi(p) {
     const cc = clip(p.country, 12).toUpperCase();
     if (!/^[A-Z]{2,3}$/.test(cc)) throw new Error('write a country code, e.g. US, RO, DE, GB');
-    const d = await getJson(`https://api.worldbank.org/v2/country/${cc}/indicator/FP.CPI.TOTL?format=json&per_page=100&date=1960:2100`, 15000, 'the World Bank');
+    const d = await getJson(`https://api.worldbank.org/v2/country/${cc}/indicator/FP.CPI.TOTL?format=json&per_page=100&date=1960:2100`, { ms: 15000, who: 'the World Bank' });
     if (!Array.isArray(d) || !Array.isArray(d[1])) throw new Error(`no price index for ${cc}`);
     const years = {};
     for (const r of d[1]) if (num(r.value) > 0 && /^\d{4}$/.test(r.date)) years[r.date] = round(r.value, 4);

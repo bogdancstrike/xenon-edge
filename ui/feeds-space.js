@@ -16,27 +16,14 @@
 'use strict';
 
 const UA = { 'User-Agent': 'Xenon-Edge dashboard', Accept: 'application/json' };
+const http = require('./feed-http').client({ headers: UA, ms: 12000 });
+const { getJson } = http;
+const inlineImage = (url) => http.inlineImage(url, { ms: 20000, max: 4 * 1024 * 1024, must: true });
 const clip = (v, max = 60) => String(v == null ? '' : v).trim().slice(0, max);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const numOf = (v) => { const n = typeof v === 'string' ? parseFloat(v) : v; return Number.isFinite(n) ? n : null; };
 
-async function getJson(url, ms = 12000, who = 'the service') {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: UA });
-  if (r.status === 429 || r.status === 403) throw new Error(`rate limited by ${who}; it will retry later`);
-  if (r.status === 404) throw new Error(`${who} has no such data (404)`);
-  if (!r.ok) throw new Error(`${who} answered ${r.status}`);
-  return r.json();
-}
 // A picture as a data: URL (the panel may not load web images itself).
-async function inlineImage(url, ms = 20000) {
-  if (!/^https:\/\//.test(url || '')) return '';
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': UA['User-Agent'] } });
-  if (!r.ok) throw new Error(`the picture answered ${r.status}`);
-  const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase().replace('image/jpg', 'image/jpeg');
-  const buf = Buffer.from(await r.arrayBuffer());
-  if (!/^image\/(jpeg|png|gif|webp)$/.test(type) || buf.length > 4 * 1024 * 1024) throw new Error('the picture was not a usable image');
-  return `data:${type};base64,${buf.toString('base64')}`;
-}
 // Evenly thinned to at most n points, keeping the last one.
 function thin(a, n) {
   if (a.length <= n) return a;
@@ -80,7 +67,7 @@ const FEEDS = {
   async sp_iss() {
     const errors = [];
     try {
-      const d = await getJson('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=json', 9000, 'CelesTrak');
+      const d = await getJson('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=json', { ms: 9000, who: 'CelesTrak' });
       const g = Array.isArray(d) ? d[0] : null;
       if (!g || !num(g.MEAN_MOTION)) throw new Error('CelesTrak sent no elements for the ISS');
       return { source: 'CelesTrak', gp: {
@@ -95,14 +82,14 @@ const FEEDS = {
       return { source: 'ARISS', gp: fromTle(lines.find((l) => /^1 25544/.test(l)), lines.find((l) => /^2 25544/.test(l))) };
     } catch (err) { errors.push(err); }
     try {
-      const d = await getJson('https://api.wheretheiss.at/v1/satellites/25544/tles?format=json', 12000, 'wheretheiss.at');
+      const d = await getJson('https://api.wheretheiss.at/v1/satellites/25544/tles?format=json', { ms: 12000, who: 'wheretheiss.at' });
       return { source: 'wheretheiss.at', gp: fromTle(d.line1, d.line2) };
     } catch (err) { errors.push(err); }
     throw errors.find((e) => e.name !== 'TimeoutError') || errors[0];
   },
 
   async sp_crew() {
-    const d = await getJson('https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json', 12000, 'the crew list');
+    const d = await getJson('https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json', { ms: 12000, who: 'the crew list' });
     const people = (Array.isArray(d.people) ? d.people : []).slice(0, 30).map((p) => ({
       name: clip(p.name, 60), country: clip(p.country, 40), flag: /^[a-z]{2}$/.test(p.flag_code || '') ? p.flag_code : '',
       agency: clip(p.agency, 20), role: clip(p.position, 30), craft: clip(p.spacecraft, 30), iss: !!p.iss,
@@ -118,10 +105,10 @@ const FEEDS = {
   async sp_aurora(p) {
     const lat = latOf(p.lat), lon = lonOf(p.lon);
     const [kpf, ov, sw, mag] = await Promise.all([
-      getJson('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', 12000, 'NOAA SWPC'),
-      getJson('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json', 20000, 'NOAA SWPC').catch(() => null),
-      getJson('https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json', 8000, 'NOAA SWPC').catch(() => null),
-      getJson('https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json', 8000, 'NOAA SWPC').catch(() => null),
+      getJson('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', { ms: 12000, who: 'NOAA SWPC' }),
+      getJson('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json', { ms: 20000, who: 'NOAA SWPC' }).catch(() => null),
+      getJson('https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json', { ms: 8000, who: 'NOAA SWPC' }).catch(() => null),
+      getJson('https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json', { ms: 8000, who: 'NOAA SWPC' }).catch(() => null),
     ]);
     // The forecast file is an array of objects (or, in older form, rows with a header).
     const rows = Array.isArray(kpf) ? kpf : [];
@@ -157,10 +144,10 @@ const FEEDS = {
   // the latest alerts.
   async sp_spacewx() {
     const [scales, xr, fl, al] = await Promise.all([
-      getJson('https://services.swpc.noaa.gov/products/noaa-scales.json', 12000, 'NOAA SWPC'),
-      getJson('https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json', 20000, 'NOAA SWPC').catch(() => []),
-      getJson('https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json', 12000, 'NOAA SWPC').catch(() => []),
-      getJson('https://services.swpc.noaa.gov/products/alerts.json', 12000, 'NOAA SWPC').catch(() => []),
+      getJson('https://services.swpc.noaa.gov/products/noaa-scales.json', { ms: 12000, who: 'NOAA SWPC' }),
+      getJson('https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json', { ms: 20000, who: 'NOAA SWPC' }).catch(() => []),
+      getJson('https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json', { ms: 12000, who: 'NOAA SWPC' }).catch(() => []),
+      getJson('https://services.swpc.noaa.gov/products/alerts.json', { ms: 12000, who: 'NOAA SWPC' }).catch(() => []),
     ]);
     const sc = (k) => {
       const d = scales && scales[k];
@@ -186,8 +173,8 @@ const FEEDS = {
   // Monthly sunspot numbers since 2008 and NOAA's forecast for the cycle.
   async sp_cycle() {
     const [obs, pred] = await Promise.all([
-      getJson('https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json', 20000, 'NOAA SWPC'),
-      getJson('https://services.swpc.noaa.gov/json/solar-cycle/predicted-solar-cycle.json', 12000, 'NOAA SWPC').catch(() => []),
+      getJson('https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json', { ms: 20000, who: 'NOAA SWPC' }),
+      getJson('https://services.swpc.noaa.gov/json/solar-cycle/predicted-solar-cycle.json', { ms: 12000, who: 'NOAA SWPC' }).catch(() => []),
     ]);
     const months = (Array.isArray(obs) ? obs : []).filter((r) => /^\d{4}-\d{2}$/.test(r['time-tag'] || '') && r['time-tag'] >= '2008-01')
       .map((r) => ({ m: r['time-tag'], ssn: numOf(r.ssn), smooth: numOf(r.smoothed_ssn) > 0 ? numOf(r.smoothed_ssn) : null, f107: numOf(r['f10.7']) }))
@@ -211,7 +198,7 @@ const FEEDS = {
     const days = Math.max(1, Math.min(60, Math.round(numOf(p.days) || 14)));
     const ld = Math.max(1, Math.min(100, numOf(p.ld) || 20));
     const au = (ld * 0.00256955529).toFixed(5);
-    const d = await getJson(`https://ssd-api.jpl.nasa.gov/cad.api?dist-max=${au}&date-min=now&date-max=%2B${days}&sort=date&diameter=true&fullname=true`, 15000, 'JPL');
+    const d = await getJson(`https://ssd-api.jpl.nasa.gov/cad.api?dist-max=${au}&date-min=now&date-max=%2B${days}&sort=date&diameter=true&fullname=true`, { ms: 15000, who: 'JPL' });
     const f = Array.isArray(d.fields) ? d.fields : [];
     const ix = (k) => f.indexOf(k);
     const items = (Array.isArray(d.data) ? d.data : []).slice(0, 60).map((r) => ({
@@ -226,7 +213,7 @@ const FEEDS = {
 
   // Perseverance's newest picture from a camera that shows the scenery.
   async sp_mars() {
-    const d = await getJson('https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&num=100&page=0&order=sol+desc', 15000, 'NASA');
+    const d = await getJson('https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&num=100&page=0&order=sol+desc', { ms: 15000, who: 'NASA' });
     const PREF = ['MCZ_LEFT', 'MCZ_RIGHT', 'NAVCAM_LEFT', 'NAVCAM_RIGHT', 'FRONT_HAZCAM_LEFT_A', 'REAR_HAZCAM_LEFT', 'SHERLOC_WATSON', 'SUPERCAM_RMI'];
     const imgs = (Array.isArray(d.images) ? d.images : []).filter((i) => i && i.sample_type === 'Full' && i.image_files && /^https:\/\/mars\.nasa\.gov\//.test(i.image_files.medium || ''));
     if (!imgs.length) throw new Error('NASA sent no rover pictures');
@@ -244,7 +231,7 @@ const FEEDS = {
 
   // Confirmed exoplanets: the count, discoveries by year and method, the latest.
   async sp_exoplanets() {
-    const tap = (q) => getJson(`https://exoplanetarchive.ipac.caltech.edu/TAP/sync?format=json&query=${encodeURIComponent(q)}`, 25000, 'the NASA Exoplanet Archive');
+    const tap = (q) => getJson(`https://exoplanetarchive.ipac.caltech.edu/TAP/sync?format=json&query=${encodeURIComponent(q)}`, { ms: 25000, who: 'the NASA Exoplanet Archive' });
     const since = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 7);
     const [years, methods, latest] = await Promise.all([
       tap('select disc_year, count(*) as n from pscomppars group by disc_year order by disc_year'),

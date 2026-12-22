@@ -12,15 +12,8 @@ const clip = (v, max = 60) => String(v == null ? '' : v).trim().slice(0, max);
 const list = (v, max = 12, len = 120) => clip(v, 1200).split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean).slice(0, max).map((x) => x.slice(0, len));
 const count = (v, def, max) => Math.max(1, Math.min(max, Math.round(Number(v)) || def));
 const UA = { 'User-Agent': 'Xenon-Edge dashboard' };
+const { getJson } = require('./feed-http').client({ ms: 12000 });
 
-async function getJson(url, headers, ms = 12000) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { ...UA, ...(headers || {}) } });
-  if (r.status === 429 || r.status === 403) throw new Error('rate limited by the service; it will retry later');
-  if (r.status === 404) throw new Error('not found');
-  if (r.status === 401) throw new Error('not public (it needs a sign-in)');
-  if (!r.ok) throw new Error(`the service answered ${r.status}`);
-  return r.json();
-}
 const ent = (s) => String(s || '').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(0x10ffff, Number(n))))
   .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))))
   .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -62,7 +55,7 @@ async function ollama(p) {
 let orCache = { at: 0, data: null };
 async function openrouterModels() {
   if (orCache.data && Date.now() - orCache.at < 30 * 60 * 1000) return orCache.data;
-  const d = await getJson('https://openrouter.ai/api/v1/models', null, 20000);
+  const d = await getJson('https://openrouter.ai/api/v1/models', { ms: 20000 });
   const per = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n * 1e6 : -1; };
   const data = (d.data || []).filter((m) => m && typeof m.id === 'string' && !/:batch$|^openrouter\//.test(m.id)).map((m) => ({
     id: clip(m.id, 100), name: clip(String(m.name || m.id).replace(/^[^:]{1,30}:\s*/, ''), 80),
@@ -102,7 +95,7 @@ const HF_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}
 async function hfModel(p) {
   const id = clip(p.id, 200).replace(/^https:\/\/huggingface\.co\//, '').replace(/\/+$/, '');
   if (!HF_ID.test(id) || id.includes('..')) throw new Error('write the model as owner/name, e.g. Qwen/Qwen3-8B');
-  const d = await getJson(`https://huggingface.co/api/models/${id}`, null, 15000);
+  const d = await getJson(`https://huggingface.co/api/models/${id}`, { ms: 15000 });
   const card = d.cardData || {};
   const tags = (d.tags || []).map((t) => clip(t, 40));
   const license = clip(card.license || (tags.find((t) => t.startsWith('license:')) || '').slice(8), 30);
@@ -128,7 +121,7 @@ async function stackoverflow(p) {
   const sort = ['newest', 'unanswered', 'hot', 'week', 'votes'].includes(p.sort) ? p.sort : 'newest';
   const path = sort === 'unanswered' ? 'questions/no-answers' : 'questions';
   const s = { newest: 'creation', unanswered: 'creation', hot: 'hot', week: 'week', votes: 'votes' }[sort];
-  const d = await getJson(`https://api.stackexchange.com/2.3/${path}?order=desc&sort=${s}&tagged=${encodeURIComponent(tag)}&site=stackoverflow&pagesize=${n}`, null, 12000);
+  const d = await getJson(`https://api.stackexchange.com/2.3/${path}?order=desc&sort=${s}&tagged=${encodeURIComponent(tag)}&site=stackoverflow&pagesize=${n}`, { ms: 12000 });
   if (d.error_message) throw new Error(ent(d.error_message).slice(0, 120));
   return {
     tag, sort, quota: Number(d.quota_remaining) >= 0 ? Number(d.quota_remaining) : -1,
@@ -190,7 +183,7 @@ const NPM = /^(@[a-z0-9][a-z0-9._~-]{0,60}\/)?[a-z0-9][a-z0-9._~-]{0,100}$/;
 async function npmVersions(p) {
   const name = clip(p.pkg, 160).toLowerCase();
   if (!NPM.test(name)) throw new Error('write an npm package name, e.g. react or @types/node');
-  const d = await getJson(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, { Accept: 'application/vnd.npm.install-v1+json' }, 20000);
+  const d = await getJson(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, { headers: { Accept: 'application/vnd.npm.install-v1+json' }, ms: 20000 });
   const versions = Object.keys(d.versions || {}).filter((v) => /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v));
   const tags = {};
   for (const [k, v] of Object.entries(d['dist-tags'] || {}).slice(0, 8)) tags[clip(k, 20)] = clip(v, 60);
@@ -210,8 +203,8 @@ async function dockerTags(p) {
   const filter = clip(p.filter, 30).toLowerCase().replace(/[^a-z0-9._-]/g, '');
   const base = `https://hub.docker.com/v2/repositories/${ns}/${name}`;
   const [repo, tags] = await Promise.all([
-    getJson(`${base}/`, null, 12000).catch(() => ({})),
-    getJson(`${base}/tags?page_size=${Math.min(100, filter ? 100 : n)}&ordering=last_updated${filter ? `&name=${encodeURIComponent(filter)}` : ''}`, null, 12000),
+    getJson(`${base}/`, { ms: 12000 }).catch(() => ({})),
+    getJson(`${base}/tags?page_size=${Math.min(100, filter ? 100 : n)}&ordering=last_updated${filter ? `&name=${encodeURIComponent(filter)}` : ''}`, { ms: 12000 }),
   ]);
   const page = ns === 'library' ? `https://hub.docker.com/_/${name}` : `https://hub.docker.com/r/${ns}/${name}`;
   return {

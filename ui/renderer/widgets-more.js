@@ -298,6 +298,8 @@
       add(c, head((p.city || 'WEATHER').toUpperCase(), wx && wx.ok ? wx.place : ''));
       if (!wx) return K.skeleton(c, 2);
       if (!wx.ok) return K.failed(c, 'No weather', wx.error, extra.weatherRetry ? () => extra.weatherRetry(p.city, p.units) : null);
+      const meta = extra.weatherMeta ? extra.weatherMeta(p.city, p.units) : null;
+      if (meta && (meta.stale || meta.offline)) K.staleChip(c, meta.at, meta.offline);
       const [label, glyph] = WMO[wx.code] || ['—', '·'];
       if (big) {
         c.classList.add('big');

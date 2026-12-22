@@ -25,7 +25,6 @@ let profiles = null;
 let liveTimer = 0;
 let tileEls = new Map();
 let previewPage = null;
-let previewWeather = {};
 
 // --------------------------------------------------------------- plugins
 
@@ -44,55 +43,13 @@ PF.hostRpc = PREVIEW
   : (id, tile, op, args) => api.pluginRpc(id, tile, op, args);
 PF.disable = PREVIEW ? null : (id) => api.pluginDisable(id);
 
-// --------------------------------------------------------------- weather
-
-// Fetched by the main process (the window's content policy allows no network)
-// and cached per city for 15 minutes.
-const weatherCache = new Map();
-function weather(city, units) {
-  const key = `${(city || '').trim().toLowerCase()}|${units}`;
-  if (PREVIEW) {
-    if (!(key in previewWeather)) parent.postMessage({ type: 'need-weather', city, units }, '*');
-    return previewWeather[key] || null;
-  }
-  // Like feeds: a failed refresh keeps the last forecast and tries again in a minute.
-  const e = weatherCache.get(key) || { value: null, good: 0, tried: 0, ok: false, pending: false };
-  if (!e.pending && Date.now() - e.tried >= (e.ok ? 15 * 60 * 1000 : 60000)) {
-    e.pending = true;
-    weatherCache.set(key, e);
-    Promise.resolve(api.weather({ city, units })).catch((err) => ({ ok: false, error: (err && err.message) || String(err) })).then((value) => {
-      const now = Date.now();
-      const ok = !!(value && value.ok);
-      weatherCache.set(key, { value: ok || !e.good ? value : e.value, good: ok ? now : e.good, tried: now, ok, pending: false });
-      render();
-    });
-  }
-  return e.value;
-}
-function weatherRetry(city, units) {
-  const key = `${(city || '').trim().toLowerCase()}|${units}`;
-  if (PREVIEW) { delete previewWeather[key]; render(); return; }
-  const e = weatherCache.get(key);
-  if (e && !e.pending) { e.tried = 0; render(); }
-}
-
 // ------------------------------------------------------------ web feeds
 
-// Named feeds (currency, crypto, …) fetched by the main process; the answer is
-// cached here per feed and parameters for its own refresh time.
-const FEED_TTL = { currency: 60, crypto: 5, air: 30, sun: 180, github: 30, hn: 15, onthisday: 360, joke: 30, apod: 360, ping: 1, ai_status: 5, dev_status: 5, ai_hf_models: 60, ai_papers: 60, ai_hn: 20, ai_gh_trending: 120, ai_releases: 60, dev_packages: 180, dev_ci: 5, dev_pulls: 15, dev_eol: 720, b_wiki: 60, b_rss: 15, b_lobsters: 15, b_epic: 180, b_steam: 60, b_feargreed: 120, b_hourly: 30, b_quakes: 10, b_fxtrend: 360, b_holidays: 720, b_launches: 60, fin_quotes: 5, fin_crypto: 10, fin_metals: 15, fin_cpi: 1440,
-  ai2_ollama: 1, ai2_openrouter: 60, ai2_hf_model: 60, dev2_so: 15, dev2_http: 1, dev2_npm_versions: 180, dev2_docker_tags: 60,
-  cal_agenda: 10, g_fps: 0.05, g_sessions: 1, g_library: 10, g_news: 60, g_free: 120, g_releases: 360, g_dota: 10, g_helldivers: 5, g_puzzle: 60, probe_value: 1, probe_list: 1, probe_prom: 1,
-  mw_lyrics: 1440, mw_radio: 360, mw_podcasts: 60, mw_devto: 60, mw_scores: 2, mw_table: 60, mw_news: 15, mw_radar: 10, mw_trending: 180, mw_xkcd: 360, mw_fedi: 30, mw_tv: 180, mw_f1: 60, mw_books: 360,
-  sp_iss: 180, sp_crew: 360, sp_aurora: 15, sp_spacewx: 10, sp_cycle: 720, sp_sun: 30, sp_neo: 360, sp_mars: 240, sp_exoplanets: 720 };
+// Named feeds (currency, weather, …) come from the main process, which decides
+// what is fresh (feed-store.js) and says in _feed how the answer stands and
+// when to ask again. This window only remembers what it was told.
 let previewFeeds = {};
-const feedCache = new Map();
-// Each entry: { value: what tiles show, good: when the last good answer came,
-// tried: when the last request ended, ok: whether it worked, pending }.
-// A failed refresh keeps the last good answer (tiles mark it stale) and is
-// tried again after a minute; a failure with nothing to show is shown.
-// A tile may set its own refresh time (params._ttlSec, at least 5 s).
-const feedTtl = (name, params) => (params && params._ttlSec >= 5 ? Math.min(86400, params._ttlSec) * 1000 : (FEED_TTL[name] || 30) * 60 * 1000);
+const feedCache = new Map();   // key -> { value, askAt, fresh, pending }
 const feedKey = (name, params) => `${name}|${JSON.stringify(params || {})}`;
 function feed(name, params) {
   const key = feedKey(name, params);
@@ -100,15 +57,16 @@ function feed(name, params) {
     if (!(key in previewFeeds)) { previewFeeds[key] = null; parent.postMessage({ type: 'need-feed', name, params, key }, '*'); }
     return previewFeeds[key];
   }
-  const e = feedCache.get(key) || { value: null, good: 0, tried: 0, ok: false, pending: false };
-  const ttl = feedTtl(name, params);
-  if (!e.pending && Date.now() - e.tried >= (e.ok ? ttl : Math.min(ttl, 60000))) {
+  let e = feedCache.get(key);
+  if (!e) feedCache.set(key, e = { value: null, askAt: 0, fresh: false, pending: false });
+  if (!e.pending && Date.now() >= e.askAt) {
     e.pending = true;
-    feedCache.set(key, e);
-    Promise.resolve(api.feed(name, params)).catch((err) => ({ ok: false, error: (err && err.message) || String(err) })).then((value) => {
-      const now = Date.now();
-      const ok = !!(value && value.ok);
-      feedCache.set(key, { value: ok || !e.good ? value : e.value, good: ok ? now : e.good, tried: now, ok, pending: false });
+    const fresh = e.fresh;
+    e.fresh = false;
+    Promise.resolve(api.feed(name, params, { fresh })).catch((err) => ({ ok: false, error: (err && err.message) || String(err) })).then((value) => {
+      e.value = value;
+      e.askAt = Date.now() + ((value && value._feed && value._feed.next) || 60000);
+      e.pending = false;
       render();
     });
   }
@@ -116,16 +74,21 @@ function feed(name, params) {
 }
 function feedMeta(name, params) {
   const e = feedCache.get(feedKey(name, params));
-  if (!e || !e.good) return null;
-  const ttl = feedTtl(name, params);
-  return { at: e.good, offline: !e.ok && e.tried > e.good, stale: Date.now() - e.good > ttl * 2 + 60000 };
+  const f = e && e.value && e.value._feed;
+  return f && f.at ? { at: f.at, offline: f.failed, stale: Date.now() - f.at > f.stale } : null;
 }
+// "Try again" on a tile: past every cache, to the source.
 function feedRetry(name, params) {
   const key = feedKey(name, params);
-  if (PREVIEW) { delete previewFeeds[key]; render(); return; }
+  if (PREVIEW) { previewFeeds[key] = null; parent.postMessage({ type: 'need-feed', name, params, key, fresh: true }, '*'); render(); return; }
   const e = feedCache.get(key);
-  if (e && !e.pending) { e.tried = 0; render(); }
+  if (e && !e.pending) { e.askAt = 0; e.fresh = true; render(); }
 }
+// The weather tiles' feed, by city.
+const weatherParams = (city, units) => ({ city: (city || '').trim().toLowerCase(), units });
+const weather = (city, units) => feed('weather', weatherParams(city, units));
+const weatherRetry = (city, units) => feedRetry('weather', weatherParams(city, units));
+const weatherMeta = (city, units) => feedMeta('weather', weatherParams(city, units));
 
 // ----------------------------------------------------------- launcher icons
 
@@ -291,7 +254,7 @@ function activePage() {
 }
 
 function ctx() {
-  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, weatherRetry, icon, feed, feedMeta, feedRetry, system, notes, activity } };
+  return { s: sensors, preview: PREVIEW, act, extra: { ddc, profiles, pages: pagesDoc, weather, weatherRetry, weatherMeta, icon, feed, feedMeta, feedRetry, system, notes, activity } };
 }
 
 // ------------------------------------------------------- desktop integrations
@@ -447,7 +410,6 @@ if (PREVIEW) {
       if (m.system) system = m.system;
       if (m.notes) notes = m.notes;
       if (m.activity) activity = m.activity;
-      if (m.weather) previewWeather = { ...previewWeather, ...m.weather };
       if (m.feeds) previewFeeds = { ...previewFeeds, ...m.feeds };
       if (m.icons) previewIcons = { ...previewIcons, ...m.icons };
       if (m.plugins) PF.setList(m.plugins);

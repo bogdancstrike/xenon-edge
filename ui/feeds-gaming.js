@@ -35,6 +35,10 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 
 const UA = { 'User-Agent': 'Xenon-Edge dashboard', Accept: 'application/json' };
+const http = require('./feed-http').client({ headers: UA, ms: 12000 });
+const { getJson } = http;
+const pictureHost = (url) => { try { return IMG_HOSTS.test(new URL(url).hostname); } catch { return false; } };
+const inlineImage = (url, o) => http.inlineImage(url, { ms: 12000, max: 400 * 1024, allow: pictureHost, ...o });
 const clip = (v, max = 60) => String(v == null ? '' : v).trim().slice(0, max);
 const int = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; };
 const numOf = (v) => { const n = typeof v === 'string' ? parseFloat(v) : v; return Number.isFinite(n) ? n : null; };
@@ -57,31 +61,9 @@ function newsText(raw, max = 220) {
 }
 const https = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
 
-async function getJson(url, ms = 12000, who = 'the service', headers) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { ...UA, ...(headers || {}) } });
-  if (r.status === 429 || r.status === 403) throw new Error(`rate limited by ${who}; it will retry later`);
-  if (r.status === 404) throw new Error(`${who} has no such data (404)`);
-  if (!r.ok) throw new Error(`${who} answered ${r.status}`);
-  return r.json();
-}
-
 // Pictures the panel shows come inlined (it may not load web images itself),
 // and only from hosts named here.
 const IMG_HOSTS = /^(shared\.fastly\.steamstatic\.com|shared\.akamai\.steamstatic\.com|cdn\.cloudflare\.steamstatic\.com|cdn\.akamai\.steamstatic\.com|avatars\.steamstatic\.com|avatars\.fastly\.steamstatic\.com|www\.gamerpower\.com)$/;
-async function inlineImage(url, ms = 12000, max = 400 * 1024) {
-  let u;
-  try { u = new URL(url); } catch { return ''; }
-  if (u.protocol !== 'https:' || !IMG_HOSTS.test(u.hostname)) return '';
-  try {
-    const r = await fetch(u.href, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': UA['User-Agent'] } });
-    if (!r.ok) return '';
-    const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase().replace('image/jpg', 'image/jpeg');
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (!/^image\/(jpeg|png|gif|webp)$/.test(type) || buf.length > max) return '';
-    return `data:${type};base64,${buf.toString('base64')}`;
-  } catch { return ''; }
-}
-
 // ================================================================ local files
 
 const home = () => os.homedir();
@@ -611,7 +593,7 @@ function appIdsOf(v, max = 10) {
 async function storeItems(ids, extra = {}) {
   if (!ids.length) return {};
   const q = { ids: ids.map((appid) => ({ appid: Number(appid) })), context: { language: 'english', country_code: 'US' }, data_request: { include_assets: true, include_release: true, ...extra } };
-  const d = await getJson(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(q))}`, 12000, 'the Steam store');
+  const d = await getJson(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(q))}`, { ms: 12000, who: 'the Steam store' });
   const out = {};
   for (const it of ((d && d.response) || {}).store_items || []) {
     if (!it || !it.appid || it.success !== 1) continue;
@@ -633,7 +615,7 @@ async function gNews(p) {
   } else ids = appIdsOf(p.apps, 8);
   const patches = p.patches !== false && p.patches !== 'false';
   const per = int(p.per, 1, 10, 4);
-  const lists = await Promise.all(ids.map((id) => getJson(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${id}&count=${patches ? 12 : per}&maxlength=0&format=json${patches ? '&feeds=steam_community_announcements' : ''}`, 12000, 'Steam news')
+  const lists = await Promise.all(ids.map((id) => getJson(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${id}&count=${patches ? 12 : per}&maxlength=0&format=json${patches ? '&feeds=steam_community_announcements' : ''}`, { ms: 12000, who: 'Steam news' })
     .then((d) => ((d.appnews || {}).newsitems || []), () => null)));
   if (lists.every((x) => x === null)) throw new Error('Steam news did not answer');
   let names = {};
@@ -652,7 +634,7 @@ async function gNews(p) {
   const count = int(p.count, 1, 30, 12);
   const shown = items.slice(0, count);
   const caps = {};
-  await Promise.all([...new Set(shown.map((x) => x.app))].map(async (id) => { const c = (names[id] || {}).capsule; if (c) caps[id] = await inlineImage(c, 8000, 120 * 1024); }));
+  await Promise.all([...new Set(shown.map((x) => x.app))].map(async (id) => { const c = (names[id] || {}).capsule; if (c) caps[id] = await inlineImage(c, { ms: 8000, max: 120 * 1024 }); }));
   return { auto, apps: ids.map((id) => ({ id, name: (names[id] || {}).name || `App ${id}` })), patches, items: shown, capsules: caps };
 }
 
@@ -661,7 +643,7 @@ const GP_PLATFORMS = ['pc', 'steam', 'epic-games-store', 'gog', 'itchio', 'ubiso
 let csStores = null, csStoresAt = 0;
 async function cheapStores() {
   if (csStores && Date.now() - csStoresAt < 864e5) return csStores;
-  const d = await getJson('https://www.cheapshark.com/api/1.0/stores', 12000, 'CheapShark');
+  const d = await getJson('https://www.cheapshark.com/api/1.0/stores', { ms: 12000, who: 'CheapShark' });
   csStores = {};
   for (const s of Array.isArray(d) ? d : []) if (/^\d+$/.test(s.storeID)) csStores[s.storeID] = plain(s.storeName, 30);
   csStoresAt = Date.now();
@@ -682,7 +664,7 @@ async function giveaways(p, n) {
     const worth = /^\$\d+(\.\d\d)?$/.test(g.worth || '') ? g.worth : '';
     return { title: plain(String(g.title || '').replace(/\s*Giveaway\s*$/i, '').replace(/\s*\([^()]*\)\s*$/, ''), 90),
       store: plain(store, 30) || 'DRM-free', worth, end: Number.isFinite(end) ? end : 0, users: Number(g.users) || 0, type: plain(g.type, 20),
-      url: https(g.open_giveaway_url) || https(g.gamerpower_url), image: await inlineImage(g.thumbnail, 8000, 160 * 1024) };
+      url: https(g.open_giveaway_url) || https(g.gamerpower_url), image: await inlineImage(g.thumbnail, { ms: 8000, max: 160 * 1024 }) };
   }));
 }
 async function deals(p, n) {
@@ -690,7 +672,7 @@ async function deals(p, n) {
   const minRating = int(p.minRating, 0, 100, 0);
   const stores = await cheapStores().catch(() => ({}));
   const url = `https://www.cheapshark.com/api/1.0/deals?sortBy=Deal%20Rating&onSale=1&pageSize=${Math.min(60, n * 3)}&upperPrice=${max}${minRating ? `&steamRating=${minRating}` : ''}`;
-  const d = await getJson(url, 12000, 'CheapShark');
+  const d = await getJson(url, { ms: 12000, who: 'CheapShark' });
   const seen = new Set();
   const out = [];
   for (const x of Array.isArray(d) ? d : []) {
@@ -700,7 +682,7 @@ async function deals(p, n) {
     if (sale === null || normal === null) continue;
     out.push({ title: plain(x.title, 90), sale, normal, savings: Math.round(numOf(x.savings) || 0), store: stores[x.storeID] || 'Store', rating: numOf(x.steamRatingPercent) || 0,
       ratingText: plain(x.steamRatingText, 30), url: /^[A-Za-z0-9%+/=._-]{8,200}$/.test(x.dealID || '') ? `https://www.cheapshark.com/redirect?dealID=${x.dealID}` : '',
-      image: x.thumb ? await inlineImage(String(x.thumb).replace(/\\\//g, '/'), 8000, 120 * 1024) : '' });
+      image: x.thumb ? await inlineImage(String(x.thumb).replace(/\\\//g, '/'), { ms: 8000, max: 120 * 1024 }) : '' });
     if (out.length >= n) break;
   }
   return out;
@@ -731,7 +713,7 @@ async function gReleases(p) {
     const disp = clip(r.coming_soon_display, 30);
     const text = plain(r.custom_release_date_message, 60);
     out.push({ appid: id, name: it.name, at: at || 0, coming: !!r.is_coming_soon, display: disp, text, url: `https://store.steampowered.com/app/${id}`,
-      capsule: it.capsule ? await inlineImage(it.capsule, 8000, 120 * 1024) : '' });
+      capsule: it.capsule ? await inlineImage(it.capsule, { ms: 8000, max: 120 * 1024 }) : '' });
   }
   return { items: out };
 }
@@ -740,7 +722,7 @@ async function gReleases(p) {
 let heroes = null, heroesAt = 0;
 async function heroNames() {
   if (heroes && Date.now() - heroesAt < 7 * 864e5) return heroes;
-  const d = await getJson('https://api.opendota.com/api/heroes', 12000, 'OpenDota');
+  const d = await getJson('https://api.opendota.com/api/heroes', { ms: 12000, who: 'OpenDota' });
   heroes = {};
   for (const x of Array.isArray(d) ? d : []) if (Number.isInteger(x.id)) heroes[x.id] = { name: plain(x.localized_name, 30), attr: clip(x.primary_attr, 4), roles: (x.roles || []).slice(0, 3).map((r) => plain(r, 16)) };
   heroesAt = Date.now();
@@ -758,9 +740,9 @@ const RANKS = ['', 'Herald', 'Guardian', 'Crusader', 'Archon', 'Legend', 'Ancien
 async function gDota(p) {
   const id = dotaId(p.account);
   const [prof, wl, recent, hs] = await Promise.all([
-    getJson(`https://api.opendota.com/api/players/${id}`, 12000, 'OpenDota'),
-    getJson(`https://api.opendota.com/api/players/${id}/wl?limit=20`, 12000, 'OpenDota').catch(() => null),
-    getJson(`https://api.opendota.com/api/players/${id}/recentMatches`, 12000, 'OpenDota'),
+    getJson(`https://api.opendota.com/api/players/${id}`, { ms: 12000, who: 'OpenDota' }),
+    getJson(`https://api.opendota.com/api/players/${id}/wl?limit=20`, { ms: 12000, who: 'OpenDota' }).catch(() => null),
+    getJson(`https://api.opendota.com/api/players/${id}/recentMatches`, { ms: 12000, who: 'OpenDota' }),
     heroNames().catch(() => ({})),
   ]);
   const pr = (prof && prof.profile) || null;
@@ -773,7 +755,7 @@ async function gDota(p) {
       duration: m.duration | 0, at: (m.start_time | 0) * 1000, gpm: m.gold_per_min | 0, xpm: m.xp_per_min | 0, lh: m.last_hits | 0, party: m.party_size | 0 };
   });
   return {
-    name: plain(pr.personaname, 40) || 'Player', id, avatar: pr.avatarmedium ? await inlineImage(pr.avatarmedium, 8000, 80 * 1024) : '',
+    name: plain(pr.personaname, 40) || 'Player', id, avatar: pr.avatarmedium ? await inlineImage(pr.avatarmedium, { ms: 8000, max: 80 * 1024 }) : '',
     rank: tier ? `${RANKS[Math.floor(tier / 10)] || ''}${tier % 10 && Math.floor(tier / 10) < 8 ? ` ${tier % 10}` : ''}`.trim() : '', leaderboard: Number(prof.leaderboard_rank) || 0,
     wl: wl && Number.isFinite(wl.win) ? { win: wl.win, lose: wl.lose } : null, matches, url: `https://www.opendota.com/players/${id}`,
   };
@@ -786,19 +768,19 @@ const HD_HDR = { 'Accept-Language': 'en-US' };
 const FACTION = { 1: 'humans', 2: 'terminids', 3: 'automatons', 4: 'illuminate' };
 let hdNames = null, hdNamesAt = 0, hdInfo = null, hdInfoAt = 0;
 async function gHelldivers() {
-  const war = await getJson(`${HD}/WarSeason/current/WarID`, 12000, 'the Helldivers 2 war API', HD_HDR);
+  const war = await getJson(`${HD}/WarSeason/current/WarID`, { ms: 12000, who: 'the Helldivers 2 war API', headers: HD_HDR });
   const wid = Number(war && war.id);
   if (!Number.isInteger(wid) || wid <= 0) throw new Error('the Helldivers 2 war API sent no war');
   const [st, mo] = await Promise.all([
-    getJson(`${HD}/WarSeason/${wid}/Status`, 15000, 'the Helldivers 2 war API', HD_HDR),
-    getJson(`${HD}/v2/Assignment/War/${wid}`, 15000, 'the Helldivers 2 war API', HD_HDR).catch(() => []),
+    getJson(`${HD}/WarSeason/${wid}/Status`, { ms: 15000, who: 'the Helldivers 2 war API', headers: HD_HDR }),
+    getJson(`${HD}/v2/Assignment/War/${wid}`, { ms: 15000, who: 'the Helldivers 2 war API', headers: HD_HDR }).catch(() => []),
   ]);
   if (!hdInfo || hdInfo.warId !== wid || Date.now() - hdInfoAt > 864e5) {
-    hdInfo = await getJson(`${HD}/WarSeason/${wid}/WarInfo`, 15000, 'the Helldivers 2 war API', HD_HDR);
+    hdInfo = await getJson(`${HD}/WarSeason/${wid}/WarInfo`, { ms: 15000, who: 'the Helldivers 2 war API', headers: HD_HDR });
     hdInfoAt = Date.now();
   }
   if (!hdNames || Date.now() - hdNamesAt > 864e5) {
-    hdNames = await getJson('https://raw.githubusercontent.com/helldivers-2/json/master/planets/planets.json', 15000, 'the planet list').catch(() => hdNames || {});
+    hdNames = await getJson('https://raw.githubusercontent.com/helldivers-2/json/master/planets/planets.json', { ms: 15000, who: 'the planet list' }).catch(() => hdNames || {});
     hdNamesAt = Date.now();
   }
   const name = (i) => plain(((hdNames || {})[String(i)] || {}).name, 40) || `Planet ${i}`;
@@ -839,7 +821,7 @@ async function gHelldivers() {
 }
 
 async function gPuzzle() {
-  const d = await getJson('https://lichess.org/api/puzzle/daily', 12000, 'Lichess');
+  const d = await getJson('https://lichess.org/api/puzzle/daily', { ms: 12000, who: 'Lichess' });
   const pz = d && d.puzzle;
   if (!pz || !/^[A-Za-z0-9]{3,12}$/.test(pz.id || '')) throw new Error('Lichess sent no puzzle today');
   const fen = clip(pz.fen, 100);

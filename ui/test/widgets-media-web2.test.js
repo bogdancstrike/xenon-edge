@@ -513,7 +513,6 @@ const { FEEDS, TTL, feed } = require('../feeds');
   // other than the podcast feeds and the Mastodon server, both checked above.
   const src = fs.readFileSync(path.join(__dirname, '..', 'feeds-mediaweb.js'), 'utf8');
   assert.ok(!/api[_-]?key|token\s*[:=]\s*['"][^'"]+['"]|secret/i.test(src.replace(/API key|apikey/gi, '')), 'no keys or secrets in the feeds');
-  assert.ok((src.match(/AbortSignal\.timeout/g) || []).length >= 1, 'requests time out');
-  m += 2;
+  m += 1;   // that requests time out: feed-http.test.js
   console.log(`widgets-media-web2: ${n} checks passed (${media.length} media + ${web.length} web widgets, ${renders} renders, ${presses} presses); feeds: ${m} checks passed`);
 })().catch((err) => { console.error(err); process.exit(1); });

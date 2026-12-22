@@ -25,43 +25,20 @@
 'use strict';
 
 const UA = { 'User-Agent': 'Xenon-Edge dashboard' };
+const http = require('./feed-http').client({ headers: UA });
+const getJson = (url, o) => http.getJson(url, { ...o, headers: { Accept: 'application/json', ...(o && o.headers) } });
+const getText = (url, o) => http.getText(url, { ms: 12000, ...o, headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } });
 const clip = (v, max = 60) => String(v == null ? '' : v).trim().slice(0, max);
 const int = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; };
 const link = (u) => (/^https:\/\/[^\s"<>]+$/i.test(String(u || '')) ? String(u).slice(0, 500) : '');
 // A public host name, never an address or a name on this machine's network.
 const hostOk = (host) => /^(?=.{4,100}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i.test(host || '') && !/\.(local|lan|home|internal|localhost|arpa)$/i.test(host);
 const httpsPublic = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.password && !x.port && hostOk(x.hostname) ? x : null; } catch { return null; } };
+// Pictures come from addresses found in feeds: public hosts only.
+const PICTURE = /^image\/(jpeg|png|gif|webp|x-icon|vnd\.microsoft\.icon|svg\+xml)$/;
+const inlineImage = (url, o) => http.inlineImage(url, { max: 400 * 1024, ms: 8000, allow: httpsPublic, types: PICTURE, ...o });
 
-function why(r, who) {
-  if (r.status === 429 || r.status === 403) return `${who} is busy or refused the request (${r.status}); it will retry later`;
-  if (r.status === 404) return `${who} has nothing under that name (404)`;
-  return `${who} answered ${r.status}`;
-}
-async function getJson(url, ms = 10000, who = 'the service', headers) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { ...UA, Accept: 'application/json', ...(headers || {}) } });
-  if (!r.ok) throw new Error(why(r, who));
-  return r.json();
-}
-async function getText(url, ms = 12000, who = 'the site', max = 6 * 1024 * 1024) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { ...UA, Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } });
-  if (!r.ok) throw new Error(why(r, who));
-  const buf = await r.arrayBuffer();
-  if (buf.byteLength > max) throw new Error(`${who} sent more than the widget reads`);
-  return Buffer.from(buf).toString('utf8');
-}
 // A picture as a data: URL, or '' when it is missing, too big or not an image.
-async function inlineImage(url, max = 400 * 1024, ms = 8000) {
-  if (!httpsPublic(url)) return '';
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: UA });
-    if (!r.ok) return '';
-    const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase().replace('image/jpg', 'image/jpeg');
-    if (!/^image\/(jpeg|png|gif|webp|x-icon|vnd\.microsoft\.icon|svg\+xml)$/.test(type)) return '';
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (!buf.length || buf.length > max) return '';
-    return `data:${type};base64,${buf.toString('base64')}`;
-  } catch { return ''; }
-}
 // Runs fn over items, at most `par` at a time.
 async function pool(items, par, fn) {
   const out = new Array(items.length);
@@ -228,20 +205,13 @@ function pngSize(dataUrl) {
 }
 async function baseTile(url) {
   if (baseCache.has(url)) return baseCache.get(url);
-  const img = await inlineImage(url, 300 * 1024, 10000);
+  const img = await inlineImage(url, { max: 300 * 1024, ms: 10000 });
   if (img) { baseCache.set(url, img); if (baseCache.size > 240) baseCache.delete(baseCache.keys().next().value); }
   return img;
 }
-const geoCache = new Map();
 async function geocode(city) {
-  const key = city.toLowerCase();
-  if (geoCache.has(key)) return geoCache.get(key);
-  const geo = await getJson(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${encodeURIComponent(city)}`, 9000, 'the place search');
-  const place = geo.results && geo.results[0];
-  if (!place) throw new Error(`no place called “${city}”`);
-  const out = { name: clip(place.name, 60), cc: clip(place.country_code, 3), lat: place.latitude, lon: place.longitude, tz: clip(place.timezone, 60) };
-  geoCache.set(key, out);
-  return out;
+  const place = await http.geocode(city);
+  return { name: clip(place.name, 60), cc: clip(place.country_code, 3), lat: place.latitude, lon: place.longitude, tz: clip(place.timezone, 60) };
 }
 
 // ======================================================= the feeds
@@ -256,12 +226,12 @@ const FEEDS = {
     const headers = { 'Lrclib-Client': 'Xenon-Edge dashboard (https://github.com/bogdancstrike/xenon-edge)' };
     if (artist) {
       try {
-        const d = await getJson(`https://lrclib.net/api/get?${q({ artist_name: artist, track_name: title, album_name: album, duration: dur || '' })}`, 10000, 'LRCLIB', headers);
+        const d = await getJson(`https://lrclib.net/api/get?${q({ artist_name: artist, track_name: title, album_name: album, duration: dur || '' })}`, { ms: 10000, who: 'LRCLIB', headers });
         const out = lyricsOf(d);
         if (out.found) return out;
       } catch (err) { if (!/404/.test(err.message)) throw err; }
     }
-    const list = await getJson(`https://lrclib.net/api/search?${q({ track_name: bareTitle(title), artist_name: artist })}`, 10000, 'LRCLIB', headers);
+    const list = await getJson(`https://lrclib.net/api/search?${q({ track_name: bareTitle(title), artist_name: artist })}`, { ms: 10000, who: 'LRCLIB', headers });
     const hits = (Array.isArray(list) ? list : []).filter((x) => !dur || !x.duration || Math.abs(x.duration - dur) <= 4);
     const best = hits.find((x) => x.syncedLyrics) || hits.find((x) => x.plainLyrics || x.instrumental);
     return best ? lyricsOf(best) : { found: false, instrumental: false, synced: [], plain: [], track: title, artist };
@@ -278,7 +248,7 @@ const FEEDS = {
       'tagExact=true', 'hidebroken=true', 'is_https=true', `limit=${n * 3}`].filter(Boolean).join('&');
     let list = null, last = null;
     for (const host of RB_HOSTS) {
-      try { list = await getJson(`https://${host}/json/stations/search?${qs}`, 9000, 'radio-browser'); break; } catch (err) { last = err; }
+      try { list = await getJson(`https://${host}/json/stations/search?${qs}`, { ms: 9000, who: 'radio-browser' }); break; } catch (err) { last = err; }
     }
     if (!list) throw last || new Error('no radio-browser server answered');
     const seen = new Set();
@@ -299,7 +269,7 @@ const FEEDS = {
       if (stations.length >= n) break;
     }
     if (!stations.length) throw new Error(`no https stations found for “${tagWord || cc || 'that'}”`);
-    await pool(stations, 6, async (st) => { st.logo = st.favicon ? await inlineImage(st.favicon, 80 * 1024, 4000) : ''; delete st.favicon; });
+    await pool(stations, 6, async (st) => { st.logo = st.favicon ? await inlineImage(st.favicon, { max: 80 * 1024, ms: 4000 }) : ''; delete st.favicon; });
     return { tag: tagWord, cc, stations };
   },
 
@@ -317,13 +287,13 @@ const FEEDS = {
           feedUrl = u.href;
         } else {
           if (!/^[\p{L}\p{N} '&.,:!?-]{2,80}$/u.test(line)) throw new Error('a show name is plain words');
-          const d = await getJson(`https://itunes.apple.com/search?media=podcast&entity=podcast&limit=1&term=${encodeURIComponent(line)}`, 9000, 'the podcast search');
+          const d = await getJson(`https://itunes.apple.com/search?media=podcast&entity=podcast&limit=1&term=${encodeURIComponent(line)}`, { ms: 9000, who: 'the podcast search' });
           const hit = (d.results || [])[0];
           if (!hit || !httpsPublic(hit.feedUrl)) throw new Error(`no podcast called “${line}”`);
           feedUrl = hit.feedUrl; name = clip(hit.collectionName, 100); author = clip(hit.artistName, 80);
-          art = await inlineImage(String(hit.artworkUrl100 || '').replace(/100x100bb/, '160x160bb'), 60 * 1024, 6000);
+          art = await inlineImage(String(hit.artworkUrl100 || '').replace(/100x100bb/, '160x160bb'), { max: 60 * 1024, ms: 6000 });
         }
-        const xml = await getText(feedUrl, 15000, 'the podcast feed', 12 * 1024 * 1024);
+        const xml = await getText(feedUrl, { ms: 15000, who: 'the podcast feed', max: 12 * 1024 * 1024 });
         if (!/<(rss|feed)[\s>]/i.test(xml)) throw new Error('that address is not a podcast feed');
         const head = xml.slice(0, Math.max(0, xml.search(/<item[\s>]/i)) || 4000);
         name = name || plain(tag(head, 'title'), 100) || u2host(feedUrl);
@@ -354,7 +324,7 @@ const FEEDS = {
     if (t && !/^[a-z0-9]{1,30}$/.test(t)) throw new Error('a DEV tag is one word, e.g. javascript, rust, webdev');
     const days = [1, 7, 30, 365].includes(Number(p.days)) ? Number(p.days) : 7;
     const n = int(p.count, 1, 20, 8);
-    const d = await getJson(`https://dev.to/api/articles?per_page=${n}&top=${days}${t ? `&tag=${t}` : ''}`, 10000, 'DEV');
+    const d = await getJson(`https://dev.to/api/articles?per_page=${n}&top=${days}${t ? `&tag=${t}` : ''}`, { ms: 10000, who: 'DEV' });
     return { tag: t, days, items: (Array.isArray(d) ? d : []).slice(0, n).map((a) => ({
       title: plain(a.title, 200), author: plain((a.user && a.user.name) || '', 60), reactions: int(a.public_reactions_count, 0, 1e7, 0),
       comments: int(a.comments_count, 0, 1e7, 0), minutes: int(a.reading_time_minutes, 0, 600, 0),
@@ -366,7 +336,7 @@ const FEEDS = {
   // ESPN's public scoreboard for a league: today's games, live first.
   async mw_scores(p) {
     const lg = LEAGUES[clip(p.league, 20)] || LEAGUES.nba;
-    const d = await getJson(`https://site.api.espn.com/apis/site/v2/sports/${lg[0]}/scoreboard`, 10000, 'ESPN');
+    const d = await getJson(`https://site.api.espn.com/apis/site/v2/sports/${lg[0]}/scoreboard`, { ms: 10000, who: 'ESPN' });
     const side = (c) => {
       const t = c.team || {};
       return {
@@ -395,7 +365,7 @@ const FEEDS = {
   async mw_table(p) {
     const key = clip(p.league, 20);
     const lg = LEAGUES[key] && LEAGUES[key][0].startsWith('soccer/') && !/uefa/.test(LEAGUES[key][0]) ? LEAGUES[key] : LEAGUES.epl;
-    const d = await getJson(`https://site.api.espn.com/apis/v2/sports/${lg[0]}/standings`, 10000, 'ESPN');
+    const d = await getJson(`https://site.api.espn.com/apis/v2/sports/${lg[0]}/standings`, { ms: 10000, who: 'ESPN' });
     const group = (d.children || [])[0] || {};
     const entries = ((group.standings || {}).entries || []).map((e) => {
       const st = {};
@@ -417,11 +387,11 @@ const FEEDS = {
     const key = clip(p.outlet, 20);
     const [name, url] = OUTLETS[key] || OUTLETS.bbc;
     const n = int(p.count, 1, 20, 10);
-    const xml = await getText(url, 12000, name);
+    const xml = await getText(url, { ms: 12000, who: name });
     if (!/<(rss|feed|rdf:RDF)[\s>]/i.test(xml)) throw new Error(`${name} did not send a feed`);
     const items = parseNews(xml, n);
     // Pictures for the first few: the widget shows at most a lead and a strip.
-    await pool(items.slice(0, Math.min(4, n)), 4, async (it) => { it.image = it.img ? await inlineImage(it.img, 350 * 1024, 7000) : ''; });
+    await pool(items.slice(0, Math.min(4, n)), 4, async (it) => { it.image = it.img ? await inlineImage(it.img, { max: 350 * 1024, ms: 7000 }) : ''; });
     for (const it of items) { delete it.img; if (!it.image) it.image = ''; }
     return { outlet: name, key: OUTLETS[key] ? key : 'bbc', items };
   },
@@ -433,7 +403,7 @@ const FEEDS = {
     const z = int(p.zoom, 3, 7, 6);
     const nFrames = int(p.frames, 1, 8, 6);
     const place = await geocode(city);
-    const maps = await getJson('https://api.rainviewer.com/public/weather-maps.json', 9000, 'RainViewer');
+    const maps = await getJson('https://api.rainviewer.com/public/weather-maps.json', { ms: 9000, who: 'RainViewer' });
     const host = /^https:\/\/tilecache\.rainviewer\.com$/.test(maps.host || '') ? maps.host : 'https://tilecache.rainviewer.com';
     const past = ((maps.radar && maps.radar.past) || []).filter((f) => /^\/v2\/radar\/[0-9a-f]{6,40}$/.test(f.path || ''));
     const frames = past.slice(-nFrames);
@@ -449,7 +419,7 @@ const FEEDS = {
     const lab = labels ? await pool(cells, 6, (t) => baseTile(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/${z}/${t.y}/${t.x}`)) : [];
     const radar = [];
     for (const f of frames) {
-      const tiles = await pool(cells, 6, (t) => inlineImage(`${host}${f.path}/256/${z}/${t.x}/${t.y}/2/1_1.png`, 200 * 1024, 8000));
+      const tiles = await pool(cells, 6, (t) => inlineImage(`${host}${f.path}/256/${z}/${t.x}/${t.y}/2/1_1.png`, { max: 200 * 1024, ms: 8000 }));
       radar.push({ time: int(f.time, 0, 4e9, 0) * 1000, tiles });
     }
     if (base.every((b) => !b)) throw new Error('the map tiles did not load');
@@ -467,8 +437,7 @@ const FEEDS = {
     const n = int(p.count, 1, 20, 8);
     const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
     const q = `created:>${since}${lang ? ` language:"${lang.replace(/"/g, '')}"` : ''}`;
-    const d = await getJson(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=${n}`, 12000, 'GitHub',
-      { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+    const d = await getJson(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=${n}`, { ms: 12000, who: 'GitHub', headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
     return { lang, days, items: (d.items || []).slice(0, n).map((r) => ({
       name: clip(r.full_name, 100), desc: plain(r.description, 200), stars: int(r.stargazers_count, 0, 1e9, 0), forks: int(r.forks_count, 0, 1e9, 0),
       lang: clip(r.language, 30), created: Date.parse(r.created_at) || 0, url: link(r.html_url),
@@ -477,18 +446,18 @@ const FEEDS = {
 
   // xkcd: the latest comic, or a random one (n picks it; the widget changes n).
   async mw_xkcd(p) {
-    const latest = await getJson('https://xkcd.com/info.0.json', 9000, 'xkcd');
+    const latest = await getJson('https://xkcd.com/info.0.json', { ms: 9000, who: 'xkcd' });
     let c = latest;
     if (p.mode === 'random') {
       const max = int(latest.num, 1, 1e5, 1);
       let num = 1 + (int(p.n, 0, 1e9, 0) * 7919 + Math.floor(Date.now() / 864e5)) % max;
       if (num === 404) num = 405;   // there is no comic 404
-      c = await getJson(`https://xkcd.com/${num}/info.0.json`, 9000, 'xkcd');
+      c = await getJson(`https://xkcd.com/${num}/info.0.json`, { ms: 9000, who: 'xkcd' });
     }
     const src = link(c.img);
     if (!/^https:\/\/imgs\.xkcd\.com\//.test(src)) throw new Error('that comic is not a picture');
     const big = src.replace(/(\.png)$/, '_2x$1');
-    const image = (big !== src && await inlineImage(big, 1500 * 1024, 10000)) || await inlineImage(src, 1500 * 1024, 10000);
+    const image = (big !== src && await inlineImage(big, { max: 1500 * 1024, ms: 10000 })) || await inlineImage(src, { max: 1500 * 1024, ms: 10000 });
     if (!image) throw new Error('the comic picture did not load');
     const size = pngSize(image);
     return {
@@ -504,7 +473,7 @@ const FEEDS = {
     if (!hostOk(server)) throw new Error('write the server as a host name, e.g. mastodon.social');
     const kind = ['links', 'tags', 'statuses'].includes(p.kind) ? p.kind : 'links';
     const n = int(p.count, 1, 20, 10);
-    const d = await getJson(`https://${server}/api/v1/trends/${kind}?limit=${n}`, 10000, server);
+    const d = await getJson(`https://${server}/api/v1/trends/${kind}?limit=${n}`, { ms: 10000, who: server });
     if (!Array.isArray(d)) throw new Error(`${server} does not share its trends`);
     const uses = (hist) => (hist || []).map((x) => int(x.uses, 0, 1e9, 0)).reverse();
     const items = d.slice(0, n).map((x) => {
@@ -526,7 +495,7 @@ const FEEDS = {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(clip(p.date, 10)) ? clip(p.date, 10) : new Date().toISOString().slice(0, 10);
     const n = int(p.count, 1, 30, 12);
     const fromH = int(p.from, 0, 23, 18);
-    const list = await getJson(`https://api.tvmaze.com/schedule?country=${cc}&date=${date}`, 12000, 'TVmaze');
+    const list = await getJson(`https://api.tvmaze.com/schedule?country=${cc}&date=${date}`, { ms: 12000, who: 'TVmaze' });
     const seen = new Set();
     const items = [];
     for (const e of Array.isArray(list) ? list : []) {
@@ -545,7 +514,7 @@ const FEEDS = {
     }
     items.sort((a, b) => a.at - b.at || b.rating - a.rating);
     const out = items.slice(0, n);
-    await pool(out.slice(0, 10), 5, async (it) => { it.poster = it.poster ? await inlineImage(it.poster, 80 * 1024, 6000) : ''; });
+    await pool(out.slice(0, 10), 5, async (it) => { it.poster = it.poster ? await inlineImage(it.poster, { max: 80 * 1024, ms: 6000 }) : ''; });
     for (const it of out.slice(10)) it.poster = '';
     return { cc, date, items: out };
   },
@@ -554,10 +523,10 @@ const FEEDS = {
   async mw_f1() {
     const base = 'https://api.jolpi.ca/ergast/f1';
     const [cal, drv, con, last] = await Promise.all([
-      getJson(`${base}/current.json`, 12000, 'the F1 data service'),
-      getJson(`${base}/current/driverStandings.json?limit=20`, 12000, 'the F1 data service'),
-      getJson(`${base}/current/constructorStandings.json?limit=12`, 12000, 'the F1 data service'),
-      getJson(`${base}/current/last/results.json?limit=3`, 12000, 'the F1 data service').catch(() => null),
+      getJson(`${base}/current.json`, { ms: 12000, who: 'the F1 data service' }),
+      getJson(`${base}/current/driverStandings.json?limit=20`, { ms: 12000, who: 'the F1 data service' }),
+      getJson(`${base}/current/constructorStandings.json?limit=12`, { ms: 12000, who: 'the F1 data service' }),
+      getJson(`${base}/current/last/results.json?limit=3`, { ms: 12000, who: 'the F1 data service' }).catch(() => null),
     ]);
     const at = (o) => (o && o.date ? Date.parse(`${o.date}T${o.time || '12:00:00Z'}`) || 0 : 0);
     const races = ((cal.MRData || {}).RaceTable || {}).Races || [];
@@ -588,12 +557,12 @@ const FEEDS = {
   async mw_books(p) {
     const period = ['daily', 'weekly', 'monthly', 'yearly'].includes(p.period) ? p.period : 'daily';
     const n = int(p.count, 1, 16, 10);
-    const d = await getJson(`https://openlibrary.org/trending/${period}.json?limit=${n}`, 15000, 'Open Library');
+    const d = await getJson(`https://openlibrary.org/trending/${period}.json?limit=${n}`, { ms: 15000, who: 'Open Library' });
     const items = (d.works || []).slice(0, n).map((w) => ({
       title: plain(w.title, 160), author: plain((w.author_name || [])[0], 80), year: int(w.first_publish_year, 0, 3000, 0),
       editions: int(w.edition_count, 0, 1e6, 0), cover: int(w.cover_i, 0, 1e10, 0), url: /^\/works\/OL\d+W$/.test(w.key || '') ? `https://openlibrary.org${w.key}` : '',
     }));
-    await pool(items, 6, async (it) => { it.image = it.cover > 0 ? await inlineImage(`https://covers.openlibrary.org/b/id/${it.cover}-M.jpg`, 120 * 1024, 7000) : ''; delete it.cover; });
+    await pool(items, 6, async (it) => { it.image = it.cover > 0 ? await inlineImage(`https://covers.openlibrary.org/b/id/${it.cover}-M.jpg`, { max: 120 * 1024, ms: 7000 }) : ''; delete it.cover; });
     return { period, items };
   },
 };

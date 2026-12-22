@@ -6,21 +6,7 @@
 'use strict';
 
 const UA = { 'User-Agent': 'Xenon-Edge dashboard' };
-
-async function getJson(url, headers, ms = 12000) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { ...UA, ...(headers || {}) } });
-  if (r.status === 403 || r.status === 429) throw new Error('rate limited by the service; it will retry later');
-  if (!r.ok) throw new Error(`the service answered ${r.status}`);
-  return r.json();
-}
-
-async function inlineImage(url, headers) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { ...UA, ...(headers || {}) } });
-  const type = (r.headers.get('content-type') || '').split(';')[0];
-  const buf = Buffer.from(await r.arrayBuffer());
-  if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type) || buf.length > 6 * 1024 * 1024) return '';
-  return `data:${type};base64,${buf.toString('base64')}`;
-}
+const { getJson, inlineImage } = require('./feed-http').client({ ms: 12000 });
 
 // ------------------------------------------------------------ art gallery
 // The Art Institute of Chicago's open API: public-domain works only. The
@@ -57,7 +43,7 @@ async function artwork(p) {
     + `${must(2, 'match', 'artwork_type_title', type)}${place ? must(3, 'match', 'place_of_origin', place) : ''}&fields=${fields}&limit=3&page=${page}`;
   const r = await getJson(url);
   for (const a of (r.data || []).filter((x) => x && x.image_id)) {
-    const image = await inlineImage(`https://www.artic.edu/iiif/2/${encodeURIComponent(a.image_id)}/full/843,/0/default.jpg`, AIC_IMG);
+    const image = await inlineImage(`https://www.artic.edu/iiif/2/${encodeURIComponent(a.image_id)}/full/843,/0/default.jpg`, { headers: AIC_IMG });
     if (!image) continue;
     return {
       title: String(a.title || 'Untitled').slice(0, 160),

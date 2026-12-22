@@ -13,19 +13,8 @@ module.exports = { FEEDS: {}, TTL: {} };
   const clip = (v, max = 60) => String(v == null ? '' : v).trim().slice(0, max);
   const list = (v, max = 12, len = 120) => clip(v, 600).split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean).slice(0, max).map((x) => x.slice(0, len));
   const count = (v, def, max) => Math.max(1, Math.min(max, Math.round(Number(v)) || def));
+  const { getJson, getText } = require('./feed-http').client({ ms: 10000 });
 
-  async function getJson(url, headers, ms = 10000) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': 'Xenon-Edge dashboard', ...(headers || {}) } });
-    if (r.status === 403 || r.status === 429) throw new Error('rate limited by the service; it will retry later');
-    if (r.status === 404) throw new Error('not found');
-    if (!r.ok) throw new Error(`the service answered ${r.status}`);
-    return r.json();
-  }
-  async function getText(url, ms = 10000) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': 'Xenon-Edge dashboard' } });
-    if (!r.ok) throw new Error(`the service answered ${r.status}`);
-    return r.text();
-  }
   const GH = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   const REPO = /^[A-Za-z0-9_.-]{1,40}\/[A-Za-z0-9_.-]{1,100}$/;
   const repoOf = (v) => {
@@ -50,7 +39,7 @@ module.exports = { FEEDS: {}, TTL: {} };
     const [name, host] = STATUS[id];
     const url = `https://${host}`;
     try {
-      const d = await getJson(`${url}/api/v2/summary.json`, null, 12000);
+      const d = await getJson(`${url}/api/v2/summary.json`, { ms: 12000 });
       const st = d.status || {};
       const down = (d.components || []).filter((c) => !c.group && c.status && c.status !== 'operational')
         .slice(0, 6).map((c) => ({ name: clip(c.name, 60), status: c.status }));
@@ -90,7 +79,7 @@ module.exports = { FEEDS: {}, TTL: {} };
     try {
       if (src === 'npm') {
         const path = name.replace('/', '%2f');
-        const d = await getJson(`https://registry.npmjs.org/${path}`, null, 15000);
+        const d = await getJson(`https://registry.npmjs.org/${path}`, { ms: 15000 });
         const version = (d['dist-tags'] || {}).latest || '';
         const at = (d.time || {})[version] || '';
         let dl = -1;
@@ -98,7 +87,7 @@ module.exports = { FEEDS: {}, TTL: {} };
         return { src, name, version, at, downloads: dl, url: `https://www.npmjs.com/package/${name}` };
       }
       if (src === 'pypi') {
-        const d = await getJson(`https://pypi.org/pypi/${encodeURIComponent(name)}/json`, null, 15000);
+        const d = await getJson(`https://pypi.org/pypi/${encodeURIComponent(name)}/json`, { ms: 15000 });
         const version = (d.info && d.info.version) || '';
         const files = (d.urls || []);
         const at = files.length ? files[0].upload_time_iso_8601 || '' : '';
@@ -106,7 +95,7 @@ module.exports = { FEEDS: {}, TTL: {} };
         if (downloads) dl = await getJson(`https://pypistats.org/api/packages/${encodeURIComponent(name.toLowerCase())}/recent`).then((x) => x.data.last_week, () => -1);
         return { src, name, version, at, downloads: dl, url: `https://pypi.org/project/${name}/` };
       }
-      const d = await getJson(`https://api.github.com/repos/${name}/releases/latest`, GH);
+      const d = await getJson(`https://api.github.com/repos/${name}/releases/latest`, { headers: GH });
       return { src, name, version: clip(d.tag_name, 40), at: d.published_at || '', downloads: -1,
         url: /^https:\/\/github\.com\//.test(d.html_url || '') ? d.html_url : `https://github.com/${name}/releases` };
     } catch (err) {
@@ -148,7 +137,7 @@ module.exports = { FEEDS: {}, TTL: {} };
       if (clip(p.source, 10) === 'arxiv') {
         const cat = clip(p.cat, 12) || 'cs.AI';
         if (!ARXIV.test(cat)) throw new Error('an arXiv category looks like cs.AI, cs.CL or cs.LG');
-        const t = await getText(`https://export.arxiv.org/api/query?search_query=cat:${cat}&sortBy=submittedDate&sortOrder=descending&max_results=${n}`, 15000);
+        const t = await getText(`https://export.arxiv.org/api/query?search_query=cat:${cat}&sortBy=submittedDate&sortOrder=descending&max_results=${n}`, { ms: 15000 });
         const items = t.split('<entry>').slice(1).map((e) => {
           const id = tag(e, 'id');
           return { id: id.replace(/^https?:\/\/arxiv\.org\/abs\//, ''), title: tag(e, 'title'), published: tag(e, 'published'),
@@ -189,7 +178,7 @@ module.exports = { FEEDS: {}, TTL: {} };
       const days = Math.max(1, Math.min(365, Number(p.days) || 30));
       const n = count(p.count, 6, 15);
       const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
-      const d = await getJson(`https://api.github.com/search/repositories?q=topic:${topic}+created:%3E${since}&sort=stars&order=desc&per_page=${n}`, GH);
+      const d = await getJson(`https://api.github.com/search/repositories?q=topic:${topic}+created:%3E${since}&sort=stars&order=desc&per_page=${n}`, { headers: GH });
       return { topic, days, items: (d.items || []).map((r) => ({ name: clip(r.full_name, 100), desc: clip(r.description, 200), stars: r.stargazers_count || 0,
         lang: r.language || '', created: r.created_at || '', url: `https://github.com/${r.full_name}` })) };
     },
@@ -202,7 +191,7 @@ module.exports = { FEEDS: {}, TTL: {} };
       const branch = clip(p.branch, 80);
       if (branch && !/^[A-Za-z0-9._\/-]+$/.test(branch)) throw new Error('that branch name has odd characters');
       const n = count(p.count, 6, 15);
-      const d = await getJson(`https://api.github.com/repos/${repo}/actions/runs?per_page=${n}${branch ? `&branch=${encodeURIComponent(branch)}` : ''}`, GH);
+      const d = await getJson(`https://api.github.com/repos/${repo}/actions/runs?per_page=${n}${branch ? `&branch=${encodeURIComponent(branch)}` : ''}`, { headers: GH });
       return { repo, total: d.total_count || 0, runs: (d.workflow_runs || []).map((r) => ({
         name: clip(r.name, 60), title: clip(r.display_title, 140), branch: clip(r.head_branch, 60), event: r.event || '',
         status: r.status || '', conclusion: r.conclusion || '', num: r.run_number || 0, actor: clip(r.actor && r.actor.login, 40),
@@ -215,8 +204,8 @@ module.exports = { FEEDS: {}, TTL: {} };
       const repo = repoOf(p.repo);
       const n = count(p.count, 6, 20);
       const [pulls, info] = await Promise.all([
-        getJson(`https://api.github.com/repos/${repo}/pulls?state=open&sort=updated&direction=desc&per_page=${Math.max(n, 30)}`, GH),
-        getJson(`https://api.github.com/repos/${repo}`, GH).catch(() => null),
+        getJson(`https://api.github.com/repos/${repo}/pulls?state=open&sort=updated&direction=desc&per_page=${Math.max(n, 30)}`, { headers: GH }),
+        getJson(`https://api.github.com/repos/${repo}`, { headers: GH }).catch(() => null),
       ]);
       const prs = Array.isArray(pulls) ? pulls : [];
       return { repo, openPrs: prs.length, openIssues: info ? Math.max(0, (info.open_issues_count || 0) - prs.length) : -1,
@@ -255,6 +244,7 @@ module.exports = { FEEDS: {}, TTL: {} };
 // before a request, and answers are small plain objects (text, never HTML).
 {
   const UA = { 'User-Agent': 'Xenon-Edge dashboard' };
+  const { getJson, geocode } = require('./feed-http').client({ ms: 9000 });
   const clean = (v, max = 60) => String(v == null ? '' : v).trim().slice(0, max);
   const word = (v, max = 40) => clean(v, max).replace(/[^A-Za-z0-9 ._,-]/g, '');
   const int = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; };
@@ -262,18 +252,6 @@ module.exports = { FEEDS: {}, TTL: {} };
   const ymd = (d) => d.toISOString().slice(0, 10);
   // A public host name, never an address or a name on this machine's network.
   const hostOk = (host) => /^(?=.{4,100}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i.test(host) && !/\.(local|lan|home|internal|localhost)$/i.test(host);
-
-  async function getJson(url, ms = 9000) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: UA });
-    if (!r.ok) throw new Error(`the service answered ${r.status}`);
-    return r.json();
-  }
-  async function geocode(city) {
-    const geo = await getJson(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${encodeURIComponent(city)}`);
-    const place = geo.results && geo.results[0];
-    if (!place) throw new Error(`no place called “${city}”`);
-    return place;
-  }
 
   // ----- a small RSS 2.0 / RSS 1.0 / Atom reader (no DOM in the main process)
   const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“' };
@@ -322,7 +300,7 @@ module.exports = { FEEDS: {}, TTL: {} };
       }
       let f = null, day = new Date();
       for (let i = 0; i < 2; i++) {   // early in the day the new list may not be out yet
-        f = await getJson(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${ymd(day).replace(/-/g, '/')}`, 12000);
+        f = await getJson(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${ymd(day).replace(/-/g, '/')}`, { ms: 12000 });
         if (mode === 'mostread' ? f.mostread : f.tfa) break;
         day = new Date(day.getTime() - 864e5);
       }
@@ -367,7 +345,7 @@ module.exports = { FEEDS: {}, TTL: {} };
     async b_epic(p) {
       const cc = clean(p.country, 2).toUpperCase() || 'US';
       if (!/^[A-Z]{2}$/.test(cc)) throw new Error('write a two-letter country code, e.g. US, DE, RO');
-      const d = await getJson(`https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=${cc}&allowCountries=${cc}`, 12000);
+      const d = await getJson(`https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=${cc}&allowCountries=${cc}`, { ms: 12000 });
       const els = (((d.data || {}).Catalog || {}).searchStore || {}).elements || [];
       const now = Date.now();
       const free = (groups) => {
@@ -409,7 +387,7 @@ module.exports = { FEEDS: {}, TTL: {} };
       const list = ['specials', 'top_sellers', 'new_releases'].includes(p.list) ? p.list : 'specials';
       const cc = clean(p.country, 2).toLowerCase() || 'us';
       if (!/^[a-z]{2}$/.test(cc)) throw new Error('write a two-letter country code, e.g. US, DE, RO');
-      const d = await getJson(`https://store.steampowered.com/api/featuredcategories?cc=${cc}&l=english`, 12000);
+      const d = await getJson(`https://store.steampowered.com/api/featuredcategories?cc=${cc}&l=english`, { ms: 12000 });
       const seen = new Set();
       const items = [];
       for (const x of ((d[list] || {}).items || [])) {
@@ -449,7 +427,7 @@ module.exports = { FEEDS: {}, TTL: {} };
     async b_quakes(p) {
       const min = ['2.5', '4.5', 'significant'].includes(String(p.min)) ? String(p.min) : '4.5';
       const period = p.period === 'week' ? 'week' : 'day';
-      const d = await getJson(`https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${min}_${period}.geojson`, 12000);
+      const d = await getJson(`https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${min}_${period}.geojson`, { ms: 12000 });
       const all = (d.features || []).map((f) => f.properties || {}).filter((q) => q.type === 'earthquake' || !q.type);
       const items = all.sort((a, b) => b.time - a.time).slice(0, 12).map((q) => ({ mag: q.mag, place: plain(q.place, 100), time: q.time, tsunami: !!q.tsunami, alert: plain(q.alert, 10), url: link(q.url) }));
       const top = all.reduce((m, q) => (!m || q.mag > m.mag ? q : m), null);
@@ -492,7 +470,7 @@ module.exports = { FEEDS: {}, TTL: {} };
 
     // The Space Devs (Launch Library 2): the next rocket launches.
     async b_launches(p) {
-      const d = await getJson('https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=12&mode=list', 12000);
+      const d = await getJson('https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=12&mode=list', { ms: 12000 });
       const now = Date.now();
       const items = (d.results || [])
         .filter((l) => Date.parse(l.net) > now - 3600e3 && !/^(Success|Failure|Partial Failure)$/i.test((l.status && l.status.abbrev) || ''))

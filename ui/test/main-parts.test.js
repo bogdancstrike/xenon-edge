@@ -33,10 +33,10 @@ function handedTo(part) {
 }
 
 test('there are parts, and main.js is no longer the place for everything', () => {
-  assert.ok(parts.length >= 7, `${parts.length} parts`);
+  assert.ok(parts.length >= 6, `${parts.length} parts`);
   const lines = main.split('\n').length;
   // A ceiling that only goes down: new jobs get a file under main/.
-  assert.ok(lines <= 1800, `main.js has ${lines} lines; move a job into main/ instead of adding to it`);
+  assert.ok(lines <= 1600, `main.js has ${lines} lines; move a job into main/ instead of adding to it`);
 });
 
 for (const file of parts) {
