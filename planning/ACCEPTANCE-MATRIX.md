@@ -7,7 +7,7 @@ Verification: **Auto** means an automated test in CI (unit, replay, integration,
 visual or perf). **HW** means a manual sign-off on the reference machine (TEST-PLAN.md section 6),
 and it should also have automated coverage where an emulation exists (uinput, nested shell).
 
-Total acceptance criteria: 196
+Total acceptance criteria: 224
 
 | AC | Milestone | Change | Capability | Requirement | Scenario | Verification | Status |
 |---|---|---|---|---|---|---|---|
@@ -207,3 +207,31 @@ Total acceptance criteria: 196
 | AC-7.8 | M7 | `add-icue-parity` | icue-parity | Web content | A video on the panel | Auto | Not started |
 | AC-7.9 | M7 | `add-icue-parity` | icue-parity | Lyrics | Karaoke | Auto | Not started |
 | AC-7.10 | M7 | `add-icue-parity` | icue-parity | Categories | A full palette | Auto | Not started |
+| AC-8.1.1 | M8.1 | `deepen-pages-document` | pages-document | One module writes the pages | Two writers at once | Auto | Not started |
+| AC-8.1.2 | M8.1 | `deepen-pages-document` | pages-document | One module writes the pages | The disk is full | Auto | Not started |
+| AC-8.1.3 | M8.1 | `deepen-pages-document` | pages-document | Undo in order | Two quick undos | Auto | Not started |
+| AC-8.1.4 | M8.1 | `deepen-pages-document` | pages-document | Showing a page is not an edit | Swiping through pages | Auto | Not started |
+| AC-8.2.1 | M8.2 | `deepen-settings-files` | settings-files | Whole files or nothing | A write fails half way | Auto | Not started |
+| AC-8.2.2 | M8.2 | `deepen-settings-files` | settings-files | Damage is kept, not overwritten | A damaged file | Auto | Not started |
+| AC-8.2.3 | M8.2 | `deepen-settings-files` | settings-files | Damage is kept, not overwritten | A file that cannot be read | Auto | Not started |
+| AC-8.2.4 | M8.2 | `deepen-settings-files` | settings-files | Restore says what failed | Restore onto a read-only folder | Auto | Not started |
+| AC-8.3.1 | M8.3 | `deepen-feed-freshness` | feed-freshness | Try again asks the source | Try again after an error | Auto | Not started |
+| AC-8.3.2 | M8.3 | `deepen-feed-freshness` | feed-freshness | Try again asks the source | Two tiles, one feed | Auto | Not started |
+| AC-8.3.3 | M8.3 | `deepen-feed-freshness` | feed-freshness | One place decides what is fresh | The source goes away | Auto | Not started |
+| AC-8.3.4 | M8.3 | `deepen-feed-freshness` | feed-freshness | One place decides what is fresh | A tile's own refresh time | Auto | Not started |
+| AC-8.4.1 | M8.4 | `deepen-page-previews` | page-previews | Every preview is answered | The panel's page menu | Auto | Not started |
+| AC-8.4.2 | M8.4 | `deepen-page-previews` | page-previews | Every preview is answered | A stranger asks | Auto | Not started |
+| AC-8.4.3 | M8.4 | `deepen-page-previews` | page-previews | Frames are kept | Redraw | Auto | Not started |
+| AC-8.4.4 | M8.4 | `deepen-page-previews` | page-previews | Frames are kept | State before ready | Auto | Not started |
+| AC-8.5.1 | M8.5 | `deepen-editor-session` | editor-session | Actions, not fields | The selected tile disappears | Auto | Not started |
+| AC-8.5.2 | M8.5 | `deepen-editor-session` | editor-session | Actions, not fields | A widget not yet added | Auto | Not started |
+| AC-8.5.3 | M8.5 | `deepen-editor-session` | editor-session | Reconnect resets one thing | An answer from before the reconnect | Auto | Not started |
+| AC-8.6.1 | M8.6 | `deepen-widget-definition` | widget-definition | The definition is enough | Rows are never cut | Auto | Not started |
+| AC-8.6.2 | M8.6 | `deepen-widget-definition` | widget-definition | The definition is enough | A chart reading that exists | Auto | Not started |
+| AC-8.6.3 | M8.6 | `deepen-widget-definition` | widget-definition | Lists cannot drift | A forgotten script tag | Auto | Not started |
+| AC-8.7.1 | M8.7 | `deepen-account-lifecycle` | account-lifecycle | A stuck request ends | A request that never answers | Auto | Not started |
+| AC-8.7.2 | M8.7 | `deepen-account-lifecycle` | account-lifecycle | Rate limits are respected | YouTube says slow down | Auto | Not started |
+| AC-8.7.3 | M8.7 | `deepen-account-lifecycle` | account-lifecycle | One sign-in at a time | Cancelled, then approved | Auto | Not started |
+| AC-8.8.1 | M8.8 | `deepen-agent-api` | agent-modules | Rules without a socket | Stepping inside a profile | Auto | Not started |
+| AC-8.8.2 | M8.8 | `deepen-agent-api` | agent-modules | Rules without a socket | The panel closes | Auto | Not started |
+| AC-8.8.3 | M8.8 | `deepen-agent-api` | agent-modules | Rules without a socket | Leaving an app with a rule | Auto | Not started |

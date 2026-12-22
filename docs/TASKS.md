@@ -4,6 +4,22 @@ Kept up to date while work happens. States: `pending` · `doing` · `done` · `b
 Specs live in `openspec/changes/<change>/tasks.md`; this file is the running log of where
 work stands.
 
+## Deeper modules (started 2026-12-22)
+
+The eight candidates of the architecture review, one at a time and in this order. After each: tests,
+reinstall, commit and push.
+
+| Task | State | Notes |
+|---|---|---|
+| 1. One writer for the pages document | pending | Spec: `deepen-pages-document` |
+| 2. One module for settings files | pending | Spec: `deepen-settings-files` |
+| 3. Feed freshness lives in the main process | pending | Spec: `deepen-feed-freshness` |
+| 4. One host for every page preview | pending | Spec: `deepen-page-previews` |
+| 5. An editor session without a screen | pending | Spec: `deepen-editor-session` |
+| 6. A widget definition that says everything | pending | Spec: `deepen-widget-definition` |
+| 7. A shared signed-in account lifecycle | pending | Spec: `deepen-account-lifecycle` |
+| 8. The agent's Api owns less | pending | Spec: `deepen-agent-api` |
+
 ## Reliability and audit follow-up (started 2026-12-13)
 
 Owner requests of 2026-12-13, in the order they are being worked. One worker at a time.

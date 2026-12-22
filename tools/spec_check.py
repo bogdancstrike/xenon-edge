@@ -46,6 +46,14 @@ MILESTONE = {
     "add-plugin-docker": "M5.15",
     "update-packaging-ubuntu": "M6",
     "add-icue-parity": "M7",
+    "deepen-pages-document": "M8.1",
+    "deepen-settings-files": "M8.2",
+    "deepen-feed-freshness": "M8.3",
+    "deepen-page-previews": "M8.4",
+    "deepen-editor-session": "M8.5",
+    "deepen-widget-definition": "M8.6",
+    "deepen-account-lifecycle": "M8.7",
+    "deepen-agent-api": "M8.8",
 }
 
 # Acceptance criteria that need the real panel or a real desktop session for sign-off.

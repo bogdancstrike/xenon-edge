@@ -38,6 +38,8 @@ function rig(answers) {
     setCard: (iconCls, title, note, ...rows) => el('card', { title, note }, rows),
     UI: win.UI, I18N: win.I18N,
   });
+  // "Today" is the day the sample was saved, whatever day the test runs on.
+  ctx.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
   vm.runInContext(src, ctx);
   return { ctx, win, calls, toasts, listeners, card: () => win.SettingsPageVersions.card() };
 }
