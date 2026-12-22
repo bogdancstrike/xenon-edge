@@ -7,6 +7,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const PagesDoc = require('../renderer/pages-doc');
 
 const app = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'app.js'), 'utf8');
 const touch = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'page-touch.js'), 'utf8');
@@ -18,20 +19,21 @@ const m = /function forgetAgentSession\(\) \{[\s\S]*?\n\}/.exec(app);
 assert.ok(m, 'app.js has forgetAgentSession()');
 function run(withTouch) {
   const ctx = {
-    ed: { session: 4, rev: 9, doc: { pages: [] }, undo: [1], redo: [2], streaming: true, loading: true, drag: {}, sentSensors: ['cpu'], other: 'kept' },
+    ed: { session: 4, streaming: true, loading: true, drag: {}, sentSensors: ['cpu'], other: 'kept' },
     homeUi: { streaming: true, displayAsked: true, display: { found: true }, other: 'kept' },
   };
+  ctx.edPages = PagesDoc.create({ call: async () => ({}) });
+  ctx.edPages.accept({ rev: 9, pages: [] });
   if (withTouch) ctx.touchUi = { subscribed: true, points: new Map([[1, {}], [2, {}]]), busy: false };
   vm.runInNewContext(`${m[0]}\nforgetAgentSession();`, ctx);
   return ctx;
 }
 
 test('page revisions and the editor session are dropped', () => {
-  const { ed } = run(true);
+  const { ed, edPages } = run(true);
   assert.strictEqual(ed.session, 5);
-  assert.strictEqual(ed.rev, 0);
-  assert.strictEqual(ed.doc, null);
-  assert.strictEqual(ed.undo.length + ed.redo.length, 0);
+  assert.strictEqual(edPages.rev, 0);
+  assert.strictEqual(edPages.doc, null);
   assert.strictEqual(ed.other, 'kept');
 });
 

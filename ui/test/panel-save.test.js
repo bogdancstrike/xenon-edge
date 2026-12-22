@@ -15,8 +15,8 @@ const api = { async call(method, args) {
   assert.equal(args.baseRev, doc.rev);
   doc = { ...args.doc, rev: doc.rev + 1 };
 } };
-const ctx = { api, panelError: (e) => errors.push(e.message) };
-vm.runInNewContext(src.slice(src.indexOf('let pendingTileSave'), src.indexOf('// Input lock')), ctx);
+const ctx = { window: {}, PagesDoc: require('../renderer/pages-doc'), api, panelError: (e) => errors.push(e.message) };
+vm.runInNewContext(src.slice(src.indexOf('const Pages = PagesDoc'), src.indexOf('// Input lock')), ctx);
 (async () => {
   const tile = doc.pages[0].tiles[0];
   await Promise.all([ctx.setTileProps(tile, { d1: 'one' }, 'first'), ctx.setTileProps(tile, { d2: 'two' }, 'first')]);

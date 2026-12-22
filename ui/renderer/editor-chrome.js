@@ -20,7 +20,7 @@ function edAnnounce(text) {
   ed.live.textContent = text;
 }
 
-// Called by edSubmit when a write starts and when it ends. A failed write
+// Called when a write starts and when it ends. A failed write
 // redraws the editor, which shows the page as the agent still has it.
 let edSaveTimer = 0;
 function edSaveShown(error) {
@@ -30,8 +30,8 @@ function edSaveShown(error) {
   if (wait > 0) edSaveTimer = setTimeout(edDrawBar, wait + 20);
 }
 function edSaveRetry() {
-  const job = edSaves.takeFailed();
-  if (job) edSubmit(job.change, job.opts); else edDrawBar();
+  const again = edSaves.takeFailed();
+  if (again) again(); else edDrawBar();
 }
 
 function edSavePill() {
@@ -57,8 +57,8 @@ function edBar() {
     edSavePill(),
     el('div', { class: 'ed-spacer' }),
     el('div', { class: 'ed-bar-group' },
-      el('button', { class: 'ed-bar-btn', disabled: !ed.undo.length, title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: edUndo }, edIcon('fa-solid fa-rotate-left')),
-      el('button', { class: 'ed-bar-btn', disabled: !ed.redo.length, title: 'Redo (Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: edRedo }, edIcon('fa-solid fa-rotate-right'))),
+      el('button', { class: 'ed-bar-btn', disabled: !edPages.canUndo, title: 'Undo (Ctrl+Z)', 'aria-label': 'Undo', onclick: edUndo }, edIcon('fa-solid fa-rotate-left')),
+      el('button', { class: 'ed-bar-btn', disabled: !edPages.canRedo, title: 'Redo (Ctrl+Shift+Z)', 'aria-label': 'Redo', onclick: edRedo }, edIcon('fa-solid fa-rotate-right'))),
     el('div', { class: 'ed-bar-group', role: 'group', 'aria-label': 'Zoom' },
       el('button', { class: 'ed-bar-btn', disabled: z <= zs[0], title: 'Zoom out (Ctrl+Minus)', 'aria-label': 'Zoom out', onclick: () => edZoomBy(-1) }, edIcon('fa-solid fa-minus')),
       el('button', { class: 'ed-bar-btn ed-zoom-val', title: 'Fit the preview to its column (Ctrl+0)',

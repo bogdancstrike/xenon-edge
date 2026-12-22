@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const backup = require('../backup');
+const PagesDoc = require('../renderer/pages-doc');
 
 // ctx gives this file what it needs from main.js. Each ctx.name is read when
 // it is used, so it is always main.js's current value.
@@ -86,7 +87,7 @@ module.exports = function register(ctx) {
       });
     }
     if (doc.pages && Array.isArray(doc.pages.pages)) {
-      await step('pages and profiles', async () => { const cur = await ctx.rpc('pages.get'); await ctx.rpc('pages.set', { doc: doc.pages, baseRev: cur.rev }); });
+      await step('pages and profiles', async () => { const { rev, ...pages } = doc.pages; const r = await PagesDoc.create({ call: ctx.rpc }).edit((cur) => { for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, pages); }); if (!r.ok) throw Error(r.error); });
     }
     if (doc.pluginData && typeof doc.pluginData === 'object') {
       await step('plugin data', () => {

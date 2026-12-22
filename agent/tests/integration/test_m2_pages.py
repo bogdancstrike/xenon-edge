@@ -70,6 +70,17 @@ try:
     check("activate by id", r.get("result", {}).get("active") == "system")
     r = c.call("pages.activate", {"step": -1})
     check("step wraps to the last page", r.get("result", {}).get("active") == "my-desk", r)
+    kept = [(v["name"], v["modified"]) for v in c.call("pages.revisions")["result"]["revisions"]]
+    rev = c.call("pages.get")["result"]["rev"]
+    for _ in range(5):
+        c.call("pages.activate", {"step": 1})
+    c.call("pages.activate", {"id": "my-desk"})
+    now = c.call("pages.get")["result"]
+    check("AC-8.1.4 page switches leave the saved versions alone",
+          kept == [(v["name"], v["modified"]) for v in c.call("pages.revisions")["result"]["revisions"]])
+    check("a page switch still raises the revision", now["rev"] > rev and now["active"] == "my-desk", now["rev"])
+    r = c.call("pages.set", {"doc": new, "baseRev": rev})
+    check("a writer from before the switch is refused", "conflict" in str(r.get("error")), r)
     r = c.call("pages.activate", {"id": "nope"})
     check("activate unknown refused", "error" in r)
     c.close()
@@ -84,6 +95,10 @@ try:
           and p["tiles"][0]["props"] == {"seconds": False} and p["tiles"][1]["w"] == 6, p)
     check("active page restored", doc["active"] == "my-desk", doc["active"])
     check("state.all carries pages", "pages" in c.call("state.all")["result"])
+    # A second edit, so the copy kept from before it has the personal page.
+    edited = {k: v for k, v in doc.items() if k != "rev"}
+    edited["pages"][0]["skin"] = "night"
+    check("second edit accepted", "result" in c.call("pages.set", {"doc": edited}))
     c.close()
     a.terminate()
     path = os.path.join(cfg, "pages.json")

@@ -24,6 +24,11 @@ QJsonObject load();
 // the file as it stood at the end of the day before (history/, 14 kept).
 bool save(const QJsonObject& doc, QString* errorOut = nullptr);
 
+// Which page is showing, in active-page.json. Swiping to another page is not
+// an edit: it goes here and leaves pages.json and its earlier versions alone.
+// load() puts it back into the document's "active"; save() writes both.
+bool saveActive(const QString& id, QString* errorOut = nullptr);
+
 // An earlier copy of the pages that can be looked at and brought back.
 struct Revision {
     QString name;          // what readRevision() takes: "pages.json.1", "history/pages-2026-12-13.json", "pages.json.bad"

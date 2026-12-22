@@ -32,6 +32,8 @@ QString configDir()
     return QFileInfo(QSettings().fileName()).absolutePath();
 }
 
+QString activePath() { return configDir() + QStringLiteral("/active-page.json"); }
+
 QString historyDir() { return configDir() + QStringLiteral("/history"); }
 
 QJsonObject readJson(const QString& file)
@@ -143,9 +145,15 @@ QJsonObject load()
     blocked = false;
     QString err;
     if (QFileInfo::exists(path())) {
-        const auto stored = normalise(readJson(path()));
-        if (validate(stored, &err))
+        QJsonObject stored = normalise(readJson(path()));
+        if (validate(stored, &err)) {
+            // A page that is gone since then leaves the document's own choice.
+            const QString shown = readJson(activePath()).value(QStringLiteral("active")).toString();
+            for (const QJsonValue& p : stored.value(QStringLiteral("pages")).toArray())
+                if (!shown.isEmpty() && p.toObject().value(QStringLiteral("id")).toString() == shown)
+                    stored.insert(QStringLiteral("active"), shown);
             return stored;
+        }
         QString bad = path() + ".bad";
         for (int i = 1; QFileInfo::exists(bad); ++i)
             bad = path() + ".bad." + QString::number(i);
@@ -169,6 +177,22 @@ QJsonObject load()
     if (!blocked && !save(next, &err)) recovery += " " + err;
     if (!recovery.isEmpty()) qWarning("%s", qPrintable(recovery));
     return next;
+}
+
+bool saveActive(const QString& id, QString* errorOut)
+{
+    const auto fail = [&](const QString& msg) {
+        if (errorOut) *errorOut = msg;
+        return false;
+    };
+    if (blocked) return fail(recovery);
+    QDir().mkpath(configDir());
+    QSaveFile f(activePath());
+    if (!f.open(QIODevice::WriteOnly)) return fail(f.errorString());
+    const auto bytes = QJsonDocument(QJsonObject{ { QStringLiteral("active"), id } }).toJson(QJsonDocument::Compact);
+    if (!f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) || f.write(bytes) != bytes.size() || !f.commit())
+        return fail(f.errorString());
+    return true;
 }
 
 bool save(const QJsonObject& doc, QString* errorOut)
@@ -201,6 +225,10 @@ bool save(const QJsonObject& doc, QString* errorOut)
         }
     }
     if (!f.commit()) return fail(f.errorString());
+    // The document is saved. If its page cannot be noted beside it, an older
+    // note must not win over it at the next start.
+    if (!saveActive(doc.value(QStringLiteral("active")).toString()))
+        QFile::remove(activePath());
     return true;
 }
 

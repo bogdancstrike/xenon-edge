@@ -129,6 +129,7 @@ private:
     QJsonObject m_pages;        // pages.json, the agent being its only writer
     qint64 m_pagesRev = 1;      // bumped per change; pages.set may name a base
     bool commitPages(const QJsonObject& doc, QString& error);
+    bool showPage(const QString& id, QString& error);   // switches page; not an edit
     QJsonObject pagesSnapshot() const;
     void stepPage(int delta);
     touchcfg::Config m_touchCfg;

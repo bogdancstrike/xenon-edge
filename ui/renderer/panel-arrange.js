@@ -34,33 +34,23 @@
     return el && !el.classList.contains('is-hidden') ? el : null;
   };
 
-  // A read-modify-write on the newest document, like a tile's own settings,
-  // so an edit made in the Xenon-Edge window a moment ago is kept.
+  // Changes the newest version of the page being arranged, so an edit made in
+  // the Xenon-Edge window a moment ago is kept.
   async function editPage(fn) {
     const owner = pageId;
     const orientation = panelOrientation();
-    const apply = async () => {
-      const doc = await window.edgeline.call('pages.get');
+    const r = await window.Pages.edit((doc) => {
       const p = doc.pages.find((x) => x.id === owner);
       if (!p || doc.active !== owner || orientation !== panelOrientation())
         throw new Error('The active page or orientation changed. Try again.');
       const view = W.viewFor(p, orientation);
       if (fn(view) === false || (view !== p && !W.writePortrait(p, view)))
         throw new Error('The layout changed. Try arranging again.');
-      const rev = doc.rev;
-      delete doc.rev;
-      return window.edgeline.call('pages.set', { doc, baseRev: rev });
-    };
-    let doc;
-    try {
-      try { doc = await apply(); } catch (err) {
-        if (!/conflict/i.test(err.message)) throw err;
-        doc = await apply();
-      }
-      if (doc?.pages && pagesDoc.active === owner && doc.rev >= pagesDoc.rev) pagesDoc = doc;
-    } catch (err) { panelError(err); }
+    });
+    if (r.error) panelError(new Error(r.error));
+    if (r.ok && r.doc?.pages && pagesDoc.active === owner && r.doc.rev >= pagesDoc.rev) pagesDoc = r.doc;
     redraw();
-    return !!doc;
+    return r.ok;
   }
 
   // Draw the page once (rendering is held while arranging) and decorate it.

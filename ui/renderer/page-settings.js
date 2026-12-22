@@ -341,13 +341,9 @@ function inputLockToggle() {
   return toggle(!!lockUi.on, async () => { await setInputLock(!lockUi.on); render(); });
 }
 async function setInputLock(on) {
-  for (let tries = 0; tries < 3; tries++) {
-    const d = await api.call('pages.get');
-    const rev = d.rev; delete d.rev;
-    d.defaults = { ...(d.defaults || {}), inputLock: on };
-    try { await api.call('pages.set', { doc: d, baseRev: rev }); lockUi.on = on; lockUi.error = ''; return; }
-    catch (err) { if (!/conflict/.test(err.message)) { lockUi.error = err.message; return; } }
-  }
+  const r = await edPages.setInputLock(on);
+  if (r.ok) lockUi.on = on;
+  lockUi.error = r.error || '';
 }
 
 // "Mouse can enter the dashboard screen": off by default, which keeps the

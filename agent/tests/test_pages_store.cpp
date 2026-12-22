@@ -72,6 +72,41 @@ int main()
         CHECK(firstPageName(pages::load()) == "four");
     }
 
+    // AC-8.1.4: showing another page is kept over a restart and is not an
+    // edit: the earlier versions stay as they are.
+    {
+        QJsonObject two = docNamed("four");
+        QJsonArray list = two.value("pages").toArray();
+        QJsonObject second = list.at(0).toObject();
+        second.insert("id", "p2");
+        list.append(second);
+        two.insert("pages", list);
+        CHECK(pages::save(two, &err));
+        const auto kept = [] {
+            QStringList out;
+            for (const pages::Revision& r : pages::revisions())
+                out << r.name + "=" + r.pageNames.value(0);
+            out.sort();
+            return out;
+        };
+        const QStringList before = kept();
+        for (const char* id : { "p2", "p1", "p2", "p1", "p2" })
+            CHECK(pages::saveActive(id, &err));
+        CHECK(kept() == before);
+        CHECK(pages::load().value("active") == QJsonValue("p2"));
+        // A page that no longer exists is not shown.
+        CHECK(pages::saveActive("gone", &err));
+        CHECK(pages::load().value("active") == QJsonValue("p1"));
+        // An edit says which page is showing, over an older note.
+        CHECK(pages::saveActive("p2", &err));
+        CHECK(pages::save(docNamed("four"), &err));
+        CHECK(pages::load().value("active") == QJsonValue("p1"));
+        CHECK(QFileInfo(tmp.path() + "/active-page.json").permissions() == (QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser));
+        // Leave the three versions the next checks expect.
+        for (const char* n : { "one", "two", "three", "four" })
+            CHECK(pages::save(docNamed(n), &err));
+    }
+
     // Only names the list gives are read: no path of someone's own making.
     {
         QFile secret(tmp.path() + "/secret.json");

@@ -557,6 +557,20 @@ bool Api::commitPages(const QJsonObject& doc, QString& error)
     return true;
 }
 
+bool Api::showPage(const QString& id, QString& error)
+{
+    if (m_pages.value(QStringLiteral("active")).toString() == id)
+        return true;
+    if (!pages::saveActive(id, &error))
+        return false;
+    m_pages.insert(QStringLiteral("active"), id);
+    // The revision still counts it: a writer that read the pages before the
+    // switch would otherwise switch them back.
+    ++m_pagesRev;
+    m_rpc->broadcast(QStringLiteral("pages"), pagesSnapshot());
+    return true;
+}
+
 void Api::stepPage(int delta)
 {
     // Paging stays inside the running profile.
@@ -568,10 +582,9 @@ void Api::stepPage(int delta)
         return;
     // From a page outside the profile, the first step lands on its first page.
     const int next = cur < 0 ? 0 : int(((cur + delta) % list.size() + list.size()) % list.size());
-    QJsonObject doc = m_pages;
-    doc.insert(QStringLiteral("active"), list.at(next));
     QString err;
-    commitPages(doc, err);
+    if (!showPage(list.at(next), err))
+        qWarning("cannot switch page: %s", qPrintable(err));
 }
 
 void Api::runGestureAction(const QString& action)
@@ -813,9 +826,7 @@ void Api::registerMethods()
             e = QStringLiteral("no page with id '%1'").arg(id);
             return false;
         }
-        QJsonObject doc = m_pages;
-        doc.insert(QStringLiteral("active"), id);
-        if (!commitPages(doc, e))
+        if (!showPage(id, e))
             return false;
         r = pagesSnapshot();
         return true;

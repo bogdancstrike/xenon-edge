@@ -69,20 +69,9 @@
 
   async function runProfile(id) {
     poke();
-    for (let i = 0; i < 2; i++) {
-      try {
-        const d = await bridge.call('pages.get');
-        const pr = (d.profiles || []).find((p) => p.id === id);
-        if (!pr) return;
-        d.profile = id;
-        if (pr.pages.length && !pr.pages.includes(d.active)) d.active = pr.pages[0];
-        const rev = d.rev; delete d.rev;
-        doc = await bridge.call('pages.set', { doc: d, baseRev: rev });
-        if (pr.picture) bridge.call('profiles.apply', { name: pr.picture }).catch(() => {});
-        draw();
-        return;
-      } catch { /* a conflict: read again */ }
-    }
+    const r = await window.Pages.runProfile(id);
+    if (r.error) panelError(new Error(r.error));
+    if (r.ok) { doc = r.doc; draw(); }
   }
 
   function draw() {

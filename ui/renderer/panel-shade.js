@@ -256,22 +256,13 @@
       prow ? h('section', 'sh-sec', h('div', 'sh-h', tr('Profiles')), prow) : null,
       nav);
   }
-  async function runProfile(id) {
-    for (let i = 0; i < 2; i++) {
-      try {
-        const d = await call('pages.get');
-        const pr = (d.profiles || []).find((p) => p.id === id);
-        if (!pr) return;
-        d.profile = id;
-        if (pr.pages.length && !pr.pages.includes(d.active)) d.active = pr.pages[0];
-        const rev = d.rev; delete d.rev;
-        await call('pages.set', { doc: d, baseRev: rev });
-        if (pr.picture) call('profiles.apply', { name: pr.picture }).catch(() => {});
-        setTimeout(() => { if (open) draw(); }, 300);
-        return;
-      } catch { /* a conflict: read again */ }
-    }
+  // A change of the pages from the shade: say why when it did not work.
+  async function pagesEdit(change) {
+    const r = await change;
+    if (r.error) flash(r.error);
+    setTimeout(() => { if (open) draw(); }, 300);
   }
+  const runProfile = (id) => pagesEdit(window.Pages.runProfile(id));
 
   // ---- Xenon-Edge: the panel itself.
   function xenonTab() {
@@ -309,18 +300,7 @@
     if (!r || r.ok === false) flash((r && r.error) || tr('Could not change that'));
     refreshTab();
   }
-  async function setInputLock(on) {
-    for (let i = 0; i < 2; i++) {
-      try {
-        const d = await call('pages.get');
-        d.defaults = { ...(d.defaults || {}), inputLock: on };
-        const rev = d.rev; delete d.rev;
-        await call('pages.set', { doc: d, baseRev: rev });
-        setTimeout(() => { if (open) draw(); }, 300);
-        return;
-      } catch { /* conflict: read again */ }
-    }
-  }
+  const setInputLock = (on) => pagesEdit(window.Pages.setInputLock(on));
 
   function draw() {
     if (!body) return;

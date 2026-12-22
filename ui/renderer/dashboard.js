@@ -163,29 +163,14 @@ function panelError(error) {
   box.timer = setTimeout(() => box.remove(), 6000);
 }
 
-let pendingTileSave = Promise.resolve();
-function setTileProps(tile, patch, owner) {
-  async function apply() {
-    const doc = await api.call('pages.get');
-    const page = doc.pages.find((p) => p.id === owner);
-    const t = page?.tiles.find((x) => x.id === tile?.id && x.plugin === tile.plugin);
-    if (!t) throw new Error('Cannot save changes. The widget moved or was removed.');
-    t.props = { ...t.props, ...patch };
-    const rev = doc.rev;
-    delete doc.rev;
-    await api.call('pages.set', { doc, baseRev: rev });
-    return { ok: true };
-  }
-  pendingTileSave = pendingTileSave.then(async () => {
-    try { return await apply(); } catch (err) {
-      if (!/conflict/i.test(err.message)) throw err;
-      return apply();
-    }
-  }).catch((err) => {
-    panelError(err);
-    return { ok: false, error: err.message };
-  });
-  return pendingTileSave;
+// The panel's edits of the pages (a tile's own settings, arranging, the shade,
+// the page menu) all go through this one writer (pages-doc.js).
+const Pages = PagesDoc.create({ call: (m, p) => api.call(m, p) });
+window.Pages = Pages;
+async function setTileProps(tile, patch, owner) {
+  const r = await Pages.setTileProps(owner, tile, patch);
+  if (r.error) panelError(new Error(r.error));
+  return r.ok ? { ok: true } : { ok: false, error: r.error };
 }
 
 // Input lock (M2): in Theme mode the panel can ignore the desktop mouse, so a
@@ -396,7 +381,8 @@ function renderLive() {
   if (W.panelArranging) return;
   const page = window.EdgeFocus ? EdgeFocus.page(activePage()) : activePage();
   if (!page) return;
-  const c = { ...ctx(), page };
+  // A save belongs to this page, also when another is shown by the time it is sent.
+  const c = { ...ctx(), page, act: (kind, payload, tile) => act(kind, payload, tile, page.id) };
   for (const t of page.tiles) {
     const def = W.registry[t.plugin];
     const el = tileEls.get(t.id);

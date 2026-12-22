@@ -463,7 +463,8 @@ function syncRippleOverlay() {
 // page revisions, and every subscription. A restarted agent has forgotten who
 // was listening, so a flag left on here would mean never asking again.
 function forgetAgentSession() {
-  Object.assign(ed, { session: ed.session + 1, rev: 0, doc: null, undo: [], redo: [],
+  edPages.forget();
+  Object.assign(ed, { session: ed.session + 1,
     streaming: false, loading: false, drag: null, sentSensors: null });
   Object.assign(homeUi, { streaming: false, displayAsked: false, display: null });
   // The Touch page subscribes while it is open; drawn again after the

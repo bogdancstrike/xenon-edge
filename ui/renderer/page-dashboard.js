@@ -9,7 +9,7 @@
 //
 // The page being edited is the page on the panel, so every change shows on
 // the glass as it is made. The agent owns pages.json; this page edits it
-// through pages.set and redraws from what the agent answers.
+// through pages-doc.js and redraws from what the agent answers.
 //
 // The editor's DOM is built once and kept: the window re-renders every page
 // once a second, and rebuilding would drop a drag in progress and reload the
@@ -21,8 +21,10 @@ const EW = window.EdgeWidgets;
 
 const ed = {
   root: null, frame: null, overlay: null, frameReady: false,
-  doc: null, session: 0, rev: 0, loading: false,
-  sel: '', undo: [], redo: [], tab: 'widgets', lastSel: '',
+  // The pages as the agent last had them (pages-doc.js holds them).
+  get doc() { return edPages.doc; },
+  session: 0, loading: false,
+  sel: '', tab: 'widgets', lastSel: '',
   q: '', cat: 'all',
   drag: null, ghost: null,
   open: false, error: '', note: '',
@@ -86,84 +88,29 @@ function edMigrateLegacy(attempt) {
   if (legacy && attempt < 5) setTimeout(() => edMigrateLegacy(attempt + 1), 2000);
 }
 
-// Serialize submissions. Capture the user's change at click time, then apply
-// it to the latest revision. No retry may silently overwrite another writer.
-let edWrites = Promise.resolve();
+// Every change goes through the pages module (pages-doc.js), which merges,
+// retries, orders and undoes. The saved-state indicator (editor-chrome.js)
+// follows each write: on its way, taken, or refused. A refused change is kept
+// so Retry can send it again.
 const edSaves = EditorSave.create();
-function edCommit(mutate, opts = {}) {
-  if (!ed.doc) return Promise.resolve(false);
-  const next = edClone(ed.doc);
-  if (mutate(next) === false) return Promise.resolve(false);
-  const change = PageHistory.delta(ed.doc, next);
-  if (!change) return Promise.resolve(true);
-  return edSubmit(change, opts);
-}
+const edPages = PagesDoc.create({
+  call: (m, p) => api.call(m, p),
+  onWrite: (w) => {
+    if (w.phase === 'begin') { edSaves.begin(Date.now()); edSaveShown(); return; }
+    edSaves.end(Date.now(), { ok: w.ok, error: w.error, job: w.again });
+    if (w.ok) { edDropLostSelection(); ed.error = ''; edBump(); render(); }
+    edSaveShown(w.error);
+  },
+});
+const edCommit = async (mutate, opts) => (await edPages.change(mutate, opts)).ok;
+const edUndo = () => { if (edPages.canUndo) edPages.undo(); };
+const edRedo = () => { if (edPages.canRedo) edPages.redo(); };
 
-function edSubmit(change, opts) {
-  const session = ed.session;
-  const submit = async () => {
-    if (session !== ed.session || !ed.doc) return false;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const before = ed.doc;
-      const doc = PageHistory.apply(before, change, opts.undo);
-      let saved;
-      try {
-        saved = await api.call('pages.set', { doc, baseRev: ed.rev });
-      } catch (err) {
-        if (attempt || !/conflict/.test(err.message)) throw err;
-        const fresh = await api.call('pages.get');
-        if (session !== ed.session) return false;
-        edAccept(fresh);
-        continue;
-      }
-      if (session !== ed.session) return false;
-      const { rev, ...after } = saved;
-      const actual = PageHistory.delta(before, after);
-      edAccept(saved);
-      if (opts.history) {
-        opts.history.pop();
-        opts.target.push(change);
-      } else if (!opts.noUndo && actual) {
-        ed.undo.push(actual);
-        if (ed.undo.length > 60) ed.undo.shift();
-        ed.redo = [];
-      }
-      ed.error = '';
-      edBump();
-      render();
-      return true;
-    }
-    return false;
-  };
-  // The saved-state indicator (editor-chrome.js) follows every write: on its
-  // way, taken, or refused. A refused change is kept so Retry can send it again.
-  edSaves.begin(Date.now());
-  edSaveShown();
-  const run = async () => {
-    let ok = false;
-    let error = '';
-    try { ok = await submit(); } catch (err) { error = (err && err.message) || String(err); }
-    edSaves.end(Date.now(), { ok, error, job: { change, opts } });
-    edSaveShown(error);
-    return ok;
-  };
-  edWrites = edWrites.then(run, run);
-  return edWrites;
-}
-
-function edUndo() {
-  if (ed.undo.length) return edSubmit(ed.undo.at(-1), { undo: true, history: ed.undo, target: ed.redo });
-}
-function edRedo() {
-  if (ed.redo.length) return edSubmit(ed.redo.at(-1), { history: ed.redo, target: ed.undo });
-}
+function edDropLostSelection() { if (ed.sel && !edTile()) ed.sel = ''; }
 
 function edAccept(snapshot) {
-  if (snapshot.rev < ed.rev) return;
-  const { rev, ...doc } = snapshot;
-  ed.rev = rev;
-  ed.doc = doc;
-  if (ed.sel && !edTile()) ed.sel = '';
+  if (!edPages.accept(snapshot)) return;
+  edDropLostSelection();
   edBump();
 }
 
