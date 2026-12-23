@@ -13,6 +13,7 @@
 #include "ipc/RpcServer.h"
 
 #include <QCoreApplication>
+#include <QDBusConnection>
 #include <QDir>
 #include <QLockFile>
 #include <QTimer>
@@ -167,6 +168,26 @@ int main(int argc, char** argv)
     });
     if (!unixSignals.install())
         std::fprintf(stderr, "edgeline-agent: could not install signal handlers\n");
+
+    // The agent outlives the interface on purpose, and so it can outlive a
+    // logout too: GNOME starts a new session bus at the next login, while this
+    // process stays on the old, dead one. Qt never reconnects a bus, so the
+    // agent would go on without the companion extension (no pointer fence, no
+    // focused app, no window list) however often the user logged out again.
+    // Quit instead: the interface finds the socket gone and starts an agent
+    // on the bus of the session it runs in. A bus that was never there is not
+    // a reason to quit; checking a flag every few seconds costs nothing.
+    QTimer busWatch;
+    if (QDBusConnection::sessionBus().isConnected()) {
+        QObject::connect(&busWatch, &QTimer::timeout, &app, [&rpc] {
+            if (QDBusConnection::sessionBus().isConnected())
+                return;
+            std::fprintf(stderr, "edgeline-agent: the session bus went away (logged out?); quitting\n");
+            rpc.stop();
+            QCoreApplication::quit();
+        });
+        busWatch.start(5000);
+    }
 
     std::printf("edgeline-agent %s listening on %s\n",
                 EDGELINE_VERSION, rpc.socketPath().toUtf8().constData());
